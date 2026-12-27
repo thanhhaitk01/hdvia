@@ -172,8 +172,8 @@ _THEME_PLACEHOLDER = re.compile(
 )
 
 
-def _statement_without_theme(value):
-    """Require a named theme, then check the event independently of its title."""
+def _named_theme(value):
+    """Extract the reported name and keep unsupported claims out of the title."""
     text = " ".join(unicodedata.normalize("NFC", value).split())
     label = _THEME_LABEL.search(text)
     if not label or label.end() == len(text):
@@ -195,28 +195,47 @@ def _statement_without_theme(value):
         return None
     # Only paired quotes delimit a title reliably. Keep unquoted wording
     # visible to the date, negation and uncertainty checks below.
-    if not quote:
-        return _text(text)
-    return _text(text[:label.start()] + " " + tail)
+    statement = text[:label.start()] + " " + tail if quote else text
+    return _text(title), _text(statement)
+
+
+def _reconfirms_theme(statement, opening):
+    """A second theme assertion must explicitly confirm the same complete name."""
+    parts = _named_theme(opening)
+    if not parts:
+        return False
+    name = re.escape(parts[0])
+    choices = [name] + [re.escape(left) + name + re.escape(right) for left, right in _QUOTES.items()]
+    return bool(re.fullmatch(
+        r"(?:đại diện )?ban tổ chức (?:sau đó )?(?:đã )?(?:xác nhận|khẳng định) (?:lại )?"
+        r"chủ đề(?: chính thức)?(?: của lễ hội)?(?: là|:)? (?:" + "|".join(choices) + r")[.!]?",
+        statement))
 
 
 def _opening_statement(value, title):
     """Keep one opening assertion. A denial elsewhere needs an explicit, distinct object."""
     statements = re.split(r"(?<=[.!?;])\s+", " ".join(unicodedata.normalize("NFC", value).split()))
-    candidates = []
+    candidates = [s for s in statements if "khai mạc" in _text(s) and title in _text(s)]
+    if len(candidates) != 1:
+        return None
+    opening = candidates[0]
     for statement in statements:
+        if statement == opening:
+            continue
         part = _text(statement)
-        if "khai mạc" in part and title in part:
-            candidates.append(statement)
+        if _THEME_LABEL.search(part):
+            if not _reconfirms_theme(part, opening):
+                return None
             continue
         if re.fullmatch(
                 r"(?:ban tổ chức|đại diện ban tổ chức) (?:đã )?(?:bác bỏ|phủ nhận) "
                 r"(?:tin đồn|thông tin|tin) (?:về )?(?:giá vé|(?:việc )?lễ hội (?:bị )?hủy)[.!]?", part):
             continue
         if re.search(r"\b(?:khai mạc|bác bỏ|phủ nhận|bác tin|cải chính|đính chính|sai sự thật|"
-                     r"hủy|hoãn|chưa|không|tin đồn|rút lại|thu hồi)\b", part):
+                     r"hủy|hoãn|chưa|không|tin đồn|rút lại|thu hồi|thay đổi|thay thế|"
+                     r"chỉ dành cho|chỉ áp dụng|đổi tên|đổi địa điểm|dời sang|chuyển sang)\b", part):
             return None
-    return candidates[0] if len(candidates) == 1 else None
+    return opening
 
 
 def _asserts_opening(text, title, year, locality):
@@ -239,7 +258,9 @@ def _asserts_opening(text, title, year, locality):
     # A place in the delegation, a second event or its title is not a venue.
     # After the event and date are consumed, require a single locative phrase.
     frame = text[:opening.start()] + " " + text[opening.end():]
-    frame = re.sub(r"(?:(?:sáng|trưa|chiều|tối|ngày) )?" + _DATE, " ", frame)
+    frame = re.sub(r"(?:\bvào )?(?:\b(?:buổi )?(?:sáng|trưa|chiều|tối) )?(?:\bngày )?" + _DATE, " ", frame)
+    # A comma-delimited visiting delegation is incidental, never a venue.
+    frame = re.sub(r", với sự tham dự của đoàn [\w –-]{1,55}, (?=với |có |mang )", " ", frame)
     frame = re.sub(r"\s+", " ", frame).strip(" ,.")
     frame = re.sub(r"(?:,? (?:với|có|mang))?(?: chủ đề\b.*)?$", "", frame).strip(" ,.")
     return bool(re.fullmatch(
@@ -255,7 +276,8 @@ def _detail_supported(row, match, locality, activity_date):
     text = _text(raw)
     ask = match["ask"]
     if "chủ đề" in ask and text:
-        text = _statement_without_theme(raw)
+        theme = _named_theme(raw)
+        text = theme[1] if theme else None
     name = _text(locality.get("name")) if locality else ""
     title = match["title"]
     if (not text or _PLAN.search(text) or not name or _text(row.get("entity")) != name or row.get("related_entity_id")

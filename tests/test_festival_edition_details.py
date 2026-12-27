@@ -271,6 +271,39 @@ def test_opening_details_must_belong_to_one_assertion(answer_frozen, statement, 
             assert answer["data_status"] == "UNKNOWN" and not answer["knowledge_evidence"]
 
 
+@pytest.mark.parametrize("statement, accepted", [
+    pytest.param(OPENED + " Ban tổ chức sau đó xác nhận chủ đề chính thức là “Sắc Xuân”.", False, id="DC01"),
+    pytest.param(OPENED + " Ban tổ chức xác nhận chủ đề “Ánh Đèn” chỉ dành cho triển lãm bên lề.",
+                 False, id="DC02"),
+    pytest.param(OPENED + " Thông báo về chủ đề “Ánh Đèn” đã được rút lại.", False, id="DC03"),
+    pytest.param(OPENED + " Lễ bế mạc diễn ra tại Đà Nẵng.", True, id="DC04"),
+    pytest.param(OPENED.replace("Ngày", "Tối"), True, id="DC05"),
+    pytest.param(OPENED.replace("Ngày", "Tối ngày"), True, id="DC06"),
+    pytest.param(OPENED.replace("Ngày", "Vào ngày"), True, id="DC07"),
+    pytest.param(OPENED.replace("tại Huế", "tại Quảng trường Mẫu, thành phố Huế"), True, id="DC08"),
+    pytest.param(OPENED.replace("Huế", "Huế, với sự tham dự của đoàn Đà Nẵng,"), True, id="DC09"),
+    pytest.param(OPENED + " Ban tổ chức xác nhận lại chủ đề chính thức là “Ánh Đèn”.", True, id="DC10"),
+    (OPENED.replace("Ngày", "Vào buổi tối ngày"), True),
+    (OPENED.replace("Ngày", "Vào sáng ngày"), True),
+    (OPENED + " Ban tổ chức xác nhận chủ đề chính thức là “Ánh Đèn Mới”.", False),
+    (OPENED + " “Ánh Đèn” chỉ dành cho triển lãm.", False),
+    (OPENED + " Ban tổ chức đã đổi địa điểm sang Đà Nẵng.", False),
+    (OPENED.replace("Huế", "Đà Nẵng, với sự tham dự của đoàn Huế,"), False),
+    (OPENED + " Ban tổ chức xác nhận lại chủ đề chính thức là “Ánh Đèn”, sau đó rút lại.", False),
+    (OPENED.replace("“Ánh Đèn”", "Ánh Đèn") + " Ban tổ chức đã xác nhận chủ đề chính thức là Ánh Đèn.", True),
+])
+def test_opening_qualifiers_and_theme_reconfirmation(answer_frozen, statement, accepted):
+    item = report(value=statement)
+    with offline():
+        response = answer_frozen(Q, [item])
+    if accepted:
+        assert response["data_status"] == "VERIFIED"
+        assert response["answer"] == statement and response["sources"] == item["sources"]
+    else:
+        assert response["data_status"] == "UNKNOWN"
+        assert not response["knowledge_evidence"] and statement not in response["answer"]
+
+
 def test_same_edition_cancellation_must_not_depend_on_question_spelling(answer_frozen):
     canceled = report(question="Lễ hội Đèn Mẫu năm 2024 tại Huế có diễn ra không?",
                       value="Lễ hội Đèn Mẫu bị hủy.") | {"knowledge_id": "fixture:canceled"}
