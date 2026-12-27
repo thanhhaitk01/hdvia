@@ -281,6 +281,13 @@ def regional_reference(message):
     if re.search(r"\b(?:vé|xe đi|giờ|đường|đón(?! đoàn)|trả|xe qua được|không nên|đừng|khỏi|không cần|không muốn|đặt|giá)\b", normalized):
         return
     text = _tokens(normalized)
+    # A bare catalogue title is a request for an introduction. Keep the
+    # normal subject and wrapper checks for any additional words.
+    title = text.removesuffix(" la gi")
+    if title in {"hat xoan", "hat xoan o phu tho"}:
+        title = _tokens(TITLES["Phú Thọ"])
+    if title in _KEYS:
+        text = "gioi thieu " + title
     topics = _SUBJECT.findall(text)
     rest = _SUBJECT.sub(" ", text)
     places = _REGION.findall(rest)

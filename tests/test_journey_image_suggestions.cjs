@@ -195,3 +195,42 @@ test('partial matches, unlinked evidence and existing guide links stay intact', 
     assert.equal(details.querySelector('p').textContent, fact);
   }
 });
+
+const baNaIntro = 'Sun World Bà Nà Hills là khu du lịch trên vùng Núi Chúa thuộc Đà Nẵng, nổi bật với cảnh quan núi rừng, cáp treo, kiến trúc theo chủ đề và các không gian giải trí.';
+const baNaReply = 'Bà Nà Hills. ' + baNaIntro + ' Các điểm có thể tìm hiểu gồm Cầu Vàng, Làng Pháp, Vườn hoa.';
+function profileCard(text, {workspace, hidden, linked, secondPlace, overview = baNaIntro} = {}) {
+  const ctx = vm.createContext({window:{}, document:{createElement:t => new Element(t), createTextNode:t => t}});
+  vm.runInContext(section('  function make(', '  function norm(') +
+    section('  function imageMetadata(', '  function renderItinerary(') +
+    section('  function displayedFactEnd(', '  function renderAdaptive(') +
+    section('  function renderStructuredResult(', '  function urgentTour('), ctx);
+  const place = {name:'Bà Nà Hills', region:'Miền Trung', overview,
+    highlights:['Cầu Vàng','Làng Pháp','Vườn hoa','Hệ thống cáp treo'],
+    culture:'Kiến trúc', history:'Lịch sử cáp treo', food:'Nhà hàng', image_source_url:good.source_url};
+  const result = {destination_context:[place]};
+  if (secondPlace) result.destination_context.push({name:'Đà Nẵng', overview:'Đô thị biển'});
+  const answer = new Element('p');
+  answer.textContent = text;
+  answer.hidden = Boolean(hidden);
+  if (linked) answer.append(new Element('a'));
+  const root = ctx.renderStructuredResult(result, workspace ? null : answer);
+  return root.querySelector('.ai-knowledge-results').querySelector('.ai-knowledge-item');
+}
+
+test('single chat profile removes only the exact visible Bà Nà introduction', () => {
+  const card = profileCard(baNaReply.normalize('NFD'));
+  assert.deepEqual(card.querySelectorAll('p').map(p => p.textContent),
+    ['Văn hóa: Kiến trúc', 'Lịch sử: Lịch sử cáp treo', 'Ẩm thực: Nhà hàng']);
+  assert.equal(card.querySelector('.ai-knowledge-region').textContent, 'Miền Trung');
+  assert.equal(card.querySelectorAll('div')[1].children[1], 'Cầu Vàng · Làng Pháp · Vườn hoa · Hệ thống cáp treo');
+  assert.equal(card.querySelector('.ai-knowledge-image-wrap').dataset.imageSource, good.source_url);
+});
+test('workspace, other places, linked answers, brief and incomplete matches preserve the profile', () => {
+  for (const options of [{workspace:true},{secondPlace:true},{linked:true},{hidden:true}]) {
+    assert.equal(profileCard(baNaReply, options).querySelector('p').textContent, baNaIntro);
+  }
+  for (const text of ['Tóm tắt', baNaIntro.slice(0, 24), 'Không phải ' + baNaIntro]) {
+    assert.equal(profileCard(text).querySelector('p').textContent, baNaIntro);
+  }
+  assert.equal(profileCard('Độ cao 1500 m.', {overview:'Độ cao 150'}).querySelector('p').textContent, 'Độ cao 150');
+});

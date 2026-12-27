@@ -314,7 +314,7 @@
     item.append(make("b", "", label), make("span", "", Array.isArray(value) ? value.join(" · ") : value));
     grid.appendChild(item);
   }
-  function renderKnowledge(result, root) {
+  function renderKnowledge(result, root, visibleAnswer = "") {
     const destinations = Array.isArray(result.destination_context) ? result.destination_context : [];
     if (!destinations.length) return;
     const grid = make("div", "ai-knowledge-results");
@@ -323,7 +323,9 @@
       const card = make("article", "ai-knowledge-item");
       card.appendChild(make("div", "ai-knowledge-item-title", "📍 " + (d.name || "Điểm đến")));
       if (d.region) card.appendChild(make("span", "ai-knowledge-region", d.region));
-      if (d.overview) card.appendChild(make("p", "", d.overview));
+      if (d.overview && (!visibleAnswer || displayedFactEnd(visibleAnswer, d.overview) < 0)) {
+        card.appendChild(make("p", "", d.overview));
+      }
       if (d.highlights && d.highlights.length) {
         const row = make("div");
         row.append(make("b", "", "Điểm nổi bật: "), document.createTextNode(d.highlights.join(" · ")));
@@ -728,7 +730,7 @@
     }
   }
 
-  function renderStructuredResult(result) {
+  function renderStructuredResult(result, chatAnswer) {
     if (!result || typeof result !== "object") return null;
     const days = Array.isArray(result.days) ? result.days : [];
     const destinations = Array.isArray(result.destination_context) ? result.destination_context : [];
@@ -737,7 +739,13 @@
     if (days.length) {
       root.classList.add("analysis-result", "ai-itinerary-details", "ai-conversation-context");
       renderItinerary(result, root);
-    } else renderKnowledge(result, root);
+    } else {
+      // Only compare the current visible plain-text reply with a single profile.
+      // The workspace and any hidden full analysis need their own overview.
+      const visible = destinations.length === 1 && chatAnswer?.childElementCount === 0 && !chatAnswer.hidden
+        ? chatAnswer.textContent.normalize("NFC") : "";
+      renderKnowledge(result, root, visible);
+    }
     return root.childElementCount ? root : null;
   }
 
@@ -1301,7 +1309,8 @@
         await new Promise(function (resolve) { requestAnimationFrame(function () { setTimeout(resolve, 0); }); });
         const contentKind = data.adaptive_content?.kind;
         const destinationResult = contentKind === "DESTINATION_PROFILE";
-        const structured = replaceWorkspace || destinationResult ? renderStructuredResult(data.result) : null;
+        const chatAnswer = !replaceWorkspace && data.adaptive_content?.subjects?.length === 1 ? answer : null;
+        const structured = replaceWorkspace || destinationResult ? renderStructuredResult(data.result, chatAnswer) : null;
         const itinerary = document.getElementById("workspace-itinerary-content");
         const knowledge = document.getElementById("workspace-knowledge-content");
         if (replaceWorkspace) {
