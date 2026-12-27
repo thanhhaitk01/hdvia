@@ -40,6 +40,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check canonical site and preview origins without network access
+        run: node --test qa/browser-origin.test.cjs
       - name: Install application and prepare checked OCR assets
         run: |
           python -m pip install -r requirements.txt
@@ -120,14 +122,7 @@ jobs:
         run: |
           node - <<'NODE'
           const fs = require("fs");
-          const raw = process.env.HDVIA_REQUESTED_URL || "https://www.hdvia.vn";
-          const url = new URL(raw);
-          if (url.protocol !== "https:" || url.username || url.password || url.port ||
-              url.pathname !== "/" || url.search || url.hash ||
-              !(/^(?:hdvia\.vn|www\.hdvia\.vn|hdvia-(?:1-0-staging-)?[a-z0-9]+-thanhhaitk01\.vercel\.app)$/.test(url.hostname))) {
-            throw new Error("Unapproved HDVIA test origin.");
-          }
-          const base = url.hostname === "hdvia.vn" ? "https://www.hdvia.vn" : url.origin;
+          const base = require('./qa/browser/test-origin.cjs')(process.env.HDVIA_REQUESTED_URL);
           const sha = process.env.HDVIA_EXPECTED_SHA;
           const version = fs.readFileSync("VERSION", "utf8").trim();
           if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("Missing expected commit.");
