@@ -7,16 +7,23 @@ import re
 from collections import defaultdict
 from functools import lru_cache
 from knowledge_claims import has_public_evidence
+from heritage_scope import elapsed_years, heritage_plan, historical_assertion, inscription_fact
 from response_structure import build_response_structure, editorial_review
 from guide_composition import render_guide_clause
-from answer_focus import explicit_focus_gap, focus_gap_notice, explicit_causal_request, CAUSAL_GAP, CAUSAL_BACKGROUND_NOTICE
+from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, TOPIC_EXCLUSION,
+                          explicit_causal_request, explicit_focus_gap, focus_gap_notice,
+                          food_serving_request, mark_food_requirements, required_food_checks,
+                          split_food_request, geographic_followups, local_requirement_clauses,
+                          requirement_waiver)
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
     guide_context_bridge, guide_reflection_prompt, guide_theme_opening, guide_interpretive_cue,
     guide_chronology_prefix, guide_content_class, guide_mode_request, LEGEND_LABEL)
 from knowledge_recognition import facet_terms, normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
-from knowledge_synthesis import collect_facet, render_sections, reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request, requested_explanation_aspect, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION
+from knowledge_synthesis import (ARCHITECTURE_SCOPE_INCOMPLETE, collect_facet, render_sections,
+    reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request,
+    requested_explanation_aspect, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION)
 
 VERSION="3.0-cognition-1"
 # Explicit query facets. Stable topic IDs connect to the approved 40-domain
@@ -49,7 +56,7 @@ FACETS=(
  ("topic:23","Văn học",("văn học","thơ ca","tác phẩm"),"literature"),
  ("topic:24","Truyền thuyết và giai thoại",("truyền thuyết","giai thoại","chuyện dân gian"),"legends"),
  ("topic:25","Làng nghề",("làng nghề","nghề truyền thống"),"crafts"),
- ("topic:26","Ẩm thực",("ẩm thực","đặc sản","món ăn"),"food"),
+ ("topic:26","Ẩm thực",("ẩm thực","đặc sản","món ăn","món đặc trưng",*FOOD_MENU_CUES),"food"),
  ("topic:26/origin","Nguồn gốc ẩm thực",("nguồn gốc ẩm thực","nguồn gốc món ăn","nguồn gốc món"),"food_origin"),
  ("topic:26/serving","Cách thưởng thức món ăn",(),None),
  ("topic:27","Kiến trúc",("kiến trúc","phong cách kiến trúc"),"architecture"),
@@ -107,8 +114,16 @@ def _phrase(text,term):
     return _phrase_in(_phrase_context(text),term)
 
 def _facets(text):
+    from answer_focus import request_phrase
+
+    def matches(facet, phrase_context):
+        terms = BY_ID[facet][2]
+        if facet == "topic:27":
+            return request_phrase(phrase_context[0], *terms)
+        return any(_phrase_in(phrase_context, term) for term in terms)
+
     context=_phrase_context(text)
-    rows=[row[0] for row in FACETS if any(_phrase_in(context,k) for k in row[2])]
+    rows=[row[0] for row in FACETS if matches(row[0], context)]
     # Mask matched deep phrases before rechecking generic parent keywords,
     # including broad terms from another parent ("lịch sử lãnh thổ", for
     # example, is not a separate request for general local history).
@@ -126,7 +141,7 @@ def _facets(text):
                         masked[i:i+len(parts)]=["__deep__"]*len(parts)
         remaining=(" "+" ".join(masked)+" ",context[1])
         rows=[f for f in rows if (not f.startswith("topic:") and f != "overview") or "/" in f
-              or any(_phrase_in(remaining,k) for k in BY_ID[f][2])]
+              or matches(f, remaining)]
     # In alternative descriptions of festivals, "cultural" modifies the
     # event. Keep any separate culture request, including a second clause.
     if "topic:18" in rows and "topic:19" in rows:
@@ -357,20 +372,259 @@ def _rich_overview_plan(masked, subjects, recognition, primary):
                      "strict":False} for f in facets]}
 
 
+# A facet identifies the subject area. These narrower requests also need a
+# reviewed question tied to the exact object and relation being asked about.
+_SPECIALIST_DETAILS = (
+    ("topic:26/ingredients", "nguyên liệu của sản phẩm được hỏi",
+     r"\b(?:dung|lam tu|che bien tu|chon) (?:loai )?(?:ca|gao|bot|thit|hat|nguyen lieu) (?:nao|gi)\b"),
+    ("topic:25/craft_products", "công dụng của sản phẩm thủ công",
+     r"\b(?:tranh|gom|do go|do thu cong|san pham lang nghe)\b.*"
+     r"\b(?:dung|su dung) (?:de |vao viec )?(?:tho cung|tho tu|trang tri)\b"),
+    ("topic:22/folk_performance", "trình tự các phần diễn xướng",
+     r"\b(?:hat|mua|dien xuong|trinh dien)\b.*\b(?:chang|phan dien|giai doan|lop dien) nao\b"),
+    ("topic:27", "các bộ phận của công trình",
+     r"\b(?:bo phan|hang muc|cau kien)(?: cau thanh)? (?:nao|gi)\b"),
+    ("topic:04", "tên các dòng sông được hỏi",
+     r"\b(?:nam|o|toa lac) giua (?:hai |ba |cac |nhung )?(?:dong )?song (?:nao|gi)\b"),
+    ("topic:17/livelihoods", "sinh kế của nhóm cư dân được hỏi",
+     r"\b(?:sinh ke (?:gi|nao)|muu sinh bang nghe gi|song bang nghe gi|lam nghe gi)\b"),
+)
+_CRAFT_USES = (
+    ("công dụng thờ cúng", r"\b(?:tho cung|tho tu)\b"),
+    ("công dụng trang trí", r"\b(?:trang tri|bay tri)\b"),
+)
+
+
+def _specialist_detail_plan(query, masked, subjects, action, year, time_unresolved):
+    if (action != "LOOKUP" or len(subjects) != 1 or not subjects[0].get("is_geographic")
+            or len(query) > 280):
+        return None
+    text = normalize(masked, fold=True)
+    jobs = []
+    for facet, label, cue in _SPECIALIST_DETAILS:
+        if not re.search(cue, text):
+            continue
+        roles = [(name, pattern) for name, pattern in _CRAFT_USES if re.search(pattern, text)] if facet == "topic:25/craft_products" else []
+        jobs.append({"entity": subjects[0], "facet": facet, "label": label, "strict": True,
+                     "reviewed_detail_question": normalize(query), "required_roles": roles})
+    if not jobs:
+        return None
+    return {"version": VERSION, "action": action, "topics": [job["facet"] for job in jobs],
+            "excluded_topics": [], "scope_mode": "EXACT_DETAIL", "duration_minutes": None,
+            "year": year, "time_unresolved": time_unresolved, "jobs": jobs,
+            "specialist_detail_scope": True, "shared_qualified_gap_scope": True}
+
+
+# Strip only grammatical framing. The remaining words must still form a
+# complete introduction with one subject. In particular, an unrecognised
+# landmark before a recognised province cannot disappear with the masking.
+_AUDIENCE = r"(?:toi|minh|em|anh|chi|khach|du khach|doan khach)"
+_BRIEF = r"(?:vai|doi|mot vai) net(?: chinh)?"
+_INTRO = re.compile(
+    rf"(?:(?:ban(?: co the)?|hay|xin|vui long|{_AUDIENCE} muon(?: biet)?) )?"
+    rf"(?:(?:cho|giup) {_AUDIENCE} (?:xin )?)?"
+    rf"(?:(?:gioi thieu|ke|noi|tom tat|tim hieu)(?: (?:cho|giup) {_AUDIENCE})?"
+    rf"(?: chung| ngan gon| so luoc| so qua| qua| tong quan| {_BRIEF})?|"
+    rf"tong quan|{_BRIEF}|mot doan gioi thieu|thong tin(?: chung)?|du lich)(?: ve)?"
+)
+_INTRO_END = re.compile(
+    rf"(?: (?:cho|giup) {_AUDIENCE})?(?: duoc khong)?(?: (?:nhe|nha|voi|vay|a)){{0,2}}$"
+)
+
+
+def _explicit_overview(masked):
+    request = normalize(masked, fold=True)
+    request = re.sub(r"\bzzsubjectboundaryzz(?: zzsubjectboundaryzz)*\b", "@", request)
+    request = re.split(r"\b(?:chua|khong) can\b", request, maxsplit=1)[0].strip()
+    request = _INTRO_END.sub("", request)
+    if request == "@":
+        return True
+    if re.fullmatch(r"(?:du lich )?@ co (?:net )?gi(?: dac biet| noi bat| dang chu y)?", request):
+        return True
+    request = request.removesuffix(" noi chung")
+    return request.endswith(" @") and bool(_INTRO.fullmatch(request[:-2]))
+
+
+_LOCAL_RELATION_TOPICS = (
+    ("topic:36", "Địa điểm liên quan", ("địa điểm", "địa danh", "điểm tham quan", "thắng cảnh")),
+    ("topic:15", "Nhân vật liên quan", ("nhân vật", "danh nhân")),
+    ("topic:12", "Sự kiện liên quan", ("sự kiện", "mốc lịch sử", "biến cố")),
+    ("topic:16", "Di sản liên quan", ("di sản", "di tích")),
+)
+_RELATION_PREDICATE = re.compile(
+    r"\b(?:(?:moi )?(?:lien he|lien quan|quan he|ket noi)(?: truc tiep| mat thiet)? (?:voi|den|toi)"
+    r"|zzrelationattachedzz(?: lien| bo| truc tiep)? voi)\b"
+)
+_RELATION_LIST = re.compile(r"\b(?:nhung|cac|nao|gi|ke ten|liet ke)\b")
+_RELATION_CONTROL = re.compile(
+    r"\b(?:(?P<exclude>khong (?:can|hoi|ke|lay|de cap)|dung (?:noi|ke|lay|de cap)|loai tru|(?<!khong )bo qua)"
+    r"|(?P<only>(?<!khong )chi (?:can|hoi|lay|giu|noi ve|muon biet))"
+    r"|(?P<keep>zzrelationcontrastzz|nhung(?= (?:van|can|giu)\b)|van (?:can|hoi|giu|muon biet)))\b"
+)
+
+
+def _local_relation_topics(text):
+    context = _phrase_context(text)
+    return {facet for facet, _, terms in _LOCAL_RELATION_TOPICS
+            if any(_phrase_in(context, term) for term in terms)}
+
+
+def local_relationship_plan(query, recognition, primary):
+    """A place-specific list needs evidence for each requested category."""
+    subjects = recognition.get("entities", ())
+    if (primary not in {"RELATIONSHIPS", "GENERAL_QA", "FESTIVAL", "GEOGRAPHY"}
+            or recognition.get("purpose", "LOOKUP") != "LOOKUP"
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or len(subjects) != 1 or not subjects[0].get("is_geographic")
+            or subjects[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    masked = _without_names(query, recognition)
+    # Preserve the distinction between gắn and gần, and between nhưng and những.
+    masked = re.sub(r"\bgắn\b(?= (?:liền |bó |trực tiếp )?với\b)", "zzrelationattachedzz", masked)
+    masked = re.sub(r"\bnhưng\b", "zzrelationcontrastzz", masked)
+    scope = normalize(masked, fold=True)
+    controls = list(_RELATION_CONTROL.finditer(scope))
+    directives = [(match.lastgroup, scope[match.end():end]) for match, end in
+                  zip(controls, [match.start() for match in controls[1:]] + [len(scope)])]
+    main = scope[:controls[0].start()] if controls else scope
+    leading_only = not main.strip() and bool(directives) and directives[0][0] == "only"
+    if leading_only:
+        main = directives[0][1]
+    clauses = _RELATION_PREDICATE.split(main, maxsplit=1)
+    if len(clauses) != 2:
+        return None
+    left, right = clauses
+    subject = "zzsubjectboundaryzz"
+    if (subject in left) == (subject in right) or not (leading_only or _RELATION_LIST.search(main)):
+        return None
+    requested = right if subject in left else left
+    topics = _local_relation_topics(requested)
+    if not topics or (primary == "FESTIVAL" and len(topics) == 1
+                      and any(_phrase(requested, term) for term in ("lễ hội", "ngày hội", "festival"))):
+        return None
+
+    excluded = set()
+    for directive, clause in directives:
+        affected = _local_relation_topics(clause)
+        if directive == "exclude":
+            topics -= affected
+            excluded |= affected
+        elif directive == "only" and affected:
+            excluded |= topics - affected
+            topics = affected
+            excluded -= affected
+        elif directive == "keep":
+            topics |= affected
+            excluded -= affected
+    entity = subjects[0]
+    jobs = [{"entity": entity, "facet": facet, "label": label, "strict": True}
+            for facet, label, _ in _LOCAL_RELATION_TOPICS if facet in topics]
+    if not jobs:
+        return None
+    year, time_unresolved = _time_constraint(" ".join([main, *(clause for directive, clause in directives
+                                                            if directive != "exclude")]))
+    return {"version": VERSION, "action": "LOOKUP", "scope_mode": "SHARED", "duration_minutes": None,
+            "topics": [job["facet"] for job in jobs],
+            "excluded_topics": [facet for facet, _, _ in _LOCAL_RELATION_TOPICS if facet in excluded], "jobs": jobs,
+            "year": year, "time_unresolved": time_unresolved, "local_relationship_scope": True,
+            "shared_qualified_gap_scope": True}
+
+
+_LOCAL_MAIN_FACETS = {"topic:09": "HISTORY", "topic:26": "FOOD", "topic:40": "TOURISM",
+                      "topic:03/seasonal_tourism": "TOURISM"}
+
+
+def _local_main_facet(query):
+    if is_seasonal_travel_query(query) or (
+            any(_phrase(query, term) for term in ("tham quan", "thăm", "du lịch"))
+            and any(_phrase(query, term) for term in ("mùa nào", "tháng nào"))
+            and not any(_phrase(query, term) for term in ("mấy giờ", "dự báo", "hôm nay", "mở cửa"))):
+        return "topic:03/seasonal_tourism"
+    facets = _facets(query)
+    if len(facets) == 1 and facets[0] in _LOCAL_MAIN_FACETS:
+        if facets[0] != "topic:26" or any(_phrase(query, term) for term in FOOD_MENU_CUES):
+            return facets[0]
+    return None
+
+
+def qualified_geographic_plan(query, recognition):
+    """Plan independent requirements about one resolved place and stable core."""
+    entities = recognition["entities"]
+    if (len(query) > 1000 or len(entities) != 1 or not entities[0]["is_geographic"]
+            or recognition["purpose"] != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific")):
+        return None
+    clauses = list(local_requirement_clauses(query, _local_main_facet))
+    if len(clauses) < 2:
+        return None
+    entity = entities[0]
+    supplementary = []
+    food_checks = []
+    main = None
+    for clause in clauses:
+        if waiver := requirement_waiver(clause):
+            # A leading waiver suppresses only this clause. An inline waiver
+            # with its own preceding request is left to the existing planner.
+            if normalize(clause[:waiver.start()]) not in {"", "tôi", "mình", "em", "và", "nhưng"}:
+                return None
+            continue
+        checks = tuple(geographic_followups(clause))
+        if checks:
+            supplementary.extend({"entity": entity, "facet": f"request:{key}", "label": label,
+                                  "strict": True, "hold": True} for key, label in checks)
+        elif _facets(clause) == ["topic:31/population_total"]:
+            year, unresolved = _time_constraint(clause)
+            label = f"dân số năm {year}" if year else "dân số theo mốc và địa giới được hỏi"
+            supplementary.append({"entity": entity, "facet": "topic:31/population_total",
+                                  "label": label, "strict": True, "year": year,
+                                  "hold": unresolved or not year})
+        elif needs := required_food_checks(clause):
+            food_checks.extend(needs)
+        else:
+            if main is not None or not (facet := _local_main_facet(clause)):
+                return None
+            year, unresolved = _time_constraint(clause)
+            main = {"entity": entity, "facet": facet, "label": BY_ID[facet][1], "strict": True,
+                    "year": year, "hold": unresolved}
+            if explicit_focus_gap(clause, _LOCAL_MAIN_FACETS[facet]) or explicit_causal_request(clause, _LOCAL_MAIN_FACETS[facet]):
+                return None
+    if not main:
+        return None
+    primary = _LOCAL_MAIN_FACETS[main["facet"]]
+    if food_checks and primary != "FOOD":
+        return None
+    jobs = [main, *{(job["facet"], job.get("year"), job["label"]): job for job in supplementary}.values()]
+    return {"action": "LOOKUP", "version": VERSION, "output_intent": primary,
+            "qualified_geographic_scope": True, "jobs": jobs, "scope_mode": "CLAUSE",
+            "topics": list(dict.fromkeys(job["facet"] for job in jobs)), "duration_minutes": None,
+            "response_structure": build_response_structure(query, primary),
+            "food_requirements": tuple(dict.fromkeys(food_checks))}
+
+
 def plan_query(query, recognition, primary, *, typed_view=None):
     """Return bounded local work units; a supplied QA view avoids global reads."""
     def index_view():
         return _typed_index() if typed_view is None else typed_view
+    food_text, food_exclusions = split_food_request(query)
+    food_requirements = required_food_checks(food_text)
+    serving = food_serving_request(food_text, culinary_context=primary == "FOOD")
+    if primary in {"PRICE", "OPENING_HOURS", "CURRENT_STATUS"} and serving and food_requirements:
+        primary = "FOOD"
     if primary in OPERATIONAL or recognition.get("ambiguities") or recognition.get("unresolved_specific"):
         return None
     subjects=list(recognition.get("entities",[]))
     if not subjects or any(e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION" for e in subjects):
         return None
     masked=_without_names(query,recognition)
+    if historical := heritage_plan(query, masked, recognition):
+        return {"version": VERSION, **historical}
     rich=_rich_overview_plan(masked,subjects,recognition,primary)
     if rich:
         rich["response_structure"]=build_response_structure(query,primary)
         return rich
+    relationships = local_relationship_plan(query, recognition, primary)
+    if relationships:
+        return relationships
     # Resolve food aliases only for a food-scoped request. The same mapping
     # must be used on both sides of an explicit exclusion.
     food_subjects=[e for e in subjects if not e.get("is_geographic")]
@@ -410,34 +664,49 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         return rows
 
     # Explicit trailing exclusions are constraints, not requested topics.
-    exclusion=re.search(r"\b(?:không cần|không đề cập|không so sánh|đừng nói|bỏ qua)\b(.+)$",masked)
-    excluded=_facets(exclusion.group(1)) if exclusion else []
-    if exclusion and food_scope:
-        excluded=food_facets(exclusion.group(1), excluded)
-    if excluded: masked=masked[:exclusion.start()].strip()
+    exclusion=TOPIC_EXCLUSION.search(masked)
+    excluded_text = food_exclusions if primary == "FOOD" else exclusion[1] if exclusion else ""
+    excluded = _facets(excluded_text)
+    if primary == "FOOD" and food_serving_request(excluded_text, culinary_context=True):
+        excluded.append("topic:26/serving")
+    if excluded_text and food_scope:
+        excluded = food_facets(excluded_text, excluded)
+    if excluded and exclusion and primary != "FOOD":
+        masked=masked[:exclusion.start()].strip()
     facets=[f for f in _facets(masked) if f not in excluded]
+    if primary != "FOOD" and not exclusion and not excluded:
+        action = recognition.get("purpose", "LOOKUP")
+        year, unresolved = _time_constraint(query)
+        detail = _specialist_detail_plan(query, masked, subjects, action, year, unresolved)
+        if detail:
+            return detail
+    if primary == "FOOD" and "opening_hours" in food_requirements and "topic:39" in facets:
+        service_clauses = [part for part in re.split(r"[.!?;,\n]|\s+và\s+", food_text, flags=re.I)
+                           if "topic:39" in _facets(part)]
+        if service_clauses and all("opening_hours" in required_food_checks(part) for part in service_clauses):
+            facets.remove("topic:39")
     # A geographic culinary question can mention "món đặc trưng" without
     # the literal parent keyword. Keep origin and serving as separate exact
     # evidence requirements; never substitute the destination overview.
     local_food_detail = (primary == "FOOD" and len(subjects) == 1
-        and subjects[0].get("is_geographic") and not exclusion
+        and subjects[0].get("is_geographic")
         and recognition.get("purpose", "LOOKUP") == "LOOKUP"
         and not set(facets) - {"overview", "topic:26", "topic:26/origin"}
-        and not any(_phrase(masked, t) for t in ("tổng quan", "giới thiệu chung"))
-        and any(_phrase(masked, t) for t in ("món đặc trưng", "món ăn", "đặc sản", "ẩm thực")))
-    local_food_detail = local_food_detail and any(_phrase(masked, t) for t in ("nguồn gốc", "cách thưởng thức"))
+        and not any(_phrase(masked, t) for t in ("tổng quan", "giới thiệu chung")))
+    local_food_detail = local_food_detail and (serving or _phrase(food_text, "nguồn gốc"))
     if local_food_detail:
         details = []
-        if _phrase(masked, "nguồn gốc"):
+        if _phrase(food_text, "nguồn gốc") and "topic:26/origin" not in excluded:
             details.append("topic:26/origin")
-        if _phrase(masked, "cách thưởng thức"):
+        if serving and "topic:26/serving" not in excluded:
             details.append("topic:26/serving")
         if details:
             # A separate request for representative specialties must not
             # disappear when serving/origin is also explicitly requested.
-            enumerating = any(_phrase(masked, term) for term in (
+            enumerating = "topic:26" not in excluded and any(_phrase(food_text, term) for term in (
                 "đặc sản tiêu biểu", "những món ăn", "các món ăn tiêu biểu",
-                "đặc sản nào", "món ăn nào", "đặc sản và nguồn gốc", "ẩm thực và nguồn gốc"))
+                "đặc sản nào", "món ăn nào", "đặc sản và nguồn gốc", "ẩm thực và nguồn gốc", "một món",
+                *FOOD_MENU_CUES))
             facets = (["topic:26"] if enumerating else []) + details
     # The same explicit seasonal intent used by recognition must route to
     # the specialist typed facet, not an unrelated generic destination summary.
@@ -489,12 +758,14 @@ def plan_query(query, recognition, primary, *, typed_view=None):
                 "duration_minutes":None,"scope_mode":"SINGLE_EXPLANATION","jobs":[],
                 "explain_subject":subjects[0],"analysis_key":analysis_key,"year":year,
                 "time_unresolved":time_unresolved}
-    if action=="LOOKUP" and len(subjects)==2 and not excluded and not facets and any(
-            _phrase(masked,k) for k in ("mối quan hệ","mối liên hệ","liên quan gì","liên hệ gì")):
+    from knowledge_synthesis import requested_relation_kind
+    pair_kind = requested_relation_kind(masked) if len(subjects) == 2 and primary == "RELATIONSHIPS" else None
+    if action=="LOOKUP" and len(subjects)==2 and not excluded and (pair_kind or not facets and any(
+            _phrase(masked,k) for k in ("mối quan hệ","mối liên hệ","liên quan gì","liên hệ gì"))):
 
         return {"version":VERSION,"action":"RELATION","topics":[],"excluded_topics":[],
                 "duration_minutes":None,"scope_mode":"PAIR","jobs":[],
-                "pair_subjects":subjects,"year":year,
+                "pair_subjects":subjects,"year":year,"relation_kind":pair_kind,
                 "multiple_years":time_unresolved}
     if nongeo and action!="COMPARE":
         # A named person/food/belief may be discussed in a place; the place is
@@ -528,7 +799,10 @@ def plan_query(query, recognition, primary, *, typed_view=None):
     # bridge from a published source-reviewed claim to the actual answer path.
     subject_ids={e["entity_id"] for e in subjects}
     typed_subjects=index_view()[0] & subject_ids
-    if not facets and typed_subjects:
+    overview_admitted = len(subjects) == 1 and _explicit_overview(masked)
+    if facets == ["overview"] and action == "LOOKUP" and not overview_admitted:
+        facets = []
+    if not facets and typed_subjects and primary != "FOOD" and overview_admitted:
         facets=["overview"]
     exact=any(_phrase(masked,p) for p in ("bao nhiêu","số liệu","chính xác","năm nào","ngày nào","ai là","ai đã","nguồn gốc","thành lập năm"))
     # Specific origin and numerical subtopics need their own evidence.
@@ -570,7 +844,7 @@ def plan_query(query, recognition, primary, *, typed_view=None):
     shared_qualified_gap=bool(shared_knowledge_authority() and action=="LOOKUP"
         and len(subjects)==1 and subjects[0].get("is_geographic")
         and subjects[0].get("recognition_status") in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}
-        and not exclusion and bool(facets)
+        and (not exclusion or local_food_detail) and bool(facets)
         and ((simple_topic and facets==[simple_topic[1]]
               and (year or time_unresolved or explicit_causal_request(query,primary)))
              or local_food_detail))
@@ -611,7 +885,8 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
     guide_audience=delivery.get("guide_audience","GENERAL")
     guide_style=delivery.get("guide_style","STORY")
-    return {"shared_exact_gap_scope":shared_exact_gap,"shared_qualified_gap_scope":shared_qualified_gap,"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved}
+    return {"shared_exact_gap_scope":shared_exact_gap,"shared_qualified_gap_scope":shared_qualified_gap,"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved,
+            "food_requirements": food_requirements if any(f.split("/")[0] == "topic:26" for f in facets) else ()}
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
@@ -619,6 +894,19 @@ def _typed_value(row, job, year):
     # A relation-specific assertion needs an explicit pair request. Ordinary
     # facet jobs have no second identity, even if their primary entity matches.
     if row.get("related_entity_id"): return ""
+    if job.get("history_field") and not historical_assertion(row, job):
+        return ""
+    if question := job.get("reviewed_detail_question"):
+        reviewed = normalize(row.get("question"))
+        question_key = normalize(question, fold=True)
+        same_request = reviewed == question or (question_key == question and normalize(reviewed, fold=True) == question_key)
+        if (not same_request or row.get("publication_authorized") is not True
+                or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+                or not isinstance(row.get("value"), str) or re.search(r"[?？]", row["value"])):
+            return ""
+        roles = job["required_roles"]
+        if roles and not any(re.search(pattern, normalize(row["value"], fold=True)) for _, pattern in roles):
+            return ""
     if year:
         parent=job["facet"].split("/",1)[0]
         if parent in HISTORICAL_EVENT_TOPICS:
@@ -1205,6 +1493,14 @@ def _synthesize_pair(plan, index=None):
     rows=_typed_subject_rows(index, ids)
     links,conflicts=([],0) if plan.get("multiple_years") else reviewed_pair_links(
         rows,a["entity_id"],b["entity_id"],plan.get("year"))
+    kind = plan.get("relation_kind")
+    if kind:
+        # This specific grammar is ordered: the first subject bears the
+        # relationship to the second. Reverse edges do not answer it.
+        from knowledge_synthesis import direct_relation_assertion
+        links = [link for link in links if link["relation_type"] == kind
+                 and link["entity_id"] == a["entity_id"]
+                 and direct_relation_assertion(link["fact"], kind, a, b)]
     selected_count=len(links)
     links=[link for link in links if _confirm_selected_rows(rows,link["claim_ids"],"COGNITION_RELATION")]
     rejected_count=selected_count-len(links)
@@ -1233,12 +1529,13 @@ def _synthesize_pair(plan, index=None):
         lines.append("Các nguồn về mối liên hệ chưa thống nhất.")
     if rejected_count:
         lines.append("Một phần dữ kiện chưa được xác nhận." if evidence else "Dữ kiện chưa được xác nhận.")
+    complete = bool(kind and evidence and not conflicts and not rejected_count)
     return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
-            "data_status":"PARTIAL" if evidence else "UNKNOWN","knowledge_evidence":evidence,
+            "data_status":"VERIFIED" if complete else "PARTIAL" if evidence else "UNKNOWN","knowledge_evidence":evidence,
             "sources":list(dict.fromkeys(x["source"] for x in evidence)),
             "cognition":{"version":VERSION,"action":"RELATION","guide_quality":None,"guide_mode":None,
                          "topics":[],"excluded_topics":[],"scope_mode":"PAIR","duration_minutes":None,
-                         "fulfilled":int(bool(evidence) and not conflicts and not rejected_count),"total":1,"complete":False,
+                         "fulfilled":int(bool(evidence) and not conflicts and not rejected_count),"total":1,"complete":complete,
                          "coverage":[{"entity_id":a["entity_id"],"related_entity_id":b["entity_id"],
                                       "subject":a["name"],"topic_id":"relation","label":"Mối liên hệ",
                                       "status":"PARTIAL" if evidence else "MISSING","fact_count":len(evidence),
@@ -1388,10 +1685,26 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
     from hashlib import sha256
     sections=[]
     evidence=[];coverage=[];missing=[];fulfilled=0;conflict_count=0
+    detail_gaps=[]
+    calculations=[]
     for job in plan["jobs"]:
         entity=job["entity"];facet=job["facet"];label=job["label"]
-        facts,conflicts=([],[]) if plan.get("time_unresolved") else collect_facet(claim_index.get((entity["entity_id"],facet),()),lambda row:_typed_value(row,job,plan.get("year")),facet)
-        if (allow_catalog and not facts and not conflicts and not job["strict"]
+        year = job.get("year", plan.get("year"))
+        rows = claim_index.get((entity["entity_id"], facet), ())
+        if plan.get("time_unresolved") or job.get("hold"):
+            facts, conflicts = [], []
+        elif job.get("history_field") == "unesco":
+            fact = inscription_fact(job, rows)
+            facts, conflicts = ([fact] if fact else []), []
+        else:
+            facts, conflicts = collect_facet(rows, lambda row: _typed_value(row, job, year), facet)
+            # Different claim slots cannot break a tie about a single field.
+            if job.get("history_field") and len(facts) > 1:
+                facts, conflicts = [], [job["history_field"]]
+        incomplete_scope = ARCHITECTURE_SCOPE_INCOMPLETE in conflicts
+        if incomplete_scope:
+            conflicts.remove(ARCHITECTURE_SCOPE_INCOMPLETE)
+        if (allow_catalog and not facts and not conflicts and not incomplete_scope and not job["strict"]
                 and not plan.get("year") and not plan.get("time_unresolved")
                 and plan["action"]!="GUIDE_SCRIPT"):
             cat=entity.get("catalog") or {}
@@ -1416,10 +1729,15 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
                 continue
         rejected_count=len(facts)-len(retained)
         facts=retained
+        if job.get("history_field") == "duration" and facts:
+            calculations.append(elapsed_years(facts[0]["value"], entity))
         supported = bool(facts) and all(fact["source_urls"] and fact["claim_ids"] for fact in facts)
+        missing_roles = [name for name, pattern in job.get("required_roles", ())
+                         if not any(re.search(pattern, normalize(fact["value"], fold=True)) for fact in facts)]
+        detail_gaps.extend(missing_roles)
         if conflicts:
             state = "PARTIAL_CONFLICT" if facts else "CONFLICT"
-        elif rejected_count:
+        elif rejected_count or incomplete_scope or missing_roles:
             state = "PARTIAL" if facts else "MISSING"
         elif supported:
             state = "AVAILABLE"
@@ -1429,12 +1747,19 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
             state = "REFERENCE" if facts else "MISSING"
         conflict_count+=len(conflicts)
         coverage.append({"entity_id":entity["entity_id"],"subject":entity["name"],"topic_id":facet,"label":label,"status":state,
+                         **({"reviewed_scope_incomplete":True} if incomplete_scope else {}),
                          "fact_count":len(facts),"conflict_count":len(conflicts),
                          "unconfirmed_fact_count":rejected_count})
-        sections.append({"entity_id":entity["entity_id"],"subject":entity["name"],"label":label,"facet":facet,"facts":facts})
-        if supported and not conflicts and not rejected_count: fulfilled+=1
+        display_facts = facts
+        if facet == "topic:27":
+            available_spans = {(fact["slot"], fact["value"]) for fact in facts}
+            display_facts = [fact for fact in facts if not any(
+                (fact["slot"], span) in available_spans for span in fact.get("display_covered_by", ()))]
+        sections.append({"entity_id":entity["entity_id"],"subject":entity["name"],"label":label,"facet":facet,
+                         "facts":display_facts})
+        if supported and not conflicts and not rejected_count and not incomplete_scope and not missing_roles: fulfilled+=1
         for fact in facts:
-            evidence.append({"entity_id":entity["entity_id"],"subject":entity["name"],"claim_key":facet,"source":fact["source"],
+            evidence.append({"entity_id":entity["entity_id"],"subject":fact.get("subject", entity["name"]),"claim_key":facet,"source":fact["source"],
                              "fact":fact["value"][:1200],"confidence":"MEDIUM","claim_slot":fact["slot"],
                              **({"guide_facet_label": label,
                                  "value_sha256":sha256(" ".join(fact["value"].split()).encode("utf-8")).hexdigest()}
@@ -1444,13 +1769,16 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
                                 if plan["action"]=="GUIDE_SCRIPT" and fact.get("reviewed_aspects") else {}),
                              "source_urls":fact["source_urls"],"event_year":fact["event_year"],
                              "status":"VERIFIED" if fact["source_urls"] and fact["claim_ids"] else "REFERENCE"})
-        if not supported or conflicts or rejected_count:
+        if not supported or conflicts or rejected_count or incomplete_scope or missing_roles:
             reason=(" (dữ liệu chưa thống nhất)" if conflicts else "")
             if facts and not supported:
                 reason+=" (mới có thông tin tham khảo)"
             if rejected_count:
                 reason+=" (một phần dữ kiện chưa được xác nhận)" if facts else " (dữ kiện chưa được xác nhận)"
-            missing.append((entity["entity_id"],entity["name"],label+reason))
+            if incomplete_scope:
+                reason+=" (một phần mệnh đề kiến trúc chưa được xác nhận phạm vi và nguồn)"
+            missing.extend((entity["entity_id"], entity["name"], missing_label+reason)
+                           for missing_label in (missing_roles or [label]))
     comparison=None
     if plan["action"]=="COMPARE":
         comparison={"state":"UNRESOLVED_TIME","text":""} if plan.get("time_unresolved") else compare_approved_population(
@@ -1461,6 +1789,7 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         lines,guide_report=build_guide_narrative(plan,sections)
     else:
         lines=render_sections(plan,sections if plan["action"]=="COMPARE" else [s for s in sections if s["facts"]])
+    lines.extend(x for x in calculations if x)
     if comparison and comparison["state"]!="NOT_APPLICABLE":
         if comparison["text"]:
             lines.append(comparison["text"])
@@ -1502,6 +1831,10 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
     if focus_gap:
         lines.append(focus_gap_notice(focus_gap) if evidence else "Chưa đủ căn cứ để giải thích cụ thể "+focus_gap+".")
     scope_gaps=[focus_gap] if focus_gap else []
+    if plan.get("local_relationship_scope") or plan.get("qualified_geographic_scope"):
+        scope_gaps.extend(entry["label"].lower() for entry in coverage if entry["status"] != "AVAILABLE")
+    if plan.get("specialist_detail_scope"):
+        scope_gaps.extend(dict.fromkeys([*detail_gaps, *(entry[2] for entry in missing)]))
     if plan["action"]=="LOOKUP" and plan.get("causal_scope_gap"):
         scope_gaps.append(CAUSAL_GAP)
         lines.insert(0,CAUSAL_BACKGROUND_NOTICE if evidence else "Chưa đủ căn cứ để giải thích trực tiếp nguyên nhân được hỏi.")
@@ -1516,7 +1849,7 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         data_status = "PARTIAL"
     else:
         data_status = "REFERENCE" if evidence else "UNKNOWN"
-    return {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
+    result = {"answer":"\n".join(lines),"confidence":"MEDIUM" if evidence else "LOW",
             "data_status":data_status,
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
             **({"answer_scope_gaps":scope_gaps} if scope_gaps else {}),
@@ -1524,3 +1857,8 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT",
                                       "answer_depth":plan.get("answer_depth","SCOPED"),
                                       **({"comparison_state":comparison["state"]} if comparison else {})}}}
+    if required := plan.get("food_requirements"):
+        entities = {job["entity"]["entity_id"]:job["entity"] for job in plan["jobs"]
+                    if job["facet"].split("/")[0] == "topic:26"}
+        mark_food_requirements(result, required, entities.values())
+    return result

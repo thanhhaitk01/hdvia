@@ -587,9 +587,45 @@ def verified_images_for_entity(entity_id: str, subject: str, *, limit: int = 3):
             "external_calls":0}
 
 
+def is_inventory_request(question: str) -> bool:
+    """Distinguish a stored-label audit from finding or certifying photos."""
+    text = " ".join(re.sub(r"[^\wÀ-ỹĐđ→>\- ]+", " ", question.lower()).split())
+    return (any(term in text for term in ("kho ảnh", "danh sách ảnh", "ảnh đã lưu"))
+            and any(term in text for term in ("gắn sai", "thiếu bằng chứng", "thiếu nguồn",
+                                              "loại bỏ", "kiểm tra", "kiểm duyệt", "kiểm kê")))
+
+
+def render_stored_images(name, images):
+    lines = [f"Ảnh về {name} có hồ sơ kiểm chứng và quyền sử dụng trong kho HDVIA:"]
+    for index, row in enumerate(images, 1):
+        title = row["title"] or f"Ảnh {index}"
+        attribution = f"; tác giả: {row['artist']}" if row["artist"] else ""
+        lines.append(f"• {title} — {row['license']}{attribution}. Nguồn: {row['source_url']}")
+    lines.append("Đây là ảnh đã lưu có hồ sơ xác minh; không phải kết quả kiểm tra trực tuyến mới.")
+    return lines
+
+
+def inventory_subject(recognition):
+    entities = recognition.get("entities") or []
+    if (len(entities) != 1 or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or entities[0].get("is_geographic") is not True
+            or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"
+            or not entities[0].get("entity_id") or not entities[0].get("name")):
+        return None
+    return entities[0]
+
+
+INVENTORY_READ_FAILURES = ("MISSING", "INVALID", "UNREADABLE")
+
+
 def audit_inventory(subject: str) -> Dict[str, Any] | None:
+    """Return the inventory audit when a valid stored-label read is available."""
+    return read_inventory_audit(subject)[1]
+
+
+def read_inventory_audit(subject: str) -> tuple[str, Dict[str, Any] | None]:
     """Audit exact stored labels, not pixel identity or all photos of a region.
-    
+
     The report describes the actual local inventory at read time. Missing or
     malformed files must not be represented as an empty successful audit.
     """
@@ -599,11 +635,15 @@ def audit_inventory(subject: str) -> Dict[str, Any] | None:
 
     label = norm(subject)
     if not label:
-        return None
+        return "INVALID", None
     try:
         index, raw = _read_index()
-    except (OSError, ValueError):
-        return None
+    except FileNotFoundError:
+        return "MISSING", None
+    except ValueError:
+        return "INVALID", None
+    except OSError:
+        return "UNREADABLE", None
     blocked_keys = _blocked_media_keys(index["records"])
     rows = []
     issues = Counter()
@@ -620,7 +660,8 @@ def audit_inventory(subject: str) -> Dict[str, Any] | None:
         issues.update(reasons)
         rows.append({"media_id":record["media_id"], "stored_status":record.get("status"),
                      "blocked":is_blocked,"publishable":can_publish,"review_reasons":reasons})
-    return {"subject":subject,"scope":"EXACT_STORED_LABEL_ONLY",
+    return "READ", {"subject":subject,"scope":"EXACT_STORED_LABEL_ONLY",
+            "origin":"LOCAL_MEDIA_INDEX","publication_authorized":False,
             "inventory_sha256":hashlib.sha256(raw).hexdigest(),
             "total":len(rows),"blocked":blocked,"publishable":publishable,
             "issue_counts":dict(issues),"records":rows,

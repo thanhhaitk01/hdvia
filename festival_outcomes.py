@@ -1,0 +1,332 @@
+"""Festival edition scope and reviewed post-event activity selection."""
+from collections import defaultdict
+from datetime import date
+import re
+import unicodedata
+
+from knowledge_claims import has_public_evidence
+from knowledge_synthesis import collect_facet
+from learning_recheck import reviewed_answer
+from qa.frozen_answer_scope import stopped_reference_answer, stopped_review_enabled
+from tourism_temporal_policy import festival_activity_question, festival_request
+
+_STEMS = "giáp ất bính đinh mậu kỷ canh tân nhâm quý".split()
+_BRANCHES = "tý sửu dần mão thìn tỵ ngọ mùi thân dậu tuất hợi".split()
+_MONTHS = dict(zip("giêng hai ba tư năm sáu bảy tám chín mười".split(), range(1, 11)))
+_MONTHS.update({"mười một": 11, "chạp": 12, "mười hai": 12, "bốn": 4})
+_YEAR = r"năm (?P<year>[1-9]\d{3}|(?:" + "|".join(_STEMS) + ") (?:" + "|".join(_BRANCHES) + r"))\b"
+_LUNAR = (r"\b(?:kỳ tháng (?P<edition_month>[\w ]+?)|tháng (?P<lunar_month>[\w ]+?) âm lịch)"
+          r"(?= âm lịch\b| năm\b| nhuận\b|[,.;!?]|$| có\b| rước\b| đua\b| diễn\b)")
+_DATE = r"\b(?:[1-9]\d{3}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/[1-9]\d{3})\b"
+_EDITION_TERM = re.compile("|".join((r"(?P<edition_day>\bkỳ có ngày )?(?P<day>" + _DATE + ")",
+                                     _LUNAR, _YEAR)), re.I)
+_NAME = re.compile(
+    r"\b(?:lễ hội|lễ) (?P<name>[^,.;!?]{1,85}?)"
+    r"(?= (?:ở|tại|của|vào|vừa|sắp|đã|đang|có|kỳ|tháng|năm|ngày|rước|đua|diễn|"
+    r"dự kiến|kết thúc|thường|bao giờ)\b|[,.;!?]|$)", re.I)
+_REFERENCE = re.compile(r"\b(?:lễ hội|lễ|sự kiện) (?:này|ấy|đó|vừa nêu|ở đó|tại đó)\b", re.I)
+_ACTIVITIES = {
+    "PERFORMANCE": r"\b(?:diễn trò|màn trình diễn)\b",
+    "BOAT_RACE": r"\b(?:đua ghe|đua thuyền)\b",
+    "PROCESSION_ON_FOOT": r"\b(?:rước bộ|rước đi bộ|rước bằng đường bộ)\b",
+    "PROCESSION_BY_BOAT": r"\b(?:rước (?:bằng |trên )?(?:thuyền|ghe)|rước bằng đường thủy|rước thủy)\b",
+}
+_ACTIVITY = re.compile("|".join(f"(?P<{kind}>{pattern})" for kind, pattern in _ACTIVITIES.items()))
+_SEQUENCE_LINK = re.compile(
+    r"\b(?:(?P<before>trước|rồi(?: mới)?)|sau)(?: (?:khi|lúc))?"
+    r"(?: đã)?(?: (?:màn|cuộc|lễ|nghi lễ))?\s*$")
+_SEQUENCE_QUESTION = re.compile(r"\b(?:thứ tự|(?:hoạt động|việc) nào (?:diễn ra )?trước|trước hay sau)\b")
+_COVERAGE = re.compile(r"\b(?:toàn bộ|tất cả|đầy đủ|diễn ra đủ)\b")
+_FIRST_DAY = re.compile(r"\bngày đầu\b(?! (?:tiên )?(?:tuần|tháng|năm)\b)(?: tiên\b)?")
+_LAST_DAY = re.compile(r"\bngày cuối\b(?! (?:cùng )?(?:tuần|tháng|năm)\b)(?: cùng\b)?")
+_DAY_ACTIVITY = re.compile(r"\b(?:hoạt động|nghi lễ|diễn ra)\b")
+_PLAN = re.compile(r"\b(?:kế hoạch|dự kiến|sắp tới|sắp diễn ra|lịch tổ chức|lịch công bố)\b")
+_TRADITION = re.compile(
+    r"\b(?:thường|theo lệ|ngày lệ|thông lệ|tập tục|phong tục|nghi lễ truyền thống|nguồn gốc|ý nghĩa|lịch sử)\b")
+
+
+def _text(value):
+    return " ".join(unicodedata.normalize("NFC", value).split()).casefold() if isinstance(value, str) else ""
+
+
+def _date(value):
+    try:
+        return date.fromisoformat(value) if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) else None
+    except ValueError:
+        return None
+
+
+def festival_names(question):
+    names = set()
+    for match in _NAME.finditer(question):
+        name = match["name"].strip()
+        lower = _text(name)
+        if (len(name.split()) >= 2
+                and not re.match(r"(?:ngày|kỳ|ở|tại|có|đã|vừa|sắp|diễn|rước|đua|nghi lễ)\b", lower)
+                and not re.search(r"\b(?:nào|này|ấy|đó|gì|địa phương|tiêu biểu|và|hoặc|hay)\b", lower)):
+            names.add(name)
+    return names
+
+
+def _activities(text):
+    return {match.lastgroup for match in _ACTIVITY.finditer(text)}
+
+
+def _day_activity(text):
+    return (_FIRST_DAY.search(text) or _LAST_DAY.search(text)) and _DAY_ACTIVITY.search(text)
+
+
+def _sequence_question(text):
+    actions = list(_ACTIVITY.finditer(text))
+    if len({action.lastgroup for action in actions}) != 2:
+        return None
+    if _SEQUENCE_QUESTION.search(text):
+        return ()
+    for left, right in zip(actions, actions[1:]):
+        if left.lastgroup == right.lastgroup:
+            continue
+        between = text[left.end():right.start()]
+        if link := _SEQUENCE_LINK.search(between):
+            if (re.search(r"\b(?:không|chưa|chẳng)\b", between)
+                    or re.search(r"\b(?:không|chưa|chẳng) (?:có |hề )?$", text[:left.start()])):
+                return ()
+            return (left, right) if link["before"] else (right, left)
+    return None
+
+
+def festival_outcome_request(question):
+    text = festival_activity_question(question)
+    festival_cue = re.search(r"\b(?:lễ hội|kỳ tháng|âm lịch)\b", text)
+    activities = _activities(text)
+    stage = festival_request(text, explicit_programme_only=True)
+    if stage == "ACTUAL_OUTCOME" and (festival_cue or activities):
+        return True
+    return (not _PLAN.search(text) and not _TRADITION.search(text) and stage != "IN_PROGRESS"
+            and bool((activities and (festival_cue or festival_names(question)))
+                     or (festival_cue and (_day_activity(text) or (_COVERAGE.search(text) and _LAST_DAY.search(text))))))
+
+
+def festival_dialogue_scope(question, *, place=""):
+    names = festival_names(question)
+    if len(names) != 1 or len(question) > 280:
+        return None
+    # Store only a supplied title and recognized locality, plus bounded period terms.
+    period = [match[0] for match in _EDITION_TERM.finditer(festival_activity_question(question))]
+    return {"name": next(iter(names)), "place": place, "period": " ".join(period)}
+
+
+def festival_followup(question, prior, *, explicit_subject=False, explicit_places=()):
+    if not isinstance(prior, dict) or not prior.get("name"):
+        return question
+    text = festival_activity_question(question)
+    if not (festival_outcome_request(question) or (not _PLAN.search(text) and not _TRADITION.search(text)
+            and (_activities(text) or _day_activity(text) or (_COVERAGE.search(text) and _LAST_DAY.search(text))))):
+        return question
+    if re.match(r"(?:hãy )?(?:chuyển|đổi) sang\b", _text(question)):
+        return question
+    place = prior.get("place")
+    if explicit_subject and (not explicit_places or set(map(_text, explicit_places)) != {_text(place)}):
+        return question
+    names = festival_names(question)
+    if names and {_text(name) for name in names} != {_text(prior["name"])}:
+        return question
+    prior_period = prior.get("period") or ""
+    days, edition_days, years, months = _period(text)
+    _, _, prior_years, prior_months = _period(prior_period)
+    # A different explicit period takes precedence. An explicit restatement of
+    # the same lunar month can keep its already established year.
+    inherited_period = ""
+    if not (days or edition_days or years or months):
+        inherited_period = prior_period
+        if _FIRST_DAY.search(text) or _LAST_DAY.search(text):
+            # A preceding activity date can identify the edition without
+            # restricting the activity on the newly asked-for first or last day.
+            inherited_period = _EDITION_TERM.sub(
+                lambda term: "kỳ có ngày " + term[0] if term["day"] and not term["edition_day"] else term[0],
+                inherited_period)
+    elif months and months == prior_months and not days and not edition_days and not years:
+        inherited_period = " ".join(f"năm {year}" for year in sorted(prior_years))
+    if names and not inherited_period:
+        return question
+    subject = "Lễ hội " + prior["name"]
+    scope = " ".join(filter(None, (subject, "ở " + place if place else "", inherited_period)))
+    return scope + ". " + _REFERENCE.sub("lễ hội", text if text != _text(question) else question)
+
+
+def _period(text):
+    days, edition_days, years, months = set(), set(), set(), set()
+    for term in _EDITION_TERM.finditer(text):
+        if term["year"]:
+            years.add(term["year"])
+        elif raw_month := term["edition_month"] or term["lunar_month"]:
+            months.add(int(raw_month) if raw_month.isdecimal() else _MONTHS.get(raw_month))
+        else:
+            raw = term["day"]
+            if "/" in raw:
+                day, month, year = raw.split("/")
+                raw = f"{year}-{int(month):02}-{int(day):02}"
+            (edition_days if term["edition_day"] else days).add(_date(raw))
+    return days, edition_days, years, months
+
+
+def _same_period(meta, period, *, start, end):
+    days, edition_days, years, months = period
+    year = meta.get("year")
+    if type(year) is not int or not 1 <= year <= 9999:
+        return False
+    recorded_month = meta.get("lunar_month")
+    lunar_year = _STEMS[(year - 4) % 10] + " " + _BRANCHES[(year - 4) % 12]
+    return (years <= {str(year), lunar_year}
+            and (not months or type(recorded_month) is int and months == {recorded_month})
+            and all(start <= day <= end for day in days | edition_days)
+            and (days or edition_days or months or meta.get("one_edition_per_year") is True))
+
+
+def _approved_answer(row):
+    if (row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or not isinstance(row.get("value"), str) or not row["value"].strip()
+            or not isinstance(row.get("entity"), str) or not row["entity"].strip()
+            or not has_public_evidence(row)):
+        return None
+    answer = reviewed_answer(row)
+    return stopped_reference_answer(answer) if stopped_review_enabled() else answer
+
+
+def _combine(answers):
+    return {"answer": "\n".join(dict.fromkeys(answer["answer"] for answer in answers)),
+            "data_status": "VERIFIED", "confidence": "MEDIUM",
+            "sources": list(dict.fromkeys(url for answer in answers for url in answer["sources"])),
+            "knowledge_evidence": [row for answer in answers for row in answer["knowledge_evidence"]]}
+
+
+def _answer_sequence(result, sequence, reports, text):
+    gap = "Chưa đủ dữ kiện để xác định thứ tự của hai hoạt động."
+    if len(reports) != 2:
+        result["answer"] += "\n" + gap
+        return
+    if any(outcome != "OCCURRED" for items in reports.values() for outcome, _, _ in items):
+        # Give the documented outcome, which may only apply at suspension.
+        # There is no order of two confirmed occurrences to report here.
+        return
+    first, second = sequence or {match.lastgroup: match for match in _ACTIVITY.finditer(text)}.values()
+    first_dates = {day for _, day, _ in reports[first.lastgroup]}
+    second_dates = {day for _, day, _ in reports[second.lastgroup]}
+    if max(first_dates) < min(second_dates):
+        verdict = "Có. " if sequence else ""
+    elif max(second_dates) < min(first_dates):
+        first, second = second, first
+        verdict = "Không. " if sequence else ""
+    else:
+        result["answer"] += "\n" + gap
+        result["data_status"] = "PARTIAL"
+        return
+    result["answer"] += (f"\n{verdict}Ngày hoạt động ghi trong các báo cáo cho thấy "
+                         f"{first[0]} diễn ra trước {second[0]}.")
+
+
+def cultural_festival_profile(entity, rows):
+    approved = []
+    answers = {}
+    for row in rows:
+        kind = row.get("festival_evidence_kind")
+        value = _text(row.get("value"))
+        if (row.get("entity_id") == entity["entity_id"] and _text(row.get("entity")) == _text(entity["name"])
+                and row.get("topic_id") == "topic:19" and row.get("domain") == "FESTIVAL"
+                and not row.get("festival_outcome") and not row.get("related_entity_id")
+                and (kind == "CULTURAL_PROFILE" or kind is None
+                     and row.get("verification_scope") == "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY")
+                and re.search(r"\b(?:lễ hội|ngày hội|festival)\b", value)
+                and not _PLAN.search(value)
+                and festival_request(row.get("value"), explicit_programme_only=True)
+                not in {"ANNOUNCED_PROGRAMME", "ACTUAL_OUTCOME", "IN_PROGRESS"}
+                and (answer := _approved_answer(row))):
+            approved.append(row)
+            answers[row["knowledge_id"], row["revision"]] = answer
+    approved.sort(key=lambda row: (row["knowledge_id"], row["revision"], row["value"]))
+    facts, conflicts = collect_facet(approved, lambda row: row["value"], "topic:19")
+    facts = [fact for fact in facts if not re.search(r"\b(?:chưa|không) (?:có|xác nhận|nêu|đề cập)\b",
+                                                  _text(fact["value"]))]
+    if not facts:
+        return None
+    result = _combine([answers[ref["knowledge_id"], ref["revision"]]
+                       for fact in facts for ref in fact["claim_revisions"]])
+    if conflicts:
+        gap = "Các nguồn còn khác nhau về một phần thông tin lễ hội."
+        result.update(answer=result["answer"] + "\n" + gap, data_status="PARTIAL",
+                      answer_scope_gaps=["thông tin lễ hội còn mâu thuẫn"])
+    return result
+
+
+def festival_outcome(question, *, locality=None, rows=(), today):
+    text = festival_activity_question(question)
+    names = {_text(name) for name in festival_names(question)}
+    period = _period(text)
+    days, edition_days, years, months = period
+    first_day, last_day = bool(_FIRST_DAY.search(text)), bool(_LAST_DAY.search(text))
+    full_day = bool(_COVERAGE.search(text) and last_day)
+    need_period = ((not days and not edition_days and not years) or len(days) > 1
+                   or len(edition_days) > 1 or len(months) > 1
+                   or len([year for year in years if year.isdecimal()]) > 1
+                   or None in days | edition_days or None in months
+                   or any(day > today for day in days | edition_days if day)
+                   or (not days and not edition_days and re.search(r"\btháng [\w ]{1,15} nhuận\b", text)))
+    help_text = ("HDVIA cần báo cáo hoặc thông tin xác nhận sau sự kiện cho từng hoạt động bạn hỏi. "
+                 "Lịch dự kiến không xác nhận kết quả thực tế.")
+    if len(names) != 1 or need_period:
+        missing = [label for label, needed in (("tên lễ hội", len(names) != 1),
+                   ("ngày tổ chức hoặc kỳ âm lịch và năm", need_period)) if needed]
+        return None, "Bạn có thể cho biết " + " và ".join(missing) + "? " + help_text
+    # Keep facts within one identified edition and one locality. Dates identify
+    # an edition but by themselves do not establish an activity's occurrence.
+    by_edition = defaultdict(lambda: defaultdict(list))
+    has_recurring_edition = False
+    for row in rows:
+        meta = row.get("festival_outcome")
+        if (not isinstance(meta, dict) or row.get("domain") != "FESTIVAL_OUTCOME"
+                or row.get("topic_id") != "topic:19" or _text(meta.get("name")) not in names
+                or meta.get("evidence_kind") != "POST_EVENT_REPORT" or not _text(meta.get("festival_id"))
+                or (locality and row.get("entity_id") != locality["entity_id"])):
+            continue
+        # Remember that this name has more than one edition per year only
+        # when a reviewed row explicitly says so.
+        if meta.get("one_edition_per_year") is False and _approved_answer(row):
+            has_recurring_edition = True
+        start, end, activity_date = (_date(meta.get(key)) for key in ("edition_start", "edition_end", "activity_date"))
+        reported = _date(meta.get("report_date"))
+        if (not start or not end or not activity_date or not start <= activity_date <= end
+                or not reported or not activity_date <= reported <= today
+                or _PLAN.search(_text(row.get("value")))
+                or not _same_period(meta, period, start=start, end=end) or (days and activity_date not in days)
+                or (first_day and activity_date != start) or (last_day and activity_date != end)):
+            continue
+        kind, outcome = meta.get("activity"), meta.get("outcome")
+        if (not isinstance(kind, str) or kind not in {*_ACTIVITIES, "OTHER", "LAST_DAY_PROGRAMME"}
+                or outcome not in ("OCCURRED", "NOT_STARTED_AT_SUSPENSION", "CANCELED")):
+            continue
+        if kind == "LAST_DAY_PROGRAMME" and (activity_date != end or meta.get("all_activities_reviewed") is not True):
+            continue
+        if answer := _approved_answer(row):
+            edition = (row["entity_id"], meta["festival_id"], start, end, meta["year"])
+            by_edition[edition][kind].append((outcome, activity_date, answer))
+    if len(by_edition) > 1:
+        return None, "Bạn có thể nêu địa phương và ngày tổ chức cụ thể của kỳ lễ hội cần kiểm tra? " + help_text
+    by_activity = next(iter(by_edition.values()), {})
+    wanted = {"LAST_DAY_PROGRAMME"} if full_day else _activities(text)
+    if not wanted:
+        wanted = set(by_activity) - {"LAST_DAY_PROGRAMME"}
+    verified = {kind: reports for kind, reports in by_activity.items()
+                if kind in wanted and len({outcome for outcome, _, _ in reports}) == 1}
+    if not verified:
+        if years and not months and not days and not edition_days and (has_recurring_edition or not by_edition):
+            help_text = "Bạn có thể cho biết ngày tổ chức hoặc kỳ âm lịch của lễ hội? " + help_text
+        day_labels = [label for label, asked in (("ngày đầu", first_day), ("ngày cuối", last_day)) if asked]
+        day_scope = " vào " + " và ".join(day_labels) if day_labels else ""
+        return None, f"Chưa đủ dữ kiện về các hoạt động thực tế{day_scope} của kỳ lễ hội bạn hỏi. " + help_text
+    result = _combine([answer for kind in sorted(verified) for _, _, answer in verified[kind]])
+    if not full_day and (sequence := _sequence_question(text)) is not None:
+        _answer_sequence(result, sequence, verified, text)
+    if wanted - verified.keys():
+        result["answer"] += "\n" + help_text
+        result["data_status"] = "PARTIAL"
+    return result, ""

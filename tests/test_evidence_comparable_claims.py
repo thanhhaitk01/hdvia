@@ -1,3 +1,4 @@
+import pytest
 import unittest
 from evidence_engine import EvidenceEngine
 
@@ -207,6 +208,7 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
                 self.assertEqual(r["claim_scope_count"],2)
 
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_preliminary_and_final_verdict_share_one_verification_authority(self):
         from validation_brain import ValidationBrain
         from internet_acquisition_pipeline import run
@@ -236,6 +238,7 @@ if __name__ == "__main__":
     unittest.main()
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_task_verification_excludes_wrong_subject_scope_and_expired_observations(tmp_path, monkeypatch):
     import json
     from datetime import datetime, timezone, timedelta

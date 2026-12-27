@@ -30,6 +30,17 @@ B2_PATH = "tests/test_b2_runtime_postgres.py"
 B2_LANE = "postgres-b2"
 B2_TIMEOUT_SECONDS = 8 * 60  # Same budget as the PostgreSQL runtime B2 CI job.
 QA_VERSIONS = {"pytest": "9.0.2", "pytest-socket": "0.7.0", "pytest-timeout": "2.4.0", "shapely": "2.1.2"}
+STOPPED_FLAGS = {"HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0"}
+
+
+def require_stopped(env):
+    if env.get("HDVIA_AUTOMATION_STOP") != "1" or env.get("HDVIA_PRODUCTION_LEDGER_READ", "0") != "0":
+        raise ValueError("Offline QA requires STOP=1 and production ledger read=0")
+
+
+def stopped_environment(parent, allowed_keys):
+    require_stopped(parent)
+    return {**{key: parent[key] for key in allowed_keys if key in parent}, **STOPPED_FLAGS}
 
 
 def inventory(name):
@@ -125,8 +136,7 @@ def postgres_environment(env):
 def run(output, workers):
     from qa.foundation_version_contract import inspect
     from qa.selfqa_review_batch_import import SEALED_FILES, read_sealed_inputs
-    if os.environ.get("HDVIA_AUTOMATION_STOP") != "1":
-        raise ValueError("Set HDVIA_AUTOMATION_STOP=1 before running offline regression")
+    env = stopped_environment(os.environ, ("PATH", "HOME", "LANG", "LC_ALL"))
     versions = {name: version(name) for name in QA_VERSIONS}
     if versions != QA_VERSIONS:
         raise ValueError(f"Install the pinned QA dependencies before running regression: {QA_VERSIONS}")
@@ -139,7 +149,6 @@ def run(output, workers):
     if output.is_relative_to(ROOT):
         raise ValueError("Keep QA output outside the checkout")
     output.mkdir(mode=0o700, exist_ok=False, parents=True)
-    env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL") if k in os.environ}
     env.update(PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", HDVIA_TASK_CHECKPOINT_BACKEND="file",
                HDVIA_KNOWLEDGE_LEDGER_BACKEND="file", HDVIA_AI_AUTO_ENRICH="0",
                HDVIA_AUTO_ENTITY_RESOLVE="0", HDVIA_AUTO_KNOWLEDGE_ENRICH="0",
@@ -178,14 +187,14 @@ def run(output, workers):
         if not b2_cases:
             raise ValueError("Missing PostgreSQL B2 tests in the collection")
         server, clients = postgres_environment({**env, **pg})
-        b2 = {**pg, "HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0",
-              "HDVIA_B2_REQUIRE_RESTORE": "1", "HDVIA_B2_PG_DUMP": clients["pg_dump"],
+        b2 = {**pg, "HDVIA_B2_REQUIRE_RESTORE": "1", "HDVIA_B2_PG_DUMP": clients["pg_dump"],
               "HDVIA_B2_PG_RESTORE": clients["pg_restore"]}
         (output / "environment.json").write_text(json.dumps({
             "sha": head, "tree": tree, "workers": workers, "python": platform.python_version(),
             "platform": platform.platform(), "visible_cpus": os.cpu_count(), "locale": env.get("LC_ALL"),
             "dependencies": versions, "node": subprocess.check_output(["node", "--version"], env=env, text=True).strip(),
             "postgres_major": server, "postgres_encoding": "UTF8", "outer_stop": True,
+            "child_environment_policy": STOPPED_FLAGS,
             "regression_test_timeout_seconds": 45, "b2_lane_timeout_seconds": B2_TIMEOUT_SECONDS,
         }, indent=2))
 

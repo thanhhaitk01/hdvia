@@ -36,15 +36,16 @@ class CarryoverRequired(RuntimeError):
     """No matching issue 64 transition receipt for a retired packaged ledger."""
 
 
-def inspect_worker(root, ledger, store, sha):
+def inspect_worker(root, ledger, store, sha, *, inventory_version=None):
     """Use the reviewed historical bytes on a clean, exactly migrated QA checkout."""
     root = Path(root)
     warehouse = root / "data" / "warehouse"
     seed_file = warehouse / "typed_knowledge_seed_v3.json"
     archive = warehouse / "validated_knowledge.jsonl"
+    scope = {} if inventory_version is None else {"revocation_scope": (sha, inventory_version)}
     if (json.loads(seed_file.read_text(encoding="utf8")).get("records") != []
             or archive.exists() or Path(str(archive) + ".sha256").exists()):
-        return inspect(root, ledger)
+        return _inspect(root, ledger, expected_inventory(root), **scope)
     from qa.checkpoint_transition import LEGACY_SHA, matches_carryover
     from qa.unified_review_feedback import HANDOFF_KEY
     if os.environ.get("VERCEL_ENV") != "qa":
@@ -64,11 +65,11 @@ def inspect_worker(root, ledger, store, sha):
         retained = parse_packaged_ledger(blob(archive.name), blob(archive.name + ".sha256").decode("ascii").strip())
     except (ValueError, KeyError, OSError, subprocess.SubprocessError):
         raise RuntimeError("Reviewed historical inventory unavailable") from None
-    report = _inspect(root, ledger, _inventory(seed, retained))
+    report = _inspect(root, ledger, _inventory(seed, retained), **scope)
     return {**report, "expected_inventory_sha": LEGACY_SHA}
 
 
-def _inspect(root, ledger, expected):
+def _inspect(root, ledger, expected, *, revocation_scope=None):
     with ledger._connect() as conn:
         conn.execute("SET TRANSACTION READ ONLY")
         ledger._timeouts(conn)
@@ -84,7 +85,7 @@ def _inspect(root, ledger, expected):
             conn.execute("SELECT task_key FROM hdvia_knowledge.task_checkpoint_revision LIMIT 1").fetchall()
             checkpoint_read = True
     current = [json.loads(raw) for raw in ledger.snapshot()]
-    alignment = compare_inventory(expected, current)
+    alignment = compare_inventory(expected, current, revocation_scope=revocation_scope)
     return {"schema_present": schema["schema_present"],
             "missing_relations": schema["missing_relations"],
             "missing_functions": schema["missing_functions"],

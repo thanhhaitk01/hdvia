@@ -3,7 +3,7 @@
 TOTAL = 300
 REQUIRED = 210
 REFERENCE_TOTAL = 15
-RUBRIC_VERSION = "hdvia-selfqa-unified-1"
+RUBRIC_VERSION = "hdvia-evidence-4"
 
 
 def meets_content(passed, evaluated):

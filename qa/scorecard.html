@@ -28,6 +28,14 @@ td:first-child{width:43%}.strip{border-top:1px solid #e2edf2;background:#f7fafc;
 footer{margin-top:22px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}a{color:#006874;font-size:14px;text-decoration:none}
 @media(max-width:710px){main{padding:16px 13px 29px}header{margin-bottom:16px}.brand{font-size:17px}.mark{width:31px;height:31px}header small{font-size:12px}h1{font-size:22px}.grid{display:block;padding:19px 18px}.stats{border:0;border-top:1px solid #3e6075;padding:13px 0 0;width:100%;margin-top:14px;gap:20px}.stats b{font-size:24px}.stats small{margin-top:2px;font-size:12px}.body,#detail{padding:16px}.score strong{font-size:44px}.strip{padding:13px 16px;align-items:flex-start;display:grid;gap:7px}.tools{flex-wrap:wrap}input{flex-basis:100%;font-size:16px}select,#filter{flex:1;max-width:48%;font-size:14px;padding:8px 5px}.item{flex-wrap:wrap}.item em{width:100%;padding-left:52px}td,th{font-size:13px;padding:10px 3px}.visual{display:none}td:first-child{width:47%}#range{font-size:12px}#clear{font-size:13px;white-space:nowrap}.chip{font-size:11px}.row{gap:7px}footer{display:block}.panel{border-radius:15px}.pager{gap:5px}.pager button{padding:5px 12px}}
 @media print{body{background:white}.grid{print-color-adjust:exact}.tools,button:not(.jump),#detail,footer a{display:none}main{max-width:none}}
+.audit-panel{padding:18px 26px;border-left:4px solid #0b8984}
+.audit-panel .row{flex-wrap:wrap;margin:7px 0 6px}.audit-panel p,.audit-detail{color:#486270;font-size:14px}
+.audit-detail{display:block;margin:5px 0 0;font-size:13px}.flagged{color:#913d1c;font-weight:600}
+@media(max-width:600px){.audit-panel{padding:15px 16px}.audit-panel .row{gap:4px;align-items:flex-start;flex-direction:column}}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:8px;margin-top:12px}
+.stages button{padding:10px 13px;display:flex;align-items:center;text-align:left;font-size:13px;gap:10px;line-height:1.45;height:auto;white-space:normal}
+.stages b{font-size:21px;color:#086d72}.stages button[aria-pressed=true]{border:2px solid #007d78;background:#e2f8f7}
+#reason{display:block;font-size:14px;color:#006d77;margin-top:8px}#reason:empty{display:none}
 </style>
 <main>
 <header><div class="brand"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.8 7.2-3.1 6.5-6.5 3.1 3.1-6.5Z" fill="currentColor"/></svg> HDVIA <small>1.0</small></div><small>@@time@@ · Giờ Việt Nam</small></header>
@@ -49,14 +57,28 @@ footer{margin-top:22px;display:flex;justify-content:space-between;gap:10px;flex-
 <div class="strip"><button class="jump" data-group="REFERENCE">Tham chiếu bắt buộc · @@references@@/@@reference_total@@</button><span>Kỹ thuật <strong>@@technical@@/@@total@@</strong></span><span>Web và kho QA · Chưa đo</span></div>
 </section>
 <p class="note">Mỗi câu nội dung được tính một lần. Tham chiếu phải đạt đủ @@reference_total@@ ca và kỹ thuật phải chạy đủ @@total@@ câu. Hai điều kiện này không cộng vào điểm. Mức đạt tự động chưa xác nhận độ đúng thực tế của từng câu.</p>
+<section class="panel audit-panel" aria-labelledby="review-title">
+<h2 id="review-title">Kiểm tra độc lập</h2>
+<div class="row"><button class="jump" data-group="in_scope">Khớp phạm vi · @@in_scope@@/@@total@@</button>
+<button class="jump" data-group="review">Cần xem lại · @@pending@@</button>
+<button class="jump" data-group="disputed">Đang đạt nhưng cần xem lại · @@disputed@@</button></div>
+<p>Nhận diện chủ đề hoặc yêu cầu cụ thể ở <b>@@question_scope@@ câu</b>. Có <b>@@traced@@ câu</b> đối chiếu được ít nhất một bản ghi. Hai nhóm có thể trùng nhau.</p>
+<p>Cảnh báo giữ nguyên điểm. Có @@checks_missing@@ câu thiếu biên nhận kiểm phụ.</p>
+</section>
+<section class="panel audit-panel">
+<h2>Phân loại @@unpassed@@ câu chưa đạt</h2>
+<p>Chọn một nhóm để kiểm từng câu. Kho có bản ghi cùng chủ đề vẫn cần đối chiếu nội dung.</p>
+<div class="stages"><!--STAGES--></div>
+<p>Đã sinh @@question_checks@@ câu kiểm ngược. Có số liệu hiệu chỉnh thử cho @@calibrated@@ ý. Các mức tin cậy dựa trên ca giả lập.</p>
+</section>
 <section class="panel" id="detail">
 <div class="row"><h2>Tra cứu từng câu</h2><button id="clear">Đặt lại</button></div>
 <div class="tools">
 <input id="search" aria-label="Tìm câu hỏi" placeholder="Tìm địa danh, nội dung hoặc mã câu…" type="search">
-<select id="filter" aria-label="Nhóm kiểm tra"><option value="all">Nội dung · @@total@@ câu</option><option value="@@0_code@@">@@0_label@@</option><option value="@@1_code@@">@@1_label@@</option><option value="@@2_code@@">@@2_label@@</option><option value="REFERENCE">Tham chiếu · @@reference_total@@ ca</option></select>
+<select id="filter" aria-label="Nhóm kiểm tra"><option value="all">Nội dung · @@total@@ câu</option><option value="@@0_code@@">@@0_label@@</option><option value="@@1_code@@">@@1_label@@</option><option value="@@2_code@@">@@2_label@@</option><option value="in_scope">Khớp phạm vi kiểm phụ</option><option value="review">Cần xem lại</option><option value="disputed">Đang đạt, cần xem lại</option><option value="REFERENCE">Tham chiếu · @@reference_total@@ ca</option></select>
 <select id="status" aria-label="Trạng thái"><option value="fail">Chưa đạt</option><option value="pass">Đạt</option><option value="any">Mọi trạng thái</option></select>
 </div>
-<div id="items"></div>
+<output id="reason" aria-live="polite"></output><div id="items"></div>
 <noscript>Bật JavaScript trong trình duyệt để tra cứu từng câu.</noscript>
 <div class="row"><small id="range" aria-live="polite"></small><div class="pager"><button id="prev" aria-label="Trang trước">←</button><button id="next" aria-label="Trang sau">→</button></div></div>
 </section>
@@ -66,15 +88,29 @@ footer{margin-top:22px;display:flex;justify-content:space-between;gap:10px;flex-
 const rows=/*ROWS*/;
 const byId=id=>document.getElementById(id),filter=byId('filter'),statusField=byId('status'),search=byId('search'),items=byId('items');
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
-let page=0;const size=10;
+let page=0, stage='';
+const size=10;
+function selectStage(code){
+ stage=code;byId('reason').textContent='';
+ for(const button of document.querySelectorAll('[data-stage]')){
+  button.setAttribute('aria-pressed',String(button.dataset.stage===code));
+  if(code&&button.dataset.stage===code)byId('reason').textContent=button.textContent.replace(/^\d+/, '').trim();
+ }
+}
 function el(tag,text){let n=document.createElement(tag);n.textContent=text;return n}
 function draw(){
  let needle=norm(search.value.trim());
- let list=rows.filter(([id,group,domain,q,pass,why])=>(filter.value==='all'?group!=='REFERENCE':filter.value===group)&&(statusField.value==='any'||pass===(statusField.value==='pass'))&&norm([id,domain,q,why].join(' ')).includes(needle));
+ let list=rows.filter(([id,group,domain,q,pass,why,note,flag,kind,description])=>{
+ const mode=filter.value;
+ const match=mode==='all'?group!=='REFERENCE':mode==='in_scope'?!!note:mode==='review'?flag:mode==='disputed'?flag&&pass:mode===group;
+ return match&&(!stage||kind===stage)&&(statusField.value==='any'||pass===(statusField.value==='pass'))&&norm([id,domain,q,why,note,description].join(' ')).includes(needle);
+ });
  const from=page*size;items.replaceChildren();
- list.slice(from,from+size).forEach(([id,group,domain,q,pass,why],index)=>{
+ list.slice(from,from+size).forEach(([id,group,domain,q,pass,why,note,flag,kind,description],index)=>{
  const line=el('article','');line.className='item';
  const detail=el('div','');detail.append(el('small',group==='REFERENCE'?id:domain),el('div',q));
+ if(note){const extra=el('small',note);extra.className=flag?'audit-detail flagged':'audit-detail';detail.append(extra)}
+ if(description&&!pass&&description!==note){const tip=el('small',description);tip.className='audit-detail';detail.append(tip)}
  const label=el('em',why);if(pass)label.className='ok';
  line.append(el('span',group==='REFERENCE'?'TC':id.padStart(3,'0')),detail,label);items.append(line);
  });
@@ -82,8 +118,11 @@ function draw(){
  byId('range').textContent=list.length?(from+1)+'–'+Math.min(from+size,list.length)+' trong '+list.length+' câu':'0 câu';
  byId('prev').disabled=page===0;byId('next').disabled=from+size>=list.length;
 }
-function reset(group,mode){search.value='';filter.value=group;statusField.value=mode;page=0;draw()}
+function reset(group,mode,code=''){selectStage(code);search.value='';filter.value=group;statusField.value=mode;page=0;draw()}
 for(const b of document.querySelectorAll('[data-group]'))b.onclick=()=>{reset(b.dataset.group,'any');byId('detail').scrollIntoView()};
+for(const b of document.querySelectorAll('[data-stage]'))b.onclick=()=>{reset('all','fail',b.dataset.stage);byId('detail').scrollIntoView()};
+filter.addEventListener('input',()=>{selectStage('');statusField.value='any'});
+statusField.addEventListener('input',()=>selectStage(''));
 for(const field of [filter,statusField,search])field.addEventListener('input',()=>{page=0;draw()});
 byId('clear').onclick=()=>reset('all','fail');
 byId('prev').onclick=()=>{page--;draw();byId('detail').scrollIntoView()};

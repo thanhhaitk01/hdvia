@@ -71,9 +71,11 @@ def stopped_review_scope(ledger, store):
                 raise RuntimeError("Duplicate stopped QA claim")
             claims[key] = record
         dispatches = dispatch_snapshot(store, claims)
+        from qa.retrieval_diagnostics import inventory_context
         token = _stopped_scope.set((claims, dispatches))
         try:
-            yield
+            with inventory_context():
+                yield
         finally:
             _stopped_scope.reset(token)
         if dispatch_snapshot(store, claims) != dispatches:
@@ -303,3 +305,50 @@ def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped
             "selected_rows":len(raw),"full_snapshot_used":False,
             "production_authorized":False,"quality_accepted":False}}
     return result
+
+
+def review_claims():
+    """Select the independent active authority for content examination."""
+    if _stopped_scope.get() is not None:
+        return _stopped_scope.get()[0] if stopped_review_enabled() else {}
+    if _clean_scope.get() is not None:
+        return _clean_scope.get()[1] if clean_review_enabled() else {}
+    if _scope.get() is not None:
+        return _scope.get()[1] if manual_review_enabled() else {}
+    from knowledge_layer import load_typed_claims, shared_knowledge_authority
+    return {} if shared_knowledge_authority() else {r["knowledge_id"]: r for r in load_typed_claims()}
+
+
+def matches_review_evidence(evidence, *, instant):
+    """Require the current authoritative record, never a self-certified answer.
+
+    Use a frozen scope when provided. File-only jobs may consult the same
+    published file ledger. Never open a shared connection to grade an answer.
+    """
+    from knowledge_claims import claim_source_urls, has_public_evidence
+    from knowledge_cognition import _typed_value
+
+    eid, topic = evidence["entity_id"], evidence["claim_key"]
+    refs = evidence["claim_revisions"]
+    selected = frozen_selection(eid, topic, refs)
+    if selected is False:
+        return False
+    claims = review_claims()
+    urls = set()
+    for ref in refs:
+        record = claims.get(ref["knowledge_id"])
+        if (not record or not has_public_evidence(record, now=instant)
+                or record.get("entity_id") != eid or record.get("entity") != evidence.get("subject")
+                or record.get("topic_id") != topic or record.get("revision") != ref["revision"]
+                or record.get("valid_from") != evidence.get("valid_from")
+                or record.get("valid_to") != evidence.get("valid_to")
+                or (evidence.get("rights_verified") and record.get("rights_verified") is not True)):
+            return False
+        # Reproduce the qualified display from the authoritative record.
+        # The answer cannot supply its own scope, date, unit or rounded figure.
+        job = {"entity": {"entity_id": eid}, "facet": topic}
+        rendered = _typed_value(record, job, None)
+        if not rendered or rendered != evidence.get("fact"):
+            return False
+        urls.update(claim_source_urls(record))
+    return bool(urls) and set(evidence["source_urls"]) == urls

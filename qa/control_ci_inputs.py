@@ -5,6 +5,10 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+INPUT_HASHES = {
+    'queue-input/review-queue.json': '7458b1c8849fb8aa9524104d7f2c6ed0ec87cb4a4b57c9741a61c03b75535d10',
+    'triage-input/triage.json': '8be708c147758ab36f8efbf756888108dbdd5fcd5bb258fe82a0c623edc13341',
+}
 
 
 def fixtures():
@@ -47,15 +51,56 @@ def write_inputs():
         raw = json.dumps(obj, sort_keys=True, separators=(',', ':')).encode()
         file.write_bytes(raw)
         receipt['hashes'][filename] = hashlib.sha256(raw).hexdigest()
-    assert receipt['hashes'] == {
-        'queue-input/review-queue.json': '7458b1c8849fb8aa9524104d7f2c6ed0ec87cb4a4b57c9741a61c03b75535d10',
-        'triage-input/triage.json': '8be708c147758ab36f8efbf756888108dbdd5fcd5bb258fe82a0c623edc13341',
-    }, 'Control fixture changed. Review and version the input contract.'
+    assert receipt['hashes'] == INPUT_HASHES, 'Control fixture changed. Review and version the input contract.'
     out = Path('control-evidence/input-provenance.json')
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(receipt, indent=2) + '\n')
     print(json.dumps(receipt))
 
 
+def simulate_cycle(number):
+    """Exercise local checkpoint resume with exactly the pinned synthetic inputs."""
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    import hdvia_automation_control as control
+    from qa.phase1_regression import require_stopped
+    from selfqa_feedback_loop import offline
+
+    require_stopped(os.environ)
+    budgets = (250, 1500, 1500, 1500)
+    if number not in range(1, len(budgets) + 1):
+        raise ValueError("Invalid synthetic control cycle")
+    inputs = []
+    for name, expected in INPUT_HASHES.items():
+        raw = Path(name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != expected:
+            raise ValueError("Unexpected synthetic control input")
+        inputs.append(json.loads(raw))
+
+    evidence = Path("control-evidence")
+    evidence.mkdir(exist_ok=True)
+    model = SimpleNamespace(getenv={"HDVIA_AUTOMATION_STOP": "0"}.get)
+    with offline(), patch.object(control, "os", model):
+        ledger = control.Ledger(evidence / "checkpoint.sqlite")
+        try:
+            ledger.seed(control.task_inputs(*inputs, feedback=True))
+            report = ledger.cycle(max_starts=budgets[number - 1])
+        finally:
+            ledger.close()
+    require_stopped(os.environ)
+    report["scope"] = "LOCAL_SYNTHETIC_CONTROL"
+    output = evidence / f"cycle-{number}.json"
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 if __name__ == '__main__':
-    write_inputs()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--simulate-cycle", type=int, choices=range(1, 5))
+    cycle = parser.parse_args().simulate_cycle
+    if cycle:
+        simulate_cycle(cycle)
+    else:
+        write_inputs()

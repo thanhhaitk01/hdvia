@@ -6,6 +6,7 @@ publication approval or fabricated future date is implied.
 """
 from datetime import datetime, timedelta, timezone
 import re
+from answer_focus import request_phrase
 
 
 # Multiple labels are allowed. They describe the festival only after a
@@ -15,14 +16,41 @@ FESTIVAL_TYPES=("BELIEF_RELIGIOUS","HISTORICAL_COMMEMORATION","FOLK_COMMUNITY",
                 "TOURISM_FOOD","INTERNATIONAL_EVENT")
 
 
-def festival_request(question, domain="FESTIVAL"):
+_ANNOUNCEMENT_FRAME = re.compile(
+    r"^(?:theo|căn cứ(?: vào)?) (?:thông báo|công bố|bản tin)\b[^,;.!?]*[,;]\s*")
+_TRIP_PREPARATION = re.compile(
+    r"\s+(?:để (?:(?:tôi|mình|đoàn) )?(?:chuẩn bị|lên kế hoạch (?:đi|tour)|lập tour|đi (?:chơi|tham quan))"
+    r"|cho chuyến (?:đi|tham quan))\b")
+_EXPLICIT_PROGRAMME = (
+    "sắp tới", "sắp diễn ra", "hôm nay", "ngày mai", "năm nay", "năm sau",
+    "dự kiến", "kế hoạch", "lịch tổ chức", "lịch diễn ra",
+)
+
+
+def festival_activity_question(question):
+    """Set aside a citation lead-in whose date qualifies the announcement."""
+    q = " ".join(str(question or "").casefold().split())
+    return _ANNOUNCEMENT_FRAME.sub("", q)
+
+
+def festival_request(question, domain="FESTIVAL", *, explicit_programme_only=False):
     """Classify the requested evidence, not an unverified festival identity."""
-    q=" ".join(str(question or "").casefold().split())
+    q = _TRIP_PREPARATION.split(festival_activity_question(question), maxsplit=1)[0]
     # Completed activities require evidence of actual occurrence, not a plan.
-    if re.search(r"\b(?:đã diễn ra|đã tổ chức|đã thực hiện|đã kết thúc|sau khi kết thúc|sau lễ hội|tổng kết|kết quả|hoạt động thực tế)\b",q):
+    if re.search(r"\b(?:đã (?:thực sự |thực tế )?(?:diễn ra|tổ chức|thực hiện|kết thúc)|"
+                 r"vừa kết thúc|sau khi kết thúc|sau lễ hội|tổng kết|kết quả|hoạt động thực tế)\b", q):
         return "ACTUAL_OUTCOME"
     if re.search(r"\b(?:đang diễn ra|đang tổ chức|đang thực hiện)\b",q):
         return "IN_PROGRESS"
+    if request_phrase(q, *_EXPLICIT_PROGRAMME) or (
+        re.search(r"\b(?:năm|nam) \d{4}\b", q)
+        and request_phrase(q, "lịch", "chương trình", "tổ chức khi nào")
+    ):
+        return "ANNOUNCED_PROGRAMME"
+    if re.search(r"\b(?:vừa qua|(?:thực tế )?đã có (?:những )?hoạt động)\b", q):
+        return "ACTUAL_OUTCOME"
+    if explicit_programme_only:
+        return "FESTIVAL_PROFILE"
     if re.search(r"\b(?:sắp tới|năm nay|năm sau|năm\s+\d{4}|lịch tổ chức|lịch diễn ra|chương trình|hoạt động đi kèm|ngày tổ chức|khi nào|thời gian)\b",q):
         return "ANNOUNCED_PROGRAMME"
     if re.search(r"\b(?:nguồn gốc|lịch sử|ý nghĩa|ngày lệ|nghi lễ|thường có|theo lệ|phong tục|truyền thống)\b",q):

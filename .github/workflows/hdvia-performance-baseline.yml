@@ -181,8 +181,8 @@ jobs:
           export HDVIA_B2_PG_DUMP="$RUNNER_TEMP/pg_dump" HDVIA_B2_PG_RESTORE="$RUNNER_TEMP/pg_restore"
           options=(-q -p pytest_socket --allow-hosts=127.0.0.1,localhost,::1 -o junit_family=xunit1)
           # Match the disposable phase 1 PostgreSQL simulation subprocess.
-          env -u HDVIA_AUTOMATION_STOP python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
-          env -u HDVIA_AUTOMATION_STOP python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_quick_incident_repository.py -k postgres --junitxml=private-report-postgres-junit.xml
+          python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
+          python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_quick_incident_repository.py -k postgres --junitxml=private-report-postgres-junit.xml
           python -m pytest "${options[@]}" tests/test_b2_runtime_postgres.py --junitxml=b2-junit.xml
           python - <<'PY'
           from xml.etree import ElementTree as ET
@@ -320,7 +320,7 @@ jobs:
       - run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
       - name: Fetch exact historical inputs for isolated regression
         run: git fetch --no-tags --depth=1 origin fbb48feb77a8b6c884c0411d51c797c4d8f61030
-      - name: Run every Python regression on the dispatched commit
+      - name: Run the public Python regression inventory on the dispatched commit
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
           HDVIA_QA_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
@@ -350,7 +350,7 @@ jobs:
           from xml.etree import ElementTree as ET
           from collections import Counter
           from hdvia_automation_coordinator import inventory
-          raw=Path("full-regression.xml").read_bytes()
+          raw=Path("public-regression.xml").read_bytes()
           cases=list(ET.fromstring(raw).iter("testcase"))
           assert cases,"No regression evidence"
           # Related test suites are evidence of diagnostic coverage, not
@@ -414,6 +414,7 @@ jobs:
                     else "VERIFY_REAL_EXECUTION_AND_INTEGRATION")
           summary={"policy":"HDVIA_28_CAPABILITY_REGRESSION_EVIDENCE_V1",
                    "target_sha":os.environ["GITHUB_SHA"],"junit_sha256":hashlib.sha256(raw).hexdigest(),
+                   "scope":"PUBLIC_PYTHON_REGRESSION","sealed_qa":"HOLD_REQUIRES_AUTHORIZED_RUN",
                    "regression_cases":len(cases),"regression_outcomes":dict(Counter(outcome(c) for c in cases)),
                    "inventory_total":len(rows),"diagnostic_counts":dict(Counter(r["diagnostic_status"] for r in rows)),
                    "formal_acceptance":"LOCKED","project_180":"LOCKED_PENDING_1_0_RELEASE_APPROVAL",
@@ -424,8 +425,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-full-regression
+          name: hdvia-public-regression
           path: |
-            full-regression.xml
+            public-regression.xml
             capability-regression-evidence.json
           if-no-files-found: error

@@ -616,7 +616,9 @@ def quality_feedback_plan(sha, report):
     """
     if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
         raise ValueError("exact commit SHA required")
+    from qa.score_policy import RUBRIC_VERSION
     if (not isinstance(report,dict) or report.get("target_sha")!=sha
+            or report.get("review_version") != RUBRIC_VERSION
             or report.get("questions_evaluated")!=300
             or type(report.get("passed")) is not int or not 0<=report["passed"]<=300):
         raise ValueError("invalid exact QA report")

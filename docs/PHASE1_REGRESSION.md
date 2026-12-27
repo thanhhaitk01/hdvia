@@ -34,6 +34,14 @@ Confirm the external path and run the sealed-input module first.
     node --test tests/*.cjs
     node --test qa/*.test.cjs
 
+The public performance workflow runs the public Python inventory and reports
+the sealed module separately as HOLD. On an authorized offline runner, use
+`python -m qa.dispatched_regression --sealed --junit /private/output/sealed.xml`
+with the same pinned dependencies, a clean exact-SHA checkout and the approved
+external directory in `HDVIA_REVIEW_FIXTURES`. The sealed run needs no database.
+A successful public run is evidence for its own scope. The full Phase 1 gate
+still requires the complete inventory and sealed and PostgreSQL evidence.
+
 Use a new output directory. Inspect `summary.json`, `components.json`,
 `execution-observations.json`, `environment.json`, and per-lane JUnit files.
 The offline stress cases and both PostgreSQL lanes run after the parallel

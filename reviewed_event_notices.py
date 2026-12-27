@@ -13,20 +13,49 @@ import json,re
 FILE=Path(__file__).resolve().parent/"data/warehouse/reviewed_event_notices.json"
 LOCAL=ZoneInfo("Asia/Ho_Chi_Minh")
 MAX_AGE=timedelta(hours=24)
+_DATED_PLAN_TITLE = "Lễ hội Chào năm mới 2027"
+_DATED_PLAN_START = "2026-12-30"
+_DATED_PLAN_END = "2027-01-03"
+_DATED_PLAN_SOURCE = "https://tienphuoc.danang.gov.vn/chi-tiet-tin/group/119/nid/6897/default"
 
-def _generic_upcoming(question):
+def _generic_upcoming(question, place, today):
     # Narrow explicit general event requests only. Do not return a different
     # named event, an exact-date result, past outcomes or a festival history.
-    q=" ".join(str(question or "").casefold().strip(" ?.!").split())
-    return bool(re.search(r"\b(?:sự kiện|lễ hội)(?: du lịch)? (?:sắp tới|sắp diễn ra)\b",q) and
-                not re.search(r"\b(?:đã|đang diễn ra|nguồn gốc|lịch sử|năm\s+\d{4}|ngày\s+\d|tháng\s+\d|festival)\b",q))
+    from tourism_temporal_policy import festival_activity_question, festival_request
+
+    q = festival_activity_question(question).strip(" ?.!")
+    if festival_request(q) != "ANNOUNCED_PROGRAMME":
+        return False, None
+    name = " ".join(str(place.get("name") or "").casefold().split())
+    festival = r"(?:sự kiện|lễ hội)(?: du lịch)?"
+    if name:
+        q = re.sub(rf"\b({festival}) (?:ở|tại) {re.escape(name)}\b", r"\1", q)
+    annual = re.fullmatch(
+        festival + r" (?:(?:đã )?có (?:những )?hoạt động (?:gì|nào) (?:được )?lên kế hoạch cho|"
+        r"dự kiến cho) năm (nay|sau|20\d{2})(?: chưa| có hoạt động (?:gì|nào))?", q,
+    )
+    if annual:
+        year = annual[1]
+        edition_year = today.year + (year == "sau") if year in {"nay", "sau"} else int(year)
+        return edition_year >= today.year, edition_year
+    generic = re.search(r"\b" + festival + r" (?:sắp tới|sắp diễn ra)\b", q)
+    excluded = re.search(r"\b(?:đã|đang diễn ra|nguồn gốc|lịch sử|năm\s+\d{4}|ngày\s+\d|tháng\s+\d|festival)\b", q)
+    return bool(generic and not excluded), None
 
 def upcoming_reference_leads(question,place,*,today=None):
-    if not _generic_upcoming(question) or not place.get("entity_id"):
+    today = today or datetime.now(LOCAL).date()
+    generic, edition_year = _generic_upcoming(question, place, today)
+    if not generic or not place.get("entity_id"):
         return []
     from event_reference_leads import event_leads_for_task
-    return event_leads_for_task({"domain":"EVENT","entity_id":place["entity_id"],
-                                 "question":question},today=today)
+    leads = event_leads_for_task({"domain": "EVENT", "entity_id": place["entity_id"],
+                                  "question": question, "edition_year": edition_year}, today=today)
+    if edition_year is None:
+        return leads
+    # Held leads have calendar bounds but no approved edition identity. An
+    # overlap with a second year does not establish the requested edition.
+    year = str(edition_year)
+    return [row for row in leads if row["start"][:4] == row["end"][:4] == year]
 
 
 def unresolved_schedule_messages(leads):
@@ -50,27 +79,27 @@ def dated_official_plan(question,place,leads,*,today=None):
     publish new warehouse claims. Do not generalize its dates to branch events.
     """
     today=today or datetime.now(LOCAL).date()
-    if not _generic_upcoming(question) or place.get("entity_id")!="dst:da-nang":
+    generic, edition_year = _generic_upcoming(question, place, today)
+    if not generic or edition_year not in (None, 2027) or place.get("entity_id")!="dst:da-nang":
         return None
-    source="https://tienphuoc.danang.gov.vn/chi-tiet-tin/group/119/nid/6897/default"
     checked=date(2026,12,15)
     # This is a manual read of the public announcement, not an automated
     # retrieval timestamp or guarantee against later amendments.
     if not checked<=today<=checked+timedelta(days=1):
         return None
     matched=[r for r in leads if r.get("entity_id")=="dst:da-nang"
-             and r.get("title")=="Lễ hội Chào năm mới 2027"
-             and r.get("start")=="2026-12-30" and r.get("end")=="2027-01-03"
-             and source in r.get("source_urls",[])
+             and r.get("title")==_DATED_PLAN_TITLE
+             and r.get("start")==_DATED_PLAN_START and r.get("end")==_DATED_PLAN_END
+             and _DATED_PLAN_SOURCE in r.get("source_urls",[])
              and not r.get("schedule_conflict")
-             and (r.get("publisher_page_review") or {}).get("source_url")==source]
+             and (r.get("publisher_page_review") or {}).get("source_url")==_DATED_PLAN_SOURCE]
     if len(matched)!=1:
         return None
     return {"messages":[
         "Theo thông báo ngày 05/11/2026 của cổng thông tin xã Tiên Phước về Kế hoạch 561/KH-UBND, Lễ hội Chào năm mới Đà Nẵng 2027 dự kiến từ 30/12/2026 đến 03/01/2027.",
         "Khai mạc theo kế hoạch: 19–22 giờ ngày 31/12/2026, tại khu sân khấu vòng bán nguyệt phố đi bộ Bạch Đằng; nội dung là chương trình nghệ thuật.",
         "Đây là lịch đã công bố, đối chiếu nội dung thông báo ngày 15/12/2026; chưa xác nhận phiên bản mới nhất hoặc việc chương trình thực sự diễn ra."],
-        "sources":[source],"claim_verified":False,"live_confirmed":False,
+        "sources":[_DATED_PLAN_SOURCE],"claim_verified":False,"live_confirmed":False,
         "publication_authorized":False}
 
 
@@ -102,15 +131,16 @@ def _read():
         return {}
 
 def answer_upcoming(question,place,*,now=None,snapshot=None):
-    if not _generic_upcoming(question) or not place.get("entity_id"):
-        return None
     now=now or datetime.now(timezone.utc)
+    today=now.astimezone(LOCAL).date()
+    generic, edition_year = _generic_upcoming(question, place, today)
+    if not generic or not place.get("entity_id"):
+        return None
     doc=_read() if snapshot is None else snapshot
     if not isinstance(doc,dict) or doc.get("schema_version")!=1:
         return None
     if not isinstance(doc.get("records"),list):
         return None
-    today=now.astimezone(LOCAL).date()
     latest={}
     for r in doc["records"]:
         if not isinstance(r,dict):
@@ -153,6 +183,8 @@ def answer_upcoming(question,place,*,now=None,snapshot=None):
         # programme starts in December. Keep the year within the actual
         # announced date range, without inferring it from the title.
         if type(r.get("edition_year"))!=int or not start.year<=r["edition_year"]<=end.year:
+            continue
+        if edition_year is not None and r["edition_year"] != edition_year:
             continue
         if not all(isinstance(r.get(k),str) and r[k].strip() for k in
                    ("title","venue","organizer","activity","reviewed_document_sha256")):

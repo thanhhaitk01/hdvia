@@ -144,6 +144,7 @@ def test_adaptive_generations_stop_without_changing_thematic_depth():
     assert engine.followups(parent, {"status":"CONFLICT"}) == []
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_adaptive_generation_survives_ordinary_worker_replay(tmp_path,monkeypatch):
     import continuous_learning_worker as worker
     monkeypatch.setattr(worker,"BASE",tmp_path)

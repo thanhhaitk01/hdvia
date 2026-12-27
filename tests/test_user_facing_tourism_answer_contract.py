@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 
 from conversation_engine import ConversationIntelligenceEngine
+from selfqa_feedback_loop import offline
+from test_reviewed_answer_scopes import answer_frozen, claim
 
 
 CASES = [
@@ -269,18 +271,25 @@ def test_guide_script_is_speakable_and_uses_only_supplied_facts():
     assert "năm 1776" not in rendered
     assert "vua" not in rendered
 
-def test_verified_people_knowledge_replaces_generic_missing_data_notice(monkeypatch):
-    from conversation_engine import ConversationIntelligenceEngine
+def test_verified_people_knowledge_replaces_generic_missing_data_notice(answer_frozen):
+    question = "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Đà Nẵng?"
+    source = "https://example.invalid/communities/qa"
+    fact = "Cộng đồng Bến Đèn Mẫu gắn với một làng chài trong hồ sơ thử."
+    example = claim("qa:people-coastal", "dst:da-nang", "Đà Nẵng", "topic:17", "PEOPLE", fact, source)
+    example.update(claim_slot="community:qa-coastal", claim_subject="Cộng đồng Bến Đèn Mẫu")
+    with offline():
+        result = answer_frozen(question, [example])
+        for rows in ([], [{**example, "claim_slot": "overview"}], [{**example, "status": "REVOKED"}],
+                     [{**example, "entity_id": "dst:hue", "entity": "Huế"}]):
+            withheld = answer_frozen(question, rows)
+            assert withheld["intent"] == "PEOPLE"
+            assert withheld["data_status"] == "UNKNOWN" and not withheld["knowledge_evidence"]
 
-    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
-    engine = ConversationIntelligenceEngine()
-
-    result = engine.answer("Những nhân vật hoặc cộng đồng quan trọng nào gắn với Đà Nẵng?")
-    answer = result["answer"].casefold()
     assert result["intent"] == "PEOPLE"
     assert result["data_status"] == "VERIFIED"
-    assert "cộng đồng cư dân ven biển" in answer
-    evidence = [row for row in result["knowledge_evidence"] if "làng chài" in row["fact"]]
-    assert evidence and evidence[0]["status"] == "VERIFIED"
-    assert "https://vietnam.travel/things-to-do/da-nang-itinerary/" in evidence[0]["source_urls"]
-    assert "chưa có đủ dữ liệu đáng tin cậy" not in answer
+    assert result["answer"] == fact
+    evidence, = result["knowledge_evidence"]
+    assert evidence["status"] == "VERIFIED"
+    assert evidence["entity_id"] == example["entity_id"] and evidence["claim_key"] == example["topic_id"]
+    assert evidence["source_urls"] == [source]
+    assert evidence["claim_revisions"] == [{"knowledge_id": example["knowledge_id"], "revision": 2}]

@@ -10,6 +10,15 @@ on:
       - 'conversation_engine.py'
       - 'knowledge_layer.py'
       - 'self_qa_loop.py'
+      - 'selfqa_catalog.py'
+      - 'qa/score_policy.py'
+      - 'qa/evidence_assessment.py'
+      - 'tests/test_evidence_assessment.py'
+      - 'qa/scorecard.py'
+      - 'qa/selfqa_technical.py'
+      - 'qa/selfqa_quality_gate.py'
+      - 'qa/reference_diagnostics_v2.py'
+      - 'tests/test_candidate_quality_workflow.py'
       - 'question_brain.py'
       - 'data/knowledge_base.json'
       - 'api_adapters.py'
@@ -36,11 +45,13 @@ jobs:
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        subject: [baseline, candidate]
     env:
+      HDVIA_AUTOMATION_STOP: '1'
+      HDVIA_PRODUCTION_LEDGER_READ: '0'
+      HDVIA_LIVE_WEATHER: 'false'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_KNOWLEDGE_LEDGER_BACKEND: file
+      HDVIA_TASK_CHECKPOINT_BACKEND: file
       HDVIA_SECRET_KEY: isolated-ci-not-a-production-secret
       HDVIA_AUTO_ENTITY_RESOLVE: '0'
       HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
@@ -56,6 +67,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          # Four regression cases read pinned, data-only fixtures from Git.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -63,83 +76,86 @@ jobs:
       - name: Confirm candidate and isolated environment
         run: |
           test "$(git rev-parse HEAD)" = "$TARGET_SHA"
-          for key in NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL VERCEL; do
+          for key in HDVIA_QA_KNOWLEDGE_DATABASE_URL HDVIA_PRODUCTION_KNOWLEDGE_READ_URL HDVIA_RUNTIME_DATABASE_URL NEON_DATABASE_URL NEON_POSTGRES_URL NEON_DATABASE_URL_UNPOOLED DATABASE_URL POSTGRES_URL POSTGRES_PRISMA_URL SUPABASE_DB_URL VERCEL; do
             test -z "$(printenv "$key" || true)"
           done
           python -m pip install -r requirements.txt
-          python -m pip install pytest
+          python -m pip install pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
       - name: Regression tests for taxonomy and evidence boundary
-        if: matrix.subject == 'candidate'
-        run: python -m pytest -q tests/test_self_qa_loop.py tests/test_self_qa_evidence_integrity.py tests/test_conversation_intelligence.py tests/test_data_layers.py tests/test_data_ingestion_regressions.py tests/test_github_actions_oidc.py tests/test_persistent_db.py tests/test_persistent_db_policy.py
-      - name: Checkout baseline separately with the same evaluator and question generator
-        if: matrix.subject == 'baseline'
-        uses: actions/checkout@v4
-        with:
-          ref: 'b00e1ceb99c2400373cdcd7dcce0497c26c02f4f'
-          path: baseline
-          persist-credentials: false
-      - name: Prepare baseline with identical rubric and question generator
-        if: matrix.subject == 'baseline'
+        run: >-
+          python -m qa.ci_fixture_replay tests --offline
+          --junit "$RUNNER_TEMP/quality-evidence/regression.xml"
+          tests/test_candidate_quality_workflow.py tests/test_evidence_assessment.py
+          tests/test_scorecard.py tests/test_self_qa_loop.py tests/test_self_qa_evidence_integrity.py
+          tests/test_conversation_intelligence.py tests/test_data_layers.py
+          tests/test_data_ingestion_regressions.py tests/test_github_actions_oidc.py
+          tests/test_persistent_db.py tests/test_persistent_db_policy.py
+      - name: Evaluate the checked-out candidate once with the current evidence policy
         run: |
-          cp self_qa_loop.py question_brain.py baseline/
-      - name: Compare same 300-question quality gate without lowering threshold
-        env:
-          QA_SUBJECT: ${{ matrix.subject }}
-        run: |
-          ROOT="$PWD"
-          if [ "$QA_SUBJECT" = baseline ]; then cd baseline; fi
-          export EVIDENCE_DIR="$ROOT/quality-evidence"
-          export EVALUATED_SHA="$(git rev-parse HEAD)"
-          mkdir -p "$EVIDENCE_DIR"
-          rm -f data/self_qa/latest_report.json
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          export HDVIA_RUNTIME_ROOT="$(mktemp -d)"
           python - <<'PY'
-          import json, os
+          import json, os, subprocess
+          from datetime import datetime
           from pathlib import Path
+          from unittest.mock import patch
+          from qa.score_policy import TOTAL
+          from qa.scorecard import build
+          from qa.selfqa_technical import observe_execution
           from self_qa_loop import SelfQALoop
-          entities = [
-              {"name": "Đà Nẵng", "entity_id": "selfqa-danang"},
-              {"name": "Hội An", "entity_id": "selfqa-hoian"},
-              {"name": "Huế", "entity_id": "selfqa-hue"},
-              {"name": "Hà Nội", "entity_id": "selfqa-hanoi"},
-              {"name": "Hạ Long", "entity_id": "selfqa-halong"},
-              {"name": "Đà Lạt", "entity_id": "selfqa-dalat"},
-              {"name": "Thành phố Hồ Chí Minh", "entity_id": "selfqa-hcm"},
-              {"name": "Quảng Ngãi", "entity_id": "selfqa-quangngai"},
-          ]
-          report = SelfQALoop().run_many(entities, limit=300)
-          evaluated = int(report.get("questions_evaluated", 0))
-          rate = float(report.get("pass_rate", 0))
-          result = {"target_sha": os.environ["EVALUATED_SHA"], "rubric_sha": os.environ["TARGET_SHA"], "subject": os.environ["QA_SUBJECT"], "questions_evaluated": evaluated,
-                    "pass_rate": rate, "minimum_pass_rate": 0.70,
-                    "quality_score": report.get("quality_score"), "gap_summary": report.get("gap_summary"),
-                    "evidence_layers": report.get("evidence_layers"), "live_source_acceptance": "NOT_TESTED_IN_OFFLINE_RUN",
-                    "quality_gate_pass": evaluated == 300 and rate >= 0.70,
-                    "full_300_target_pass": evaluated == 300 and int(report.get("passed", 0)) == 300,
-                    "remaining_questions_to_full_target": 300 - int(report.get("passed", 0)),
-                    "formal_acceptance": "LOCKED", "production_write": False}
-          evidence = Path(os.environ["EVIDENCE_DIR"])
+          from selfqa_catalog import PLACES
+          from selfqa_feedback_loop import offline
+
+          target = os.environ["TARGET_SHA"]
+          tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+          entities = [{"name": name, "entity_id": f"selfqa-{slug}"} for name, slug in PLACES]
+          answers = []
+          with offline():
+              loop = SelfQALoop()
+              answer = loop.engine.answer
+
+              def observed(question, **options):
+                  result = answer(question, **{**options, "allow_inline_research": False})
+                  answers.append(observe_execution(question, result))
+                  return result
+
+              with patch.object(loop.engine, "answer", new=observed):
+                  report = loop.run_many(entities, limit=TOTAL, save_report=False)
+              report["target_sha"] = target
+              report["target_tree"] = tree
+              report["reference_checks"] = loop.run_reference_checks(review_time=datetime.fromisoformat(report["assessed_at"]))
+              observations = {"target_sha": target, "target_tree": tree, "count": len(answers), "answers": answers}
+              card = build(report, observations, target, expected_tree=tree)
+
+          # The scorecard verifies exact execution, evaluator, catalog and references.
+          passed = card["score"]["meets_quality"] is True and not card["failures"]
+          result = {key: card[key] for key in (
+              "target_sha", "target_tree", "evaluation", "score", "failures", "scope",
+              "web_acceptance", "formal_acceptance", "release_authorized", "deployment_authorized")}
+          result.update(quality_gate_pass=passed, production_write=False)
+          evidence = Path(os.environ["RUNNER_TEMP"]) / "quality-evidence"
+          evidence.mkdir(exist_ok=True)
+          (evidence / "content-receipt.json").write_text(json.dumps(card["content_receipt"], indent=2))
           (evidence / "summary.json").write_text(json.dumps(result, ensure_ascii=False, indent=2))
-          (evidence / "full_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
           print(json.dumps(result, ensure_ascii=False))
-          from collections import Counter
-          print("GAP_BY_DOMAIN", dict(Counter((row.get("expected_domain"), row.get("gap", {}).get("primary")) for row in report.get("failures", []))))
-          for row in report.get("failures", []):
-              print("GAP", json.dumps({key: row.get(key) for key in ("entity_name", "query", "expected_domain", "actual_intent", "failures")}, ensure_ascii=False))
-          assert evaluated == 300, "Question budget changed"
-          if os.environ["QA_SUBJECT"] == "candidate":
-              assert result["quality_gate_pass"], "Candidate has not met the existing quality gate"
+          if not passed:
+              raise SystemExit("Candidate has not met the content and reference gates")
           PY
-      - name: Read-only source and media evidence audit (separate from offline score)
-        if: always() && matrix.subject == 'candidate'
-        env:
-          HDVIA_LIVE_WEATHER: '1'
-        run: python qa_source_evidence.py quality-evidence/source_audit.json
+      - name: Audit local source and media availability without live requests
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from selfqa_feedback_loop import offline
+          with offline():
+              from qa_source_evidence import main
+              main(Path(os.environ["RUNNER_TEMP"]) / "quality-evidence" / "source_audit.json")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-quality-${{ matrix.subject }}
-          path: |
-            quality-evidence/
-            data/self_qa/latest_report.json
+          name: hdvia-quality-candidate
+          path: ${{ runner.temp }}/quality-evidence/
           if-no-files-found: warn
           retention-days: 14

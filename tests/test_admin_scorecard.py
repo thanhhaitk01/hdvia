@@ -1,4 +1,4 @@
-"""Read-only display of signed historical counts, with no release authority."""
+"""Only show counts from a signed report with the current scoring identity."""
 import json
 from pathlib import Path
 
@@ -8,6 +8,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from jinja2 import DictLoader, Environment, StrictUndefined
 
 from qa import acceptance_board as board
+from qa.selfqa_quality_gate import evaluation_identity
 from release_integrity_signature import manifest, sign_manifest
 
 
@@ -24,7 +25,8 @@ def signed(directory, **overrides):
     key = Ed25519PrivateKey.generate()
     public = directory / "reviewer.pem"
     public.write_bytes(key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
-    receipt = dict(candidate_sha="a" * 40, technical=300, content=85, references=7,
+    receipt = dict(candidate_sha="a" * 40, candidate_tree="a" * 40, content_sha256="d" * 64,
+                   technical=300, content=85, references=7,
                    latency_ms={"p50": 3, "p95": 16}, components=board.COMPONENTS, items={})
     receipt.update(overrides)
     raw = json.dumps(receipt).encode()
@@ -36,7 +38,7 @@ def signed(directory, **overrides):
 
 
 def test_one_score_preserves_distinct_counts_and_web_boundary(tmp_path):
-    result = board.readiness(signed(tmp_path), "b" * 40, phase="5")
+    result = board.readiness(signed(tmp_path, evaluation=evaluation_identity()), "b" * 40, phase="5")
     html = render(result)
     assert html.count('id="qa-scorecard"') == 1
     assert "85/300 (28,33%)" in html and "215 câu chưa đạt" in html
@@ -47,13 +49,14 @@ def test_one_score_preserves_distinct_counts_and_web_boundary(tmp_path):
     assert result["web"] is None and result["web_acceptance"] == "PENDING"
 
 
-def test_perfect_unversioned_receipt_is_still_unversioned(tmp_path):
+def test_perfect_unversioned_receipt_is_still_unversioned(tmp_path, monkeypatch):
+    monkeypatch.setattr(board.score_policy, "summary", lambda *_: pytest.fail("No scoring identity"))
     result = board.readiness(signed(tmp_path, content=300, references=15), "a" * 40)
-    assert result["scorecard"]["rubric_version"] is None
-    assert result["scorecard"]["rubric_verified"] is False
+    assert result["candidate_evidence"] == "UNVERIFIED"
+    assert result["scorecard"] is result["candidate"] is result["gaps"] is None
     assert result["formal_acceptance"] == "LOCKED" and not result["release_authorized"]
     html = render(result)
-    assert "không ghi phiên bản bộ chấm" in html and "NO-GO" in html
+    assert "Chưa xác minh được" in html and "NO-GO" in html and "300/300" not in html
 
 
 @pytest.mark.parametrize("kind", ["missing", "tampered", "injected_version"])
@@ -61,10 +64,10 @@ def test_unknown_or_invalid_evidence_never_computes_a_score(tmp_path, monkeypatc
     monkeypatch.setattr(board.score_policy, "summary", lambda *_: pytest.fail("No verified counts"))
     env = {}
     if kind == "tampered":
-        env = signed(tmp_path)
+        env = signed(tmp_path, evaluation=evaluation_identity())
         (tmp_path / board.ARTIFACT).write_bytes(b"{}")
     elif kind == "injected_version":
-        env = signed(tmp_path, rubric_version="v2")
+        env = signed(tmp_path, evaluation=evaluation_identity(), rubric_version="v2")
     result = board.readiness(env, None)
     assert result["scorecard"] is result["gaps"] is result["candidate"] is None
     html = render(result)
@@ -73,12 +76,12 @@ def test_unknown_or_invalid_evidence_never_computes_a_score(tmp_path, monkeypatc
 
 
 def test_signed_current_identity_is_bound_to_every_scoring_input(tmp_path):
-    from qa.selfqa_quality_gate import evaluation_identity
     identity = evaluation_identity()
     result = board.readiness(signed(tmp_path, evaluation=identity), "a"*40)
     assert result["scorecard"]["rubric_verified"] is True
     assert result["scorecard"]["rubric_version"] == identity["rubric_version"]
     assert "Bộ chấm đã đối chiếu" in render(result)
+    assert identity["rubric_version"] in render(result)
     for field in identity:
         result = board.readiness(signed(tmp_path, evaluation=dict(identity, **{field: "wrong"})), None)
         assert result["scorecard"] is None

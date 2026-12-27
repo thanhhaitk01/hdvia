@@ -1,43 +1,58 @@
-"""Synthetic, offline regression fixtures for the review CLI and web comparison."""
+"""Current scoring receipts and independent, time-bound web observations."""
 from datetime import datetime
-from hashlib import sha256
 import json
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from qa.reference_diagnostics_v2 import ARCHIPELAGO_SOURCE, compare_web_receipt
-from qa.review_scoring_v2 import _paired, review
-from qa.selfqa_technical import observe_execution
+from qa import selfqa_technical as technical
 from qa import selfqa_web_receipts as web
+from qa.reference_diagnostics_v2 import ARCHIPELAGO_SOURCE
+from qa.score_policy import RUBRIC_VERSION
 from release_integrity_signature import manifest, sign_manifest
 from self_qa_loop import evaluate_case
+from selfqa_catalog import catalog
 
 SHA = "a" * 40
 
 
-def test_drift_or_wrong_control_aborts_replay():
+def test_drift_or_wrong_control_aborts_replay(monkeypatch):
     question = "Từ Huế đi Đà Nẵng bao xa và bao lâu?"
     result = dict(ok=True, answer="Tuyến Huế đến Đà Nẵng dài khoảng 100 km.",
                   data_status="ESTIMATE", intent="ROUTE")
-    row = dict(query=question, domain="ROUTE", ok=True)  # V1 receipt
     assert not evaluate_case(question, "ROUTE", result)["ok"]
-    obs = observe_execution(question, result)
-    assert _paired(1, row, obs, result) == (True, False, "DYNAMIC_OR_OPERATIONAL")
-    with pytest.raises(ValueError, match="Observation drift"):
-        _paired(1, row, dict(obs, answer="modified"), result)
-    with pytest.raises(ValueError, match="Baseline drift"):
-        _paired(1, dict(row, ok=False), obs, result)
+
+    # Validate the current receipt directly. Reference contents have their own tests.
+    monkeypatch.setattr(technical, "_reference_integrity_failures", lambda _: [])
+    checks = [dict(query=q, ok=False) for q in catalog()]
+    missed = [dict(row, answer=result["answer"], failures=["knowledge_gap_declared"])
+              for row in checks]
+    report = dict(target_sha=SHA, review_version=RUBRIC_VERSION, quality_checks=checks,
+                  questions_evaluated=len(checks), failures=missed, failed=len(missed), passed=0)
+    observations = dict(target_sha=SHA, count=len(checks),
+                        answers=[technical.observe_execution(q, result) for q in catalog()])
+
+    def errors():
+        return technical.execution_receipt(report, observations, SHA)["errors"]
+
+    assert not errors()
+    observations["answers"][0]["answer"] = "modified"
+    assert "ANSWER_REPORT_MISMATCH" in errors()
+    observations["answers"][0]["answer"] = result["answer"]
+    report["review_version"] = "obsolete"
+    assert "SCORING_VERSION_INVALID" in errors()
+    del report["review_version"]
+    assert "SCORING_VERSION_INVALID" in errors()
 
 
-def test_review_refuses_wrong_digest_or_authority(monkeypatch):
-    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
-    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
-    with pytest.raises(ValueError, match="digest"):
-        review(b"", SHA, "b"*64)
-    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "1")
-    with pytest.raises(ValueError, match="isolated"):
-        review(b"", SHA, sha256(b"").hexdigest())
+def test_review_refuses_wrong_digest_or_authority():
+    key = Ed25519PrivateKey.generate()
+    raw = b"{}"
+    doc = manifest(SHA, {web.ARTIFACT: raw})
+    signature = sign_manifest(doc, key)
+    for packet, signer in ((raw + b" ", key), (raw, Ed25519PrivateKey.generate())):
+        with pytest.raises(ValueError, match="signature"):
+            web.summarize(packet, doc, signature, trusted_key=signer.public_key(), web_sha=SHA)
 
 
 @pytest.mark.parametrize("url,ts,reason", [
@@ -58,16 +73,14 @@ def test_signed_web_review_remains_separate(url, ts, reason):
                           observations=[row])).encode()
     doc = manifest(SHA, {web.ARTIFACT: raw})
     signature = sign_manifest(doc, key)
+    options = dict(trusted_key=key.public_key(), web_sha=SHA, instant=instant)
     if reason:
         expected = "in the future" if reason == "OBSERVATION_IN_FUTURE" else "required reference URL"
         with pytest.raises(ValueError, match=expected):
-            compare_web_receipt(raw, doc, signature, trusted_key=key.public_key(),
-                                web_sha=SHA, now=instant)
+            web._summarize_at(raw, doc, signature, **options)
         return
-    result = compare_web_receipt(raw, doc, signature, trusted_key=key.public_key(),
-                                 web_sha=SHA, now=instant)
-    assert result["additional_issues"] == ([{"number": 1, "reason": reason}] if reason else [])
-    assert not result["release_authorized"] and result["formal_acceptance"] == "LOCKED"
+    result = web._summarize_at(raw, doc, signature, **options)
+    assert result["references"]["ONLINE_VERIFIED"] == 1
+    assert not result["deployment_authorized"] and result["formal_acceptance"] == "LOCKED"
     with pytest.raises(ValueError):
-        compare_web_receipt(raw + b" ", doc, signature, trusted_key=key.public_key(),
-                            web_sha=SHA, now=instant)
+        web._summarize_at(raw + b" ", doc, signature, **options)

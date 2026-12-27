@@ -1,6 +1,8 @@
+import json
 import os
+from types import SimpleNamespace
 from uuid import UUID
-from unittest.mock import patch
+from unittest.mock import MagicMock, Mock, patch
 import pytest
 from qa import reviewed_qa_preflight as p
 
@@ -14,15 +16,18 @@ def probe():
                HDVIA_QA_EXPECTED_EPOCH=str(EPOCH), VERCEL_ENV="qa", HDVIA_AUTOMATION_STOP="1",
                HDVIA_KNOWLEDGE_LEDGER_BACKEND="postgres", HDVIA_TASK_CHECKPOINT_BACKEND="postgres",
                HDVIA_UNIFIED_PREVIEW_SHA="a"*40, HDVIA_QA_EXPECTED_WORKER_ROLE="readonly_probe",
-               HDVIA_QA_KNOWLEDGE_DATABASE_URL="sensitive-placeholder")
+               HDVIA_QA_KNOWLEDGE_DATABASE_URL="sensitive-placeholder",
+               HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256="b"*64)
     with patch.dict(os.environ, env, clear=True), patch.object(p, "checkout_matches", return_value=True) as git, \
+            patch.object(p, "checkout_tree", return_value="c" * 40), \
             patch.object(p,"configured_postgres") as db, patch.object(p,"require_worker_permissions") as role, \
             patch.object(p,"inspect_worker") as inspect:
         db.return_value._driver.conninfo.conninfo_to_dict.return_value = dict(
             host="qa.example.invalid", dbname="qa_test", user="readonly_probe", sslmode="require")
         inspect.return_value = dict(schema_present=True, checkpoint_read=True, ledger_preflight_pass=True,
             alignment=dict(expected_records=2, current_records=2, expected_public_records=1,
-                           current_public_records=1, exact_expected=2, all_expected_exact=True))
+                           current_public_records=1, exact_expected=2, all_expected_exact=True,
+                           outside_baseline_revoked_sha256="b"*64))
         db.return_value.scoped_version.return_value = (EPOCH, 42)
         yield git,db,role,inspect
 
@@ -34,8 +39,11 @@ def probe():
     ("HDVIA_PRODUCTION_KNOWLEDGE_READ_URL","private"),("HDVIA_PREVIEW_DATABASE_URL","private"),
     ("HDVIA_QA_KNOWLEDGE_DATABASE_URL","")])
 def test_fail_before_connect(probe,key,val):
-    os.environ[key]=val
-    assert p.inspect_stopped(".")["state"]=="HOLD"
+    original = os.environ.get("HDVIA_AUTOMATION_STOP")
+    settings = {**os.environ, key: val}
+    with patch.object(p, "os", SimpleNamespace(environ=settings)):
+        assert p.inspect_stopped(".")["state"]=="HOLD"
+    assert os.environ.get("HDVIA_AUTOMATION_STOP") == original == "1"
     probe[1].assert_not_called()
 
 
@@ -174,8 +182,9 @@ def test_selfqa_discards_results_when_the_ledger_changes(probe):
     probe[1].return_value.scoped_version.side_effect = [(EPOCH, 42), (EPOCH, 43)]
     with patch.object(p, "score_stopped_qa", return_value={"content": {"passed": 300}}) as score:
         result = p.inspect_stopped(".", selfqa=True)
-    ledger, store, sha = score.call_args.args
+    ledger, store, sha, tree = score.call_args.args
     assert ledger is probe[1].return_value and store._ledger is ledger and sha == "a" * 40
+    assert tree == "c" * 40
     assert result["state"] == "HOLD" and result["stage"] == "recheck" and "selfqa" not in result
 
 
@@ -287,3 +296,115 @@ def test_stopped_qa_selects_typed_references_without_enabling_recovery(probe, mo
                                     f"{name} được xây dựng năm nào?"):
                         assert not engine.answer(invalid, allow_inline_research=False)["knowledge_evidence"]
     assert os.environ["HDVIA_AUTOMATION_STOP"] == "1"
+
+
+@pytest.mark.parametrize("configured", ["", "malformed"])
+def test_no_versioned_revocation_baseline_holds_before_connection(probe, configured):
+    os.environ["HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256"] = configured
+    assert "HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256" in p.inspect_stopped(".")["unmet"]
+    probe[1].assert_not_called()
+
+
+@pytest.mark.parametrize("variation,reason", [
+    ("I01", None),
+    ("I02", None),
+    ("I03", "COUNT_HOLD"),
+    ("I04", "COUNT_HOLD"),
+    ("I14", "COUNT_HOLD"),
+    ("I19", "REVOKED_INVENTORY_MISMATCH"),
+    ("I20", "REVOKED_INVENTORY_MISMATCH"),
+    ("revision", "REVOKED_INVENTORY_MISMATCH"),
+    ("status", "REVOKED_INVENTORY_MISMATCH"),
+    ("sources", "REVOKED_INVENTORY_MISMATCH"),
+    ("new-revocation", "REVOKED_INVENTORY_MISMATCH"),
+    ("generation", "REVOKED_INVENTORY_MISMATCH"),
+])
+def test_preserves_revocations_after_issue64(probe, tmp_path, monkeypatch, variation, reason):
+    from qa import preview_unified_preflight as preview
+    from qa.checkpoint_transition import LEGACY_SHA, TRANSITION_KEY
+    from qa.unified_learning_handoff import _digest
+    from qa.unified_review_feedback import HANDOFF_KEY
+    from knowledge_integrity import content_digest, record_bytes
+    from test_knowledge_publication_regressions import reviewed_claim
+
+    def claim(suffix, **fields):
+        return reviewed_claim(knowledge_id=f"qa:inventory:{suffix}", **fields)
+
+    baseline = [claim("A"), claim("B")]
+    revoked = claim("R", revision=2, status="REVOKED")
+    pending = claim("P", status="PENDING_REVIEW")
+    generation = 43 if variation == "generation" else 42
+    current = {
+        "I02": [revoked, *reversed(baseline)],
+        "I03": [*baseline, revoked, claim("X")],
+        "I04": [*baseline, revoked, *(claim(i) for i in "XYWZ")],
+        "I14": [*baseline, revoked, revoked],
+        "I19": baseline,
+        "I20": [*baseline, pending],
+        "revision": [*baseline, {**revoked, "revision": 3}],
+        "status": [*baseline, {**revoked, "status": "PENDING_REVIEW"}],
+        "sources": [*baseline, {**revoked, "sources": ["https://example.invalid/replacement"]}],
+        "new-revocation": [*baseline, revoked, claim("S", status="REVOKED")],
+    }.get(variation, [*baseline, revoked])
+    sha = os.environ["HDVIA_UNIFIED_PREVIEW_SHA"]
+    expected = content_digest(record_bytes({
+        "schema": "hdvia-qa-revoked-inventory-v1",
+        "candidate_sha": sha,
+        "epoch": str(EPOCH),
+        "generation": 42,
+        "records": [{"knowledge_id": revoked["knowledge_id"], "revision": 2,
+                     "status": "REVOKED", "content_sha256": content_digest(record_bytes(revoked))}],
+    }))
+    monkeypatch.setenv("HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256", expected)
+
+    warehouse = tmp_path / "data" / "warehouse"
+    warehouse.mkdir(parents=True)
+    (warehouse / "typed_knowledge_seed_v3.json").write_text('{"records":[]}', encoding="utf-8")
+    historical_ledger = record_bytes(baseline[1]) + b"\n"
+    historical_payloads = {
+        "typed_knowledge_seed_v3.json": record_bytes({"records": [baseline[0]]}),
+        "validated_knowledge.jsonl": historical_ledger,
+        "validated_knowledge.jsonl.sha256": content_digest(historical_ledger).encode("ascii"),
+    }
+
+    def git_show(args, **options):
+        assert args[:2] == ["git", "show"]
+        path = f"{LEGACY_SHA}:data/warehouse/"
+        assert args[2].startswith(path)
+        return historical_payloads[args[2].removeprefix(path)]
+
+    monkeypatch.setattr(p.subprocess, "check_output", git_show)
+    handoff = {"target_sha": sha, "handoff_revision": 2}
+    store = Mock()
+    checkpoints = {
+        HANDOFF_KEY: {"revision": 2, "payload": handoff},
+        TRANSITION_KEY: {
+            "revision": 1,
+            "payload": {"old_sha": LEGACY_SHA, "old_review_revision": 1,
+                        "handoff_revision": 2, "target_sha": sha, "handoff_digest": _digest(handoff),
+                        "inventory_digest": "f" * 64, "publication_authorized": False},
+        },
+    }
+    store.current.side_effect = lambda key, **_: checkpoints.get(key)
+    monkeypatch.setattr(p, "PostgresTaskCheckpoints", lambda _: store)
+    monkeypatch.setattr(preview, "assess", lambda *_, **__: {
+        "schema_present": True, "missing_relations": [], "missing_functions": [],
+    })
+    probe[3].side_effect = preview.inspect_worker
+    ledger = probe[1].return_value
+    ledger._connect.return_value = MagicMock()
+    ledger.scoped_version.return_value = (EPOCH, generation)
+    ledger.snapshot.return_value = tuple(json.dumps(r) for r in current)
+    with patch.object(p, "score_stopped_qa", return_value={"content": {"passed": 77}}) as score:
+        report = p.inspect_stopped(tmp_path, selfqa=True)
+    ledger.snapshot.assert_called_once()
+    store.append.assert_not_called()
+    if reason is None:
+        assert report["state"] == "QA_DIAGNOSTIC_ONLY"
+        score.assert_called_once()
+    else:
+        assert report["state"] == "HOLD"
+        if reason != "COUNT_HOLD":
+            assert report["reason"] == reason
+        score.assert_not_called()
+    assert expected not in str(report)

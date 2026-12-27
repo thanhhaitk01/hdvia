@@ -7,6 +7,7 @@ import pytest
 from qa import preview_unified_preflight as pre
 from qa import reviewed_qa_preflight as checks
 from qa import acceptance_board as board
+from qa.selfqa_quality_gate import evaluation_identity
 
 
 def test_unmigrated_ledger_reports_input_without_opening_historical_seed(tmp_path, monkeypatch):
@@ -46,7 +47,8 @@ def test_version_scope_keeps_technical_results_separate(candidate, web, expected
         env={"HDVIA_QA_BOARD_DIRECTORY":"unused","HDVIA_QA_BOARD_PUBLIC_KEY_FILE":"unused"}
         monkeypatch.setattr(board, "_trusted_key", lambda _: object())
         monkeypatch.setattr(board, "_candidate_summary", lambda *_: dict(
-            candidate_sha=candidate,technical=300,content=92,references=8,
+            candidate_sha=candidate,candidate_tree="b"*40,content_sha256="d"*64,
+            evaluation=evaluation_identity(),technical=300,content=92,references=8,
             items={"10":"TECHNICAL_PASS"}))
     result = board.readiness(env,web,phase="2")
     assert result["version_alignment"] == expected

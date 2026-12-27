@@ -1,6 +1,7 @@
 """Read-only diagnostics for a stopped QA worker. Never authorizes dispatch."""
 import argparse
 from collections import Counter
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,11 @@ def checkout_matches(root, sha):
         ).strip()
     return (git("rev-parse", "HEAD") == sha and git("rev-parse", "--is-shallow-repository") == "false"
             and not git("status", "--porcelain", "--untracked-files=all"))
+
+
+def checkout_tree(root):
+    return subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=root, text=True,
+                                   timeout=15, stderr=subprocess.DEVNULL).strip()
 
 
 def target_matches(ledger, env):
@@ -52,13 +58,43 @@ def inventory_counts_match(counts):
             and counts["current_records"] >= counts["expected_records"])
 
 
-def score_stopped_qa(ledger, store, sha):
+def _media_inventory_coverage(answers):
+    from knowledge_recognition import recognize
+    from media_warehouse import INVENTORY_READ_FAILURES, inventory_subject, is_inventory_request
+    from selfqa_catalog import fingerprint
+
+    audits = []
+    reads = []
+    for row in answers:
+        question = row["question"]
+        if not is_inventory_request(question) or inventory_subject(recognize(question)) is None:
+            continue
+        question_sha = fingerprint(question)
+        if "media_inventory_audit" in row:
+            audits.append({"question_sha256": question_sha, **row["media_inventory_audit"]})
+            state = "READ"
+        else:
+            state = row.get("media_inventory_read", "UNREPORTED")
+        reads.append({"question_sha256": question_sha, "state": state})
+    counts = Counter(row["state"] for row in reads)
+    if len({row["inventory_sha256"] for row in audits}) > 1:
+        state = "CHANGED"
+    elif not reads:
+        state = "NOT_REQUESTED"
+    else:
+        state = "COMPLETE" if len(audits) == len(reads) else "INCOMPLETE"
+    return audits, {"state": state, "requested": len(reads), "successful": len(audits),
+                    **{key.lower(): counts[key] for key in (*INVENTORY_READ_FAILURES, "UNREPORTED")},
+                    "reads": reads}
+
+
+def score_stopped_qa(ledger, store, sha, tree):
     from unittest.mock import patch
 
     from qa.frozen_answer_scope import stopped_review_scope
     from qa.selfqa_quality_gate import evaluation_identity
     from qa.score_policy import summary
-    from qa.selfqa_technical import execution_receipt, observe_execution, web_review_index
+    from qa.selfqa_technical import content_receipt, execution_receipt, observe_execution, web_review_index
     from self_qa_loop import SelfQALoop, release_gate_failures
     from selfqa_catalog import PLACES
     from selfqa_feedback_loop import offline
@@ -86,24 +122,38 @@ def score_stopped_qa(ledger, store, sha):
     with stopped_review_scope(ledger, store), offline():
         with patch.object(loop.engine, "answer", new=observed):
             report = loop.run_many(entities, save_report=False)
-        report["reference_checks"] = loop.run_reference_checks()
+        report["reference_checks"] = loop.run_reference_checks(review_time=datetime.fromisoformat(report["assessed_at"]))
     report["target_sha"] = sha
-    receipt = execution_receipt(report, {"target_sha": sha, "count": len(answers), "answers": answers}, sha)
+    report["target_tree"] = tree
+    observations = {"target_sha": sha, "target_tree": tree, "count": len(answers), "answers": answers}
+    receipt = execution_receipt(report, observations, sha)
     result = {"execution": receipt, "ledger_states": dict(knowledge), "formal_acceptance": "LOCKED"}
+    if not receipt["errors"]:
+        media_audits, coverage = _media_inventory_coverage(answers)
+        result["media_inventory_coverage"] = coverage
+        if coverage["state"] == "CHANGED":
+            receipt["errors"] = ["MEDIA_INVENTORY_CHANGED"]
     if receipt["errors"] or not knowledge["QA_LEDGER_AVAILABLE"] or knowledge["QA_LEDGER_UNAVAILABLE"]:
+        return result
+    try:
+        binding = content_receipt(report, observations, sha, tree)
+    except (ValueError, TypeError):
+        receipt["errors"] = ["CONTENT_BINDING_INVALID"]
         return result
     review = web_review_index(report, receipt)
     card = summary(receipt["executed"], report["passed"],
                    sum(r["content_diagnostic"] == "PASS" for r in review["references"]))
-    return {**result, "evaluation": evaluation_identity(), "scorecard": card,
+    return {**result, "evaluation": evaluation_identity(), "scorecard": card, "content_receipt": binding,
             "content": {"passed": report["passed"], "evaluated": report["questions_evaluated"],
                                   "gate_failures": release_gate_failures(report, sha)},
-            "cases": review["cases"], "references": review["references"]}
+            "cases": review["cases"], "references": review["references"],
+            "media_inventory_audits": media_audits}
 
 
 def inspect_stopped(root, *, selfqa=False):
     env = os.environ
     sha = env.get("HDVIA_UNIFIED_PREVIEW_SHA", "")
+    expected_revoked_digest = env.get("HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256", "")
     report = dict(state="HOLD", stage="scope", execution_authorized=False,
                   publication_authorized=False, deployment_authorized=False,
                   web_acceptance="PENDING", production_write=False)
@@ -117,6 +167,8 @@ def inspect_stopped(root, *, selfqa=False):
             missing.append(key)
     if not re.fullmatch("[0-9a-f]{40}", sha):
         missing.append("HDVIA_UNIFIED_PREVIEW_SHA")
+    if not re.fullmatch("[0-9a-f]{64}", expected_revoked_digest):
+        missing.append("HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256")
     if env.get("GITHUB_ACTIONS") == "true" and env.get("GITHUB_SHA") != sha:
         missing.append("GITHUB_SHA")
     try:
@@ -153,7 +205,7 @@ def inspect_stopped(root, *, selfqa=False):
             return report
         report["stage"] = "checkpoint_and_reviewed_inventory"
         store = PostgresTaskCheckpoints(ledger)
-        check = inspect_worker(root, ledger, store, sha)
+        check = inspect_worker(root, ledger, store, sha, inventory_version=version)
         alignment = check["alignment"]
         keys = ("expected_records", "current_records", "expected_public_records",
                 "current_public_records", "exact_expected")
@@ -165,9 +217,11 @@ def inspect_stopped(root, *, selfqa=False):
                 or alignment.get("all_expected_exact") is not True
                 or not inventory_counts_match(alignment)):
             return report
+        if alignment.get("outside_baseline_revoked_sha256") != expected_revoked_digest:
+            return dict(report, reason="REVOKED_INVENTORY_MISMATCH")
         if selfqa:
             report["stage"] = "selfqa"
-            score = score_stopped_qa(ledger, store, sha)
+            score = score_stopped_qa(ledger, store, sha, checkout_tree(root))
         report["stage"] = "recheck"
         if (env.get("HDVIA_AUTOMATION_STOP") != "1" or ledger.scoped_version() != version
                 or not checkout_matches(root, sha)):

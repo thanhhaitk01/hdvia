@@ -6,6 +6,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from qa.acceptance_board import ARTIFACT, readiness
+from qa.selfqa_quality_gate import evaluation_identity
 from release_integrity_signature import manifest, sign_manifest
 
 
@@ -19,7 +20,8 @@ def signed_evidence(tmp_path):
     root.mkdir(exist_ok=True)
 
     def prepare(**changes):
-        receipt = dict(candidate_sha=sha, technical=300, content=92, references=8,
+        receipt = dict(candidate_sha=sha, candidate_tree="b" * 40, content_sha256="d" * 64,
+                       evaluation=evaluation_identity(), technical=300, content=92, references=8,
                        latency_ms={"p50": 4, "p95": 20},
                        components={"processes": 28, "technology_groups": 10, "handoffs": 11},
                        items={"25": "TECHNICAL_PASS"})

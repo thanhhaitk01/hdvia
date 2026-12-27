@@ -164,6 +164,6 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
       - name: Mandatory isolated PostgreSQL checkpoint integration
-        run: env -u HDVIA_AUTOMATION_STOP python -m pytest -q -ra --allow-hosts=127.0.0.1,localhost,::1 --timeout=45 tests/test_knowledge_ledger_postgres.py
+        run: python -m pytest -q -ra --allow-hosts=127.0.0.1,localhost,::1 --timeout=45 tests/test_knowledge_ledger_postgres.py
       - name: Exact refresh scope and offline handoff regressions
         run: python -m qa.ci_fixture_replay tests --junit checkpoint-handoff.xml tests/test_continuous_learning_engines.py tests/test_learning_queue_scope_identity.py tests/test_learning_scope_flow.py

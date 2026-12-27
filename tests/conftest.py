@@ -2,18 +2,58 @@
 
 import pytest
 import json
+import os
+from contextlib import ExitStack
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+
+class _TestProcessEnvironment:
+    """A module-local environment view that leaves the process STOP intact."""
+
+    def __init__(self, settings):
+        self.environ = settings
+
+    def getenv(self, key, default=None):
+        return self.environ.get(key, default)
+
+    def __getattr__(self, name):
+        return getattr(os, name)
 
 
 @pytest.fixture
-def mock_research_root(tmp_path, monkeypatch):
-    """Run fixture collectors with local checkpoints and the network blocked."""
+def model_research_stop(request):
+    """Simulate the research gate with a private configuration and no sockets."""
+    import research_task_admission
     from selfqa_feedback_loop import offline
 
-    with offline(), monkeypatch.context() as isolated:
+    settings = {**os.environ, "HDVIA_AUTOMATION_STOP": "0"}
+    with offline(), ExitStack() as patches:
+        patches.enter_context(patch.object(research_task_admission, "os", SimpleNamespace(environ=settings)))
+        if request.module.__name__ in {"test_selfqa_feedback_loop", "test_selfqa_feedback_handoffs"}:
+            import selfqa_feedback_loop
+
+            patches.enter_context(patch.object(selfqa_feedback_loop, "os", _TestProcessEnvironment(settings)))
+        if request.module.__name__ in {"test_phase2_v23_handoff", "test_hdvia_advisory_learning"}:
+            import phase2_v23_handoff
+
+            patches.enter_context(patch.object(phase2_v23_handoff, "os", _TestProcessEnvironment(settings)))
+        if request.module.__name__ in {"test_hdvia_research_feedback", "test_technology_batch"}:
+            import hdvia_automation_control
+
+            patches.enter_context(patch.object(hdvia_automation_control, "os", _TestProcessEnvironment(settings)))
+        if request.instance is not None:
+            request.instance.model_stop_settings = settings
+        yield settings
+
+
+@pytest.fixture
+def mock_research_root(tmp_path, monkeypatch, model_research_stop):
+    """Run fixture collectors with local checkpoints and the network blocked."""
+    with monkeypatch.context() as isolated:
         isolated.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "file")
         isolated.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path))
-        isolated.setenv("HDVIA_AUTOMATION_STOP", "0")
         yield tmp_path
 
 
@@ -176,3 +216,36 @@ def synthetic_transport_inventory(tmp_path, monkeypatch):
           {"candidates":[{"candidate_id":"qa:unlinked","canonical_name_candidate":"Ga QA độc lập"}]})
     write("data/staging/beta3/transport_source_leads_2026-12-09.json", {"policy":policy,"candidates":leads})
     return root
+
+
+@pytest.fixture
+def reviewed_answer(monkeypatch, request):
+    """Build independent synthetic file records and the corresponding answer traces."""
+    import knowledge_layer
+
+    ledger = {}
+    monkeypatch.setattr(knowledge_layer, "load_typed_claims", lambda: tuple(ledger.values()))
+
+    def sample(name, topic, intent, text):
+        key, url = f"sample:{len(ledger)}", "https://example.org/reference"
+        from knowledge_recognition import recognize
+        entities = recognize(name)["entities"]
+        eid = entities[0]["entity_id"] if len(entities) == 1 else f"sample:{name}"
+        subject = {"name": name, "entity_id": eid}
+        ledger[key] = {
+            "entity": name, "entity_id": subject["entity_id"], "topic_id": topic,
+            "knowledge_id": key, "revision": 1, "value": text, "status": "VERIFIED",
+            "sources": [url], "provenance": [{"url": url, "source": "QA", "locator": key}],
+        }
+        evidence = {
+            "entity_id": subject["entity_id"], "subject": name, "claim_key": topic,
+            "source": "HDVIA Verified Knowledge Warehouse", "source_urls": [url],
+            "fact": text, "status": "VERIFIED", "claim_ids": [key],
+            "claim_revisions": [{"knowledge_id": key, "revision": 1}],
+        }
+        return {"ok": True, "intent": intent, "answer": text, "data_status": "VERIFIED",
+                "subjects": [subject], "sources": [url], "knowledge_evidence": [evidence]}
+
+    if request.instance is not None:
+        monkeypatch.setattr(request.instance, "reviewed_answer", sample, raising=False)
+    return sample

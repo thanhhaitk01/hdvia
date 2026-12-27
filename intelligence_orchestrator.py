@@ -73,17 +73,22 @@ def intent_review_roles(primary, intents):
          "roles":roles,"scope":"REQUEST_LEVEL_ONLY","dispatch_authorized":False,
          "external_calls_authorized":False,"publication_authorized":False}
 
-def request_route(primary, intents):
+def request_route(primary, intents, *, query=None):
  # Preserve the existing specialist execution boundary. Classify reasoning
  # effort independently from provider access; a deep stable question does
  # not need a synthetic itinerary or an external model call.
  requested=tuple(dict.fromkeys(i for i in (primary,*tuple(intents or ())) if i))
  journey=primary in {"ITINERARY","ROUTE","RISK","PLAN_B"}
+ if query is not None:
+  from journey_operations import explicit_tour_request, supplied_tour
+  creates_itinerary = bool(explicit_tour_request(query) or supplied_tour(query))
+  journey = (primary != "ITINERARY" and journey) or creates_itinerary
  fast=primary in STABLE_INTENTS and not any(i in LIVE_INTENTS for i in requested)
  mode=("OPERATIONAL_REVIEW" if journey or any(i in LIVE_INTENTS for i in requested)
        else "COMPOUND_EVIDENCE_REVIEW" if len(requested)>1
        else "DIRECT_EVIDENCE_REVIEW" if fast else "SCOPE_REVIEW")
  return {"journey_like":journey,"stable_fast_path":fast,
+         **({"creates_itinerary":creates_itinerary} if query is not None else {}),
          "reasoning_strategy":mode,
          "policy_version":"1.0-request-route-v1"}
 

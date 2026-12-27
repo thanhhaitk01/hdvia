@@ -1,6 +1,16 @@
 import unittest
-from datetime import datetime,timedelta,timezone
-from reviewed_event_notices import answer_upcoming,upcoming_reference_leads
+from datetime import date, datetime, timedelta, timezone
+
+from reviewed_event_notices import (
+    _DATED_PLAN_END,
+    _DATED_PLAN_SOURCE,
+    _DATED_PLAN_START,
+    _DATED_PLAN_TITLE,
+    answer_upcoming,
+    dated_official_plan,
+    upcoming_reference_leads,
+)
+from tests.event_leads_fixture import synthetic_event_leads
 
 class ReviewedEventNoticeTests(unittest.TestCase):
     def setUp(self):
@@ -60,12 +70,25 @@ class ReviewedEventNoticeTests(unittest.TestCase):
         self.assertNotIn("Lễ hội mẫu",answer)
 
     def test_dated_official_plan_is_scoped_not_current_confirmation(self):
-        from datetime import date
-        from reviewed_event_notices import dated_official_plan,upcoming_reference_leads
+        self.enterContext(synthetic_event_leads())
         q="Tại Đà Nẵng, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"
         p={"name":"Đà Nẵng","entity_id":"dst:da-nang"}
         today=date(2026,12,15)
-        leads=upcoming_reference_leads(q,p,today=today)
+        candidate, = upcoming_reference_leads(q, p, today=today)
+        self.assertIsNone(dated_official_plan(q, p, [candidate], today=today))
+        # Match the exact selector of the built-in rule in memory. The
+        # temporary file always contains synthetic records and URLs.
+        leads = [{
+            **candidate,
+            "title": _DATED_PLAN_TITLE,
+            "start": _DATED_PLAN_START,
+            "end": _DATED_PLAN_END,
+            "source_urls": [_DATED_PLAN_SOURCE],
+            "publisher_page_review": {
+                **candidate["publisher_page_review"],
+                "source_url": _DATED_PLAN_SOURCE,
+            },
+        }]
         r=dated_official_plan(q,p,leads,today=today)
         self.assertIsNotNone(r)
         self.assertIn("30/12/2026"," ".join(r["messages"]))
@@ -95,7 +118,7 @@ class ReviewedEventNoticeTests(unittest.TestCase):
         self.doc["records"].append({**self.row,"revision":2,"place_entity_id":"qa:new-place"})
         self.assertIsNone(self.answer())
     def test_actual_candidate_links_are_not_reviewed_notices(self):
-        from datetime import date
+        self.enterContext(synthetic_event_leads())
         leads=upcoming_reference_leads("Tại Đà Lạt, các sự kiện sắp tới là gì?",
               {"name":"Đà Lạt","entity_id":"dst:da-lat"},today=date(2026,12,12))
         self.assertTrue(leads)

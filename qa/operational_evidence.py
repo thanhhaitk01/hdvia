@@ -1,0 +1,207 @@
+"""Read-only admission of a separately captured, narrowly authorized provider observation."""
+from contextlib import contextmanager
+from contextvars import ContextVar
+from datetime import datetime, timedelta
+import os
+import re
+from copy import deepcopy
+
+from knowledge_claims import public_source_url
+from knowledge_recognition import normalize, recognize
+from selfqa_catalog import fingerprint
+
+_limits = {"WEATHER": 6, "ROUTE": 6, "SAFETY": 6, "RISK": 6, "CURRENT": 24,
+           "SERVICE": 24, "EVENT": 24, "FESTIVAL": 24, "CURRENT_EVENTS": 24,
+           "CURRENT_STATUS": 24, "ACCOMMODATION": 24, "TRANSPORT": 6, "PLAN_B": 6}
+_provider_snapshot = ContextVar("operational_review_snapshot", default={})
+_serving_at = ContextVar("operational_review_serving_at", default=None)
+
+
+def _instant(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        instant = datetime.fromisoformat(value)
+        return instant if instant.utcoffset() is not None else None
+    except (ValueError, OverflowError):
+        return None
+
+
+def _text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+@contextmanager
+def provider_review_scope(records, *, approved_sources, serving_at=None):
+    """Use a detached adapter receipt. An answer or caller-supplied answer metadata is never a receipt.
+
+    The runner supplies sources independently of the response and a captured successful
+    request binding with the request digest, ordered subjects and revision. No transport
+    callbacks, retries or authorization changes run here.
+    """
+    if serving_at is not None and (serving_at.utcoffset() is None or not _isolated_serving_allowed()):
+        raise ValueError("Provider replay requires stopped isolated QA")
+    allowed = frozenset(approved_sources)
+    entries = {}
+    for row in records:
+        if not isinstance(row, dict):
+            raise ValueError("Invalid captured provider receipt")
+        key = row.get("receipt_id")
+        if (not _text(key) or key in entries or row.get("source_url") not in allowed
+                or not public_source_url(row.get("source_url"))):
+            raise ValueError("Unapproved or duplicate provider receipt")
+        entries[key] = deepcopy(row)
+    token = _provider_snapshot.set(entries)
+    clock = _serving_at.set(serving_at)
+    try:
+        yield
+    finally:
+        _serving_at.reset(clock)
+        _provider_snapshot.reset(token)
+
+
+def receipt_window(receipt, instant):
+    start, end, fetched = (_instant(receipt.get(key)) for key in ("valid_from", "valid_to", "observed_at"))
+    limit = _limits.get(receipt.get("domain"))
+    return bool(start and end and fetched and limit and instant.utcoffset() is not None
+                and start <= instant < end and fetched <= instant
+                and instant - fetched <= timedelta(hours=limit) and end - start <= timedelta(hours=limit))
+
+
+def _isolated_serving_allowed():
+    return (os.getenv("VERCEL_ENV") == "qa" and os.getenv("HDVIA_AUTOMATION_STOP") == "1"
+            and os.getenv("HDVIA_PRODUCTION_LEDGER_READ") == "0"
+            and not any(os.getenv(k) for k in ("VERCEL", "DATABASE_URL", "POSTGRES_URL",
+                                               "HDVIA_PRODUCTION_KNOWLEDGE_READ_URL")))
+
+
+def _scope(query):
+    recognized = recognize(query)
+    entities = recognized.get("entities") or []
+    if recognized.get("ambiguities") or recognized.get("unresolved_specific"):
+        return []
+    return entities
+
+
+def _required_fields(query, domain):
+    text = normalize(query, fold=True)
+    if domain == "WEATHER":
+        checks = {"temperature": r"nhiet do|bao nhieu do", "humidity": r"do am",
+                  "rain": r"luong mua|xac suat mua", "wind": r"toc do gio|suc gio"}
+    elif domain == "ROUTE":
+        checks = {"distance": r"bao xa|khoang cach|quang duong", "duration": r"bao lau|may gio|thoi gian di chuyen"}
+    else:
+        return set()
+    return {key for key, pattern in checks.items() if re.search(rf"\b(?:{pattern})\b", text)}
+
+
+def _coordinates(entities):
+    coords = [[e.get("lat") or (e.get("catalog") or {}).get("lat"),
+               e.get("lon") or (e.get("catalog") or {}).get("lon")] for e in entities]
+    return coords if all(type(lat) in (float, int) and -90 <= lat <= 90
+                         and type(lon) in (float, int) and -180 <= lon <= 180 for lat, lon in coords) else None
+
+
+def _eligible(query, domain, entities, instant, *, coordinates=False):
+    ids = [e["entity_id"] for e in entities]
+    expected = _coordinates(entities)
+    return {key: row for key, row in _provider_snapshot.get().items()
+            if row.get("status") == "AUTHORIZED" and row.get("transport_status") == 200
+            and _text(row.get("provider_revision")) and _text(row.get("fact")) and _text(row.get("field"))
+            and row.get("domain") == domain and row.get("subject_ids") == ids
+            and row.get("request_sha256") == fingerprint(query)
+            and ("coordinates" not in row or expected is not None and row["coordinates"] == expected)
+            and (not coordinates or expected is not None and row.get("coordinates") == expected)
+            and receipt_window(row, instant)}
+
+
+def _field_selection(receipts, requested):
+    fields = {}
+    for row in receipts:
+        field = row["field"]
+        if requested and field not in requested:
+            continue
+        prior = fields.setdefault(field, row)
+        comparable = ("fact", "unit", "measurement", "applicable_at")
+        if any(prior.get(key) != row.get(key) for key in comparable):
+            return None
+    return fields
+
+
+def _covered_fields(fields, required):
+    # A legacy combined request receipt can establish both route quantities
+    # only if the approved wording independently identifies both measurements.
+    combined = fields.get("scope", {}).get("fact", "")
+    covered = set(fields)
+    if combined and required <= {"distance", "duration"}:
+        if re.search(r"\b\d+(?:[.,]\d+)?\s*km\b", combined, re.I):
+            covered.add("distance")
+        if re.search(r"\b\d+\s*(?:giờ|phút|h)\b", combined, re.I):
+            covered.add("duration")
+    return covered
+
+
+def assess_operation(query, domain, result, instant):
+    rows = result.get("operational_evidence")
+    if not isinstance(rows, list) or not rows or len(rows) > 12:
+        return "evidence_missing"
+    if (result.get("data_status") != "LIVE" or result.get("conflicts") or result.get("conflict_count")
+            or result.get("knowledge_evidence")):
+        return "operational_unconfirmed"
+    entities = _scope(query)
+    if not entities:
+        return "operational_subject_unresolved"
+    observed = result.get("subjects") or result.get("places") or []
+    if ([(entity["entity_id"], entity["name"]) for entity in entities]
+            != [(row.get("entity_id"), row.get("name")) for row in observed if isinstance(row, dict)]):
+        return "operational_subject_mismatch"
+    if domain == "ROUTE" and len(entities) != 2:
+        return "operational_route_mismatch"
+    required = _required_fields(query, domain)
+    candidates = _eligible(query, domain, entities, instant)
+    if _field_selection(candidates.values(), required) is None:
+        return "operational_conflict"
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict) or not _text(row.get("receipt_id")):
+            return "operational_provider_evidence_invalid"
+        key = row["receipt_id"]
+        if candidates.get(key) != row or key in seen:
+            return "operational_snapshot_mismatch"
+        seen.add(key)
+    delivered = _field_selection(rows, required)
+    coverage_fields = {**(delivered or {}), **{r["field"]:r for r in rows if r["field"] == "scope"}}
+    if not required <= _covered_fields(coverage_fields, required):
+        return "operational_coverage_incomplete"
+    if len({r["field"] for r in rows}) != len(rows):
+        return "operational_conflict"
+    urls = {row["source_url"] for row in rows}
+    if not isinstance(result.get("sources"), list) or sorted(urls) != sorted(result["sources"]):
+        return "operational_source_mismatch"
+    if not isinstance(result.get("answer"), str) or result["answer"].strip() != "\n".join(r["fact"].strip() for r in rows):
+        return "answer_not_bound_to_evidence"
+    return None
+
+
+def scoped_provider_answer(query, intent):
+    """Read a pre-admitted QA receipt through the normal answer entry point."""
+    instant = _serving_at.get()
+    if instant is None or not _isolated_serving_allowed():
+        return None
+    domains = {"CURRENT_STATUS": "CURRENT", "CURRENT_EVENTS": "EVENT", "RISK": "SAFETY"}
+    domain = domains.get(intent, intent)
+    if domain not in _limits:
+        return None
+    entities = _scope(query)
+    if not entities or domain == "ROUTE" and len(entities) != 2:
+        return None
+    required = _required_fields(query, domain)
+    candidates = _eligible(query, domain, entities, instant, coordinates=domain in {"ROUTE", "WEATHER"})
+    fields = _field_selection(candidates.values(), required)
+    if not fields or not required <= fields.keys() or len(fields) > 12:
+        return {"ok": True, "data_status": "UNKNOWN", "intent": intent, "sources": [],
+                "answer": "Chưa có đủ dữ kiện vận hành độc lập và còn hiệu lực cho yêu cầu này."}
+    rows = list(fields.values())
+    return {"ok": True, "data_status": "LIVE", "intent": intent, "subjects": entities,
+            "sources": sorted({row["source_url"] for row in rows}), "operational_evidence": rows,
+            "answer": "\n".join(row["fact"].strip() for row in rows), "knowledge_evidence": []}

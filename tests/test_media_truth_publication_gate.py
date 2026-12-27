@@ -218,7 +218,7 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
                 self.assertIsNone(warehouse.audit_inventory("Huế"))
 
     def test_conversation_audit_is_scoped_and_does_not_claim_latest_images(self):
-        from unittest.mock import patch, Mock
+        from unittest.mock import patch
         from conversation_engine import ConversationIntelligenceEngine
         engine=ConversationIntelligenceEngine()
         places=[{"name":"Huế"}]
@@ -227,12 +227,14 @@ class MediaTruthPublicationGateTests(unittest.TestCase):
                "issue_counts":{"PIXEL_PROOF_MISSING_OR_FAILED":2},
                "pixel_checks_performed":0}
         with patch("knowledge_recognition.recognize",return_value=rec), \
-                patch("media_warehouse.audit_inventory",return_value=audit) as inspect, \
+                patch("media_warehouse.read_inventory_audit",return_value=("READ", audit)) as inspect, \
                 patch.object(engine,"_answer_scope",return_value={}), \
                 patch.object(engine,"_query_contract",return_value={}):
             result=engine._media_inventory_answer("Kiểm tra kho ảnh Huế có ảnh thiếu nguồn không?",
                                                  "MEDIA",["MEDIA"],places)
-            self.assertEqual(result["data_status"],"VERIFIED")
+            self.assertEqual(result["data_status"], "REFERENCE")
+            self.assertEqual(result["knowledge_evidence"], [])
+            self.assertTrue(result["answer_scope_gaps"])
             self.assertIn("2 hồ sơ thiếu hoặc không đạt xác minh trực quan",result["answer"])
             self.assertEqual(result["media_inventory_audit"]["pixel_checks_performed"],0)
             self.assertIsNone(engine._media_inventory_answer("Ảnh mới nhất Huế?",

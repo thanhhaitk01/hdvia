@@ -12,11 +12,7 @@
     {% set score = qa.scorecard %}
     {% if score %}
       <h3 id="qa-score-heading">Điểm nội dung · {{ score.content }}/{{ score.total }} ({{ score.pct }})</h3>
-      {% if score.rubric_verified %}
-        <p id="qa-score-scope">Bộ chấm đã đối chiếu với biên nhận ký của ứng viên.</p>
-      {% else %}
-        <p id="qa-score-scope">Biên nhận đã ký không ghi phiên bản bộ chấm. Điểm này chỉ dùng để đối chiếu với ngưỡng hiện tại.</p>
-      {% endif %}
+      <p id="qa-score-scope">Bộ chấm đã đối chiếu với biên nhận ký của ứng viên · <code>{{ score.rubric_version }}</code></p>
       <style>
         #qa-scorecard {width:100%;max-width:42rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
         #qa-scorecard th,#qa-scorecard td {padding:.55rem .35rem;text-align:right;border-bottom:1px solid #8296a84d}
@@ -24,7 +20,7 @@
         #qa-scorecard tbody tr:first-child {font-weight:700;background:#168dba12}
       </style>
       <div style="overflow-x:auto" tabindex="0">
-        <table id="qa-scorecard" aria-labelledby="qa-score-heading"{% if not score.rubric_verified %} aria-describedby="qa-score-scope"{% endif %}>
+        <table id="qa-scorecard" aria-labelledby="qa-score-heading" aria-describedby="qa-score-scope">
           <thead><tr><th scope="col">Kiểm tra cách ly</th><th scope="col">Kết quả</th><th scope="col">Ngưỡng</th><th scope="col">Còn thiếu</th></tr></thead>
           <tbody>
             <tr><th scope="row">Nội dung</th><td>{{ score.content }}/{{ score.total }}</td><td>{{ score.required }}</td><td>{{ score.shortfall }}</td></tr>

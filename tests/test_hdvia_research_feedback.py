@@ -1,3 +1,4 @@
+import pytest
 import json
 import unittest
 from pathlib import Path
@@ -7,6 +8,7 @@ from hdvia_research_feedback import build_feedback,validate_feedback
 from test_hdvia_automation_control import inputs
 
 class FeedbackTests(unittest.TestCase):
+    @pytest.mark.usefixtures("model_research_stop")
     def test_feedback_resumes_without_replay(self):
         q,t=inputs()
         with TemporaryDirectory() as directory:

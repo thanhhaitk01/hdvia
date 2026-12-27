@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 
 from qa.reference_source_registry import URLS, VERSION as SOURCE_POLICY
 from qa.selfqa_web_receipts import _unique_json
@@ -64,7 +65,41 @@ def _counts(cases, references):
     return passed, failures
 
 
-def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expected_generation, expected_evaluation):
+def _verify_content_binding(binding, score, expected_sha, expected_tree):
+    from qa.selfqa_technical import observation_digest
+    from qa.reference_diagnostics_v2 import _instant
+    from datetime import datetime
+
+    digest = lambda value: isinstance(value, str) and bool(re.fullmatch(r"[0-9a-f]{64}", value))
+    if (not isinstance(binding, dict) or set(binding) != {"target_sha", "target_tree", "evaluation",
+                    "assessed_at", "cases", "references", "content_sha256"}
+            or binding["target_sha"] != expected_sha
+            or not isinstance(expected_tree, str) or not re.fullmatch(r"[a-f0-9]{40}", expected_tree)
+            or binding["target_tree"] != expected_tree or binding["evaluation"] != evaluation_identity()
+            or not digest(binding["content_sha256"])
+            or binding["content_sha256"] != observation_digest({k: v for k, v in binding.items() if k != "content_sha256"})):
+        raise ValueError("Invalid content binding")
+    _instant(datetime.fromisoformat(binding["assessed_at"]))
+    cases, references = binding["cases"], binding["references"]
+    if not isinstance(cases, list) or len(cases) != TOTAL or not isinstance(references, list) or len(references) != REFERENCE_TOTAL:
+        raise ValueError("Incomplete content binding")
+    for position, (case, row) in enumerate(zip(cases, score["cases"], strict=True), 1):
+        if (not isinstance(case, dict) or set(case) != {"number", "question_sha256", "observation_sha256",
+                                                         "decision_sha256", "accepted"}
+                or type(case["number"]) is not int or case["number"] != position or case["number"] != row["number"]
+                or case["question_sha256"] != row["question_sha256"] or not digest(case["observation_sha256"])
+                or not digest(case["decision_sha256"]) or case["accepted"] is not (row["diagnostic"] is None)):
+            raise ValueError("Content decision binding mismatch")
+    for (key, _, _), case, row in zip(reference_catalog(), references, score["references"], strict=True):
+        if (not isinstance(case, dict) or set(case) != {"case_id", "question_sha256", "context_sha256",
+                                                         "observation_sha256", "status"}
+                or case["case_id"] != key or any(case[k] != row[k] for k in ("case_id", "question_sha256", "context_sha256"))
+                or not digest(case["observation_sha256"]) or case["status"] != row["content_diagnostic"]):
+            raise ValueError("Reference decision binding mismatch")
+
+
+def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expected_tree=None,
+           expected_generation, expected_evaluation):
     if not verify_manifest(signed_manifest, signature, trusted_key, checkout=expected_sha,
                            artifacts={ARTIFACT: raw}):
         raise ValueError("Invalid diagnostic signature or checkout")
@@ -90,6 +125,7 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
             or not states.get("QA_LEDGER_AVAILABLE") or sum(states.values()) != 300):
         raise ValueError("Incomplete technical execution or ledger coverage")
     passed, reference_failures = _counts(score.get("cases"), score.get("references"))
+    _verify_content_binding(score.get("content_receipt"), score, expected_sha, expected_tree)
     failures = ([] if meets_content(passed, TOTAL) else ["QUESTION_GATE"]) + reference_failures
     content = score.get("content")
     if (not isinstance(content, dict) or type(content.get("passed")) is not int
@@ -103,6 +139,7 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
         raise ValueError("Inconsistent scorecard")
     return {"scorecard": card, "state": "BELOW_QUALITY_GATE" if failures else "QUALITY_PASS",
             "candidate_sha": expected_sha, "generation": expected_generation,
+            "candidate_tree": expected_tree, "content_sha256": score["content_receipt"]["content_sha256"],
             "evaluation": expected_evaluation, "technical_execution": 300, "passed": passed,
             "references_passed": card["references"], "gate_failures": failures,
             "web_acceptance": "PENDING", "formal_acceptance": "LOCKED",
@@ -117,6 +154,7 @@ def main():
     for name in ("report", "manifest", "signature", "trusted_public_key", "expected_evaluation"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--expected-sha", required=True)
+    parser.add_argument("--expected-tree", required=True)
     parser.add_argument("--expected-generation", required=True, type=int)
     args = parser.parse_args()
 
@@ -130,7 +168,7 @@ def main():
         with args.report.open("rb") as stream:
             raw = stream.read(2_000_001)
         result = verify(raw, read_json(args.manifest), args.signature.read_text(encoding="ascii").strip(),
-                        trusted_key=key, expected_sha=args.expected_sha,
+                        trusted_key=key, expected_sha=args.expected_sha, expected_tree=args.expected_tree,
                         expected_generation=args.expected_generation,
                         expected_evaluation=read_json(args.expected_evaluation))
     except (OSError, ValueError, TypeError, RecursionError):

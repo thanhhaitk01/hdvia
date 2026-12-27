@@ -47,6 +47,7 @@ def test_render_only_uses_public_questions_and_checked_totals(monkeypatch):
                   reference_checks={"evaluation": evaluation_identity(), "cases": refs[:3],
                                     "independent": {"cases": refs[3:]}})
     monkeypatch.setattr(scorecard, "execution_receipt", lambda *_: {"errors": [], "executed": 300})
+    monkeypatch.setattr(scorecard, "content_receipt", lambda *_: {"content_sha256": "d" * 64})
     monkeypatch.setattr(scorecard, "release_gate_failures", lambda *_: ["QUESTION_GATE"])
     result = scorecard.build(report, inputs, "a"*40)
     assert result["score"] == summary(300, 85, 7)
@@ -56,6 +57,11 @@ def test_render_only_uses_public_questions_and_checked_totals(monkeypatch):
     result["rows"][0][3] = marker
     page = scorecard.html(result)
     assert marker not in page and "@@" not in page and page.count("</script>") == 1
+    with pytest.raises(ValueError, match="current evaluator"):
+        scorecard.build({k: v for k, v in report.items() if k != "review_version"}, inputs, "a"*40)
+    with pytest.raises(ValueError, match="Different reference or source policy"):
+        stale = dict(report["reference_checks"], evaluation={**evaluation_identity(), "rubric_version": "obsolete"})
+        scorecard.build(dict(report, reference_checks=stale), inputs, "a"*40)
     for changes in (dict(quality_score=0.75), dict(passed=210), dict(review_version="obsolete"),
                     dict(generated_at="2025-01-01"), dict(generated_at="2099-01-01T00:00:00Z")):
         with pytest.raises(ValueError):

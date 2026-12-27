@@ -34,15 +34,15 @@ def exercise_rows():
             for split in SPLITS for category in CATEGORIES for level in LEVELS]
 
 
-def _loop(*, omit=None, break_socket=False):
+def _loop(reviewed_answer, *, omit=None, break_socket=False):
     def answer(prompt, *, allow_inline_research):
         assert allow_inline_research is False
         if break_socket:
             with pytest.raises(OSError, match="Self-QA feedback sandbox"):
                 socket.create_connection(("example.invalid", 443))
         tail = "" if omit and omit(prompt) else " Nguồn QA đã thấy mốc giả lập."
-        return {"answer": "Lịch sử mẫu cho tình huống của hướng dẫn viên." + tail,
-                "intent": "HISTORY", "data_status": "VERIFIED"}
+        return reviewed_answer("nhóm", "topic:09", "HISTORY",
+                               "Lịch sử mẫu cho tình huống của hướng dẫn viên." + tail)
 
     return SelfQALoop(engine=Mock(answer=Mock(side_effect=answer)), brain=Mock())
 
@@ -91,10 +91,10 @@ def test_curriculum_split_is_deterministic_and_blocks_disguised_overlap(exercise
     assert GuideCurriculum("synthetic-v1", edited).sha256 != curriculum.sha256
 
 
-def test_curriculum_interruption_resumes_from_pinned_artifact_and_holds_partial(exercise_rows):
+def test_curriculum_interruption_resumes_from_pinned_artifact_and_holds_partial(exercise_rows, reviewed_answer):
     curriculum = GuideCurriculum("synthetic-v1", exercise_rows)
     split, revision = "development", "a" * 40
-    loop = _loop(break_socket=True)
+    loop = _loop(reviewed_answer, break_socket=True)
     first = loop.run_curriculum_batch(curriculum, revision, split, limit=7)
     incomplete = _review(curriculum, split, {"target_sha": revision, "batches": [first]})
     assert incomplete["state"] == "HOLD_INCOMPLETE_PRACTICE" and incomplete["pending"] == 17
@@ -112,7 +112,7 @@ def test_curriculum_interruption_resumes_from_pinned_artifact_and_holds_partial(
     with pytest.raises(ValueError, match="Changed guide practice receipt"):
         loop.run_curriculum_batch(curriculum, revision, split, prior=changed, expected_prior_sha256=first["sha256"])
     restored = _run_round(loop, curriculum, revision, split, batches=[first])
-    assert restored == _run_round(_loop(), curriculum, revision, split)
+    assert restored == _run_round(_loop(reviewed_answer), curriculum, revision, split)
     assert loop.engine.answer.call_count == 24
     with pytest.raises(ValueError, match="gap, replay or invalid range"):
         _review(curriculum, split, {**restored, "batches": restored["batches"][1:]})
@@ -120,15 +120,15 @@ def test_curriculum_interruption_resumes_from_pinned_artifact_and_holds_partial(
         _review(curriculum, split, {**restored, "batches": [first, *restored["batches"]]})
 
 
-def test_curriculum_multicycle_reports_regressions_and_hides_acceptance_review_work(exercise_rows):
+def test_curriculum_multicycle_reports_regressions_and_hides_acceptance_review_work(exercise_rows, reviewed_answer):
     curriculum = GuideCurriculum("synthetic-v1", exercise_rows)
     split = "development"
-    baseline = _run_round(_loop(omit=lambda q: "reasoning" in q or "conversation" in q),
+    baseline = _run_round(_loop(reviewed_answer, omit=lambda q: "reasoning" in q or "conversation" in q),
                           curriculum, "a" * 40, split)
-    better = _run_round(_loop(), curriculum, "b" * 40, split)
-    regressed = _run_round(_loop(omit=lambda q: "evidence_security" in q and "advanced" in q),
+    better = _run_round(_loop(reviewed_answer), curriculum, "b" * 40, split)
+    regressed = _run_round(_loop(reviewed_answer, omit=lambda q: "evidence_security" in q and "advanced" in q),
                            curriculum, "c" * 40, split)
-    recovered = _run_round(_loop(), curriculum, "d" * 40, split)
+    recovered = _run_round(_loop(reviewed_answer), curriculum, "d" * 40, split)
     assert _review(curriculum, split, baseline)["rounds"][-1]["rubric_passed"] == 18
     improved = _review(curriculum, split, baseline, better)
     assert improved["state"] == "IMPROVEMENT_REVIEW_REQUIRED"
@@ -143,7 +143,7 @@ def test_curriculum_multicycle_reports_regressions_and_hides_acceptance_review_w
     assert history["state"] == "HOLD_PRIOR_REGRESSION_REVIEW"
     assert history["open_regression_count"] == 0 and history["historical_regression_count"] == 1
 
-    held_out = _run_round(_loop(omit=lambda q: "advanced" in q), curriculum, "a" * 40, "acceptance")
+    held_out = _run_round(_loop(reviewed_answer, omit=lambda q: "advanced" in q), curriculum, "a" * 40, "acceptance")
     acceptance = _review(curriculum, "acceptance", held_out)
     assert acceptance["rounds"][-1]["rubric_passed"] == 16 and acceptance["tasks"] == []
     assert "development_gaps" not in acceptance and "case_id" not in json.dumps(acceptance)
@@ -157,12 +157,12 @@ def test_curriculum_multicycle_reports_regressions_and_hides_acceptance_review_w
         _review(curriculum, "acceptance", baseline)
 
 
-def test_curriculum_capacity_and_coverage_admission(exercise_rows, monkeypatch):
+def test_curriculum_capacity_and_coverage_admission(exercise_rows, monkeypatch, reviewed_answer):
     assert curriculum_contract.MAX_EXERCISES == 100_000
     monkeypatch.setattr(curriculum_contract, "MAX_EXERCISES", 2)
     rows = [exercise_rows[0], exercise_rows[-1]]
     curriculum = GuideCurriculum("synthetic-v1", iter(rows))
-    baseline = _run_round(_loop(), curriculum, "a" * 40, "development")
+    baseline = _run_round(_loop(reviewed_answer), curriculum, "a" * 40, "development")
     assert _review(curriculum, "development", baseline)["state"] == "HOLD_INCOMPLETE_CURRICULUM_COVERAGE"
     with pytest.raises(ValueError, match="capacity"):
         GuideCurriculum("synthetic-v1", iter([*rows, exercise_rows[1]]))

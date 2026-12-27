@@ -4,12 +4,12 @@ from __future__ import annotations
 from self_qa_loop import SelfQALoop, evaluate_case
 
 
-def test_self_qa_evaluator_accepts_clean_answer():
+def test_self_qa_evaluator_accepts_clean_answer(reviewed_answer):
     result = evaluate_case(
         "Bạc Liêu ở đâu?",
         "GEOGRAPHY",
-        {"ok": True, "intent": "GEOGRAPHY",
-         "answer": "Bạc Liêu nằm ở Đồng bằng sông Cửu Long, phía Tây Nam Việt Nam."},
+        reviewed_answer("Bạc Liêu", "topic:01", "GEOGRAPHY",
+                        "Bạc Liêu nằm ở Đồng bằng sông Cửu Long, phía Tây Nam Việt Nam."),
     )
     assert result["ok"] is True
     assert result["failures"] == []
@@ -39,7 +39,7 @@ def test_self_qa_evaluator_reports_gap_and_followup():
     assert result["next_questions"]
 
 
-def test_self_qa_loop_can_generate_and_score_without_materializing_a_large_matrix(monkeypatch):
+def test_self_qa_loop_can_generate_and_score_without_materializing_a_large_matrix(reviewed_answer):
     class FakeBrain:
         def generate(self, entity, **kwargs):
             return [
@@ -50,10 +50,10 @@ def test_self_qa_loop_can_generate_and_score_without_materializing_a_large_matri
     class FakeEngine:
         def answer(self, query):
             if "Bạc Liêu" in query:
-                return {"ok": True, "intent": "GEOGRAPHY",
-                        "answer": "Bạc Liêu nằm ở Đồng bằng sông Cửu Long."}
-            return {"ok": True, "intent": "FOOD",
-                    "answer": "Huế nổi tiếng với bún bò Huế và nhiều món ăn đặc trưng."}
+                return reviewed_answer("Bạc Liêu", "topic:01", "GEOGRAPHY",
+                                       "Bạc Liêu nằm ở Đồng bằng sông Cửu Long.")
+            return reviewed_answer("Huế", "topic:26", "FOOD",
+                                   "Huế nổi tiếng với bún bò Huế và nhiều món ăn đặc trưng.")
 
     loop = SelfQALoop(engine=FakeEngine(), brain=FakeBrain())
     report = loop.run({"name": "Đà Nẵng", "entity_id": "selfqa-test"}, limit=2, save_report=False)
@@ -95,20 +95,21 @@ def test_self_qa_evaluator_rejects_operational_answer_that_is_too_short():
     assert "too_short" in result["failures"]
 
 
-def test_religion_question_is_not_mislabeled_as_general_culture():
+def test_religion_question_is_not_mislabeled_as_general_culture(reviewed_answer):
     from question_brain import QuestionBrain
     rows = QuestionBrain().generate({"name": "Hội An"}, limit=100)
     religion = [row for row in rows if "cơ sở thờ tự và nghi lễ" in row["question"]]
     assert len(religion) == 1
     assert religion[0]["domain"] == "RELIGION"
-    assert evaluate_case(religion[0]["question"], "RELIGION", {"intent": "RELIGION", "answer": "Hội An có chùa và nhà thờ tự dòng họ."})["ok"]
+    assert evaluate_case(religion[0]["question"], "RELIGION", reviewed_answer("Hội An", "topic:20", "RELIGION", "Hội An có chùa và nhà thờ tự dòng họ."))["ok"]
     assert not evaluate_case(religion[0]["question"], "RELIGION", {"intent": "RELIGION", "answer": "Hội An chưa có đủ dữ liệu về tôn giáo."})["ok"]
     assert not evaluate_case(religion[0]["question"], "RELIGION", {"intent": "CULTURE", "answer": "Hội An có chùa."})["ok"]
 
 
-def test_geography_region_expression_does_not_waive_other_checks():
+def test_geography_region_expression_does_not_waive_other_checks(reviewed_answer):
     place = [{"name": "Bạc Liêu"}]
-    good = {"intent": "GEOGRAPHY", "places": place, "answer": "Bạc Liêu nằm ở Đồng bằng sông Cửu Long."}
+    good = reviewed_answer("Bạc Liêu", "topic:01", "GEOGRAPHY", "Bạc Liêu nằm ở Đồng bằng sông Cửu Long.")
+    good["places"] = place
     assert evaluate_case("Bạc Liêu ở đâu?", "GEOGRAPHY", good)["ok"]
     for answer in ("Bạc Liêu rất đẹp.", "Huế nằm ở Bắc Trung Bộ.", "Bạc Liêu nằm ở Đồng bằng sông Cửu Long nhưng chưa có đủ dữ liệu."):
         assert not evaluate_case("Bạc Liêu ở đâu?", "GEOGRAPHY", {**good, "answer": answer})["ok"]

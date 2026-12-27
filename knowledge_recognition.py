@@ -311,10 +311,37 @@ def _enabled_facet_terms():
                  for row in deep_facets() if row["routing"] == "EXACT_NEW")
 
 
+_NAME_WORD = re.compile(r"[^\W_]+")
+_PROVINCE_SCOPE = r"(?:ph[ạa]m\s+vi(?:\s+(?:to[àa]n|c[ấa]p))?|to[àa]n|c[ấa]p)\s+t[ỉi]nh"
+_PROVINCE_SCOPE_FRAME = rf"(?:(?:ch[ỉi]\s+)?x[ée]t\s+)?(?:(?:[ởo]|tr[êe]n)\s+)?{_PROVINCE_SCOPE}"
+_PROVINCE_SCOPE_SUFFIX = re.compile(
+    rf"\s*(?:\(\s*{_PROVINCE_SCOPE_FRAME}\s*\)|"
+    rf",\s*{_PROVINCE_SCOPE_FRAME}(?=\s*(?:l[àa]\b|[,.;!?]|$)))")
+_LOCAL_LEVEL_PREFIXES = ("diem den", "thanh pho", "thi xa", "thi tran", "huyen", "phuong", "xa")
+
+
+def _same_name_province(index, rows, prior_words):
+    if len(rows) != 1 or rows[0].get("entity_type") != "DESTINATION":
+        return None
+    if any(prior_words == prefix or prior_words.endswith(" " + prefix) for prefix in _LOCAL_LEVEL_PREFIXES):
+        return None
+    destination = rows[0]
+    unit = normalize(destination.get("admin_unit"))
+    if unit != "tỉnh " + normalize(destination.get("name")):
+        return None
+    provinces = [row for row in index[False].get(unit, {}).values() if row["entity_type"] == "PROVINCE"]
+    return provinces[0] if len(provinces) == 1 else None
+
+
 def recognize(query):
     index,starts=build_index()
-    words=normalize(query).split(); folded_words=normalize(query,fold=True).split()
+    text = unicodedata.normalize("NFC", str(query or "")).casefold()
+    word_matches = list(_NAME_WORD.finditer(text))
+    words = [match[0] for match in word_matches]
+    folded_words=normalize(query,fold=True).split()
     mentions=[]; ambiguous=[]; spans=[]; mention_spans=[]; seen=set(); i=0
+    unresolved_geographic = []
+    archipelago_qualifiers = (["quần", "đảo"], ["quan", "dao"], ["cụm", "đảo"], ["cum", "dao"])
     while i<len(words):
         # In "địa lý Sơn La" the topic and the province overlap with
         # the island name Lý Sơn. Preserve "địa lý Lý Sơn" and "đảo Lý Sơn".
@@ -335,7 +362,27 @@ def recognize(query):
         if not candidates:
             i+=1;continue
         n,_,rows=max(candidates,key=lambda x:(x[0],x[1]))
-        spans.append((i,i+n))
+        # A qualified geographic name must not inherit an ID from a shorter
+        # alias. A reviewed archipelago identity can still match its full name.
+        unclaimed = spans[-1][1] if spans else 0
+        archipelago_start = next((start for start in range(max(i-2, unclaimed), i)
+                                  if words[start:start+2] in archipelago_qualifiers), i)
+        if archipelago_start < i:
+            rows = []
+        elif n > 2 and words[i:i+2] in archipelago_qualifiers:
+            rows = [row for row in rows if row["is_geographic"] and (
+                row["entity_type"] == "ARCHIPELAGO" or normalize(row["name"]).split()[:2] in archipelago_qualifiers)]
+        # An adjacent, explicit scope selects the registered province before
+        # retrieval. Bare or expressly local mentions keep their own identity.
+        suffix = _PROVINCE_SCOPE_SUFFIX.match(text, word_matches[i+n-1].end())
+        if suffix and (province := _same_name_province(index, rows, " ".join(folded_words[max(0, i-2):i]))):
+            rows = [province]
+            n += len(_NAME_WORD.findall(suffix[0]))
+        spans.append((archipelago_start,i+n))
+        if not rows:
+            unresolved_geographic.append((archipelago_start, i+n))
+            i += n
+            continue
         # Exact same alias may refer to multiple real entities. A province mention
         # in the remaining words can disambiguate same-name communes; otherwise
         # never select a candidate arbitrarily.
@@ -393,6 +440,9 @@ def recognize(query):
     deep_words=words[:]
     for span in mention_spans:
         for pos in range(span["start"],span["end"]): deep_words[pos]="zzsubjectboundaryzz"
+    for start, end in unresolved_geographic:
+        for pos in range(start, end):
+            deep_words[pos] = "zzsubjectboundaryzz"
     deep_query=" "+" ".join(w for w in deep_words if w)+" "
     unaccented=deep_query==(" "+normalize(deep_query,fold=True)+" ")
     for parent, forms in _enabled_facet_terms():
@@ -408,13 +458,37 @@ def recognize(query):
     if re.search(r"\b(thuyet minh|kich ban)\b",q): purpose="GUIDE_SCRIPT"
     elif re.search(r"\b(lap hanh trinh|lap lich trinh|phan tich hanh trinh)\b",q): purpose="ITINERARY"
     elif re.search(r"\b(so sanh)\b",q): purpose="COMPARE"
+    elif (len(mentions) == len(mention_spans) in (2, 3) and not ambiguous
+          and all(m.get("is_geographic") for m in mentions)
+          and re.fullmatch(
+              r"(?:zzsubjectboundaryzz )+khac (?:voi )?(?:zzsubjectboundaryzz )+"
+              r"(?:(?:o|tai) (?:zzsubjectboundaryzz )+)?(?:(?:nhu )?the nao|ra sao|o diem nao)",
+              normalize(deep_query, fold=True))):
+        # A registered parent after the second site qualifies that site,
+        # rather than introducing a third comparison subject.
+        if (len(mentions) == 3 and mentions[1].get("parent_destination") == mentions[2]["name"]
+                and folded_words[mention_spans[1]["end"]:mention_spans[2]["start"]] in (["o"], ["tai"])):
+            mentions.pop()
+            parent = mention_spans.pop()
+            mention_spans[-1]["end"] = parent["end"]
+        if len(mentions) == 2:
+            purpose = "COMPARE"
     elif len(mentions)==2 and not ambiguous and re.search(r"\b(?:khac nhau nhu the nao|giong va khac nhau|khac nhau ve|diem giong va khac)\b",q):
         purpose="COMPARE"
+    elif (len(mentions) + len(unresolved_geographic) == 2 and not ambiguous
+          and all(m.get("is_geographic") for m in mentions)
+          and (re.search(r"\b(?:co phai la mot khong|khac (?:zzsubjectboundaryzz )+o diem nao)\b",
+                         normalize(deep_query, fold=True))
+               or (unresolved_geographic and re.search(
+                   r"\b(?:khac voi (?:zzsubjectboundaryzz )+(?:o diem nao|nhu the nao|ra sao)|khac nhau)\b",
+                   normalize(deep_query, fold=True))))):
+        purpose = "COMPARE"
     # A named religious/historical site that is not in the local index may be
     # accompanied by a known province. A parent city is not evidence of the site.
     # Ignore generic plural/category questions; only gate an unmatched site noun
     # followed by a potential name.
-    unresolved_specific=[]
+    unresolved_geographic_mentions = [" ".join(words[start:end]) for start, end in unresolved_geographic]
+    unresolved_specific = list(unresolved_geographic_mentions)
     prefixes=(("chua",),("dinh",),("den",),("mieu",),("nha","tho"),("bao","tang"),("dia","dao"),("lang",))
     generic={"nao","gi","co","va","hay","o","tai","trong","noi","thanh","cua","viet","tho","chua","dinh","den","mieu","cac","nhung"}
     # The full religious-site category list is a topic, not an unknown
@@ -430,6 +504,16 @@ def recognize(query):
             if tuple(folded_words[pos:end])!=prefix or end>=len(folded_words): continue
             if pos and folded_words[pos-1] in {"cac","nhung","nhieu"}: continue
             if folded_words[end] in generic: continue
+            # In a year range "đến" is a preposition. A numbered set of
+            # cast vessels can end in "đỉnh" just before a dynasty name.
+            if (words[pos] == "den" and folded_words[end] == "nam"
+                    and folded_words[max(0, pos - 3):pos] in (["tu", "nam", "nao"], ["tu", "nam", "may"])):
+                continue
+            if (prefix == ("dinh",) and pos and words[pos] == "dinh"
+                    and folded_words[pos-1] in {"cuu", "tam", "ngu"}
+                    and any(m["entity_type"] == "DYNASTY" for m in mentions)
+                    and "duc" in folded_words):
+                continue
             # "gia đình" is a common travel audience, not a named communal
             # house; "làng nghề ở..." is a category, not a missing named site.
             if prefix==("dinh",) and pos>0 and words[pos-1:pos+1]==["gia","đình"]:
@@ -460,4 +544,6 @@ def recognize(query):
                 topics.append(extra)
         except Exception:
             pass
-    return {**({"language_topic":language_topic} if language_topic else {}),"version":VERSION,"status":"AMBIGUOUS" if ambiguous else "UNRESOLVED_SPECIFIC" if unresolved_specific else "RECOGNIZED" if mentions else "UNRESOLVED","entities":mentions,"mention_spans":mention_spans,"ambiguities":ambiguous,"unresolved_specific":unresolved_specific,"topics":list(dict.fromkeys(topics)),"purpose":purpose}
+    return {**({"language_topic":language_topic} if language_topic else {}),
+            **({"unresolved_geographic_mentions": unresolved_geographic_mentions} if unresolved_geographic_mentions else {}),
+            "version":VERSION,"status":"AMBIGUOUS" if ambiguous else "UNRESOLVED_SPECIFIC" if unresolved_specific else "RECOGNIZED" if mentions else "UNRESOLVED","entities":mentions,"mention_spans":mention_spans,"ambiguities":ambiguous,"unresolved_specific":unresolved_specific,"topics":list(dict.fromkeys(topics)),"purpose":purpose}

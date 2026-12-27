@@ -492,6 +492,7 @@ def test_shared_knowledge_event_dispatch_and_replay(postgres_dsn, tmp_path, monk
     assert not producer.path.exists() and not consumer.state.exists()
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_pipeline_replays_after_commit_before_event(postgres_dsn, tmp_path, monkeypatch):
     from internet_acquisition_pipeline import run
     from knowledge_event_bus import KnowledgeEventBus
@@ -715,6 +716,7 @@ def test_shared_catalog_advance_excludes_concurrent_worker_and_resumes(postgres_
     assert not c.memory.path.exists()
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_general_executor_rechecks_lock_and_retained_review(postgres_dsn, tmp_path, monkeypatch):
     from types import SimpleNamespace
     import intelligence_orchestrator as module
@@ -764,6 +766,7 @@ def test_shared_general_executor_rechecks_lock_and_retained_review(postgres_dsn,
     assert calls == [task["task_id"]]
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_followups_persist_before_parent_completion(postgres_dsn, tmp_path, monkeypatch):
     from types import SimpleNamespace
     import intelligence_orchestrator as module
@@ -872,6 +875,7 @@ def test_shared_source_reference_inventory_and_scope(postgres_dsn,tmp_path,monke
         c.reference_ids_for_task(task)
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_retained_followup_batch_recovers_eligible_work(postgres_dsn,tmp_path,monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from memory_brain import MemoryBrain
@@ -922,6 +926,7 @@ def test_shared_retained_followup_batch_recovers_eligible_work(postgres_dsn,tmp_
     assert recovered[0]["_retained_recovery"] is True
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp_path,monkeypatch):
     from types import SimpleNamespace
     import intelligence_orchestrator as module
@@ -968,9 +973,17 @@ def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp
     assert checkpoint["revision"]==1 and checkpoint["payload"]["status"]=="STARTED_NOT_COMPLETED"
 
 
+@pytest.fixture
+def isolated_review_settings(monkeypatch):
+    """Keep simulated review flags inside this test and out of the OS environment."""
+    monkeypatch.setattr(os, "environ", os.environ.copy())
+
+
+@pytest.mark.usefixtures("isolated_review_settings")
 @pytest.mark.parametrize("clean_scope",[False,True],ids=["historical-contract","exact-clean-1-0"])
-def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch,clean_scope,record_property):
+def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch,clean_scope,record_property,model_research_stop):
     """Real engines, disposable shared DB, separate roots, fake providers only."""
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path / "runtime"))
     from types import SimpleNamespace
     from intelligence_orchestrator import IntelligenceOrchestrator
     from memory_brain import MemoryBrain
@@ -1176,6 +1189,13 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
         assert all(planned_gap[k] is False for k in
                    ("execution_authorized","source_read_authorized","publication_authorized"))
     a.memory.remember_task(task)
+    # Exercise the stop branch before admitting a synthetic collector. The
+    # existing fixture only models admission, with provider sockets disabled.
+    with monkeypatch.context() as held:
+        held.setitem(model_research_stop, "HDVIA_AUTOMATION_STOP", "1")
+        blocked = execute(a, task)
+        assert blocked["stopped"] and blocked["executed_tasks"] == 0
+        assert not calls and ledger.snapshot() == ()
     first=execute(a,task)
     assert first["executed_tasks"]==1 and first["promoted_claims"]==1
     assert first["evidence_records_written"]==2 and first["knowledge_sync_events"]==2
@@ -1387,6 +1407,7 @@ def test_shared_nonfacet_consumer_checks_current_revision(postgres_dsn,tmp_path,
     for consumer in consumers:
         assert not _confirm_selected_rows([current],[claim["knowledge_id"]],consumer)
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_recovery_rejects_stale_selection_after_source_hold(postgres_dsn,tmp_path,monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from memory_brain import MemoryBrain
@@ -1419,6 +1440,7 @@ def test_shared_recovery_rejects_stale_selection_after_source_hold(postgres_dsn,
     assert reader.retained_followup_batch(limit=1)==[]
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_recovery_rechecks_recent_outcome_and_ineligible_retained_lane(postgres_dsn,tmp_path,monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from memory_brain import MemoryBrain
@@ -1456,6 +1478,7 @@ def test_shared_recovery_rechecks_recent_outcome_and_ineligible_retained_lane(po
 
 
 def test_shared_reference_review_receipt_is_exact_immutable_and_held(postgres_dsn,tmp_path,monkeypatch):
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path / "runtime"))
     from memory_brain import MemoryBrain
     from research_brain import task_identity
     from research_reference_bridge import attach_reference
@@ -2830,6 +2853,7 @@ def test_issue64_carryover_rechecks_inventory_and_recovers_lost_ack(postgres_dsn
                        parents=2,children=3,attempts=3)
 
 
+@pytest.mark.usefixtures("isolated_review_settings")
 def test_shared_answer_feedback_retained_and_replayed(postgres_dsn,tmp_path,monkeypatch,record_property):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from knowledge_recognition import recognize

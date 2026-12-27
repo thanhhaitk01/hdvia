@@ -1,3 +1,4 @@
+import pytest
 import json
 from pathlib import Path
 from evidence_engine import EvidenceEngine
@@ -54,6 +55,7 @@ def test_policy_requires_more_for_history():
     assert p.decide("HISTORY",.9,2,0)["decision"]=="VERIFIED"
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_orchestrator_2_2_sync_loop(tmp_path):
     o=IntelligenceOrchestrator(tmp_path)
     cycle={"research":{"tasks":[{"task_id":"t1","entity":"Test","question":"Q","domain":"GENERAL"}]}}
@@ -79,6 +81,7 @@ def test_knowledge_event_publish_is_idempotent(tmp_path):
     assert len((tmp_path/"data"/"warehouse"/"knowledge_events.jsonl").read_text().splitlines())==1
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_candidate_dedupes_repeated_task(tmp_path, monkeypatch):
     import continuous_learning_worker as worker
     monkeypatch.setattr(worker, "STATE", tmp_path/"state.json")
@@ -123,6 +126,7 @@ def test_self_qa_detects_duplicate_ids(tmp_path):
 
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_skips_matching_verified_static_gap(tmp_path, monkeypatch):
     import json
     import continuous_learning_worker as worker
@@ -147,6 +151,7 @@ def test_continuous_learning_skips_matching_verified_static_gap(tmp_path, monkey
     assert result["skipped_verified_tasks"] == 1
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_keeps_temporal_gap_refreshable(tmp_path, monkeypatch):
     import continuous_learning_worker as worker
     monkeypatch.setattr(worker, "BASE", tmp_path)
@@ -163,6 +168,7 @@ def test_continuous_learning_keeps_temporal_gap_refreshable(tmp_path, monkeypatc
     assert result["skipped_verified_tasks"] == 0
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_does_not_cross_entity_suppress_verified_gap(tmp_path, monkeypatch):
     import json
     import continuous_learning_worker as worker
@@ -226,6 +232,7 @@ def test_research_completion_ledger_is_idempotent(tmp_path):
     assert ledger.is_completed(task) is True
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_orchestrator_writes_completion_ledger_for_done_task(tmp_path):
     o=IntelligenceOrchestrator(tmp_path)
     cycle={"research":{"tasks":[{"task_id":"t1","entity":"Test","question":"Q","domain":"GENERAL"}]}}
@@ -241,6 +248,7 @@ def test_orchestrator_writes_completion_ledger_for_done_task(tmp_path):
     assert rows[0]["status"] == "COMPLETED"
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_suppresses_completed_research_task(tmp_path, monkeypatch):
     import json
     import continuous_learning_worker as worker
@@ -280,6 +288,7 @@ def test_self_qa_detects_duplicate_completion_ids(tmp_path):
     assert result["duplicates"] == 1
     assert result["passed"] is False
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_preserves_distinct_identities_and_dedupes_before_cap(tmp_path, monkeypatch):
     import continuous_learning_worker as worker
     from research_completion_ledger import ResearchCompletionLedger
@@ -305,6 +314,7 @@ def test_continuous_learning_preserves_distinct_identities_and_dedupes_before_ca
     assert [t["entity_id"] for t in worker.load(worker.CAND, {})["items"]] == ["qa:b"]
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_completed_temporal_task_remains_refreshable(tmp_path, monkeypatch):
     import continuous_learning_worker as worker
     from research_completion_ledger import ResearchCompletionLedger
@@ -317,6 +327,7 @@ def test_completed_temporal_task_remains_refreshable(tmp_path, monkeypatch):
     result = worker.run_once([task])
     assert result["task_count"] == 1 and result["skipped_completed_tasks"] == 0
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_preserves_explicit_review_holds(tmp_path, monkeypatch):
     import continuous_learning_worker as worker
     from knowledge_claims import requires_curator_review
@@ -349,6 +360,7 @@ def test_continuous_learning_preserves_explicit_review_holds(tmp_path, monkeypat
     assert result["policy"] == "CANDIDATE_ONLY"
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_accepts_micro_site_review_batch_in_isolation(tmp_path, monkeypatch):
     import pytest
     import continuous_learning_worker as worker
@@ -386,6 +398,7 @@ def test_continuous_learning_accepts_micro_site_review_batch_in_isolation(tmp_pa
             learning_batch(bad)
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_full_micro_site_inventory(tmp_path, monkeypatch):
     import json
     from collections import Counter
@@ -441,6 +454,7 @@ def test_continuous_learning_full_micro_site_inventory(tmp_path, monkeypatch):
     }))
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_continuous_learning_transport_facility_inventory(tmp_path, monkeypatch):
     import pytest
     import continuous_learning_worker as worker
@@ -483,7 +497,7 @@ def test_continuous_learning_transport_facility_inventory(tmp_path, monkeypatch)
         with pytest.raises(ValueError):
             learning_batch(bad)
 
-def test_continuous_learning_full_transport_source_inventory(tmp_path, monkeypatch, synthetic_transport_inventory):
+def test_continuous_learning_full_transport_source_inventory(tmp_path, monkeypatch, synthetic_transport_inventory, model_research_stop):
     import json
     import continuous_learning_worker as worker
     from journey_engine.transport_site_review import registry_transport_inventory, learning_batch, FIELDS

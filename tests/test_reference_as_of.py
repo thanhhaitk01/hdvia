@@ -4,7 +4,7 @@ from datetime import datetime
 
 import pytest
 
-from qa.reference_diagnostics_v2 import compare_reference_checks, score_row
+from qa.reference_diagnostics_v2 import score_row
 from qa.release_reference_cases import CASES, _observe_answer
 from self_qa_loop import UNESCO_INSCRIPTION_CASES
 
@@ -35,7 +35,6 @@ def sample(key, changes):
 def test_effective_day_begins_at_midnight_vietnam(key):
     row = sample(key, dict(valid_from="2026-12-27"))
     orig = deepcopy(row)
-    assert score_row(row, historical=True) == "PASS"
     assert score_row(row, now=JUST_BEFORE) == "EVIDENCE_GAP"
     assert score_row(row, now=AT) == "PASS"
     assert row == orig
@@ -63,4 +62,10 @@ def test_recheck_cannot_hide_source_or_entity_mismatch():
 
 def test_bad_clock_is_not_an_implicit_utc_clock():
     with pytest.raises(ValueError):
-        compare_reference_checks({}, now=datetime(2026, 12, 26))
+        score_row(sample(BRIDGE, {}), now=datetime(2026, 12, 26))
+
+
+def test_reference_contract_requires_a_review_instant():
+    from qa.release_reference_cases import _evaluate_contract
+    with pytest.raises(ValueError, match="instant"):
+        _evaluate_contract(BRIDGE, sample(BRIDGE, {})["observed"], instant=None)

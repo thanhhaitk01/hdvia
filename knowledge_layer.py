@@ -377,6 +377,9 @@ def _load_verified_knowledge_revision(revisions):
         urls = [item.get("url") or item["source_url"] for item in citations]
         rows.append({
             "id": record["knowledge_id"],
+            **({"claim_scope": record["claim_scope"]} if isinstance(record.get("claim_scope"), str) else {}),
+            **({"revision": record["revision"]} if type(record.get("revision")) is int
+               and record["revision"] >= 1 else {}),
             "heritage_subject": record.get("heritage_subject") if record["topic_id"] == "topic:16/inscription" else None,
             "entity_id": record["entity_id"],
             "topic_id": record["topic_id"],

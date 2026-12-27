@@ -4,7 +4,7 @@ import unicodedata
 
 import pytest
 
-from qa.reference_diagnostics_v2 import ARCHIPELAGO_SOURCE, VERSION, evaluate_shadow
+from qa.reference_diagnostics_v2 import ARCHIPELAGO_SOURCE, VERSION, score_reference
 from qa.release_reference_cases import CASES, FESTIVAL_SOURCE, evaluate
 
 CAT = "cat-ba-location"
@@ -35,13 +35,10 @@ def hue(*facts):
 def verdict(case_id, observation):
     before = deepcopy(observation)
     status = evaluate(case_id, observation)
-    result = evaluate_shadow(case_id, observation)
-    assert observation == before
-    assert result["version"] == VERSION and result["diagnostic"] == status
+    assert status == score_reference(case_id, observation)
     assert status == evaluate(case_id, observation, review_version=VERSION)
-    assert result["release_authorized"] is False
-    assert result["formal_acceptance"] == "LOCKED"
-    return result["diagnostic"]
+    assert observation == before
+    return status
 
 
 @pytest.mark.parametrize("name", ["Đảo Cát Bà", SUBJECT])
@@ -50,7 +47,6 @@ def test_name_and_polarity_are_independent(name, negative):
     answer = LOCATION.replace("thuộc", "không thuộc") if negative else LOCATION
     observed = location(answer, name)
     assert CASES[CAT].names == (SUBJECT,)
-    assert evaluate_shadow(CAT, observed)["v1"] == ("PASS" if name != SUBJECT else "FACT_MISMATCH")
     assert (verdict(CAT, observed) == "PASS") == (name == SUBJECT and not negative)
 
 
@@ -90,14 +86,13 @@ def test_location_evidence_is_checked_and_not_copied_into_scores(change):
     observed = location()
     observed["evidence"][0].update(change)
     assert verdict(CAT, observed) == "EVIDENCE_GAP"
-    report = evaluate_shadow(CAT, observed)
+    report = score_reference(CAT, observed)
     assert "evidence" not in report and "answer" not in report
     assert ARCHIPELAGO_SOURCE not in str(report)
 
 
 def test_split_evidence_and_combined_evidence_are_equivalent_by_default():
     split = hue(FIRST, SECOND)
-    assert evaluate_shadow(HUE, split)["v1"] == "EVIDENCE_GAP"
     assert verdict(HUE, split) == verdict(HUE, hue(FIRST + " " + SECOND)) == "PASS"
     assert verdict(HUE, hue(SECOND, FIRST)) == "PASS"
     assert verdict(HUE, hue(FIRST, FIRST)) == "EVIDENCE_GAP"
@@ -130,7 +125,7 @@ def test_contradictions_in_answer_or_evidence_block_credit():
 
 def test_unsupported_ids_are_not_silently_rescored():
     with pytest.raises(ValueError):
-        evaluate_shadow("bridge-overview", location())
+        score_reference("unsupported", location())
 
 
 @pytest.mark.parametrize("phrase", [
@@ -172,7 +167,7 @@ def test_review_propagates_holds_and_checks_validity_at_a_single_instant():
 
 def test_default_and_explicit_review_produce_the_same_15_recheckable_rows():
     from datetime import datetime, timezone
-    from qa.reference_diagnostics_v2 import compare_reference_checks, evaluation_identity
+    from qa.reference_diagnostics_v2 import evaluation_identity
     from qa.selfqa_technical import _reference_integrity_failures
     from self_qa_loop import SelfQALoop, release_gate_failures
     from selfqa_feedback_loop import offline
@@ -187,8 +182,6 @@ def test_default_and_explicit_review_produce_the_same_15_recheckable_rows():
         assert report["evaluated_at"] == instant.isoformat()
         assert len(report["cases"] + report["independent"]["cases"]) == 15
         assert "comparison" not in report and not _reference_integrity_failures(report)
-        with pytest.raises(ValueError):
-            compare_reference_checks(report)
         with pytest.raises(ValueError):
             loop.run_reference_checks(review_version="unknown")
         for field, bad in (("review_version", "v1"), ("evaluation", {}),

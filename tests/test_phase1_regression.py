@@ -1,9 +1,35 @@
 import xml.etree.ElementTree as ET
 import json
+import os
 
 import pytest
 
-from qa.phase1_regression import ROOT, PG, history, matches, partition
+from qa.phase1_regression import ROOT, PG, history, matches, partition, stopped_environment
+
+
+def test_offline_lanes_keep_stop_and_remove_other_connections():
+    parent = {
+        "HDVIA_AUTOMATION_STOP": "1", "PATH": "test-path",
+        "HDVIA_QA_KNOWLEDGE_DATABASE_URL": "test-placeholder",
+    }
+    assert stopped_environment(parent, ("PATH",)) == {
+        "HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0", "PATH": "test-path",
+    }
+    with pytest.raises(ValueError, match="STOP=1"):
+        stopped_environment({**parent, "HDVIA_AUTOMATION_STOP": "0"}, ("PATH",))
+    with pytest.raises(ValueError, match="production ledger"):
+        stopped_environment({**parent, "HDVIA_PRODUCTION_LEDGER_READ": "1"}, ("PATH",))
+
+
+def test_local_research_model_keeps_process_stop(model_research_stop):
+    from research_task_admission import research_stopped
+
+    parent = os.environ.get("HDVIA_AUTOMATION_STOP")
+    assert model_research_stop["HDVIA_AUTOMATION_STOP"] == "0"
+    assert not research_stopped()
+    model_research_stop["HDVIA_AUTOMATION_STOP"] = "1"
+    assert research_stopped()
+    assert os.environ.get("HDVIA_AUTOMATION_STOP") == parent
 
 
 def test_contexts_are_disjoint_even_in_one_module():

@@ -31,7 +31,17 @@ Bước `target` dùng trình phân tích của psycopg trên chuỗi kết nố
 
 Nếu nhận `HOLD` kèm `CHECKPOINT_64_REQUIRED`, biên nhận chuyển tiếp chưa tồn tại hoặc chưa khớp SHA đích. Kiểm tra phiên bản catalog và marker theo #64 trong QA khi worker đã dừng. Chỉ người có thẩm quyền mới được đánh giá và phê duyệt dấu vân tay của đúng phiên bản. Không nạp lại tệp cũ, tự chép dấu vân tay, cấp thêm quyền hoặc lấy dữ liệu Production thay thế.
 
-Nếu số bản ghi công khai vượt số đã kiểm kê thì giữ nguyên dữ liệu và đối chiếu phần tăng thêm trước khi lập lại biên nhận. Một bản ghi đã thu hồi ngoài tập có thể được bảo toàn. `INVENTORY_MATCH_ONLY` không xác nhận chất lượng nội dung hay quyền chạy.
+Nếu số bản ghi công khai vượt số đã kiểm kê thì giữ nguyên dữ liệu và đối chiếu phần tăng thêm trước khi lập lại biên nhận. `INVENTORY_MATCH_ONLY` xác nhận riêng kết quả kiểm kê tại lần đọc. Chất lượng nội dung và quyền chạy cần bằng chứng riêng.
+
+### Kiểm kê các bản thu hồi ngoài danh mục gốc
+
+Cung cấp `HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256` qua cấu hình bảo vệ của runner từ biên nhận đã được người có thẩm quyền duyệt độc lập. Biên nhận phải dựa trên bản kiểm kê riêng của đúng dự án, nhánh, endpoint, database, vai trò, SHA ứng viên, epoch và generation. Giữ bằng chứng nguồn và lịch sử của biên nhận cùng phạm vi phê duyệt. Tạo biên nhận mới cho thay đổi đã duyệt và lưu biên nhận trước đó để đối chiếu. Giá trị kỳ vọng được lấy từ biên nhận này trước khi kiểm tra kết nối.
+
+Dùng quy tắc `hdvia-qa-revoked-inventory-v1` để lập dấu vân tay:
+
+1. Từ bản kiểm kê đã được duyệt, chọn mọi bản hiện hành có trạng thái `REVOKED` mà ID không có trong danh mục gốc đã kiểm kê. Sắp theo `knowledge_id`. Mỗi mục chứa `knowledge_id`, `revision`, `status` và `content_sha256` của toàn bộ bản ghi hiện hành, gồm cả nguồn.
+2. Tính SHA-256 trên JSON chuẩn hóa của đối tượng có `schema` bằng `hdvia-qa-revoked-inventory-v1`, `candidate_sha` đầy đủ, `epoch` dạng UUID chuẩn, `generation` dạng số nguyên và danh sách `records`. Với cả bản ghi và đối tượng này, dùng UTF-8, sắp khóa, giữ ký tự Unicode, bỏ khoảng trắng phân cách và từ chối NaN.
+3. Giữ danh mục gốc và biên nhận thu hồi riêng. Biên nhận mới cần được duyệt khi thay đổi đích, SHA, epoch, generation hoặc danh sách bản thu hồi. Khi chưa có biên nhận, kết quả giữ `HOLD`. Khi danh mục gốc còn khớp nhưng dấu vết thu hồi khác, kết quả giữ `HOLD` với `REVOKED_INVENTORY_MISMATCH`. Rà ID, revision, trạng thái, nội dung, nguồn và lịch sử có khóa trước khi quyết định khôi phục. Chỉ báo trạng thái tổng hợp trong chẩn đoán.
 
 ## Đánh giá chất lượng với biên nhận độc lập
 
@@ -44,7 +54,8 @@ nguồn cũ; mọi thay đổi sổ nguồn cần so sánh hai phiên bản và 
 
     python -m qa.selfqa_quality_gate selfqa-stopped-diagnostic.json manifest.json \
         manifest.sig reviewer.pem approved-evaluator.json \
-        --expected-sha "$APPROVED_CANDIDATE_SHA" --expected-generation "$APPROVED_QA_GENERATION"
+        --expected-sha "$APPROVED_CANDIDATE_SHA" --expected-tree "$APPROVED_CANDIDATE_TREE" \
+        --expected-generation "$APPROVED_QA_GENERATION"
 
 Mã 2 là HOLD khi thiếu hoặc sai bằng chứng. Mã 1 xác nhận báo cáo hợp lệ về kỹ
 thuật nhưng thấp hơn 210/300 hoặc thiếu tham chiếu. Mã 0 chỉ là QUALITY_PASS

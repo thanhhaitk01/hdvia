@@ -150,8 +150,8 @@ def comparison(task, baseline, replay):
 
     after = evaluate_case(task["question"], task["domain"], replay["answer"])
     return {
-        "before": {k: baseline[k] for k in ("ok", "failures", "contract_score")},
-        "after": {k: after[k] for k in ("ok", "failures", "contract_score")},
+        "before": {k: baseline[k] for k in ("ok", "failures")},
+        "after": {k: after[k] for k in ("ok", "failures")},
         "scope": "APPROVED_SANDBOX_ONLY", "counts_toward_selfqa": False,
     }
 

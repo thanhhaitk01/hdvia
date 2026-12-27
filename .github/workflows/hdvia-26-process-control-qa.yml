@@ -46,19 +46,17 @@ jobs:
           python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
           python -m qa.ci_fixture_replay tests --junit control-evidence/controls.xml --unittest tests/test_hdvia_automation_coordinator.py tests/test_hdvia_automation_control.py tests/test_auto_verification_policy.py tests/test_phase2_source_content_triage.py tests/test_hdvia_research_feedback.py
       - name: Generate versioned synthetic inputs (historical replay unavailable)
-        run: python qa/control_ci_inputs.py
+        run: python -m qa.control_ci_inputs
       - name: Execute bounded first cycle and resume checkpoint in a separate process
         run: |
           set -e
           test "$HDVIA_AUTOMATION_STOP" = 1
           # The pause witness has its own fresh SQLite database.
           python hdvia_automation_control.py --queue queue-input/review-queue.json --triage triage-input/triage.json --checkpoint "$RUNNER_TEMP/paused.sqlite" --output control-evidence/paused.json --max-starts 250 --feedback
-          # Exercise local resume in separate processes. No job token, DB URL
-          # or provider credentials are passed across this simulation boundary.
-          for budget in 250 1500 1500 1500; do
-            i=$((${i:-0}+1))
-            env -i PATH="$PATH" HOME="$RUNNER_TEMP" HDVIA_AUTOMATION_STOP=0 HDVIA_PRODUCTION_LEDGER_READ=0 \
-              python hdvia_automation_control.py --queue queue-input/review-queue.json --triage triage-input/triage.json --checkpoint control-evidence/checkpoint.sqlite --output "control-evidence/cycle-$i.json" --max-starts "$budget" --feedback
+          # Exercise pinned synthetic resume in four separate stopped processes.
+          for cycle in 1 2 3 4; do
+            env -i PATH="$PATH" HOME="$RUNNER_TEMP" HDVIA_AUTOMATION_STOP=1 HDVIA_PRODUCTION_LEDGER_READ=0 \
+              python -m qa.control_ci_inputs --simulate-cycle "$cycle"
           done
           python - <<'PY'
           import json, sqlite3

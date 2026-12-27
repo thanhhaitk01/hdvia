@@ -127,12 +127,12 @@ def test_empty_media_inventory_preserves_unknown_and_audit_scope():
 
 
 def test_geography_metadata_alone_does_not_verify_poi_coverage():
-    p = {"name": "Điểm mẫu", "admin_unit": "Tỉnh mẫu", "admin_type": "tỉnh",
-         "region": "Miền Trung", "catalog": {"name": "Điểm mẫu"}}
+    p = {"name": "Thành phố Huế", "entity_id": "adm:46", "entity_type": "PROVINCE",
+         "region": "Miền Trung", "catalog": {"name": "Thành phố Huế"}}
     with offline():
         location = _registry_scope_answer([p], "GEOGRAPHY", focuses=["LOCATION"])
         nearby = _registry_scope_answer([p], "GEOGRAPHY", focuses=["NEARBY_POI"])
     assert location[1] == "VERIFIED"
     assert nearby[1] == "UNKNOWN"
-    assert nearby[3] == ["Điểm mẫu"]
+    assert nearby[3] == [p["name"]]
     assert "chưa có danh sách POI" in " ".join(nearby[0])

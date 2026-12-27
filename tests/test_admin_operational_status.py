@@ -12,7 +12,9 @@ def hdvia(tmp_path, monkeypatch):
 
     monkeypatch.setattr(hd, "database_url", lambda: "")
     monkeypatch.setattr(hd, "_runtime_initialized", False)
-    monkeypatch.setattr(hd, "persistent_db_connect", lambda _: PersistentConnection(str(tmp_path / "qa.sqlite"), backend="sqlite"))
+    # Keep the exam-window schema cache keyed to this fixture's actual database.
+    monkeypatch.setattr(hd, "DB", str(tmp_path / "qa.sqlite"))
+    monkeypatch.setattr(hd, "persistent_db_connect", lambda path: PersistentConnection(path, backend="sqlite"))
     for name in ("VERCEL", "VERCEL_ENV", "HDVIA_ADMIN_EMAIL", "HDVIA_DEMO_ADMIN_PASSWORD", "HDVIA_AUTOMATION_STOP", "HDVIA_NATIVE_CRON_ENABLED", "CRON_SECRET"):
         monkeypatch.delenv(name, raising=False)
     hd.init_db()
@@ -351,6 +353,7 @@ def test_technical_execution_requires_exact_observations(monkeypatch):
     rows = [dict(query=q, ok=False) for q in catalog()]
     missed = [dict(r, answer="Thiếu dữ kiện", failures=["knowledge_gap_declared"]) for r in rows]
     report = dict(target_sha="test", passed=0, failed=300, questions_evaluated=300,
+                  review_version=gate.VERSION,
                   quality_checks=rows, failures=missed)
     monkeypatch.setattr(gate, "_reference_integrity_failures", lambda _: [])
     answers = [dict(question=q, answer="Thiếu dữ kiện", ok=True, intent="CULTURE",

@@ -90,6 +90,7 @@ class EventChainTests(unittest.TestCase):
         from unittest.mock import patch
         from internet_acquisition_pipeline import run
         from knowledge_promotion_engine import KnowledgePromotionEngine
+        from selfqa_feedback_loop import offline
 
         root=Path(self.tmp.name)
         task={"task_id":"qa:replay","entity_id":"qa:entity","entity":"Fixture",
@@ -101,7 +102,9 @@ class EventChainTests(unittest.TestCase):
         collector=SimpleNamespace(collect=lambda *a,**k:{"sources":[],"observations":[obs]})
         validation=SimpleNamespace(validate_observations=lambda rows:{"observations":rows})
         evaluator=SimpleNamespace(assess=lambda *a,**k:evidence)
-        with patch.dict(os.environ,{"HDVIA_TASK_CHECKPOINT_BACKEND":"file","VERCEL":"","VERCEL_ENV":""}), patch(
+        settings = SimpleNamespace(environ={"HDVIA_AUTOMATION_STOP": "0"})
+        with offline(), patch("research_task_admission.os", settings), patch.dict(
+                os.environ, {"HDVIA_TASK_CHECKPOINT_BACKEND":"file","VERCEL":"","VERCEL_ENV":""}), patch(
                 "knowledge_promotion_engine.postgres_enabled",return_value=False):
             promoter=KnowledgePromotionEngine(root)
             bus=KnowledgeEventBus(root)

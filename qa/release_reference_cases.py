@@ -96,7 +96,7 @@ def _observe_answer(result, *, review=True):
 
 
 def evaluate(case_id, observation, *, review_version=None, now=None):
-    """Current scorer for all independent cases. Historical reads are separate."""
+    """Score an independent control using the single current rubric."""
     from qa.reference_diagnostics_v2 import VERSION, score_reference
     if review_version not in (None, VERSION):
         raise ValueError("Unknown reference review version")
@@ -104,8 +104,11 @@ def evaluate(case_id, observation, *, review_version=None, now=None):
 
 
 def _evaluate_contract(case_id, observation, *, instant):
-    """The shared factual contract. Only an archived V1 read omits the instant."""
-    from qa.reference_diagnostics_v2 import _eligible
+    """All reference observations require a timezone-aware evaluation instant."""
+    from qa.reference_diagnostics_v2 import _eligible, _instant
+    if instant is None:
+        raise ValueError("Missing evaluation instant")
+    instant = _instant(instant)
     if not isinstance(observation, dict):
         return "INSUFFICIENT_DATA"
     if case_id == "source-itinerary-order":
@@ -124,8 +127,6 @@ def _evaluate_contract(case_id, observation, *, instant):
                 and not any(name in lowered for name in ("huế", "đà nẵng", "10:00")) else "FACT_MISMATCH")
 
     case = CASES[case_id]
-    if instant is None and case_id == "cat-ba-location":
-        case = ReferenceCase(case.question, case.intent, case.terms, ("Đảo Cát Bà",))
     if (observation.get("intent") != case.intent or
             (case.names is not None and observation.get("names") != list(case.names)) or
             any(term in lowered for term in case.forbidden)):
@@ -137,11 +138,11 @@ def _evaluate_contract(case_id, observation, *, instant):
         return "EVIDENCE_GAP"
     if case.unknown_data and (observation.get("data_status") != "UNKNOWN" or evidence):
         return "FACT_MISMATCH"
-    if case.source and instant is not None and observation.get("data_status") not in ("VERIFIED", "REFERENCE"):
+    if case.source and observation.get("data_status") not in ("VERIFIED", "REFERENCE"):
         return "INSUFFICIENT_DATA"
     if case.source and not any(
         row.get("status") == "VERIFIED" and not row.get("valid_to")
-        and (instant is None or _eligible(row, case.names[0], instant))
+        and _eligible(row, case.names[0], instant)
         and row.get("subject") in (case.names or ())
         and isinstance(row.get("source_urls"), list) and case.source in row["source_urls"]
         and all(term in str(row.get("fact") or "").casefold() for term in case.terms)

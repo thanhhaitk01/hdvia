@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+import pytest
 from datetime import datetime, timezone, timedelta
 from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
@@ -249,7 +250,9 @@ class DomainScopedKnowledgeTests(unittest.TestCase):
         self.assertNotIn("ẩm thực hội an", answer)
 
 class MultiEntitySelfQATests(unittest.TestCase):
+    @pytest.mark.usefixtures("reviewed_answer")
     def test_run_many_distributes_total_question_budget(self):
+        sample = self.reviewed_answer
         class FakeBrain:
             def generate(self, entity, *, existing_questions=(), domains=None, limit=80):
                 return [
@@ -262,11 +265,8 @@ class MultiEntitySelfQATests(unittest.TestCase):
 
         class FakeEngine:
             def answer(self, query):
-                return {
-                    "answer": "Đây là một khái niệm.",
-                    "intent": "GENERAL_QA",
-                    "places": [],
-                }
+                name = query.removesuffix(" là gì?")
+                return sample(name, "overview", "GENERAL_QA", f"{name} là một địa danh.")
 
         loop = SelfQALoop(engine=FakeEngine(), brain=FakeBrain())
         report = loop.run_many(

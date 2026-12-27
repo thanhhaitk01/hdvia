@@ -71,11 +71,33 @@ def calendar_headers(raw):
         out.append(m)
     return out
 
+_CONFIRMED_STOPS = re.compile(
+    r"(?:nhóm(?: tôi| mình)?|đoàn(?: tôi| mình)?|chúng tôi) đã chốt "
+    r"ngày đầu(?: tiên)? (?:ở|tại) (?P<first>[^,.;?!]{1,80}), "
+    r"ngày (?:kế|tiếp theo|hôm sau|thứ hai) (?:ở|tại) (?P<second>[^,.;?!]{1,80}?) "
+    r"và ngày cuối(?: cùng)? (?:ở|tại) (?P<last>[^,.;?!]{1,80})[.!]?",
+    re.I,
+)
+
+
+def confirmed_stop_list(text):
+    """Recognize a short, explicitly confirmed three-day sequence."""
+    if not isinstance(text, str) or len(text) > 320 or "\n" in text:
+        return ()
+    match = _CONFIRMED_STOPS.fullmatch(text.strip())
+    if match:
+        return tuple(match[key].strip() for key in ("first", "second", "last"))
+    return ()
+
+
 def normalize_tour_layout(raw):
     """Preserve text; convert supported calendar headings to ordinal day markers.
     Unknown year remains unknown. Original text is retained separately by caller.
     """
     raw=(raw or "").replace("\r\n","\n").replace("\r","\n")
+    stops = confirmed_stop_list(raw)
+    if stops:
+        return "\n".join(f"Ngày {n}: {place}" for n, place in enumerate(stops, 1))
     # Only split explicit ordinal headings within a day-by-day programme.
     if DAY.search(raw):
         raw = re.sub(r"(?i)\.[ \t]+(?=(?:ngày|ngay|day)[ \t]*" + ORDINAL_DAY_NUMBER + r"[ \t]*[:：])", ".\n", raw)
@@ -88,6 +110,8 @@ def normalize_tour_layout(raw):
 
 def supplied_tour(raw):
     """Avoid treating a simple historical question containing dates as a tour."""
+    if confirmed_stop_list(raw):
+        return True
     calendar_count = len(calendar_headers(raw))
     raw = normalize_tour_layout(raw)
     marks = list(DAY_MARKER.finditer(raw))

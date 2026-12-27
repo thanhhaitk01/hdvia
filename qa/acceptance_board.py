@@ -77,14 +77,15 @@ def _candidate_summary(root, key):
     if not verify_manifest(manifest, signature, key, checkout=checkout, artifacts={ARTIFACT: raw}):
         raise ValueError("Untrusted candidate evidence")
     receipt = _read_json(raw)
-    expected = {"candidate_sha", "technical", "content", "references", "latency_ms", "components", "items"}
-    if isinstance(receipt, dict) and "evaluation" in receipt:
-        from qa.selfqa_quality_gate import evaluation_identity
-        if receipt["evaluation"] != evaluation_identity():
-            raise ValueError("Unrecognized scoring identity")
-        expected.add("evaluation")
-    if not isinstance(receipt, dict) or set(receipt) != expected or receipt["candidate_sha"] != checkout:
+    expected = {"candidate_sha", "technical", "content", "references", "latency_ms", "components", "items",
+                "evaluation", "candidate_tree", "content_sha256"}
+    if (not isinstance(receipt, dict) or set(receipt) != expected or receipt["candidate_sha"] != checkout
+            or not _sha(receipt["candidate_tree"]) or not isinstance(receipt["content_sha256"], str)
+            or not re.fullmatch(r"[a-f0-9]{64}", receipt["content_sha256"])):
         raise ValueError("Candidate evidence schema mismatch")
+    from qa.selfqa_quality_gate import evaluation_identity
+    if receipt["evaluation"] != evaluation_identity():
+        raise ValueError("Unrecognized scoring identity")
     for field, total in (("technical", score_policy.TOTAL), ("content", score_policy.TOTAL),
                          ("references", score_policy.REFERENCE_TOTAL)):
         if not _count(receipt[field], total):
@@ -137,9 +138,8 @@ def readiness(env, web_sha, *, phase="all"):
         if web_sha:
             result["version_alignment"] = "MATCH" if web_sha == candidate["candidate_sha"] else "DIFFERENT"
         score = score_policy.summary(candidate["technical"], candidate["content"], candidate["references"])
-        # Older signed receipts carry counts but no rubric identity.
-        result["scorecard"] = dict(score, rubric_version=candidate.get("evaluation", {}).get("rubric_version"),
-                                   rubric_verified="evaluation" in candidate)
+        result["scorecard"] = dict(score, rubric_version=candidate["evaluation"]["rubric_version"],
+                                   rubric_verified=True)
         result["gaps"] = dict(
             technical=score["total"] - score["technical"], content=score["shortfall"],
             references=score["missing_references"],

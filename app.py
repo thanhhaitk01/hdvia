@@ -23,7 +23,7 @@ from media_warehouse import (
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVINCE_SLUG, resolve_province
-from knowledge_layer import answer_from_knowledge, load_reference_warehouse
+from knowledge_layer import answer_from_knowledge, load_reference_warehouse, shared_knowledge_authority
 from knowledge_access import community_posts
 from conversation_engine import ConversationIntelligenceEngine, reuse_place_resolution
 from chat_context import MAX_AGE as CHAT_CONTEXT_MAX_AGE, read_context, issue_context, contextualize, relevant_suggestions, answer_reliability_notice
@@ -2341,7 +2341,7 @@ def _journey_ui_labels(result):
     r["confidence_label"]=confidence_labels.get(r.get("confidence"),r.get("confidence","CHƯA XÁC ĐỊNH"))
     return r
 
-def _merge_conversation_result(journey_result, conversation_result):
+def _merge_conversation_result(journey_result, conversation_result, *, include_schedule=True):
     """Overlay conversational fields without destroying Journey Intelligence data.
 
     ConversationIntelligence returns a lightweight answer contract with empty/default
@@ -2349,6 +2349,10 @@ def _merge_conversation_result(journey_result, conversation_result):
     risk, Plan B or briefing data already produced by Journey Intelligence.
     """
     merged = dict(journey_result or {})
+    if not include_schedule:
+        for field in ("itinerary", "journey_id", "operations"):
+            merged.pop(field, None)
+        merged["days"] = []
     conv = dict(conversation_result or {})
     for key in ("ok", "engine", "query", "intent", "intents", "answer",
                 "confidence", "data_status", "sources", "knowledge_evidence", "predicted_questions",
@@ -2454,10 +2458,26 @@ def _ai_query_analyze(query, *, chat_context=None):
     start_date = resolve_departure(original_query)
     if supplied or explicit_tour:
         chat_context = {}
-    weather_intent = "WEATHER" in intents or "CURRENT_STATUS" in intents
+    weather_intent = primary_intent == "WEATHER"
     service_advice = None
     def _attach_cns(payload):
         if isinstance(payload, dict):
+            from answer_requirements import apply_detail_gaps, requested_details
+
+            if (supplied or explicit_tour) and payload.get("days"):
+                payload["journey_status"] = "PREPARED"
+                if payload.get("data_status") == "ERROR":
+                    payload["provider_data_status"] = payload["data_status"]
+                    payload["data_status"] = "PARTIAL"
+                    payload["answer"] = (payload.get("answer") or "") + (
+                        "\nĐã chuẩn bị lịch trình. Dữ liệu nguồn ngoài chưa đủ để xác nhận mọi điều kiện.")
+            if (not (supplied or explicit_tour or (chat_context or {}).get("journey_id"))
+                    and payload.get("days")):
+                for field in ("itinerary", "journey_id", "operations"):
+                    payload.pop(field, None)
+                payload["days"] = []
+            if not (supplied or explicit_tour):
+                payload = apply_detail_gaps(payload, requested_details(q))
             if (service_advice and not any(payload.get(k) for k in ("official_alerts","pending_clarification","error"))
                     and (payload.get("intent")=="ADMIN" or (
                         payload.get("data_status") in {"UNKNOWN","REFERENCE"}
@@ -2477,7 +2497,13 @@ def _ai_query_analyze(query, *, chat_context=None):
                          and payload.get("data_status") == "PARTIAL"
                          and not payload.get("research_references")
                          and not payload.get("official_alerts"))
-            if (guide and (payload.get("data_status") in {"UNKNOWN", "REFERENCE"} or city_only)
+            from knowledge_claims import public_source_url
+            guide_has_authority = guide and (
+                payload.get("intent") != "FOOD" or not shared_knowledge_authority()
+                or (guide.get("intent") == "FOOD" and guide.get("guide_sources")
+                    and all(public_source_url(url) for url in guide["guide_sources"]))
+            )
+            if (guide_has_authority and (payload.get("data_status") in {"UNKNOWN", "REFERENCE"} or city_only)
                     and not any(payload.get(k) for k in ("pending_clarification", "official_alerts"))
                     and all(isinstance(row, dict) and row.get("status") == "REFERENCE"
                             and row.get("source") == "HDVIA Destination Catalog" and not row.get("source_urls")
@@ -2526,7 +2552,10 @@ def _ai_query_analyze(query, *, chat_context=None):
             from guide_intent import natural_reference
             guide = topic_reference(q) or natural_reference(q)
         service_advice = advice
-    route_policy = cns["request_route"]
+    from intelligence_orchestrator import request_route
+
+    route_policy = request_route(primary_intent, intents, query=original_query)
+    cns["request_route"] = route_policy
     journey_like = route_policy["journey_like"] and not service_advice
     from chat_context import DAY as tour_day
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(tour_day.search(q))
@@ -2644,8 +2673,11 @@ def _ai_query_analyze(query, *, chat_context=None):
         # same point-level forecast, risk and weather-watch contracts.
         result, error = _safe_journey_analyze(f"Thời tiết {place_title}", weather_itinerary, start_date=start_date, quick_plan=True)
         if result is not None:
+            if not result.get("places"):
+                result["places"] = places
             result = _merge_conversation_result(
-                result, conversation_engine.answer(original_query, journey=result, allow_inline_research=False)
+                result, conversation_engine.answer(original_query, journey=result, allow_inline_research=False),
+                include_schedule=False,
             )
             result["intent"] = "WEATHER"
             if not result.get("destination_context") and places:
@@ -2697,7 +2729,8 @@ def _ai_query_analyze(query, *, chat_context=None):
         result, error = _safe_journey_analyze(title, original_query, start_date=start_date, quick_plan=explicit_tour)
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(routing_query, journey=result, allow_inline_research=not explicit_tour)
+                result, conversation_engine.answer(routing_query, journey=result, allow_inline_research=not explicit_tour),
+                include_schedule=route_policy["creates_itinerary"],
             )
             if explicit_tour:
                 result["query"] = q
@@ -2735,18 +2768,29 @@ def _ai_query_analyze(query, *, chat_context=None):
         guide and guide.get("guide_sources") and not weather_intent and not remembered_journey
         and guide.get("intent") not in {"CURRENT_STATUS", "RISK", "PLAN_B", "ROUTE", "ITINERARY"}
     )
+    if not stable_fast_path and primary_intent == "GENERAL_QA" and len(places) == 1:
+        from knowledge_recognition import normalize
+
+        recognized = conversation_engine.recognition(q)
+        mentions = recognized["mention_spans"]
+        stable_fast_path = (recognized["purpose"] == "LOOKUP" and len(mentions) == 1
+                            and mentions[0]["entity_id"] == places[0].get("entity_id")
+                            and (mentions[0]["start"], mentions[0]["end"]) == (0, len(normalize(q).split())))
     journey_context = None
-    if places and not stable_fast_path:
+    needs_operational_context = not stable_fast_path and bool(weather_intent or service_advice)
+    if places and needs_operational_context:
         context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
         place_title = " – ".join(p["name"] for p in places[:3])
         # A verification question needs alerts, not synchronous enrichment
         # of destination profiles. Use the same fast path as a forecast.
         journey_context, _ = _safe_journey_analyze(place_title, context_itinerary, quick_plan=bool(service_advice))
-    result = conversation_engine.answer(q, journey=journey_context, allow_inline_research=not stable_fast_path)
+    result = conversation_engine.answer(q, journey=journey_context, allow_inline_research=needs_operational_context)
     if journey_context:
         # Keep the existing Journey Intelligence contract while replacing only
         # conversational fields. Do not overwrite route/weather/risk/Plan B.
-        journey_context = _merge_conversation_result(journey_context, result)
+        journey_context = _merge_conversation_result(journey_context, result, include_schedule=False)
+        if not journey_context.get("places") and result.get("places"):
+            journey_context["places"] = result["places"]
         journey_context["title"] = journey_context.get("title") or places[0]["name"]
         journey_context["query"] = q
         # _safe_journey_analyze already resolved destination context; do not repeat live research.
@@ -2761,7 +2805,10 @@ def _ai_query_analyze(query, *, chat_context=None):
     result["risk_map"] = {}
     result["risks"] = []
     result["recommendations"] = ["Chọn một câu hỏi gợi ý để HDVIA phân tích tiếp."]
-    result["destination_context"] = _destination_context_for_places(result.get("places") or [], allow_live_research=not stable_fast_path, defer_media=bool(guide and stable_fast_path))
+    result["destination_context"] = _destination_context_for_places(
+        result.get("places") or [], allow_live_research=needs_operational_context,
+        defer_media=not needs_operational_context,
+    )
     brain_places = result.get("places") or places
     brain_name = (brain_places[0].get("name") if brain_places and isinstance(brain_places[0], dict) else None) or q
     brain_profile = {
@@ -3042,9 +3089,14 @@ def conversation_api():
         # Only local recognition is used for this gate; the specialist engine
         # still performs its normal retrieval/verification for the actual query.
         explicit_subject = False
-        if context:
+        explicit_places = []
+        if context or message.casefold().startswith("chuyển sang "):
             recognized = conversation_engine.recognition(message)
             explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(message))
+            if not recognized.get("ambiguities") and not recognized.get("unresolved_specific"):
+                explicit_places = [entity["name"] for entity in recognized.get("entities", [])
+                                   if entity.get("is_geographic")
+                                   and entity.get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"]
         from chat_context import departure_answer, issue_departure_proposal, valid_departure_proposal
         from journey_operations import explicit_tour_request, requested_departure, supplied_tour
         departure = requested_departure(message) if confirmation is not None else None
@@ -3055,7 +3107,9 @@ def conversation_api():
         ):
             return jsonify({"ok": False, "error": "Đề xuất đã hết hiệu lực. Hãy phân tích lại ngày khởi hành."}), 409
         new_tour = supplied_tour(message) or explicit_tour_request(message)
-        effective, scoped, clarification = (message, False, "") if new_tour else contextualize(message, context, explicit_subject)
+        effective, scoped, clarification = (message, False, "") if new_tour else contextualize(
+            message, context, explicit_subject, explicit_places=explicit_places,
+        )
         if change_confirmation is not None and (not scoped or not context.get("journey_id")):
             return jsonify({"ok": False, "error": "Hãy mở lại hành trình để xác nhận đề xuất."}), 409
         if clarification:
@@ -3201,7 +3255,7 @@ def conversation_api():
             active_token = context_token
         else:
             active_token = issue_context(app.secret_key, user["id"], sv, result, journey_id,
-                                         retained_journey_id=retained_journey_id) if not error else ""
+                                         retained_journey_id=retained_journey_id, message=message) if not error else ""
         if active_token and not error:
             from chat_context import with_tour_state
             from guide_session import tour_party
@@ -3282,7 +3336,7 @@ def _replay_conversation(receipt, digest, user_id, session_version, message):
     journey_id = receipt["id"]
     created_at = datetime.fromisoformat(receipt["created_at"])
     age = (datetime.now(timezone.utc) - created_at).total_seconds()
-    token = (issue_context(app.secret_key, user_id, session_version, result, journey_id)
+    token = (issue_context(app.secret_key, user_id, session_version, result, journey_id, message=message)
              if 0 <= age <= CHAT_CONTEXT_MAX_AGE else "")
     return _conversation_reply(message, result, journey_id, token, True, archived=True,
                                original_itinerary=receipt["itinerary"])

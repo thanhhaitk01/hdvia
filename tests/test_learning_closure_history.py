@@ -113,7 +113,8 @@ def test_legacy_detail_gap_routes_exact_missing_facets():
         scopes=r["quality_feedback"]["missing_scopes"]
         assert {(s["entity_id"],s["topic_id"]) for s in scopes}=={("dst:hue","topic:26/origin"),("dst:hue","topic:26/serving")}
         sha="a"*40
-        report={"target_sha":sha,"questions_evaluated":300,"passed":299,"failed":1,"entities":sorted(SUBJECTS),"failures":[{**r,"entity_name":"Huế"}],"failure_types":{"knowledge_gap_declared":1},"evidence_layers":{}}
+        from qa.score_policy import RUBRIC_VERSION
+        report={"target_sha":sha,"review_version":RUBRIC_VERSION,"questions_evaluated":300,"passed":299,"failed":1,"entities":sorted(SUBJECTS),"failures":[{**r,"entity_name":"Huế"}],"failure_types":{"knowledge_gap_declared":1},"evidence_layers":{}}
         handoff=build_handoff(json_bytes(report),event_sha=sha,checkout_sha=sha,target_sha=sha)
         task,=handoff["research_plans"]
         assert task["entity_id"]=="dst:hue" and task.get("topic_id") is None

@@ -1,3 +1,4 @@
+import pytest
 import json
 from pathlib import Path
 from conversation_engine import ConversationIntelligenceEngine
@@ -224,6 +225,7 @@ def test_public_answer_uses_direct_vietnamese_operational_wording():
     ]
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_review_hold_survives_missing_candidate_id(tmp_path):
     from knowledge_claims import requires_curator_review
     from research_brain import ResearchBrain

@@ -179,6 +179,7 @@ def test_rotating_handoff_uses_exact_scope_and_holds_unsafe_lanes(monkeypatch):
         rotating_review_requests(r)
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_national_scheduler_rehearsal_preserves_held_task_on_restart():
     from qa.national_gap_handoff import rehearse_scheduler_handoff
     from research_brain import ResearchBrain
