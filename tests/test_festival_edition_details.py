@@ -132,6 +132,31 @@ def test_question_is_not_a_post_event_fact(answer_frozen, suffix):
         assert answer_frozen(Q, [row])["data_status"] == "UNKNOWN"
 
 
+@pytest.mark.parametrize("plan", ["chỉ dự tính", "dự trù", "dự kiến", "sắp", "có thể", "đề xuất"])
+def test_planned_opening_is_not_proof_of_occurrence(answer_frozen, plan):
+    row = report(value=f"Ngày 8/4/2024, lễ hội Đèn Mẫu {plan} khai mạc tại Huế với chủ đề Ánh Đèn.")
+    with offline():
+        answer = answer_frozen(Q, [row])
+        assert answer["data_status"] == "UNKNOWN" and not answer["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("suffix", [".", ":", " là.", " “”.", ": …", " nào.", " đang cập nhật."])
+def test_theme_label_without_a_theme_cannot_answer_the_question(answer_frozen, suffix):
+    row = report(value="Ngày 8/4/2024, lễ hội Đèn Mẫu khai mạc tại Huế với chủ đề" + suffix)
+    with offline():
+        answer = answer_frozen(Q, [row])
+        assert answer["data_status"] == "UNKNOWN" and not answer["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("theme", [" Ánh Đèn", " là “Ánh Đèn”", ": “Ánh Đèn”", " “Bừng sáng cùng Kỳ quan”"])
+def test_reported_theme_is_preserved_verbatim(answer_frozen, theme):
+    row = report(value=f"Ngày 8/4/2024, lễ hội Đèn Mẫu khai mạc tại Huế với chủ đề{theme}.")
+    with offline():
+        answer = answer_frozen(Q, [row])
+        assert answer["data_status"] == "VERIFIED" and answer["answer"] == row["value"]
+        assert answer["sources"] == row["sources"]
+
+
 def test_same_edition_cancellation_must_not_depend_on_question_spelling(answer_frozen):
     canceled = report(question="Lễ hội Đèn Mẫu năm 2024 tại Huế có diễn ra không?",
                       value="Lễ hội Đèn Mẫu bị hủy.") | {"knowledge_id": "fixture:canceled"}

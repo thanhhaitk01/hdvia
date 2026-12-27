@@ -159,6 +159,13 @@ def detail_locality(match, places):
     return None
 
 
+# A heading or empty quotation after "chủ đề" is not a reported theme.
+_REPORTED_THEME = re.compile(
+    r"\bchủ đề\b(?: là\b)? ?[:：–—-]? ?[\"'“‘«]? ?"
+    r"(?!(?:là|gì|nào|đang cập nhật|đang xác định|được công bố)\b)[^\W_]"
+)
+
+
 def _detail_supported(row, match, locality, activity_date):
     """Only an exact reviewed question and its own dated evidence may answer."""
     text = _text(row.get("value"))
@@ -167,14 +174,17 @@ def _detail_supported(row, match, locality, activity_date):
     if (not name or _text(row.get("entity")) != name or row.get("related_entity_id")
             or re.search(r"[?？]|\b(?:khi nào|chủ đề gì|ở đâu|tại đâu|tưởng nhớ ai|ý nghĩa gì)\b", text)
             or not all(re.search(r"\b" + re.escape(term) + r"\b", text) for term in (title, name))
-            or re.search(r"\b(?:chưa|không|hoãn|hủy|dự định|sẽ|theo lịch)\b", text)
+            or re.search(r"\b(?:chưa|không|hoãn|hủy|dự định|dự tính|dự trù|đề xuất|sẽ|theo lịch)\b", text)
+            or re.search(r"\b(?:sắp|có thể) (?:khai mạc|diễn ra|được tổ chức)\b", text)
             or row.get("event_year") not in (None, activity_date.year)
             or row["festival_outcome"]["year"] != activity_date.year):
         return False
     if any(place and place not in text for place in (match["before"], match["place"])):
         return False
     ask = match["ask"]
-    details = ("làng", "đình", "quảng trường", "chủ đề")
+    if "chủ đề" in ask and not _REPORTED_THEME.search(text):
+        return False
+    details = ("làng", "đình", "quảng trường")
     if any(word in ask and not re.search(r"\b" + word + r"\b", text) for word in details):
         return False
     if re.search(r"\b(?:ý nghĩa|kỷ niệm|tưởng nhớ)\b", ask) and not re.search(
