@@ -112,6 +112,10 @@ test('legacy station URLs on city cards fall back to a valid image and its attri
     {imageUrl:'https://example.invalid/' + encodeURIComponent(airportTitle)},
     {imageSource:'https://example.invalid/wiki/File:' + encodeURIComponent('Nhà_ga_Đà_Nẵng.jpg')},
     {imageTitle:'Da Nang railway station'},
+    {imageTitle:'File:2024 Ga Đà Nẵng.jpg'},
+    {imageSource:'https://example.invalid/wiki/File:Da_Nang_Station.jpg'},
+    {imageTitle:'Cổng chính Ga Đà Nẵng'},
+    {imageTitle:'File:Đà Nẵng - cổng Ga Đà Nẵng.jpg'},
   ]) {
     const h = harness();
     const c = card({...curated, placeImage:'Đà Nẵng', ...fields});

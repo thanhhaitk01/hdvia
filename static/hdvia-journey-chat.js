@@ -152,12 +152,14 @@
   // explicit transport subjects in titles or filenames, never host/query text.
   function transportPhotoOnCityCard(node, title, image, source) {
     function words(value) {
-      return norm(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      return norm(value).normalize("NFC")
+        .replace(/(^|[^\p{L}\p{N}])ga(?=$|[^\p{L}\p{N}])/gu, "$1station")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
     }
     const name = words(node.dataset.placeImage);
-    const transport = /\b(?:airport|international terminal|domestic terminal|(?:railway|train|rail) station|san bay|nha ga|cang hang khong)\b/;
-    if (transport.test(name) || /^ga /.test(name)) return false;
+    const transport = /\b(?:airport|station|terminal|san bay|nha ga|cang hang khong|ben xe)\b/;
+    if (transport.test(name)) return false;
     const city = /^(?:tp |thanh pho |da nang$|danang$)/.test(name) ||
       /\b(?:do thi|thanh pho|city)\b/.test(words(node.dataset.placeType));
     if (!city) return false;

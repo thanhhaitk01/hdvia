@@ -47,8 +47,10 @@ _FACILITY_SUBJECTS = (
     re.compile(r"\b(?:railway station|railroad station|train station|rail station|ga duong sat|ga tau hoa)\b"),
     re.compile(r"\b(?:bus station|bus terminal|ben xe)\b"),
 )
-_TERMINAL = re.compile(r"\b(?:terminal|nha ga)\b")
-_STATION_PREFIX = re.compile(r"^(?:file:\s*)?ga[ _-]", re.IGNORECASE)
+_TERMINAL = re.compile(r"\b(?:terminal|station|nha ga)\b")
+# Underscores delimit words in Wikimedia filenames. A year, image number
+# or caption may precede the name of the station.
+_STATION_TOKEN = re.compile(r"(?<![^\W_])ga(?![^\W_])", re.IGNORECASE)
 
 
 def _compatible_subject(name, item):
@@ -58,9 +60,11 @@ def _compatible_subject(name, item):
     def subject(value):
         # Recognize "Ga Đà Nẵng" before stripping accents (gà means chicken).
         raw = unicodedata.normalize("NFC", str(value or "").strip())
-        return normalize(_STATION_PREFIX.sub("railway station ", raw))
+        return normalize(_STATION_TOKEN.sub("station", raw))
 
     requested = subject(name)
+    if requested.startswith("station "):
+        requested = "railway " + requested
     for label in (subject(item.get("title")), subject(item.get("caption"))):
         if any(pattern.search(label) and not pattern.search(requested)
                for pattern in _FACILITY_SUBJECTS):

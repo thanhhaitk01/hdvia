@@ -72,3 +72,14 @@ def test_facility_is_rejected_before_ranking_and_wikidata_fallback():
     result = VerifiedImageResolver(WithEntity(CITY)).resolve(
         "Đà Nẵng", entity={"wikidata": {"id": "Q25282"}}, **LOCATION)
     assert result["ok"] and result["title"] == CITY
+
+
+@pytest.mark.parametrize("title,caption", [
+    ("File:2024 Ga Đà Nẵng.jpg", ""),
+    ("File:Da Nang Station.jpg", ""),
+    ("File:Da Nang skyline.jpg", "Cổng chính Ga Đà Nẵng"),
+    ("File:Đà Nẵng - cổng Ga Đà Nẵng.jpg", ""),
+])
+def test_city_rejects_station_after_prefix_and_inside_caption(title, caption):
+    result = VerifiedImageResolver(Photos(title, caption=caption)).resolve("Đà Nẵng", **LOCATION)
+    assert not result["ok"] and result["image_url"] is None
