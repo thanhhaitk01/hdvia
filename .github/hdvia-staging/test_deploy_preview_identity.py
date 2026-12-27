@@ -178,6 +178,23 @@ class SharedProjectBoundary(unittest.TestCase):
             self.assertEqual(query, {"decrypt": "false"})
         return self.responses[path]
 
+    def test_project_identity_projections(self):
+        for row in ({"projectId": d.PROJECT}, {"project": {"id": d.PROJECT}},
+                    {"projectId": d.PROJECT, "project": {"id": d.PROJECT}}):
+            self.assertTrue(d.belongs_to_project(row))
+        for invalid in ({}, None, {"project": {}}, {"projectId": None}, {"project": d.PROJECT},
+                        {"projectId": d.PROJECT, "project": {"id": "other"}},
+                        {"projectId": "other", "project": {"id": d.PROJECT}}):
+            self.assertFalse(d.belongs_to_project(invalid))
+
+    def test_live_project_id_from_nested_projection(self):
+        with patch.dict(self.live, {"project": {"id": d.PROJECT}}):
+            del self.live["projectId"]
+            d.verify_preview_preflight("fixture")
+            self.live["project"]["id"] = "other"
+            with self.assertRaises(d.Hold):
+                d.verify_preview_preflight("fixture")
+
     def test_only_protected_preview_on_the_pinned_project(self):
         d.verify_preview_preflight("fixture")
         self.project["ssoProtection"] = {"deploymentType": "all"}
@@ -364,8 +381,8 @@ class PreviewAccountScope(unittest.TestCase):
             with self.assertRaisesRegex(d.Hold, "scoped to the single Preview"):
                 d.verify_project({},[{"key":"HDVIA_SELF_DELETE_ACCOUNT_IP","type":"plain","target":["preview"],"value":"1"}])
     def test_exact_approved_candidate(self):
-        self.assertEqual(d.SHA,"67adfabc7a2b32a182f9cd2858bac4e6dfa0176e")
-        self.assertEqual(d.TREE,"c43f9bbb19d721a13e094bd85aaf63af17b08807")
+        self.assertEqual(d.SHA,"8f72be7a584be07807231792cf4773659e1e8b30")
+        self.assertEqual(d.TREE,"79060adcc3b4151599692aecc9a0fbab4f7e68eb")
         self.assertEqual(d.CANDIDATE_BRANCH,"qa/verify-web-reference-sources")
         self.assertEqual(d.PROJECT_NAME,"hdvia-1-0-staging")
 

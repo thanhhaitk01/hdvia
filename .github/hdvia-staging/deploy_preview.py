@@ -14,8 +14,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-SHA = "67adfabc7a2b32a182f9cd2858bac4e6dfa0176e"
-TREE = "c43f9bbb19d721a13e094bd85aaf63af17b08807"
+SHA = "8f72be7a584be07807231792cf4773659e1e8b30"
+TREE = "79060adcc3b4151599692aecc9a0fbab4f7e68eb"
 REF = "refs/heads/infra/hdvia-staging-deploy-d28e05d2"
 CANDIDATE_BRANCH = "qa/verify-web-reference-sources"
 PROJECT = "prj_7X9v10t5kbVXetyCjHA4t8oG7wNY"
@@ -128,6 +128,19 @@ def verify_project_identity(project):
             "Vercel Authentication must protect the generated Preview hostname")
 
 
+def belongs_to_project(row):
+    """Accept either API projection, rejecting absent or contradictory IDs."""
+    if not isinstance(row, dict):
+        return False
+    nested = row.get("project")
+    if nested is not None and not isinstance(nested, dict):
+        return False
+    ids = [row["projectId"]] if "projectId" in row else []
+    if isinstance(nested, dict) and "id" in nested:
+        ids.append(nested["id"])
+    return bool(ids) and all(value == PROJECT for value in ids)
+
+
 def verify_production_boundary(token):
     """Prove the exact domain inventory and the live alias binding, using GET only."""
     project = vercel_api(token, "GET", f"/v9/projects/{PROJECT}")
@@ -148,7 +161,7 @@ def verify_production_boundary(token):
     # Resolve the live domain, not just an old immutable deployment ID.
     live = vercel_api(token, "GET", "/v13/deployments/hdvia.vn")
     aliases = live.get("alias")
-    require(live.get("id") == PRODUCTION_ID and live.get("projectId") == PROJECT
+    require(live.get("id") == PRODUCTION_ID and belongs_to_project(live)
             and live.get("target") == "production" and live.get("readyState") == "READY"
             and not live.get("deletedAt") and live.get("customEnvironmentId") is None
             and (live.get("meta") or {}).get("githubCommitSha") == PRODUCTION_SHA
@@ -218,7 +231,7 @@ def verify_preview_preflight(token):
     # failed Preview. Never infer permission to build again from its state.
     history = vercel_api(token, "GET", "/v7/deployments", query={"projectId": PROJECT, "limit": 1})
     rows = history.get("deployments")
-    require(isinstance(rows, list) and len(rows) == 1 and rows[0].get("projectId") == PROJECT
+    require(isinstance(rows, list) and len(rows) == 1 and belongs_to_project(rows[0])
             and (rows[0].get("id") or rows[0].get("uid")) == PRODUCTION_ID
             and not rows[0].get("deletedAt"), "Latest deployment changed; do not create a duplicate")
 
@@ -291,7 +304,7 @@ def preview_payload(files):
 
 def verify_deployment(deployment, deployment_id):
     require(deployment_id != PRODUCTION_ID and deployment.get("id") == deployment_id
-            and deployment.get("projectId") == PROJECT,
+            and belongs_to_project(deployment),
             "Vercel returned a different deployment or project")
     require(deployment.get("target") in (None, "preview") and not deployment.get("customEnvironmentId"),
             "Vercel did not identify the deployment as a standard Preview")
