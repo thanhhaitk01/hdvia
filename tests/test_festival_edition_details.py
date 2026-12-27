@@ -194,6 +194,50 @@ def test_words_inside_a_quoted_title_do_not_qualify_the_opening(answer_frozen, t
         assert answer["sources"] == row["sources"]
 
 
+@pytest.mark.parametrize("notice", [
+    pytest.param("Đang trong quá trình cập nhật", id="VH05"),
+    pytest.param("Chưa có thông tin", id="VH06"),
+    pytest.param("Chưa có tên chính thức", id="VH07"),
+    "Hiện chưa có thông tin chính thức", "Tên chủ đề đang được xác nhận",
+    "Đang trong quá trình chờ phê duyệt", "Chưa có chủ đề", "Chưa được công bố",
+])
+def test_quotation_marks_do_not_make_a_pending_notice_a_theme(answer_frozen, notice):
+    row = report(value=f"Ngày 8/4/2024, lễ hội Đèn Mẫu khai mạc tại Huế với chủ đề “{notice}”.")
+    with offline():
+        result = answer_frozen(Q, [row])
+        assert result["data_status"] == "UNKNOWN" and not result["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("statement", [
+    pytest.param("Thông tin lễ hội Đèn Mẫu khai mạc tại Huế ngày 8/4/2024 với chủ đề “Ánh Đèn” "
+                 "đã bị bác bỏ.", id="VH08"),
+    "Ban tổ chức phủ nhận tin lễ hội Đèn Mẫu khai mạc tại Huế ngày 8/4/2024 với chủ đề “Ánh Đèn”.",
+    "Có tin đồn ngày 8/4/2024, tại Huế đã diễn ra lễ khai mạc lễ hội Đèn Mẫu với chủ đề “Ánh Đèn”.",
+    "Nếu thời tiết thuận lợi, lễ hội Đèn Mẫu khai mạc tại Huế ngày 8/4/2024 với chủ đề “Ánh Đèn”.",
+    "Ngày 8/4/2024, lễ hội Đèn Mẫu khai mạc tại Huế với chủ đề “Ánh Đèn” nếu đủ điều kiện.",
+    "Ngày 8/4/2024, tại Huế đã diễn ra họp báo về lễ khai mạc lễ hội Đèn Mẫu với chủ đề “Ánh Đèn”.",
+    "Ngày 8/4/2024, tại Huế đã diễn ra lễ khai mạc lễ hội khác, có đoàn Đèn Mẫu với chủ đề “Ánh Đèn”.",
+])
+def test_opening_must_be_asserted_not_denied_or_conditional(answer_frozen, statement):
+    with offline():
+        result = answer_frozen(Q, [report(value=statement)])
+        assert result["data_status"] == "UNKNOWN" and not result["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("statement", [
+    pytest.param("Ngày 8/4/2024, tại Huế đã diễn ra lễ khai mạc lễ hội Đèn Mẫu với chủ đề “Ánh Đèn”.",
+                 id="VH09"),
+    "Ngày 8/4/2024, tại Huế diễn ra lễ khai mạc của lễ hội Đèn Mẫu với chủ đề “Nếu mùa xuân về”.",
+    "Lễ khai mạc lễ hội Đèn Mẫu đã diễn ra tại Huế ngày 8/4/2024 với chủ đề “Tin đồn mùa hạ”.",
+])
+def test_opening_ceremony_keeps_the_exact_report_and_sources(answer_frozen, statement):
+    row = report(value=statement)
+    with offline():
+        result = answer_frozen(Q, [row])
+        assert result["data_status"] == "VERIFIED" and result["answer"] == statement
+        assert result["sources"] == row["sources"] == result["knowledge_evidence"][0]["source_urls"]
+
+
 def test_same_edition_cancellation_must_not_depend_on_question_spelling(answer_frozen):
     canceled = report(question="Lễ hội Đèn Mẫu năm 2024 tại Huế có diễn ra không?",
                       value="Lễ hội Đèn Mẫu bị hủy.") | {"knowledge_id": "fixture:canceled"}

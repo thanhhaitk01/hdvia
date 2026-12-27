@@ -163,8 +163,11 @@ _THEME_LABEL = re.compile(r"\bchủ đề\b(?: là\b)? ?[:：–—-]? ?", re.I)
 _QUOTES = {"“": "”", "‘": "’", '"': '"', "'": "'", "«": "»"}
 _THEME_PLACEHOLDER = re.compile(
     r"(?:t\.?b\.?[acd]|n/?a|to be (?:announced|confirmed|determined)|gì|nào|là|"
-    r"(?:(?:đang|chưa|sẽ) )?(?:chờ )?(?:được )?"
-    r"(?:cập nhật|xác nhận|xác định|công bố|thông báo|bổ sung|quyết định)(?: sau)?)",
+    r"(?:(?:hiện tại|hiện) )?(?:(?:tên )?chủ đề )?(?:"
+    r"(?:chưa|không) có(?: (?:thông tin|tên(?: chủ đề)?|chủ đề|dữ liệu))?(?: chính thức)?|"
+    r"(?:(?:đang|chưa|sẽ) )?(?:trong quá trình )?(?:chờ )?(?:được )?"
+    r"(?:cập nhật|xác nhận|xác định|công bố|thông báo|bổ sung|quyết định|phê duyệt)"
+    r"(?: sau| chính thức)?))",
     re.I,
 )
 
@@ -197,6 +200,21 @@ def _statement_without_theme(value):
     return _text(text[:label.start()] + " " + tail)
 
 
+def _asserts_opening(text, title, year):
+    """Bind a reported opening to this edition, outside any quoted theme."""
+    if re.search(
+            r"\b(?:bác bỏ|phủ nhận|bác tin|bác thông tin|đính chính|cải chính|sai sự thật|"
+            r"thất thiệt|tin giả|tin đồn|đồn đoán|đồn đại|nghe nói|rộ tin|được cho là|"
+            r"nếu|giả sử|giả định|với điều kiện|miễn là|phụ thuộc vào)\b", text):
+        return False
+    event = rf"(?:lễ hội |lễ |festival )?{re.escape(title)}(?: (?:năm )?{year})?"
+    ceremony = rf"lễ khai mạc (?:của )?{event}"
+    occurred = r"(?:đã )?(?:chính thức |long trọng )?diễn ra"
+    return bool(re.search(
+        rf"\b(?:{event} (?:đã )?(?:chính thức |long trọng )?(?:được )?khai mạc"
+        rf"|{occurred} {ceremony}|{ceremony} {occurred})\b", text))
+
+
 def _detail_supported(row, match, locality, activity_date):
     """Only an exact reviewed question and its own dated evidence may answer."""
     text = _text(row.get("value"))
@@ -215,11 +233,7 @@ def _detail_supported(row, match, locality, activity_date):
         return False
     if any(place and place not in text for place in (match["before"], match["place"])):
         return False
-    # The named edition itself must be reported as opening. A discussion,
-    # prediction or press conference about its opening is insufficient.
-    if match["action"] == "khai mạc" and not re.search(
-            r"\b" + re.escape(title) + rf"(?: (?:năm )?{activity_date.year})? "
-            r"(?:đã )?(?:chính thức |long trọng )?(?:được )?khai mạc\b", text):
+    if match["action"] == "khai mạc" and not _asserts_opening(text, title, activity_date.year):
         return False
     details = ("làng", "đình", "quảng trường")
     if any(word in ask and not re.search(r"\b" + word + r"\b", text) for word in details):
