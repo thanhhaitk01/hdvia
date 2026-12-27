@@ -26,6 +26,8 @@ def signed(directory, **overrides):
     key = Ed25519PrivateKey.generate()
     public = directory / "reviewer.pem"
     public.write_bytes(key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+    directory = directory / "evidence"
+    directory.mkdir(exist_ok=True)
     receipt = dict(candidate_sha="a" * 40, candidate_tree="a" * 40, content_sha256="d" * 64,
                    technical=300, content=85, references=7,
                    latency_ms={"p50": 3, "p95": 16}, components=board.COMPONENTS, items={})
@@ -42,7 +44,7 @@ def select(monkeypatch, *, passed=False):
     score = board.score_policy.summary(300, 210 if passed else 85, 15 if passed else 7)
     chosen = dict(state="QUALITY_PASS" if passed else "BELOW_QUALITY_GATE", scorecard=score,
                   candidate_sha="a"*40, candidate_tree="a"*40, content_sha256="d"*64,
-                  generation=123, evaluation=evaluation_identity())
+                  generation=123, target_sha256="e"*64, evaluation=evaluation_identity())
     monkeypatch.setattr(gate, "selected_result", lambda env: chosen)
     return chosen
 
@@ -76,7 +78,7 @@ def test_unknown_or_invalid_evidence_never_computes_a_score(tmp_path, monkeypatc
     env = {}
     if kind == "tampered":
         env = signed(tmp_path, evaluation=evaluation_identity())
-        (tmp_path / board.ARTIFACT).write_bytes(b"{}")
+        (Path(env["HDVIA_QA_BOARD_DIRECTORY"]) / board.ARTIFACT).write_bytes(b"{}")
     elif kind == "injected_version":
         env = signed(tmp_path, evaluation=evaluation_identity(), rubric_version="v2")
     result = board.readiness(env, None)
@@ -123,7 +125,7 @@ def test_signed_legacy_totals_never_fill_a_missing_selected_score(tmp_path, monk
 def test_unrelated_board_metadata_cannot_replace_or_annotate_a_score(tmp_path, monkeypatch, field, stale):
     selected = select(monkeypatch)
     env = signed(tmp_path, evaluation=evaluation_identity(),
-                 items={"01":"TECHNICAL_PASS"}, **{field: stale})
+                 items={"01":"TECHNICAL_PASS"}, generation=123, target_sha256="e"*64, **{field: stale})
     result = board.readiness(env, "b"*40)
     assert result["quality_identity"]["candidate_sha"] == selected["candidate_sha"]
     assert result["quality_state"] == "BELOW_QUALITY_GATE"
@@ -156,3 +158,97 @@ def test_selected_score_works_without_old_board_and_never_releases(monkeypatch):
     html = render(result)
     assert "210/300" in html and "15/15" in html and "NO-GO" in html
     assert "Trùng SHA" in html and "Độ trễ QA" not in html
+
+
+@pytest.mark.parametrize("scope,expected", [
+    ({}, "DIFFERENT"),
+    ({"generation": 123, "target_sha256": "e"*64}, "OBSERVED"),
+    ({"generation": 122, "target_sha256": "e"*64}, "DIFFERENT"),
+    ({"generation": 123, "target_sha256": "f"*64}, "DIFFERENT"),
+    ({"generation": 123}, "UNVERIFIED"),
+    ({"target_sha256": "e"*64}, "UNVERIFIED"),
+    ({"generation": True, "target_sha256": "e"*64}, "UNVERIFIED"),
+    ({"generation": 123, "target_sha256": ""}, "UNVERIFIED"),
+])
+def test_technical_items_require_the_selected_snapshot(tmp_path, monkeypatch, scope, expected):
+    select(monkeypatch)
+    env = signed(tmp_path, evaluation=evaluation_identity(), items={"01": "TECHNICAL_PASS"}, **scope)
+    result = board.readiness(env, "a"*40)
+    assert result["candidate_evidence"] == expected
+    visible = expected == "OBSERVED"
+    assert (result["candidate"] is not None) == visible
+    assert result["gaps"]["unassessed"] == (35 if visible else 36)
+    assert result["phases"][0]["items"][0]["state"] == ("TECHNICAL_PASS" if visible else "NOT_ASSESSED")
+    page = render(result)
+    assert ("Độ trễ QA" in page) == visible and "85/300" in page
+    assert result["quality_state"] == "BELOW_QUALITY_GATE" and not result["release_authorized"]
+
+
+def web_evidence(tmp_path, env, sha, assessment=None):
+    from qa.selfqa_web_receipts import ARTIFACT
+    from selfqa_catalog import CATALOG_SHA, catalog, fingerprint
+
+    directory = Path(env["HDVIA_QA_BOARD_DIRECTORY"]) / "web"
+    directory.mkdir()
+    key = Ed25519PrivateKey.generate()
+    public = tmp_path / "web-reviewer.pem"
+    public.write_bytes(key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+    row = dict(case_id="1", question_sha256=fingerprint(catalog()[0]), context_sha256=None,
+               variant_sha256=None, observed_at="2025-01-01T00:00:00Z", latency_ms=42,
+               state="ONLINE_ANSWER_ONLY", observation_sha256="c"*64, source_urls=[], claim=None)
+    packet = dict(version=1, web_sha=sha, catalog_sha=CATALOG_SHA, observations=[row])
+    if assessment is not None:
+        packet.update(version=2, assessment=assessment)
+    raw = json.dumps(packet).encode()
+    signed_manifest = manifest(sha, {ARTIFACT: raw})
+    (directory / ARTIFACT).write_bytes(raw)
+    (directory / "manifest.json").write_text(json.dumps(signed_manifest))
+    (directory / "signature.hex").write_text(sign_manifest(signed_manifest, key))
+    env["HDVIA_WEB_REVIEW_PUBLIC_KEY_FILE"] = str(public)
+
+
+@pytest.mark.parametrize("deployment,packet,shown", [
+    ("a"*40, "a"*40, True), ("a"*40, "b"*40, False),
+    ("b"*40, "b"*40, False), (None, "a"*40, False),
+])
+def test_web_observations_need_one_deployment_and_candidate(tmp_path, monkeypatch, deployment, packet, shown):
+    select(monkeypatch)
+    env = signed(tmp_path, evaluation=evaluation_identity(), generation=123, target_sha256="e"*64)
+    web_evidence(tmp_path, env, packet, board.readiness(env, deployment)["quality_identity"])
+    result = board.readiness(env, deployment)
+    assert (result["web"] is not None) == shown
+    page = render(result)
+    assert ("Độ trễ web" in page) == shown and "85/300" in page
+    assert result["web_acceptance"] == "PENDING" and not result["release_authorized"]
+    if shown:
+        assert result["web"]["originals"]["ONLINE_ANSWER_ONLY"] == 1
+        key = Path(env["HDVIA_WEB_REVIEW_PUBLIC_KEY_FILE"])
+        embedded = Path(env["HDVIA_QA_BOARD_DIRECTORY"]) / key.name
+        embedded.write_bytes(key.read_bytes())
+        env["HDVIA_WEB_REVIEW_PUBLIC_KEY_FILE"] = str(embedded)
+        assert board.readiness(env, deployment)["web"] is None
+
+
+@pytest.mark.parametrize("selected,scope,shown", [
+    (True, None, False),
+    (True, {"generation": 124}, False),
+    (True, {"target_sha256": "b"*64}, False),
+    (True, {"content_sha256": "f"*64}, False),
+    (True, {"candidate_tree": "b"*40}, False),
+    (False, {}, False),
+    (False, None, True),
+])
+def test_signed_web_packet_cannot_mix_different_assessments(tmp_path, monkeypatch, selected, scope, shown):
+    if selected:
+        select(monkeypatch)
+    env = signed(tmp_path, evaluation=evaluation_identity(), generation=123, target_sha256="e"*64)
+    sha = "a"*40
+    identity = dict(candidate_sha=sha, candidate_tree="a"*40, content_sha256="d"*64,
+                    generation=123, target_sha256="e"*64, evaluation=evaluation_identity())
+    web_evidence(tmp_path, env, sha, None if scope is None else {**identity, **scope})
+    result = board.readiness(env, sha)
+    assert (result["web"] is not None) == shown
+    assert result["web_evidence"] == ("OBSERVED" if shown else "DIFFERENT")
+    page = render(result)
+    assert ("Độ trễ web" in page) == shown and ("85/300" in page) == selected
+    assert result["web_acceptance"] == "PENDING" and not result["release_authorized"]

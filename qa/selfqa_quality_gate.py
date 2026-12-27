@@ -6,9 +6,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 import re
 
-from qa.reference_source_registry import URLS, VERSION as SOURCE_POLICY
+from qa.selfqa_assessment import evaluation_identity, validate_assessment
 from qa.selfqa_web_receipts import _unique_json
-from qa.score_policy import RUBRIC_VERSION, TOTAL, REFERENCE_TOTAL, meets_content, summary
+from qa.score_policy import TOTAL, REFERENCE_TOTAL, meets_content, summary
 from release_integrity_signature import verify_manifest
 from selfqa_catalog import CATALOG_SHA, catalog, fingerprint, reference_catalog
 
@@ -16,14 +16,6 @@ ARTIFACT = "selfqa-stopped-diagnostic.json"
 REFERENCE_OUTCOMES = frozenset({"PASS", "FACT_MISMATCH", "INSUFFICIENT_DATA", "EVIDENCE_GAP"})
 NON_AUTHORIZING = {"execution_authorized": False, "publication_authorized": False,
                    "deployment_authorized": False, "production_write": False}
-
-
-def evaluation_identity():
-    references = json.dumps(reference_catalog(), ensure_ascii=False, separators=(",", ":"))
-    sources = json.dumps(URLS, sort_keys=True, separators=(",", ":"))
-    return {"rubric_version": RUBRIC_VERSION, "catalog_sha": CATALOG_SHA,
-            "reference_catalog_sha": fingerprint(references),
-            "source_policy": SOURCE_POLICY, "source_policy_sha": fingerprint(sources)}
 
 
 def _code(value):
@@ -185,24 +177,32 @@ def selected_result(env):
         if (folder.is_symlink() or approved.resolve().is_relative_to(root)
                 or public_key.resolve().is_relative_to(root)):
             raise ValueError("Trust inputs must be independent of the submitted evidence")
-        pin = json.loads(_read(approved, 8192), object_pairs_hook=_unique_json)
-        if not isinstance(pin, dict) or set(pin) != {
-            "candidate_sha", "candidate_tree", "generation", "target_sha256", "content_sha256", "evaluation"
-        }:
-            raise ValueError("Expected one approval")
+        approval = _read(approved, 8192)
+        pin = json.loads(approval, object_pairs_hook=_unique_json)
+        validate_assessment(pin)
         if env.get("HDVIA_UNIFIED_PREVIEW_SHA", pin["candidate_sha"]) != pin["candidate_sha"]:
             raise ValueError("Approved result belongs to another candidate")
-        key = load_pem_public_key(_read(public_key, 4096))
+        pem = _read(public_key, 4096)
+        key = load_pem_public_key(pem)
         if not isinstance(key, Ed25519PublicKey):
             raise ValueError("Unexpected reviewer key")
         # Stable names only. Never scan archives or choose by timestamp or score.
-        return verify(
+        result = verify(
             _read(folder / ARTIFACT, 2_000_000),
             json.loads(_read(folder / "manifest.json", 4096), object_pairs_hook=_unique_json),
             _read(folder / "signature.hex", 256).decode("ascii").strip(),
             trusted_key=key, expected_sha=pin["candidate_sha"], expected_tree=pin["candidate_tree"],
             expected_generation=pin["generation"], expected_evaluation=pin["evaluation"],
             expected_target_sha256=pin["target_sha256"], expected_content_sha256=pin["content_sha256"])
+        # Never show a superseded selection if the reviewer rotates the inputs
+        # while the signed report is being processed.
+        if (env.get("HDVIA_QA_BOARD_DIRECTORY") != base or Path(base).resolve(strict=True) != root
+                or env.get("HDVIA_QA_APPROVED_RESULT_FILE") != selection
+                or env.get("HDVIA_QA_BOARD_PUBLIC_KEY_FILE") != public
+                or env.get("HDVIA_UNIFIED_PREVIEW_SHA", pin["candidate_sha"]) != pin["candidate_sha"]
+                or _read(approved, 8192) != approval or _read(public_key, 4096) != pem):
+            raise ValueError("Approval changed during verification")
+        return result
     except FileNotFoundError:
         return dict(hold, reason="MISSING")
     except (OSError, ValueError, TypeError, RecursionError, OverflowError, RuntimeError, UnsupportedAlgorithm):

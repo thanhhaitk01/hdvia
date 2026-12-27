@@ -4,7 +4,10 @@ import math
 import re
 from pathlib import Path
 
+from cryptography.exceptions import UnsupportedAlgorithm
+
 from qa import score_policy
+from qa.selfqa_assessment import FIELDS, evaluation_identity, validate_assessment
 from release_integrity_signature import verify_manifest
 
 ARTIFACT = "hdvia-qa-readiness.json"
@@ -43,6 +46,8 @@ def _sha(value):
 
 
 def _bounded_read(path, limit):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Expected a regular evidence file")
     with path.open("rb") as stream:
         raw = stream.read(limit + 1)
     if len(raw) > limit:
@@ -58,6 +63,12 @@ def _trusted_key(path):
     if not isinstance(key, Ed25519PublicKey):
         raise ValueError("Unexpected reviewer key")
     return key
+
+
+def _external_key(root, path):
+    if Path(root).resolve() in Path(path).resolve().parents:
+        raise ValueError("Reviewer key must be external to the evidence directory")
+    return _trusted_key(path)
 
 
 def _read_json(raw):
@@ -79,12 +90,17 @@ def _candidate_summary(root, key):
     receipt = _read_json(raw)
     expected = {"candidate_sha", "technical", "content", "references", "latency_ms", "components", "items",
                 "evaluation", "candidate_tree", "content_sha256"}
-    if (not isinstance(receipt, dict) or set(receipt) != expected or receipt["candidate_sha"] != checkout
+    # Older summaries can stand alone as technical history. Only an explicitly
+    # scoped receipt may be associated with a selected quality assessment.
+    scope = {"generation", "target_sha256"}
+    if (not isinstance(receipt, dict) or set(receipt) not in (expected, expected | scope)
+            or receipt["candidate_sha"] != checkout
             or not _sha(receipt["candidate_tree"]) or not isinstance(receipt["content_sha256"], str)
             or not re.fullmatch(r"[a-f0-9]{64}", receipt["content_sha256"])):
         raise ValueError("Candidate evidence schema mismatch")
-    from qa.selfqa_quality_gate import evaluation_identity
-    if receipt["evaluation"] != evaluation_identity():
+    if "generation" in receipt:
+        validate_assessment({key: receipt[key] for key in FIELDS})
+    elif receipt["evaluation"] != evaluation_identity():
         raise ValueError("Unrecognized scoring identity")
     for field, total in (("technical", score_policy.TOTAL), ("content", score_policy.TOTAL),
                          ("references", score_policy.REFERENCE_TOTAL)):
@@ -117,21 +133,10 @@ def readiness(env, web_sha, *, phase="all"):
     reviewer_key = env.get("HDVIA_WEB_REVIEW_PUBLIC_KEY_FILE")
     if root and candidate_key:
         try:
-            result["candidate"] = _candidate_summary(Path(root), _trusted_key(candidate_key))
+            result["candidate"] = _candidate_summary(Path(root), _external_key(root, candidate_key))
             result["candidate_evidence"] = "OBSERVED"
-        except (OSError, ValueError, TypeError, RecursionError, OverflowError):
+        except (OSError, ValueError, TypeError, RuntimeError, OverflowError, UnsupportedAlgorithm):
             result["candidate_evidence"] = "UNVERIFIED"
-    if root and reviewer_key and web_sha:
-        from qa.selfqa_web_receipts import ARTIFACT as WEB_ARTIFACT, summarize
-        directory = Path(root) / "web"
-        try:
-            packet = _bounded_read(directory / WEB_ARTIFACT, 2_000_000)
-            web_manifest = _read_json(_bounded_read(directory / "manifest.json", 4096))
-            signature = _bounded_read(directory / "signature.hex", 256).decode("ascii").strip()
-            result["web"] = summarize(packet, web_manifest, signature,
-                                      trusted_key=_trusted_key(reviewer_key), web_sha=web_sha)
-        except (OSError, ValueError, TypeError, RecursionError, OverflowError):
-            pass
     # The signed board summary is operational metadata only. Even a valid
     # summary cannot substitute for the independently selected QA receipt.
     quality = selected_result(env)
@@ -141,9 +146,8 @@ def readiness(env, web_sha, *, phase="all"):
     totals = ("technical", "content", "references")
     if quality["state"] in {"QUALITY_PASS", "BELOW_QUALITY_GATE"}:
         score = quality["scorecard"]
-        binding = ("candidate_sha", "candidate_tree", "content_sha256", "evaluation")
-        result["quality_identity"] = {k: quality[k] for k in (*binding, "generation")}
-        if candidate and (any(candidate[k] != quality[k] for k in binding)
+        result["quality_identity"] = {k: quality[k] for k in FIELDS}
+        if candidate and (any(candidate.get(k) != quality[k] for k in FIELDS)
                           or any(candidate[k] != score[k] for k in totals)):
             candidate = None
             result["candidate_evidence"] = "DIFFERENT"
@@ -154,10 +158,40 @@ def readiness(env, web_sha, *, phase="all"):
             technical=score["total"] - score["technical"], content=score["shortfall"],
             references=score["missing_references"],
             unassessed=36 - sum(value != "NOT_ASSESSED" for value in items.values()))
+    elif candidate:
+        # Never let a previous technical pass fill an unresolved selection.
+        if env.get("HDVIA_UNIFIED_PREVIEW_SHA", candidate["candidate_sha"]) != candidate["candidate_sha"]:
+            candidate = None
+            result["candidate_evidence"] = "DIFFERENT"
+        elif "HDVIA_QA_APPROVED_RESULT_FILE" in env:
+            candidate = None
+            result["candidate_evidence"] = "UNVERIFIED"
     result["candidate"] = {k: v for k, v in candidate.items() if k not in totals} if candidate else None
     revision = result["quality_identity"] or result["candidate"]
     if revision and web_sha:
         result["version_alignment"] = "MATCH" if web_sha == revision["candidate_sha"] else "DIFFERENT"
+    # A web receipt for the running site cannot describe a different candidate.
+    result["web_evidence"] = "MISSING"
+    if root and reviewer_key and result["version_alignment"] == "MATCH":
+        from qa.selfqa_web_receipts import ARTIFACT as WEB_ARTIFACT, summarize
+        directory = Path(root) / "web"
+        try:
+            if directory.is_symlink():
+                raise ValueError("Expected local web observations")
+            packet = _bounded_read(directory / WEB_ARTIFACT, 2_000_000)
+            web_manifest = _read_json(_bounded_read(directory / "manifest.json", 4096))
+            signature = _bounded_read(directory / "signature.hex", 256).decode("ascii").strip()
+            web = summarize(packet, web_manifest, signature,
+                            trusted_key=_external_key(root, reviewer_key), web_sha=web_sha)
+            # A legacy web packet can accompany a standalone technical view.
+            # Once a score is selected, all six identifiers must match.
+            if web.get("assessment") != result["quality_identity"]:
+                result["web_evidence"] = "DIFFERENT"
+            else:
+                result["web"] = web
+                result["web_evidence"] = "OBSERVED"
+        except (OSError, ValueError, TypeError, RuntimeError, OverflowError, UnsupportedAlgorithm):
+            result["web_evidence"] = "UNVERIFIED"
     selected = phase if phase in {str(n) for n in range(1, 7)} else "all"
     states = (result["candidate"] or {}).get("items", {})
     result["selected_phase"] = selected

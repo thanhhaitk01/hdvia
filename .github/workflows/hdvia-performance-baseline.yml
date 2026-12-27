@@ -47,7 +47,8 @@ jobs:
             tests/test_phase1_regression.py tests/test_dispatched_regression.py tests/test_independent_review.py \
             tests/test_selfqa_quality_gate.py tests/test_reviewed_qa_preflight.py tests/test_candidate_quality_workflow.py \
             tests/test_acceptance_board.py tests/test_admin_scorecard.py tests/test_qa_alignment_holds.py \
-            tests/test_exact_place_retrieval.py tests/test_scorecard.py
+            tests/test_admin_operational_status.py tests/test_selfqa_web_receipts.py tests/test_browser_identity.py \
+            tests/test_workflow_version_receipt.py tests/test_exact_place_retrieval.py tests/test_scorecard.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

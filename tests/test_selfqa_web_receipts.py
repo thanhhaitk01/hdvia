@@ -69,3 +69,21 @@ def test_rejects_modified_or_ambiguous_evidence(reviewed):
             check([row], **kwargs)
     with pytest.raises(ValueError):
         check([row, row])
+
+
+@pytest.mark.parametrize("change", [
+    {"candidate_sha": "b"*40}, {"candidate_tree": "b"*39}, {"generation": True},
+    {"generation": -1}, {"content_sha256": "x"*64}, {"target_sha256": "c"*63},
+    {"evaluation": {}}, {"unreviewed": 1},
+])
+def test_signed_scope_must_identify_one_current_assessment(reviewed, change):
+    from qa.selfqa_assessment import evaluation_identity
+    row, _ = reviewed
+    pin = dict(candidate_sha=SHA, candidate_tree="b"*40, generation=1, content_sha256="c"*64,
+               target_sha256="d"*64, evaluation=evaluation_identity())
+    raw = json.dumps(dict(version=2, web_sha=SHA, catalog_sha=CATALOG_SHA,
+                          observations=[row], assessment={**pin, **change})).encode()
+    envelope = manifest(SHA, {ARTIFACT: raw})
+    key = Ed25519PrivateKey.generate()
+    with pytest.raises(ValueError):
+        summarize(raw, envelope, sign_manifest(envelope, key), trusted_key=key.public_key(), web_sha=SHA)

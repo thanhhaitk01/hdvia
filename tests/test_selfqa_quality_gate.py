@@ -261,3 +261,65 @@ def test_unverifiable_selection_hides_all_counts(report, tmp_path, mutation):
         env["HDVIA_QA_APPROVED_RESULT_FILE"] = str(pin.rename(folder / "pin.json"))
     result = gate.selected_result(env)
     assert result["state"] == "HOLD" and result["scorecard"] is None
+
+
+@pytest.mark.parametrize("drift", ["web", "technical", "selected", None])
+def test_one_real_signature_chain_for_cli_admin_and_browser(tmp_path, report, drift):
+    """Use independent, ephemeral synthetic signers. Never write a production approval."""
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    from qa import acceptance_board as board
+    from qa import selfqa_web_receipts as web
+    reviewer = Ed25519PrivateKey.generate()
+    browser = Ed25519PrivateKey.generate()
+    env, approved, quality = selected_files(tmp_path, report, key=reviewer)
+    pin = json.loads(approved.read_text())
+    env["HDVIA_UNIFIED_PREVIEW_SHA"] = SHA
+    key = tmp_path / "web.pem"
+    key.write_bytes(browser.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+    env["HDVIA_WEB_REVIEW_PUBLIC_KEY_FILE"] = str(key)
+
+    def write(folder, name, payload, signer):
+        folder.mkdir(exist_ok=True)
+        raw = json.dumps(payload).encode()
+        envelope = manifest(SHA, {name: raw})
+        (folder / name).write_bytes(raw)
+        (folder / "manifest.json").write_text(json.dumps(envelope))
+        (folder / "signature.hex").write_text(sign_manifest(envelope, signer))
+
+    technical = dict(pin, technical=300, content=210, references=15, latency_ms={"p50": 5, "p95": 8},
+                     components=board.COMPONENTS, items={"01": "TECHNICAL_PASS"})
+    packet = dict(version=2, web_sha=SHA, catalog_sha=CATALOG_SHA, assessment=dict(pin), observations=[
+        dict(case_id="1", question_sha256=fingerprint(catalog()[0]), context_sha256=None,
+             variant_sha256=None, latency_ms=5, claim=None, source_urls=[],
+             observed_at="2026-12-26T17:00:00Z", state="ONLINE_ANSWER_ONLY", observation_sha256="2"*64)])
+    if drift == "web":
+        packet["assessment"]["generation"] += 1
+    if drift == "technical":
+        technical["target_sha256"] = "0"*64
+    if drift == "selected":
+        approved.write_text(json.dumps(dict(pin, generation=pin["generation"] + 1)))
+    write(quality.parent, board.ARTIFACT, technical, reviewer)
+    write(quality.parent / "web", web.ARTIFACT, packet, browser)
+    view = board.readiness(env, SHA)
+    selected = gate.selected_result(env)
+    assert view["quality_state"] == selected["state"]
+    assert not view["release_authorized"] and view["web_acceptance"] == "PENDING"
+    if drift == "selected":
+        assert selected["state"] == "HOLD" and view["scorecard"] is view["candidate"] is view["web"] is None
+    else:
+        assert view["scorecard"]["content"] == selected["passed"] == 210
+        assert view["quality_identity"] == pin
+        assert (view["candidate"] is None) == (drift == "technical")
+        assert (view["web"] is None) == (drift == "web")
+
+
+def test_selection_changed_during_verification_returns_no_score(tmp_path, report, monkeypatch):
+    env, approved, _ = selected_files(tmp_path, report)
+    verify = gate.verify
+    def rotate(*args, **kwargs):
+        result = verify(*args, **kwargs)
+        approved.write_text("{}")
+        return result
+    monkeypatch.setattr(gate, "verify", rotate)
+    result = gate.selected_result(env)
+    assert result["state"] == "HOLD" and result["scorecard"] is None

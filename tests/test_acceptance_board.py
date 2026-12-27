@@ -78,3 +78,26 @@ def test_claimed_verified_observation_requires_safe_sources_and_exact_identity()
     assert _observation_error(observation) == "UNSUPPORTED_VERIFICATION"
     observation.update(data_status="UNKNOWN", evidence_count=0, knowledge_evidence=[])
     assert _observation_error(observation) is None
+
+
+@pytest.mark.parametrize("config", [
+    {"HDVIA_UNIFIED_PREVIEW_SHA": "b"*40},
+    {"HDVIA_UNIFIED_PREVIEW_SHA": "not-a-sha"},
+    {"HDVIA_QA_APPROVED_RESULT_FILE": "missing-approval.json"},
+])
+def test_no_historical_phase_status_when_candidate_changes_or_selection_is_unverified(signed_evidence, config):
+    env, _ = signed_evidence()
+    result = readiness(dict(env, **config), "a"*40, phase="5")
+    assert result["quality_state"] == "HOLD" and result["scorecard"] is None
+    assert result["candidate"] is None and result["version_alignment"] == "UNKNOWN"
+    assert result["phases"][0]["items"][0]["state"] == "NOT_ASSESSED"
+
+
+def test_metadata_cannot_supply_its_own_trust_key(signed_evidence):
+    from pathlib import Path
+    env, root = signed_evidence()
+    key = root / "reviewer.pem"
+    key.write_bytes(Path(env["HDVIA_QA_BOARD_PUBLIC_KEY_FILE"]).read_bytes())
+    env["HDVIA_QA_BOARD_PUBLIC_KEY_FILE"] = str(key)
+    result = readiness(env, "a"*40)
+    assert result["candidate_evidence"] == "UNVERIFIED" and result["candidate"] is None

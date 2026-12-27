@@ -170,9 +170,10 @@ def inspect_stopped(root, *, selfqa=False):
     required = {"VERCEL_ENV": "qa", "HDVIA_AUTOMATION_STOP": "1",
                 "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "postgres",
                 "HDVIA_TASK_CHECKPOINT_BACKEND": "postgres"}
+    configured = ("HDVIA_QA_KNOWLEDGE_DATABASE_URL", "HDVIA_QA_EXPECTED_WORKER_ROLE",
+                  "HDVIA_QA_EXPECTED_HOST", "HDVIA_QA_EXPECTED_DATABASE")
     missing = [k for k, v in required.items() if env.get(k) != v]
-    for key in ("HDVIA_QA_KNOWLEDGE_DATABASE_URL", "HDVIA_QA_EXPECTED_WORKER_ROLE",
-                "HDVIA_QA_EXPECTED_HOST", "HDVIA_QA_EXPECTED_DATABASE"):
+    for key in configured:
         if not env.get(key, "").strip():
             missing.append(key)
     if not re.fullmatch("[0-9a-f]{40}", sha):
@@ -196,6 +197,16 @@ def inspect_stopped(root, *, selfqa=False):
     if (any(env.get(k) for k in other_connections)
             or env.get("HDVIA_PRODUCTION_LEDGER_READ", "0") != "0"):
         return report
+    # Retain only in memory. The report contains no credentials or connection details.
+    watched = (*required, *configured, *other_connections, "HDVIA_PRODUCTION_LEDGER_READ",
+               "HDVIA_UNIFIED_PREVIEW_SHA", "HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256",
+               "HDVIA_QA_EXPECTED_EPOCH", "GITHUB_ACTIONS", "GITHUB_SHA",
+               "PGHOSTADDR", "PGSERVICE", "PGOPTIONS", "PGPORT")
+    frozen = {name: env.get(name) for name in watched}
+
+    def same_context():
+        return all(os.environ.get(name) == value for name, value in frozen.items())
+
     report["candidate_sha"] = sha
     try:
         report["stage"] = "checkout"
@@ -229,20 +240,19 @@ def inspect_stopped(root, *, selfqa=False):
             return report
         if alignment.get("outside_baseline_revoked_sha256") != expected_revoked_digest:
             return dict(report, reason="REVOKED_INVENTORY_MISMATCH")
+        if not same_context() or not target_matches(ledger, os.environ):
+            return report
         if selfqa:
             report["stage"] = "selfqa"
             target = target_fingerprint(env, version)
             score = score_stopped_qa(ledger, store, sha, checkout_tree(root))
         report["stage"] = "recheck"
-        if (env.get("HDVIA_AUTOMATION_STOP") != "1" or ledger.scoped_version() != version
-                or not checkout_matches(root, sha)):
+        if (not same_context() or ledger.scoped_version() != version
+                or not checkout_matches(root, sha) or not same_context()
+                or not target_matches(ledger, os.environ)):
             return report
         if selfqa:
-            if (env.get("HDVIA_PRODUCTION_LEDGER_READ", "0") != "0"
-                    or env.get("HDVIA_UNIFIED_PREVIEW_SHA") != sha
-                    or UUID(env.get("HDVIA_QA_EXPECTED_EPOCH", "")) != expected_epoch
-                    or not target_matches(ledger, env)
-                    or target_fingerprint(env, version) != target):
+            if target_fingerprint(os.environ, version) != target:
                 return report
             report.update(selfqa=score, generation=version[1], target_sha256=target, stage="selfqa")
             if "content" not in score:

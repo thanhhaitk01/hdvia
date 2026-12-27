@@ -40,7 +40,7 @@
     {% if qa.candidate_evidence == 'UNVERIFIED' %}
       <p>Chưa xác minh được hồ sơ kiểm thử kỹ thuật.</p>
     {% elif qa.candidate_evidence == 'DIFFERENT' %}
-      <p>Hồ sơ kiểm thử kỹ thuật không khớp kết quả đã chọn. Đã ẩn thông tin của hồ sơ này.</p>
+      <p>Đã ẩn hồ sơ kiểm thử kỹ thuật do chưa khớp ứng viên hoặc phiên dữ liệu đã chọn.</p>
     {% elif qa.candidate and not score %}
       <p>Thông tin kiểm thử kỹ thuật bên dưới chỉ dùng để đối chiếu.</p>
     {% endif %}
@@ -67,6 +67,13 @@
     </dl>
     <h3>Nghiệm thu web</h3>
     <p>Chờ nghiệm thu</p>
+    {% if qa.version_alignment == 'DIFFERENT' %}
+      <p>Chỉ hiển thị số liệu web khi website chạy đúng phiên bản ứng viên.</p>
+    {% elif qa.web_evidence == 'DIFFERENT' %}
+      <p>Đã ẩn số liệu web vì biên nhận chưa khớp lượt nghiệm thu.</p>
+    {% elif qa.web_evidence == 'UNVERIFIED' %}
+      <p>Chưa xác minh được biên nhận web cho phiên bản này.</p>
+    {% endif %}
     {% if qa.web %}
     <dl>
         {% if qa.web.latency_ms %}

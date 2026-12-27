@@ -31,6 +31,8 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Record checkout and Git parents
+        run: python -m qa.workflow_version_receipt --output visual-identity/workflow-version.json
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
@@ -53,6 +55,7 @@ jobs:
 
       - name: Start HDVIA
         env:
+          HDVIA_QA_BIND_CHECKOUT: "1"
           HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-visual-runtime
           HDVIA_SECRET_KEY: qa-secret-key
           FLASK_DEBUG: "0"
@@ -66,6 +69,8 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:8000/ >/dev/null
+
+          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' "http://127.0.0.1:8000/__version" | python -m qa.browser_identity isolated before visual-identity
 
       - name: Run API contract smoke QA
         env:
@@ -96,6 +101,10 @@ jobs:
           HDVIA_QA_BASE: http://127.0.0.1:8000
         run: node qa/visual-qa.mjs
 
+      - name: Confirm visual QA stayed on the tested build
+        run: |
+          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' "http://127.0.0.1:8000/__version" | python -m qa.browser_identity isolated after visual-identity
+
       - name: Publish QA gate summary
         if: always()
         run: |
@@ -112,6 +121,7 @@ jobs:
         with:
           name: hdvia-visual-qa
           path: |
+            visual-identity/
             qa-results/
             /tmp/hdvia.log
           if-no-files-found: ignore

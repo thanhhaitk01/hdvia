@@ -12,6 +12,8 @@ EPOCH = UUID("d12b1566-e94b-4da2-921b-40d98424d31c")
 
 @pytest.fixture
 def probe():
+    # patch.dict owns all test environment changes to avoid reintroducing
+    # the synthetic DSN after this fixture restores the original settings.
     env = dict(HDVIA_QA_EXPECTED_HOST="qa.example.invalid", HDVIA_QA_EXPECTED_DATABASE="qa_test",
                HDVIA_QA_EXPECTED_EPOCH=str(EPOCH), VERCEL_ENV="qa", HDVIA_AUTOMATION_STOP="1",
                HDVIA_KNOWLEDGE_LEDGER_BACKEND="postgres", HDVIA_TASK_CHECKPOINT_BACKEND="postgres",
@@ -385,7 +387,7 @@ def test_preserves_revocations_after_issue64(probe, tmp_path, monkeypatch, varia
         "records": [{"knowledge_id": revoked["knowledge_id"], "revision": 2,
                      "status": "REVOKED", "content_sha256": content_digest(record_bytes(revoked))}],
     }))
-    monkeypatch.setenv("HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256", expected)
+    os.environ["HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256"] = expected
 
     warehouse = tmp_path / "data" / "warehouse"
     warehouse.mkdir(parents=True)
@@ -464,10 +466,37 @@ def test_stopped_result_binds_approved_target_without_publishing_identifiers(pro
     ("HDVIA_UNIFIED_PREVIEW_SHA", "e"*40),
     ("HDVIA_QA_EXPECTED_HOST", "another.example.invalid"),
 ])
-def test_scope_changed_during_scoring_discarded(probe, monkeypatch, key, other):
+def test_scope_changed_during_scoring_discarded(probe, key, other):
     def drift(*args):
-        monkeypatch.setenv(key, other)
+        os.environ[key] = other
         return {"content": {"passed": 300}}
     with patch.object(p, "score_stopped_qa", side_effect=drift):
         result = p.inspect_stopped(".", selfqa=True)
     assert result["state"] == "HOLD" and "selfqa" not in result and "target_sha256" not in result
+
+
+@pytest.mark.parametrize("key,other", [
+    ("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "file"), ("HDVIA_TASK_CHECKPOINT_BACKEND", "file"),
+    ("VERCEL_ENV", "production"), ("HDVIA_QA_KNOWLEDGE_DATABASE_URL", "another-connection"),
+    ("DATABASE_URL", "unrelated-connection"), ("GITHUB_SHA", "b"*40),
+])
+def test_qa_context_must_survive_inventory_and_scoring(probe, key, other):
+    def drift(*args):
+        os.environ[key] = other
+        return {"content": {"passed": 210}}
+    os.environ.update(GITHUB_ACTIONS="true", GITHUB_SHA="a"*40)
+    with patch.object(p, "score_stopped_qa", side_effect=drift):
+        result = p.inspect_stopped(".", selfqa=True)
+    assert result["state"] == "HOLD" and "selfqa" not in result
+    assert "connection" not in json.dumps(result)
+
+
+def test_scope_drift_before_snapshot_prevents_scoring(probe):
+    checked = probe[3].return_value
+    def drift(*args, **kwargs):
+        os.environ["HDVIA_QA_EXPECTED_DATABASE"] = "changed"
+        return checked
+    probe[3].side_effect = drift
+    with patch.object(p, "score_stopped_qa") as score:
+        assert p.inspect_stopped(".", selfqa=True)["state"] == "HOLD"
+    score.assert_not_called()

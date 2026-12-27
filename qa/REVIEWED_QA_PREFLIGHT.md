@@ -94,3 +94,32 @@ chọn cũ trước khi xét lần mới. Lưu các hồ sơ lịch sử ở ngo
 
 Ngay cả QUALITY_PASS cũng không cấp phép hợp nhất, triển khai, kích hoạt
 worker hoặc thay đổi dữ liệu. Tiếp tục đối chiếu #59 và #64.
+
+## Đồng bộ điểm, hồ sơ kỹ thuật và kiểm tra trình duyệt
+
+Bảng quản trị và lệnh xét điểm dùng chung một lần đánh giá. Khi người duyệt
+thay lựa chọn hoặc thay khóa trong lúc xác minh, bỏ kết quả đang đọc. Runner
+đối chiếu lại môi trường sau khi kiểm kê và trước khi trả về kết quả. Nếu
+phát hiện đổi kho, backend, cấu hình chạy hoặc phiên GitHub, giữ HOLD.
+
+- Trong thư mục gốc của bảng, biên nhận kỹ thuật đã ký
+  `hdvia-qa-readiness.json` cần đủ sáu trường nhận diện ở bảng trên để gắn với
+  lượt chấm đã chọn. Bổ sung `generation` và `target_sha256` vào cùng cấp với
+  `candidate_sha`. Ba số tổng phải khớp kết quả đã xác minh. Khi lệch, ẩn
+  các trạng thái kỹ thuật liên quan và giữ nguyên điểm đã chọn.
+- Trong thư mục `web`, người kiểm tra độc lập ký gói
+  `selfqa-web-observations.json` phiên bản 2. Gói có đúng năm trường
+  `version`, `web_sha`, `catalog_sha`, `observations` và `assessment`.
+  Trường `assessment` là đối tượng gồm sáu trường ở trên, lấy theo hồ sơ
+  đã đối chiếu. Dùng SHA của phiên bản web thực sự được quan sát. Lưu
+  khóa công khai tại `HDVIA_WEB_REVIEW_PUBLIC_KEY_FILE` ngoài thư mục
+  báo cáo. Không chuyển đổi biên nhận cũ bằng cách gắn thêm thông tin mới.
+- Hồ sơ web phiên bản 1 chỉ cho phép xem thông tin kỹ thuật riêng nếu
+  chưa cấu hình lựa chọn và phiên bản khớp biên nhận kỹ thuật. Khi đã
+  chọn một kết quả, chỉ quan sát web phiên bản 2 đúng lượt mới được ghép
+  với điểm. Các quan sát web không cộng điểm hoặc cấp quyền.
+- CI ghi SHA, cây mã, số PR, lần chạy và lần thử vào biên nhận phiên bản.
+  So sánh `/__version` trước và sau lượt thử với chính SHA đã checkout.
+  Trên PR, hai bộ trình duyệt cách ly dùng bản ghép thử. Kiểm tra riêng
+  đầu nhánh qua tác vụ `selfqa-pr-head`. So sánh cây mã, không tráo đổi
+  hai SHA. Kiểm tra WebKit cách ly không thay thế Safari trên iPhone thật.

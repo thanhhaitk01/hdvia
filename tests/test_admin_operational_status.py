@@ -266,6 +266,47 @@ def test_national_learning_summary_handles_unlinked_and_version_changes(hdvia, m
     assert admin.get("/admin/knowledge/learning-status").json["national"]["verified_on_version"] is None
 
 
+@pytest.mark.parametrize("native, packaged, expected, count", [
+    (None, "a" * 40, "a" * 40, 1),
+    (None, "b" * 40, "b" * 40, 0),
+    ("A" * 40, "a" * 40, "a" * 40, 1),
+    ("a" * 40, "b" * 40, None, None),
+    ("a" * 40, "invalid", None, None),
+    ("invalid", "a" * 40, None, None),
+], ids=["packaged-only", "older-retest", "matching", "conflict", "bad-package", "bad-native"])
+def test_learning_retests_use_the_same_build_as_the_version_endpoint(
+        hdvia, monkeypatch, native, packaged, expected, count):
+    import json
+    import sys
+    from types import ModuleType
+
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    if native is None:
+        monkeypatch.delenv("VERCEL_GIT_COMMIT_SHA", raising=False)
+    else:
+        monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", native)
+    artifact = ModuleType("_hdvia_build_identity")
+    artifact.COMMIT_SHA = packaged
+    monkeypatch.setitem(sys.modules, artifact.__name__, artifact)
+    payload = dict(origin="national_practice", claim_id="qa:sample",
+                   retest=dict(state="ONLINE_VERIFIED", sha="a" * 40, revision=1))
+    connection = hdvia.db()
+    try:
+        connection.execute("""INSERT INTO knowledge_candidates(question,payload_json,status,created_at,updated_at)
+            VALUES(?,?,?,?,?)""", ("QA", json.dumps(payload), "APPROVED", hdvia.now(), hdvia.now()))
+        connection.commit()
+    finally:
+        connection.close()
+
+    admin = _client(hdvia, 2)
+    version = admin.get("/__version").get_json()
+    status = admin.get("/admin/knowledge/learning-status?acceptance=1").get_json()
+    assert version["commit"] == (expected or "")
+    assert status["national"]["current_sha"] == status["acceptance"]["web_sha"] == expected
+    assert status["national"]["verified_on_version"] == count
+    assert status["national"]["retests"]["ONLINE_VERIFIED"] == 1
+
+
 def test_live_retest_reconciliation(monkeypatch):
     from practice_verification import reconcile
     from selfqa_catalog import fingerprint

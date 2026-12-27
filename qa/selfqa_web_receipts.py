@@ -9,6 +9,7 @@ import re
 from urllib.parse import urlsplit
 
 from qa.reference_source_registry import allowed_urls
+from qa.selfqa_assessment import validate_assessment
 from release_integrity_signature import verify_manifest
 from selfqa_catalog import CATALOG_SHA, catalog, fingerprint, reference_catalog
 
@@ -103,11 +104,18 @@ def _summarize_at(raw, manifest, signature, *, trusted_key, web_sha, instant):
     if not verify_manifest(manifest, signature, trusted_key, checkout=web_sha, artifacts={ARTIFACT: raw}):
         raise ValueError("Invalid independent web review signature or deployment SHA")
     packet = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_json)
-    if (not isinstance(packet, dict) or set(packet) != {"version", "web_sha", "catalog_sha", "observations"}
-            or type(packet["version"]) is not int or packet["version"] != 1
-            or packet["web_sha"] != web_sha or packet["catalog_sha"] != CATALOG_SHA
+    if not isinstance(packet, dict) or type(packet.get("version")) is not int or packet["version"] not in (1, 2):
+        raise ValueError("Unsupported web observation version")
+    fields = {"version", "web_sha", "catalog_sha", "observations"}
+    if packet["version"] == 2:
+        fields.add("assessment")
+    if (set(packet) != fields or packet["web_sha"] != web_sha or packet["catalog_sha"] != CATALOG_SHA
             or not isinstance(packet["observations"], list) or not packet["observations"]):
         raise ValueError("Invalid web observation packet")
+    if packet["version"] == 2:
+        validate_assessment(packet["assessment"])
+        if packet["assessment"]["candidate_sha"] != web_sha:
+            raise ValueError("Web observations belong to another assessment")
     originals, references = _review_inventory()
     inventory = originals | references
     observed = {}
@@ -131,10 +139,13 @@ def _summarize_at(raw, manifest, signature, *, trusted_key, web_sha, instant):
     def counts(cases):
         return dict(Counter(observed.get((case_id, None), "PENDING") for case_id in cases))
 
-    return dict(web_sha=web_sha, catalog_sha=CATALOG_SHA, originals=counts(originals),
-                references=counts(references), latency_ms=timing,
-                variants=dict(Counter(state for (_, variant), state in observed.items() if variant is not None)),
-                formal_acceptance="LOCKED", deployment_authorized=False)
+    summary = dict(web_sha=web_sha, catalog_sha=CATALOG_SHA, originals=counts(originals),
+                   references=counts(references), latency_ms=timing,
+                   variants=dict(Counter(state for (_, variant), state in observed.items() if variant is not None)),
+                   formal_acceptance="LOCKED", deployment_authorized=False)
+    if packet["version"] == 2:
+        summary["assessment"] = packet["assessment"]
+    return summary
 
 
 def main():
