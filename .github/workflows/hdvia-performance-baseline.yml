@@ -15,6 +15,43 @@ concurrency:
   group: hdvia-release-gates-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  selfqa-pr-head:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      HDVIA_KNOWLEDGE_LEDGER_BACKEND: file
+      HDVIA_TASK_CHECKPOINT_BACKEND: file
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_LIVE_WEATHER: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bind independent diagnostics to the PR head
+        run: python -m qa.workflow_version_receipt --mode pr-head --output selfqa-head/workflow-version.json
+      - name: Install pinned project and test dependencies
+        run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
+      - name: Check offline evidence, Vietnamese claims, dates and test selection
+        run: |
+          python -m qa.ci_fixture_replay tests --offline --junit selfqa-head/checks.xml \
+            tests/test_temporal_reasoning.py tests/test_detail_inference.py tests/test_review_reasoning.py \
+            tests/test_phase1_regression.py tests/test_dispatched_regression.py tests/test_independent_review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-selfqa-pr-head
+          path: selfqa-head/
+          if-no-files-found: error
+          retention-days: 14
   performance:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -60,7 +97,8 @@ jobs:
           tail -1 "$RUNNER_TEMP/inventory.txt"
       - name: Verify stable knowledge and operational routing boundaries
         run: |
-          python -m qa.ci_fixture_replay tests --junit performance-evidence/knowledge-boundaries.xml tests/test_weather_batch_contract.py tests/test_technology_batch.py tests/test_hdvia_automation_control.py tests/test_knowledge_integrity.py tests/test_knowledge_event_chain.py tests/test_completion_revision_integrity.py tests/test_evidence_content.py tests/test_research_task_admission.py tests/test_autonomous_research_hardening_2_1_1.py tests/test_evidence_ledger_scope.py tests/test_research_completion_ledger_2_4_8.py tests/test_knowledge_sync_serialization.py tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
+          echo 'HOLD · One live-reader case requires external STOP=0. It is outside the stopped CI verdict.' >> "$GITHUB_STEP_SUMMARY"
+          python -m qa.ci_fixture_replay tests --hold-live-reader --junit performance-evidence/knowledge-boundaries.xml tests/test_weather_batch_contract.py tests/test_technology_batch.py tests/test_hdvia_automation_control.py tests/test_knowledge_integrity.py tests/test_knowledge_event_chain.py tests/test_completion_revision_integrity.py tests/test_evidence_content.py tests/test_research_task_admission.py tests/test_autonomous_research_hardening_2_1_1.py tests/test_evidence_ledger_scope.py tests/test_research_completion_ledger_2_4_8.py tests/test_knowledge_sync_serialization.py tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
           python -m qa.ci_fixture_replay history -- python self_qa_engine.py
           python -m qa.ci_fixture_replay history --evidence performance-evidence -- python -m qa.knowledge_integrity_receipt
           python -m qa.ci_fixture_replay history --extra evidence-content --evidence performance-evidence -- python -m qa.evidence_content_replay
@@ -340,6 +378,7 @@ jobs:
           SH
           chmod +x "$RUNNER_TEMP/pg_dump" "$RUNNER_TEMP/pg_restore"
           export HDVIA_B2_PG_DUMP="$RUNNER_TEMP/pg_dump" HDVIA_B2_PG_RESTORE="$RUNNER_TEMP/pg_restore"
+          echo 'HOLD · Sealed imports and the externally enabled reader run separately.' >> "$GITHUB_STEP_SUMMARY"
           python -m qa.dispatched_regression
       - name: Map retained regression evidence to the existing 28 capabilities
         if: always()

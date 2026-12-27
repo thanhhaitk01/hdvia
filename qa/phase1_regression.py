@@ -31,6 +31,8 @@ B2_LANE = "postgres-b2"
 B2_TIMEOUT_SECONDS = 8 * 60  # Same budget as the PostgreSQL runtime B2 CI job.
 QA_VERSIONS = {"pytest": "9.0.2", "pytest-socket": "0.7.0", "pytest-timeout": "2.4.0", "shapely": "2.1.2"}
 STOPPED_FLAGS = {"HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0"}
+LIVE_READER_CASE = ("tests/test_issue59_release_gates.py::"
+                    "test_live_reader_can_cite_exact_coastal_community_without_borrowing_scope")
 
 
 def require_stopped(env):
@@ -41,6 +43,23 @@ def require_stopped(env):
 def stopped_environment(parent, allowed_keys):
     require_stopped(parent)
     return {**{key: parent[key] for key in allowed_keys if key in parent}, **STOPPED_FLAGS}
+
+
+def stopped_cases(nodes):
+    """Separate one externally enabled test before execution. Never absorb skips."""
+    require_stopped(os.environ)
+    if len(nodes) < 2 or len(set(nodes)) != len(nodes) or nodes.count(LIVE_READER_CASE) != 1:
+        raise ValueError("Expected exactly one live reader and a nonempty stopped inventory")
+    print("CI_LIVE_READER_HOLD", LIVE_READER_CASE, "requires external STOP=0", flush=True)
+    return [node for node in nodes if node != LIVE_READER_CASE]
+
+
+def regression_outcome(ok, held):
+    if not ok:
+        return "FAIL", False
+    if held:
+        return "HOLD", False
+    return "PASS", True
 
 
 def inventory(name):
@@ -181,7 +200,9 @@ def run(output, workers):
         nodes = [n for n in listing.splitlines() if ".py::" in n]
         if not any(line.startswith(f"{len(nodes)} tests collected") for line in listing.splitlines()):
             raise ValueError("Incomplete pytest collection")
-        groups = partition(nodes, inventory("cases"), workers)
+        runnable = stopped_cases(nodes)
+        held = [LIVE_READER_CASE]
+        groups = partition(runnable, inventory("cases"), workers)
         (output / "groups.json").write_text(json.dumps(groups, indent=1))
         b2_cases = groups.get(B2_LANE, [])
         if not b2_cases:
@@ -264,10 +285,12 @@ def run(output, workers):
         (output / "execution-observations.json").write_text(json.dumps(execution, indent=2))
     covered = all(row["state"] == "COMPONENT_CHECK_PASSED"
                   for k in ("processes", "technology_groups", "handoffs") for row in components[k])
-    passed = unchanged and covered and all(r["ok"] for r in results.values())
+    offline_ok = unchanged and covered and all(r["ok"] for r in results.values())
+    state, passed = regression_outcome(offline_ok, held)
     sealed_inputs = {name: {"size_bytes": size, "sha256": sha} for name, size, sha in SEALED_FILES}
     report = dict(sha=head, tree=tree, historical_input=ARCHIVE, sealed_inputs=sealed_inputs,
                   groups=results, collected=len(nodes), regression_collected=len(nodes) - len(b2_cases),
+                  held=held, selected=len(runnable), stopped_checks_passed=offline_ok, state=state,
                   b2_collected=len(b2_cases),
                   representative_checks_passed=covered, foundation_unchanged=unchanged, regression_passed=passed, release_authorized=False)
     (output / "summary.json").write_text(json.dumps(report, indent=2))

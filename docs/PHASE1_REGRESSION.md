@@ -42,6 +42,15 @@ external directory in `HDVIA_REVIEW_FIXTURES`. The sealed run needs no database.
 A successful public run is evidence for its own scope. The full Phase 1 gate
 still requires the complete inventory and sealed and PostgreSQL evidence.
 
+The live coastal reader requires a separately authorized run with external
+STOP=0. Stopped CI records this one exact ID as CI_LIVE_READER_HOLD before
+execution. A missing or duplicate ID fails collection. Every other selected
+case must run, and any unexpected skip still fails. The Phase 1 report
+separates the collected inventory, selected cases and held ID. Even with
+all stopped checks passing it returns HOLD and a nonzero exit until the
+remaining requirement is resolved separately. A public CI pass covers its
+selected scope only.
+
 Use a new output directory. Inspect `summary.json`, `components.json`,
 `execution-observations.json`, `environment.json`, and per-lane JUnit files.
 The offline stress cases and both PostgreSQL lanes run after the parallel

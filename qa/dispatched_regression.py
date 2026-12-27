@@ -9,7 +9,8 @@ import tempfile
 from xml.etree import ElementTree as ET
 
 from qa.ci_fixture_replay import export_source
-from qa.phase1_regression import B2_LANE, B2_TIMEOUT_SECONDS, ROOT, history, inventory, matches, partition, stopped_environment
+from qa.phase1_regression import (B2_LANE, B2_TIMEOUT_SECONDS, ROOT, history, inventory, matches,
+                                  partition, stopped_cases, stopped_environment)
 from qa.selfqa_review_batch_import import SEALED_FILES, read_sealed_inputs
 
 SEALED_MODULE = "tests/test_selfqa_review_batch_import.py"
@@ -70,6 +71,7 @@ def run(temp, *, junit=None, sealed=False):
     else:
         print("CI_SEALED_HOLD", len(sealed_nodes), flush=True)
         nodes = [node for node in nodes if node.partition("::")[0] != SEALED_MODULE]
+        nodes = stopped_cases(nodes)
         groups = partition(nodes, inventory("cases"), 1)
     combined = ET.Element("testsuites")
     passed = True

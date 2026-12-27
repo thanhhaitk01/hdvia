@@ -8,7 +8,8 @@ import sys
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
-from qa.phase1_regression import ARCHIVE, B2_PATH, PG, ROOT, history, inventory, matches, stopped_environment
+from qa.phase1_regression import (ARCHIVE, B2_PATH, PG, ROOT, history, inventory, matches,
+                                  stopped_cases, stopped_environment)
 
 
 EXTRA_FIXTURES = {
@@ -66,6 +67,8 @@ def run_tests(args, temp):
     if result or not selection.nodes or len(set(selection.nodes)) != len(selection.nodes):
         raise ValueError("CI selection is empty, duplicated or failed to collect")
 
+    if args.hold_live_reader:
+        selection.nodes = tuple(stopped_cases(selection.nodes))
     historical = set(inventory("cases"))
     offline_nodes = [node for node in selection.nodes if node not in historical]
     replay_nodes = [node for node in selection.nodes if node in historical]
@@ -131,6 +134,8 @@ def main():
     tests.add_argument("--junit", required=True, type=Path)
     tests.add_argument("--unittest", action="store_true")
     tests.add_argument("--offline", action="store_true")
+    tests.add_argument("--hold-live-reader", action="store_true",
+                       help="Require the exact STOP=0 live-reader ID and report it as HOLD")
     tests.add_argument("-k", dest="keyword")
     tests.add_argument("selectors", nargs="+")
     replay = subcommands.add_parser("history")
