@@ -2412,8 +2412,6 @@ def _queue_knowledge_update(result):
         (q, " – ".join(place_names), str((result or {}).get("intent") or "GENERAL_QA"), "PENDING", now(), now())); c.commit(); c.close()
 
 
-@interactive_provider_budget
-@reuse_place_resolution
 def _screen_chat_evidence(result, *, archived=False):
     """Keep restricted facts out of responses, persisted results and follow-up tokens."""
     from knowledge_claims import public_source_url, requires_curator_review
@@ -2451,6 +2449,8 @@ def _screen_chat_evidence(result, *, archived=False):
     return result, verified_sources, withheld
 
 
+@interactive_provider_budget
+@reuse_place_resolution
 def _ai_query_analyze(query, *, chat_context=None):
     result, error = _analyze_before_evidence_check(query, chat_context=chat_context)
     if isinstance(result, dict) and result.get("knowledge_evidence"):
