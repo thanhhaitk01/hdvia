@@ -14,16 +14,23 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-SHA = "cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4"
-TREE = "63b3affa195e8b8bddc84bd5d0c4976517a13496"
+SHA = "bce1436e23a76e20960ec0cbbe274c9eea2a5c40"
+TREE = "c434a9613dfb40e496390fc420a7a1c1381f4103"
 REF = "refs/heads/infra/hdvia-staging-deploy-d28e05d2"
-CANDIDATE_BRANCH = "codex/hdvia-1-0-operational-readiness"
+CANDIDATE_BRANCH = "qa/verify-web-reference-sources"
 PROJECT = "prj_7X9v10t5kbVXetyCjHA4t8oG7wNY"
 PROJECT_NAME = "hdvia-1-0-staging"
 TEAM = "team_dCxLQU9lC6k6FpfTOIVSi83B"
 REQUEST_MESSAGE = f"Request HDVIA Preview {SHA}"
 IDENTITY_FILE = "_hdvia_build_identity.py"
 MAP_RELEASE_DIR = "data/maps/releases"
+PRODUCTION_ID = "dpl_HMi35b736cqfkFYU4o24kyNPCxJb"
+PRODUCTION_SHA = "66faa1e3a967e9b5acfe1d77ff3509c4f7f4b521"
+PRODUCTION_DOMAINS = {
+    "hdvia.vn": (None, None),
+    "www.hdvia.vn": ("hdvia.vn", 308),
+    "project-4omjp.vercel.app": (None, None),
+}
 
 
 class Hold(Exception):
@@ -115,11 +122,39 @@ def verify_project_identity(project):
     require(project.get("id") == PROJECT and project.get("name") == PROJECT_NAME
             and project.get("accountId") == TEAM and not project.get("deletedAt"),
             "Token did not resolve the exact staging project and team")
-    require((project.get("ssoProtection") or {}).get("deploymentType") == "all",
-            "Vercel Authentication must protect all deployments")
-    domains = [alias.get("domain", "") for alias in (project.get("alias") or [])]
-    require(not any(host == "hdvia.vn" or host.endswith(".hdvia.vn") for host in domains),
-            "The staging project must not own an HDVIA production domain")
+    sso = project.get("ssoProtection")
+    require(isinstance(sso, dict) and sso.get("enabled", True) is True
+            and sso.get("deploymentType") in ("all", "all_except_custom_domains"),
+            "Vercel Authentication must protect the generated Preview hostname")
+
+
+def verify_production_boundary(token):
+    """Prove the exact domain inventory and the live alias binding, using GET only."""
+    project = vercel_api(token, "GET", f"/v9/projects/{PROJECT}")
+    verify_project_identity(project)
+    page = vercel_api(token, "GET", f"/v9/projects/{PROJECT}/domains", query={"limit": 100})
+    rows = page.get("domains")
+    require(isinstance(rows, list) and len(rows) == len(PRODUCTION_DOMAINS)
+            and not (page.get("pagination") or {}).get("next")
+            and all(isinstance(row, dict) for row in rows)
+            and {row.get("name") for row in rows} == set(PRODUCTION_DOMAINS),
+            "Project domain inventory changed or incomplete")
+    for row in rows:
+        require(row.get("projectId") == PROJECT and row.get("verified") is True
+                and row.get("gitBranch") is None and row.get("customEnvironmentId") is None
+                and (row.get("redirect"), row.get("redirectStatusCode")) == PRODUCTION_DOMAINS[row["name"]],
+                "Project domain verification, environment or redirect changed")
+
+    # Resolve the live domain, not just an old immutable deployment ID.
+    live = vercel_api(token, "GET", "/v13/deployments/hdvia.vn")
+    aliases = live.get("alias")
+    require(live.get("id") == PRODUCTION_ID and live.get("projectId") == PROJECT
+            and live.get("target") == "production" and live.get("readyState") == "READY"
+            and not live.get("deletedAt") and live.get("customEnvironmentId") is None
+            and (live.get("meta") or {}).get("githubCommitSha") == PRODUCTION_SHA
+            and isinstance(aliases, list) and all(host in aliases for host in PRODUCTION_DOMAINS),
+            "Live Production deployment or domain binding changed")
+    return project
 
 
 def verify_project(project, variables, read_config=None):
@@ -131,9 +166,14 @@ def verify_project(project, variables, read_config=None):
 
     require(not applicable.get("HDVIA_SELF_DELETE_ACCOUNT_IP"),
             "Account policy should be scoped to the single Preview deployment")
+    require(not applicable.keys() & {"HDVIA_RUNTIME_DATABASE_URL", "HDVIA_PRODUCTION_KNOWLEDGE_READ_URL",
+                                    "NEON_DATABASE_URL", "NEON_POSTGRES_URL", "NEON_DATABASE_URL_UNPOOLED",
+                                    "POSTGRES_URL", "POSTGRES_PRISMA_URL", "SUPABASE_DB_URL", "DATABASE_URL"},
+            "Preview must not inherit shared or Production database settings")
     for key in ("HDVIA_PREVIEW_DATABASE_URL", "HDVIA_SECRET_KEY"):
         entries = applicable.get(key, [])
-        require(bool(entries) and all(targets(e) == ["preview"] and e.get("type") in ("encrypted", "sensitive")
+        require(bool(entries) and all(targets(e) == ["preview"] and not e.get("customEnvironmentIds")
+                                      and e.get("type") in ("encrypted", "sensitive")
                                       for e in entries), f"{key} must be a Preview-only secret")
     for key, value in (("HDVIA_AUTOMATION_STOP", "1"), ("HDVIA_PRODUCTION_LEDGER_READ", "0"),
                        ("HDVIA_NATIVE_CRON_ENABLED", "0"), ("HDVIA_BASEMAP_STOP", "1")):
@@ -169,17 +209,18 @@ def read_vercel_config(token, entry):
 
 
 def verify_preview_preflight(token):
-    project = vercel_api(token, "GET", f"/v9/projects/{PROJECT}")
+    project = verify_production_boundary(token)
     environment = vercel_api(token, "GET", f"/v10/projects/{PROJECT}/env", query={"decrypt": "false"})
+    require(not (environment.get("pagination") or {}).get("next"), "Incomplete Preview environment list")
     verify_project(project, environment["envs"], lambda entry: read_vercel_config(token, entry))
 
-    # Vercel always uses Production for a new project's first deployment,
-    # even though the create API otherwise defaults to Preview without target.
+    # The pinned predecessor is consumed by any new deployment, including a
+    # failed Preview. Never infer permission to build again from its state.
     history = vercel_api(token, "GET", "/v7/deployments", query={"projectId": PROJECT, "limit": 1})
-    # Existing deployments count regardless of build result. Deleted ones do not.
-    require(any(row.get("projectId") == PROJECT and (row.get("id") or row.get("uid"))
-                and not row.get("deletedAt") for row in history["deployments"]),
-            "No existing deployment found. Vercel assigns the first deployment to Production.")
+    rows = history.get("deployments")
+    require(isinstance(rows, list) and len(rows) == 1 and rows[0].get("projectId") == PROJECT
+            and (rows[0].get("id") or rows[0].get("uid")) == PRODUCTION_ID
+            and not rows[0].get("deletedAt"), "Latest deployment changed; do not create a duplicate")
 
 
 def identity_bytes():
@@ -249,10 +290,17 @@ def preview_payload(files):
 
 
 def verify_deployment(deployment, deployment_id):
-    require(deployment.get("id") == deployment_id and deployment.get("projectId") == PROJECT,
+    require(deployment_id != PRODUCTION_ID and deployment.get("id") == deployment_id
+            and deployment.get("projectId") == PROJECT,
             "Vercel returned a different deployment or project")
     require(deployment.get("target") in (None, "preview") and not deployment.get("customEnvironmentId"),
             "Vercel did not identify the deployment as a standard Preview")
+    for host in deployment.get("alias") or []:
+        require(isinstance(host, str) and re.fullmatch(r"[a-z0-9-]+\.vercel\.app", host)
+                and host not in PRODUCTION_DOMAINS
+                and host not in (f"{PROJECT_NAME}-thanhhaitk01.vercel.app",
+                                 f"{PROJECT_NAME}-git-main-thanhhaitk01.vercel.app"),
+                "Preview has an unexpected domain or Production alias")
     meta = deployment.get("meta") or {}
     require(meta.get("hdviaAccountIPPolicy") == "omit-v1" and meta.get("hdviaCandidateSHA") == SHA and meta.get("hdviaCandidateTree") == TREE
             and meta.get("hdviaIdentityArtifactSHA1") == hashlib.sha1(identity_bytes()).hexdigest()
@@ -275,7 +323,8 @@ def wait_ready(token, deployment_id):
 
 
 def verify_anonymous_protection(host):
-    require(isinstance(host, str) and re.fullmatch(r"[a-z0-9-]+\.vercel\.app", host),
+    require(isinstance(host, str)
+            and re.fullmatch(re.escape(PROJECT_NAME) + r"-[a-z0-9]+-thanhhaitk01\.vercel\.app", host),
             "Unexpected Preview hostname")
     url = f"https://{host}"
     try:
@@ -317,6 +366,7 @@ def main():
             "The create response did not contain a confirmed deployment ID")
     print(f"Vercel deployment ID: {deployment_id}")
     deployed = wait_ready(token, deployment_id)
+    verify_production_boundary(token)
     url, anonymous_status = verify_anonymous_protection(deployed.get("url"))
     receipt = {"requested_ip_policy": "omit-v1", "target": "preview", "sha": SHA, "tree": TREE,
                "identity_artifact_sha1": hashlib.sha1(identity_bytes()).hexdigest(), "map_admission": "NONE_STOPPED",

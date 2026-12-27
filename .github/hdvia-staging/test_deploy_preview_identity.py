@@ -141,6 +141,136 @@ class ControllerIdentity(unittest.TestCase):
 
 
 
+class SharedProjectBoundary(unittest.TestCase):
+    """No real network, credentials, domains or deployment requests."""
+    def setUp(self):
+        self.project = dict(id=d.PROJECT, name=d.PROJECT_NAME, accountId=d.TEAM,
+                            ssoProtection={"deploymentType": "all_except_custom_domains"})
+        self.domains = [dict(name=name, projectId=d.PROJECT, verified=True,
+                             gitBranch=None, customEnvironmentId=None)
+                        for name in ("hdvia.vn", "www.hdvia.vn", "project-4omjp.vercel.app")]
+        self.domains[1].update(redirect="hdvia.vn", redirectStatusCode=308)
+        self.live = dict(id=d.PRODUCTION_ID, projectId=d.PROJECT, target="production", readyState="READY",
+                         alias=[row["name"] for row in self.domains],
+                         meta={"githubCommitSha": d.PRODUCTION_SHA})
+        self.vars = [dict(key=key, type="sensitive", target=["preview"])
+                     for key in ("HDVIA_PREVIEW_DATABASE_URL", "HDVIA_SECRET_KEY")]
+        self.vars.extend(dict(key=key, type="plain", target=["preview"], value=value)
+                         for key, value in (("HDVIA_AUTOMATION_STOP", "1"), ("HDVIA_BASEMAP_STOP", "1"),
+                                            ("HDVIA_PRODUCTION_LEDGER_READ", "0")))
+        self.latest = dict(uid=d.PRODUCTION_ID, projectId=d.PROJECT)
+        self.responses = {
+            f"/v9/projects/{d.PROJECT}": self.project,
+            f"/v9/projects/{d.PROJECT}/domains": {"domains": self.domains},
+            "/v13/deployments/hdvia.vn": self.live,
+            f"/v10/projects/{d.PROJECT}/env": {"envs": self.vars},
+            "/v7/deployments": {"deployments": [self.latest]},
+        }
+        api = patch.object(d, "vercel_api", side_effect=self.read)
+        api.start()
+        self.addCleanup(api.stop)
+
+    def read(self, token, method, path, *, query=None):
+        self.assertEqual(method, "GET")
+        if path == "/v7/deployments":
+            self.assertEqual(query, {"projectId": d.PROJECT, "limit": 1})
+        if path.endswith("/env"):
+            self.assertEqual(query, {"decrypt": "false"})
+        return self.responses[path]
+
+    def test_only_protected_preview_on_the_pinned_project(self):
+        d.verify_preview_preflight("fixture")
+        self.project["ssoProtection"] = {"deploymentType": "all"}
+        d.verify_preview_preflight("fixture")
+        for changed in ({"id": "other"}, {"accountId": "other"}, {"name": "other"},
+                        {"ssoProtection": None}, {"ssoProtection": {"deploymentType": "none"}},
+                        {"ssoProtection": {"enabled": False, "deploymentType": "all"}}):
+            with self.subTest(changed=changed), patch.dict(self.project, changed), self.assertRaises(d.Hold):
+                d.verify_preview_preflight("fixture")
+
+    def test_domain_inventory_must_be_complete_and_production_only(self):
+        page = self.responses[f"/v9/projects/{d.PROJECT}/domains"]
+        for changed in ({"domains": self.domains[:2]}, {"domains": self.domains + [self.domains[0]]},
+                        {"domains": [self.domains[0]] * 3}, {"pagination": {"next": 12}}):
+            with patch.dict(page, changed), self.assertRaises(d.Hold):
+                d.verify_preview_preflight("fixture")
+        for changed in ({"name": "other.example"}, {"verified": False}, {"projectId": "other"},
+                        {"gitBranch": d.CANDIDATE_BRANCH}, {"customEnvironmentId": "custom"},
+                        {"redirect": "other.example"}, {"redirectStatusCode": 301}):
+            with patch.dict(self.domains[1], changed), self.assertRaises(d.Hold):
+                d.verify_production_boundary("fixture")
+        with patch.dict(self.domains[0], redirect="www.hdvia.vn"), self.assertRaises(d.Hold):
+            d.verify_production_boundary("fixture")
+
+    def test_production_checked_again_after_preview_becomes_latest(self):
+        d.verify_preview_preflight("fixture")
+        self.latest["uid"] = "dpl_new"
+        with self.assertRaises(d.Hold):
+            d.verify_preview_preflight("fixture")
+        d.verify_production_boundary("fixture")
+        for changed in ({"id": "dpl_other"}, {"target": "preview"}, {"readyState": "ERROR"},
+                        {"projectId": "other"}, {"meta": {"githubCommitSha": d.SHA}},
+                        {"alias": ["hdvia.vn"]}, {"customEnvironmentId": "custom"}):
+            with patch.dict(self.live, changed), self.assertRaises(d.Hold):
+                d.verify_production_boundary("fixture")
+
+    def test_production_drift_after_ready_stops_without_second_creation(self):
+        creates = []
+
+        def simulate(token, method, path, **kwargs):
+            if method == "POST":
+                self.assertEqual(path, "/v13/deployments")
+                self.assertEqual(kwargs["payload"], d.preview_payload([]))
+                creates.append(path)
+                self.latest["uid"] = "dpl_preview"
+                return {"id": "dpl_preview"}
+            if path == "/v13/deployments/dpl_preview":
+                self.live["id"] = "dpl_changed"
+                return dict(id="dpl_preview", projectId=d.PROJECT, target=None,
+                            readyState="READY", meta=d.preview_payload([])["meta"])
+            return self.read(token, method, path, **kwargs)
+
+        with patch.dict(os.environ, VERCEL_STAGING_DEPLOY_TOKEN="fixture", GITHUB_RUN_ID="123"), \
+                patch.object(d.sys, "argv", ["deploy_preview", "."]), patch.object(d, "admit"), \
+                patch.object(d, "source_files", return_value=([], {})), \
+                patch.object(d, "vercel_api", side_effect=simulate), patch.object(d, "build_opener") as opener:
+            with self.assertRaisesRegex(d.Hold, "Live Production"):
+                d.main()
+            self.assertEqual(creates, ["/v13/deployments"])
+            opener.assert_not_called()
+            with self.assertRaises(d.Hold):
+                d.verify_preview_preflight("fixture")
+
+    def test_protected_secrets_and_stop_controls(self):
+        for entry in self.vars[:2]:
+            for changed in ({"target": ["production", "preview"]}, {"type": "plain"},
+                            {"customEnvironmentIds": ["custom"]}, {"gitBranch": "other"}):
+                with patch.dict(entry, changed), self.assertRaises(d.Hold):
+                    d.verify_preview_preflight("fixture")
+        for entry in self.vars[2:]:
+            for changed in ({"target": ["production"]}, {"value": str(1-int(entry["value"]))}):
+                with patch.dict(entry, changed), self.assertRaises(d.Hold):
+                    d.verify_preview_preflight("fixture")
+        self.vars.append(dict(key="HDVIA_RUNTIME_DATABASE_URL", target=["production"]))
+        d.verify_preview_preflight("fixture")
+        self.vars[-1]["target"].append("preview")
+        with self.assertRaises(d.Hold):
+            d.verify_preview_preflight("fixture")
+
+    def test_preview_cannot_take_a_production_alias_or_id(self):
+        with patch.dict(os.environ, GITHUB_RUN_ID="123"):
+            result = dict(id="dpl_new", projectId=d.PROJECT, target=None, meta=d.preview_payload([])["meta"])
+            d.verify_deployment(result, "dpl_new")
+            for host in (*self.live["alias"], "other.example", "hdvia-1-0-staging-git-main-thanhhaitk01.vercel.app"):
+                with self.assertRaises(d.Hold):
+                    d.verify_deployment(dict(result, alias=[host]), "dpl_new")
+                with patch.object(d, "build_opener") as opener, self.assertRaises(d.Hold):
+                    d.verify_anonymous_protection(host)
+                opener.assert_not_called()
+            with self.assertRaises(d.Hold):
+                d.verify_deployment(dict(result, id=d.PRODUCTION_ID), d.PRODUCTION_ID)
+
+
 class UploadGuard(unittest.TestCase):
     def call(self, errors, method="POST", path="/v2/files"):
         with patch.object(d,"build_opener") as opener, patch.object(d.time,"sleep") as sleep:
@@ -234,9 +364,9 @@ class PreviewAccountScope(unittest.TestCase):
             with self.assertRaisesRegex(d.Hold, "scoped to the single Preview"):
                 d.verify_project({},[{"key":"HDVIA_SELF_DELETE_ACCOUNT_IP","type":"plain","target":["preview"],"value":"1"}])
     def test_exact_approved_candidate(self):
-        self.assertEqual(d.SHA,"cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4")
-        self.assertEqual(d.TREE,"63b3affa195e8b8bddc84bd5d0c4976517a13496")
-        self.assertEqual(d.CANDIDATE_BRANCH,"codex/hdvia-1-0-operational-readiness")
+        self.assertEqual(d.SHA,"bce1436e23a76e20960ec0cbbe274c9eea2a5c40")
+        self.assertEqual(d.TREE,"c434a9613dfb40e496390fc420a7a1c1381f4103")
+        self.assertEqual(d.CANDIDATE_BRANCH,"qa/verify-web-reference-sources")
         self.assertEqual(d.PROJECT_NAME,"hdvia-1-0-staging")
 
 if __name__ == "__main__":
