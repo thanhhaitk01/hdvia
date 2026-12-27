@@ -228,28 +228,56 @@ _HERITAGE = {
 }
 
 
+# Short catalogue labels and complete WHC property names have the same
+# identity only for these explicit bindings. Components are never aliases.
+_WHC_PROPERTIES = {
+    "1328": ("rec:f6b64b02f16bd5dde164", "Hoàng thành Thăng Long", "Khu trung tâm Hoàng thành Thăng Long – Hà Nội"),
+    "1438": ("rec:31276d8c0860d96fe2e0", "Tràng An", "Quần thể danh thắng Tràng An"),
+    "1732": ("rec:50358c62107817b9cc64", "Yên Tử", "Quần thể di tích và danh thắng Yên Tử – Vĩnh Nghiêm – Côn Sơn, Kiếp Bạc"),
+    "951": ("dst:phong-nha", "Phong Nha – Kẻ Bàng", "Vườn quốc gia Phong Nha – Kẻ Bàng"),
+}
+_HERITAGE.update({name.casefold(): (code, eid, label, eid)
+                  for code, (eid, label, full) in _WHC_PROPERTIES.items() for name in (label, full)})
+
 _HERITAGE_LOCALITY_LABEL = {"678": "Huế", "949": "Mỹ Sơn"}
 _WHC_INSCRIPTION_ID = re.compile(r"whc:unesco-([1-9][0-9]*):inscription")
 _INSCRIPTION_VERB = r"(?:ghi danh|công nhận|ghi vào|đưa|xếp)"
 _INSCRIPTION_LIST = r"(?: (?:vào danh sách |là )?di sản(?: văn hóa)? thế giới)?"
 
 
+def _property_text(text):
+    return re.sub(r"\s*[-–—]\s*", " – ", _fact_text(text))
+
+
+def _plain_vietnamese(text):
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).replace("đ", "d")
+
+
 def _canonical_property(site):
     """Expand only registered property names, never a bare city name."""
-    from knowledge_recognition import normalize
     names = set()
     for title, (_, _, official, _) in _HERITAGE.items():
-        aliases = {title, title.removeprefix("quần thể di tích ")}
-        if any(site == name or site == normalize(name, fold=True) for name in aliases):
+        aliases = {title, title.removeprefix("quần thể di tích "), title.replace(" – ", " ")}
+        if any(site in (name, _plain_vietnamese(name)) for name in aliases):
             names.add(official)
-    return normalize(next(iter(names))) if len(names) == 1 else site
+    return _property_text(next(iter(names))) if len(names) == 1 else site
 
 
 def _inscription_request(question):
     """Parse a single date question or an explicit year to check."""
     if not isinstance(question, str) or len(question) > 180:
         return None
-    text = _fact_text(question)
+    text = _property_text(question)
+    # Only strip accents from the grammar for an unaccented request. Keep
+    # punctuation, negation checks and the original reviewed text intact.
+    plain = text.replace("–", "-").isascii()
+    excluded = r"[,;.!?]|\b(?:và|hay|hoặc|so sánh|chưa|không)\b"
+
+    def match_title(pattern):
+        match = re.fullmatch(_plain_vietnamese(pattern) if plain else pattern, text)
+        if match and not re.search(_plain_vietnamese(excluded) if plain else excluded, match[1]):
+            return match
+
     tail = r"(?: vào| từ)? (?:năm nào|năm bao nhiêu|khi nào)"
     patterns = (
         r"(.+?) được unesco " + _INSCRIPTION_VERB + _INSCRIPTION_LIST + tail,
@@ -257,8 +285,7 @@ def _inscription_request(question):
         r"unesco " + _INSCRIPTION_VERB + r" (.+?)" + _INSCRIPTION_LIST + tail,
     )
     for pattern in patterns:
-        match = re.fullmatch(pattern, text)
-        if match and not re.search(r"[,;.!?]|\b(?:và|hay|hoặc|so sánh|chưa|không)\b", match[1]):
+        if match := match_title(pattern):
             return match[1], None
     confirmations = (
         r"(.+?) được unesco " + _INSCRIPTION_VERB + _INSCRIPTION_LIST
@@ -269,8 +296,7 @@ def _inscription_request(question):
         + r"(?: vào| từ)? năm ([12]\d{3}),? (?:đúng|phải) không",
     )
     for pattern in confirmations:
-        match = re.fullmatch(pattern, text)
-        if match and not re.search(r"[,;.!?]|\b(?:và|hay|hoặc|so sánh|chưa|không)\b", match[1]):
+        if match := match_title(pattern):
             return match[1], match[2]
     return None
 
@@ -302,7 +328,7 @@ def reviewed_heritage_inscription(question, recognition, rows):
 
 def _affirmative_inscription(value, names):
     """Read an affirmative inscription date tied to this exact property."""
-    property_names = "(?:" + "|".join(re.escape(name) for name in sorted(names)) + ")"
+    property_names = "(" + "|".join(re.escape(name) for name in sorted(names)) + ")"
     inscription_date = r"(?: vào| từ)? năm ([1-9][0-9]{3})"
     statement = re.compile(
         r"(?:" + property_names + r" (?:đã )?được unesco " + _INSCRIPTION_VERB
@@ -311,14 +337,14 @@ def _affirmative_inscription(value, names):
     )
     statements = {}
     for sentence in _evidence_sentences(value):
-        clause = _fact_text(sentence.rstrip("！？。；;"))
+        clause = _property_text(sentence.rstrip("！？。；;"))
         corrective = re.search(r"\b(?:đính chính|sửa lại|thay cho|thu hồi|cải chính)\b", clause)
         if corrective:
             return None
         if match := statement.fullmatch(clause):
             if "?" in sentence or "？" in sentence:
                 return None
-            statements.setdefault(match[1], sentence)
+            statements.setdefault(match[3], (sentence, match[1] or match[2]))
         elif re.search(r"\b(?:unesco|ghi danh)\b", clause) and (
                 re.search(r"\b(?:không|chưa|chẳng|dự kiến|có thể)\b", clause)
                 or sentence.endswith(("?", "？"))):
@@ -326,14 +352,17 @@ def _affirmative_inscription(value, names):
             # affirmative source of record, even if one sentence parses.
             return None
     if len(statements) == 1:
-        (year, fact), = statements.items()
+        (year, (fact, property_name)), = statements.items()
         if 1978 <= int(year) <= date.today().year:
-            return year, fact
+            return year, fact, property_name
     return None
 
 
 def _approved_inscription(row, entity_id, subject, number):
     official = "https://whc.unesco.org/en/list/" + number
+    registered = _WHC_PROPERTIES.get(number)
+    if registered and registered[:2] != (entity_id, subject):
+        return False
     return (row.get("entity_id") == entity_id
             and row.get("entity") in (subject, _HERITAGE_LOCALITY_LABEL.get(number, subject))
             and row.get("heritage_subject") == subject
@@ -343,7 +372,7 @@ def _approved_inscription(row, entity_id, subject, number):
             and row.get("publication_authorized") is True
             and type(row.get("revision")) is int and row["revision"] >= 1
             and has_public_evidence(row)
-            and any(url.rstrip("/") == official for url in claim_source_urls(row)))
+            and all(url in (official, official + "/") for url in claim_source_urls(row)))
 
 
 def select_heritage_inscription(question, recognition, rows):
@@ -377,7 +406,7 @@ def select_heritage_inscription(question, recognition, rows):
         # Require a unique exact WHC subject in the current ledger, never an
         # overview or a generic province match. The year comes from evidence.
         candidates = [(r, code[1]) for r in rows if isinstance(r, dict)
-                      and _fact_text(r.get("heritage_subject")) == title
+                      and _property_text(r.get("heritage_subject")) == title
                       and (code := _WHC_INSCRIPTION_ID.fullmatch(str(r.get("knowledge_id", ""))))
                       and _approved_inscription(r, r.get("entity_id"), r["heritage_subject"], code[1])]
         if len(candidates) != 1:
@@ -395,11 +424,11 @@ def select_heritage_inscription(question, recognition, rows):
     if len(matching) != 1 or not _approved_inscription(matching[0], eid, subject, number):
         return None
     row = matching[0]
-    names = {_fact_text(subject), *(alias for alias, spec in _HERITAGE.items() if spec[2] == subject)}
+    names = {_property_text(subject), *(alias for alias, spec in _HERITAGE.items() if spec[2] == subject)}
     inscription = _affirmative_inscription(row.get("value"), names)
     if not inscription:
         return None
-    year, fact = inscription
+    year, fact, property_name = inscription
     # Compare all approved claims with the same identity and WHC evidence.
     # Different IDs or higher revisions do not resolve a disagreement.
     if any(
@@ -410,7 +439,10 @@ def select_heritage_inscription(question, recognition, rows):
     result = reviewed_answer(row)
     if not result or not traceable(result, row):
         return None
-    result["knowledge_evidence"][0].update(subject=subject, fact=fact)
+    # The downstream date check binds to the exact name in the certificate.
+    registered = _WHC_PROPERTIES.get(number)
+    certificate = registered[2] if registered and registered[2].casefold() == property_name else subject
+    result["knowledge_evidence"][0].update(subject=certificate, fact=fact)
     prefix = "" if not stated_year else "Đúng. " if stated_year == year else "Không đúng. "
     result["answer"] = prefix + fact
     return result

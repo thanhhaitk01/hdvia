@@ -162,3 +162,26 @@ xác định được chủ thể không được trả về. Kết quả là th
 Quyết định này không sửa bảng tri thức công bố, không thay thế người duyệt
 phát hành và không được đưa vào bộ chấm. Khi thu hồi một phiếu, phải vô hiệu
 hóa đợt hiện tại trước khi trình đợt mới.
+
+### Đối chiếu phiếu sau khi chấm
+
+Để rà soát khoảng trống, chạy `python -m qa.reviewed_qa_preflight --review-notes`
+trong môi trường QA đã dừng ở trên. Lệnh chấm đúng một lượt rồi đối chiếu
+phiếu sau khi kiểm tra biên nhận gắn với phiên bản mã. Kết quả tổng hợp
+`curated_review` nằm ngoài `selfqa`. Lệnh không ghi kho, chạy tác vụ, thay đổi
+điểm hay cấp quyền công bố. Lỗi đọc phiếu hoặc thay đổi kho sẽ giữ trạng thái
+`HOLD` và loại bỏ danh sách. Không bật tùy chọn này trong tác vụ phát hành.
+
+Trong phiên QA riêng, `--private-queue` hiển thị mã phiếu và mã ca cần xem.
+Tùy chọn này bị chặn trên CI. Mỗi phiếu chỉ vào một nhóm.
+
+* `REVIEW_EXACT_QUESTION` dành cho một câu chưa đạt trùng nguyên văn và
+  không cần ngữ cảnh. Người duyệt vẫn phải kiểm tra chủ thể, thời kỳ và nguồn.
+* `REVIEW_RELATED_DOMAIN` gom việc theo địa điểm và lĩnh vực. Đây chỉ là gợi ý
+  cho biên tập viên, không xác nhận phiếu trả lời được câu hỏi.
+* `REVIEW_ORIGINAL_SCOPE` giữ phiếu ở phạm vi gốc để kiểm tra riêng.
+
+Dùng `python -m qa.curated_knowledge --review-id MÃ_PHIẾU` để mở đúng một
+phiếu trong phiên riêng. Khi tìm theo địa điểm và chủ đề, có thể thêm
+`--slot` để chọn đúng mục đã duyệt hoặc `--subject` để lọc địa danh cụ thể.
+Nếu không tìm được duy nhất một kết quả, hai bộ lọc này trả về danh sách rỗng.

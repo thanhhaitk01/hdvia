@@ -1697,6 +1697,17 @@ class ConversationIntelligenceEngine:
         if (not operational_parts and not compared
                 and primary in {"GENERAL_QA", "DESTINATION", "TOURISM", "ARCHITECTURE", "CULTURE"}
                 and unconfirmed_landmark_locality(q, recognition)):
+            from answer_recovery import _enabled
+            if (primary == "ARCHITECTURE" and _enabled() and _published_cognition_enabled()
+                    and shared_knowledge_authority()):
+                from knowledge_layer import load_typed_claims
+                from learning_recheck import select_landmark_architecture
+
+                intro = select_landmark_architecture(q, recognition, load_typed_claims)
+                if intro and _enabled():
+                    # A province-scoped description supplies no map pin or itinerary stop.
+                    places = []
+                    return response(result=intro, subjects=entities[:1])
             # For an explicit yes/no question keep the identified site, never
             # the proposed locality as if the relationship were established.
             question = normalize_recognition(q, fold=True)

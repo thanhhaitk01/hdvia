@@ -65,6 +65,7 @@ def test_exact_qa_cards_are_not_public(sample):
     store = sample()
     cards = review.reviewed_cards(store)
     assert len(cards) == 1 and store.calls == 2
+    assert cards[0]["claim_slot"] == "test-slot"
     assert not has_public_evidence(cards[0]) and cards[0]["publication_authorized"] is False
     assert len(cards[0]["sources"]) == 2 and cards[0]["data_status"] == "REFERENCE"
     assert review.lookup(cards, place="Hội An", topic="topic:19", year=2025) == list(cards)
@@ -129,3 +130,89 @@ def test_atomic_inventory_read(sample, fault):
         store.current_many = changed
     with pytest.raises(review.ReviewUnavailable):
         review.reviewed_cards(store)
+
+
+@pytest.fixture
+def note(monkeypatch):
+    """In-memory card projections for retrieval only, without any ledger."""
+    from knowledge_recognition import recognize
+
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    monkeypatch.delenv("VERCEL", raising=False)
+
+    def create(place="Hội An", topic="topic:40", **fields):
+        owner, = recognize(place)["entities"]
+        return {**dict(entity=place, entity_id=owner["entity_id"], topic_id=topic,
+                       question="Khi tham quan Chùa Cầu ở Hội An, du khách có thể quan sát điều gì?",
+                       answer="Chùa Cầu ở Hội An có chi tiết minh họa.", event_year=None,
+                       review_only=True, publication_authorized=False, publication_status="NOT_PUBLISHED",
+                       data_status="REFERENCE", claim_slot="sample:one"), **fields}
+    return create
+
+
+def test_subject_narrows_the_original_scope_without_relabelling(note):
+    card = note()
+    cards = [card, note(question="Hội An có đặc điểm gì?", answer="Hội An có ví dụ.", claim_slot="sample:two")]
+    original = deepcopy(cards)
+    key = dict(place="Hội An", topic="topic:40")
+    assert review.lookup(cards, **key) == cards
+    assert review.lookup(cards, **key, subject="Chùa Cầu") == [card]
+    assert review.lookup(cards, **key, subject="Hội An") == [cards[1]]
+    assert not review.lookup(cards, place="Chùa Cầu", topic="topic:40", subject="Chùa Cầu")
+    assert not review.lookup(cards, **key, subject="Chùa Cầu", slot="sample:two")
+    assert not review.lookup(cards, **key, subject="Chùa Cầu và Hội An")
+    assert not review.lookup(cards, **key, subject="Chua Cau")
+    assert cards == original and not has_public_evidence(card)
+
+
+def test_subject_requires_one_exact_scope_and_supplementary_filters_do_not_widen_it(note):
+    cards = [note(topic="topic:19", event_year=year, claim_slot="sample:" + str(year))
+             for year in (2024, 2025)]
+    key = dict(place="Hội An", topic="topic:19", subject="Chùa Cầu")
+    assert not review.lookup(cards, **key)
+    assert review.lookup(cards, **key, year=2024) == cards[:1]
+    assert review.lookup(cards, **key, slot="sample:2025") == cards[1:]
+    assert not review.lookup(cards, **key, year=2024, slot="sample:2025")
+    assert not review.lookup(cards, **key, slot="")
+    assert not review.lookup(cards, **key, slot="sample:")
+    assert not review.lookup(cards, **key, slot="SAMPLE:2025")
+    assert not review.lookup(cards + cards, **key, slot="sample:2024")
+    assert not review.lookup(cards, place="Hội An", topic="topic:40", slot="sample:2024")
+
+
+def test_subject_requires_mention_in_question_and_note_plus_compatible_locality(note):
+    for card in (note(answer="Chỉ nhắc tới Hội An."), note(question="Thông tin nào về Hội An?"),
+                 note(place="Huế"), note(question="So sánh Chùa Cầu và Cầu Rồng"),
+                 note(answer="Chùa Cầu và Cầu Rồng có điểm chung."),
+                 note(question="Chùa Cầu và chùa Linh Ứng có điểm chung nào?")):
+        assert review.reviewed_subject(card) is None
+        assert not review.lookup([card], place=card["entity"], topic="topic:40", subject="Chùa Cầu")
+
+
+def test_admin_child_and_observation_are_facets_not_new_owner_ids(note):
+    locality = note("Thành phố Hồ Chí Minh", "topic:17",
+                    question="Cần Giờ có nghề nào?", answer="Ví dụ về cộng đồng Cần Giờ.")
+    observation = note("Đà Nẵng",
+                       question="Khi tham quan Cầu Rồng ở Đà Nẵng, du khách có thể quan sát điều gì?",
+                       answer="Cầu Rồng ở Đà Nẵng có chi tiết minh họa.")
+    for card, subject in [(locality, "Cần Giờ"), (observation, "Cầu Rồng")]:
+        assert review.reviewed_subject(card) == subject
+        assert review.lookup([card], place=card["entity"], topic=card["topic_id"], subject=subject) == [card]
+    wrong_place = {**observation, "question": "Khi tham quan Cầu Rồng ở Huế, du khách có thể quan sát điều gì?"}
+    assert review.reviewed_subject(wrong_place) is None
+    assert review.reviewed_subject(note("Huế",
+                                        question="Khi tham quan Điểm Thử Mẫu ở Huế, du khách có thể quan sát điều gì?",
+                                        answer="Ở Huế có Điểm Thử Mẫu.")) is None
+    assert review.reviewed_subject(note("Tỉnh Quảng Ngãi", "topic:19", question="Lý Sơn ở Quảng Ngãi có gì?",
+                                        answer="Ví dụ ở Lý Sơn và Quảng Ngãi.")) is None
+
+
+def test_subject_filter_cannot_disclose_notes_outside_stopped_qa(note, monkeypatch):
+    card = note()
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    with pytest.raises(review.ReviewUnavailable):
+        review.reviewed_subject(card)
+    with pytest.raises(review.ReviewUnavailable):
+        review.lookup([card], place="Hội An", topic="topic:40", subject="Chùa Cầu", slot="sample:one")

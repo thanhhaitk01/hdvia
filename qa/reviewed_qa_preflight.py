@@ -189,7 +189,8 @@ def score_stopped_qa(ledger, store, sha, tree):
             "media_inventory_audits": media_audits}
 
 
-def inspect_stopped(root, *, selfqa=False):
+def inspect_stopped(root, *, selfqa=False, review_notes=False):
+    selfqa = selfqa or review_notes
     env = os.environ
     anchor = env.get("HDVIA_UNIFIED_PREVIEW_SHA", "")
     diagnostic = DIAGNOSTIC_SHA in env or CARRYOVER_DIGEST in env
@@ -292,7 +293,12 @@ def inspect_stopped(root, *, selfqa=False):
         if selfqa:
             report["stage"] = "selfqa"
             target = target_fingerprint(env, version)
-            score = score_stopped_qa(ledger, store, sha, checkout_tree(root))
+            tree = checkout_tree(root)
+            score = score_stopped_qa(ledger, store, sha, tree)
+            if review_notes and "content" in score:
+                from qa.curated_gap_review import review_queue
+                report["stage"] = "curated_review"
+                queue = review_queue(store, score, sha, tree)
         report["stage"] = "recheck"
         if diagnostic:
             if not same_context() or not _descendant(root, anchor, sha):
@@ -308,6 +314,8 @@ def inspect_stopped(root, *, selfqa=False):
             report.update(selfqa=score, generation=version[1], target_sha256=target, stage="selfqa")
             if "content" not in score:
                 return report
+            if review_notes:
+                report["curated_review"] = queue
             report.update(state="QA_DIAGNOSTIC_ONLY", stage="complete")
             return report
         report.update(state="INVENTORY_MATCH_ONLY", stage="complete", generation=version[1])
@@ -319,7 +327,15 @@ def inspect_stopped(root, *, selfqa=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--selfqa", action="store_true", help="score the existing catalog on the stopped QA ledger")
-    report = inspect_stopped(Path(__file__).resolve().parents[1], selfqa=parser.parse_args().selfqa)
+    parser.add_argument("--review-notes", action="store_true", help="include internal editorial counts after Self-QA")
+    parser.add_argument("--private-queue", action="store_true", help="show review identifiers in a private QA session")
+    args = parser.parse_args()
+    if args.private_queue and (os.getenv("CI") or os.getenv("GITHUB_ACTIONS")):
+        parser.error("Private review identifiers are unavailable in CI")
+    report = inspect_stopped(Path(__file__).resolve().parents[1], selfqa=args.selfqa,
+                             review_notes=args.review_notes or args.private_queue)
+    if "curated_review" in report and not args.private_queue:
+        del report["curated_review"]["items"]
     print(json.dumps(report, sort_keys=True))
     return 0 if report["state"] in {"INVENTORY_MATCH_ONLY", "QA_DIAGNOSTIC_ONLY"} else 1
 

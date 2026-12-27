@@ -1,6 +1,7 @@
 """Retrieve only reviewed introductions and measure source-backed replay."""
 import re
-from knowledge_claims import claim_source_urls, has_public_evidence
+import unicodedata
+from knowledge_claims import claim_citations, claim_source_urls, has_public_evidence
 
 
 def _title(q):
@@ -32,6 +33,56 @@ def introduction(q, recognition, rows):
     if len(matches) != 1:
         return None
     return reviewed_answer(matches[0])
+
+
+def select_landmark_architecture(question, recognition, load_rows):
+    """Check one approved gate description without inferring a new place relation."""
+    entities = recognition.get("entities") or ()
+    if (not isinstance(question, str) or len(question) > 180
+            or recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific") or recognition.get("unresolved_geographic_mentions")
+            or len(entities) != 2 or any(not isinstance(e, dict) or not e.get("entity_id")
+                                        or not e.get("is_geographic") for e in entities)):
+        return None
+    site, place = entities
+
+    def text(value):
+        if not isinstance(value, str):
+            return ""
+        return " ".join(unicodedata.normalize("NFC", value).casefold().split())
+
+    name, locality = text(site.get("name")), text(place.get("name"))
+    if (site.get("entity_type") != "LANDMARK" or site.get("recognition_status") != "NAME_REFERENCE"
+            or place.get("entity_type") not in {"PROVINCE", "DESTINATION"}
+            or place.get("recognition_status") not in {"NAME_REFERENCE", "CATALOG"}
+            or site["entity_id"] == place["entity_id"] or not name or not locality
+            or text(site.get("province")) != locality):
+        return None
+    # Require the complete title. Never use this for a location question or a visit request.
+    titles = {f"giới thiệu về kiến trúc cổng {name} ở {locality}",
+              f"giới thiệu về kiến trúc cổng {name} tại {locality}"}
+    if text(question).rstrip("?.!") not in titles:
+        return None
+    matches = [r for r in load_rows() if isinstance(r, dict) and text(r.get("question")).rstrip("?.!") in titles]
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    if (row.get("entity_id") != place["entity_id"] or text(row.get("entity")) != locality
+            or row.get("topic_id") != "topic:27" or row.get("domain") != "ARCHITECTURE"
+            or row.get("related_entity_id") or not row.get("origin_candidate_ids")
+            or row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or not has_public_evidence(row)):
+        return None
+    # The province is the stored claim identity. Never relabel it as a POI.
+    if any(item.get("entity_id") != row["entity_id"] or item.get("topic_id") != row["topic_id"]
+           or item.get("status") != "VERIFIED"
+           for item in claim_citations(row)):
+        return None
+    if not re.search(r"\bcổng (?:của )?" + re.escape(name) + r"\b", text(row.get("value"))):
+        return None
+    result = reviewed_answer(row)
+    return result if result and traceable(result, row) else None
 
 
 def _valid_lineage(row):

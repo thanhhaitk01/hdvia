@@ -83,6 +83,7 @@ def _card(decision, records):
         return None
     row = rows[0]
     _require(decision["decision"] == "APPROVED_FOR_QA" and decision["review_type"] == "SUPPORT"
+             and isinstance(decision["slot"], str) and decision["slot"].strip()
              and row["entity_id"] and not row["candidate_id"] and not row["related_entity_id"]
              and decision["text"] == row["value_excerpt"]["description"]
              and decision["scope"] == row["task_qualifiers"]["scope"]
@@ -102,6 +103,7 @@ def _card(decision, records):
     _require(len(hosts) >= 2 and len(families) >= 2)
     return {"review_id": decision["id"], "entity": row["entity"], "entity_id": row["entity_id"],
             "question": row["question"], "topic_id": decision["topic"], "domain": row["domain"],
+            "claim_slot": decision["slot"],
             "answer": decision["text"], "sources": sources, "scope": decision["scope"],
             "event_year": decision["year"], "data_status": "REFERENCE", "review_only": True,
             "publication_authorized": False, "publication_status": "NOT_PUBLISHED"}
@@ -127,17 +129,89 @@ def reviewed_cards(store):
     return cards
 
 
-def lookup(cards, *, place, topic, year=None):
-    """Retrieve notes for one exact scope. Never infer locality from its parent."""
+def _exact_entity(label):
+    if not isinstance(label, str) or not normalize(label):
+        return None
+    recognition = recognize(label)
+    entities = recognition["entities"]
+    if (recognition["status"] != "RECOGNIZED" or len(entities) != 1
+            or normalize(entities[0]["name"]) != normalize(label)
+            or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    return entities[0]
+
+
+def reviewed_subject(card):
+    """Return a geographic search label, never a replacement evidence identity."""
+    _scope()
+    owner = _exact_entity(card["entity"])
+    if not owner or owner["entity_id"] != card["entity_id"]:
+        return None
+    question = recognize(card["question"])
+    answer = recognize(card["answer"])
+    if (question["status"] != "RECOGNIZED" or question["purpose"] != "LOOKUP"
+            or answer["ambiguities"] or answer.get("unresolved_geographic_mentions")):
+        return None
+
+    # Only an explicit shared name can narrow a card. Multiple non-owner
+    # mentions, even an island and a nearby destination, need manual review.
+    asked = {item["entity_id"]: item for item in question["entities"]}
+    mentioned = {item["entity_id"] for item in answer["entities"]}
+    other = (asked.keys() | mentioned) - {owner["entity_id"]}
+    if len(other) > 1:
+        return None
+    key = next(iter(other), owner["entity_id"])
+    if key not in asked or key not in mentioned:
+        return None
+    name = asked[key]["name"]
+    subject = _exact_entity(name)
+    if (not subject or subject["entity_id"] != key or not subject.get("is_geographic")
+            or not all(" " + normalize(name) + " " in " " + normalize(card[k]) + " "
+                       for k in ("question", "answer"))):
+        return None
+    # A site name can be absent from the local index. In that case its city
+    # must not become the site merely because it was the only recognized name.
+    observation = None
+    if card["topic_id"] == "topic:40":
+        from answer_recovery import site_observation_scope
+        observation = site_observation_scope(card["question"], question)
+        if observation and (observation[1]["entity_id"] != owner["entity_id"]
+                            or normalize(observation[0]) != normalize(name)):
+            return None
+    if key == owner["entity_id"]:
+        return name
+    parent = subject.get("parent_destination")
+    if parent:
+        return name if normalize(parent) == normalize(owner["name"]) else None
+    if owner["entity_type"] == "PROVINCE":
+        return name if normalize(subject.get("admin_unit")) == normalize(owner["name"]) else None
+    # Some local landmarks have no registered parent. Require an explicit
+    # site/locality observation, not just a nearby city in the answer.
+    return name if observation and not subject.get("admin_unit") else None
+
+
+def lookup(cards, *, place, topic, year=None, subject=None, slot=None):
+    """List one pinned scope. Optional subject/slot filters require a unique note."""
     _scope()
     _require(explicit_topic_id(topic) and (year is None or
              (type(year) is int and 1000 <= year <= 9999 and topic == "topic:19")))
-    entities = recognize(place)["entities"]
-    if len(entities) != 1 or normalize(entities[0]["name"]) != normalize(place):
+    owner = _exact_entity(place)
+    if not owner:
         return []
-    entity_id = entities[0]["entity_id"]
-    return [r for r in cards if r["entity_id"] == entity_id and r["topic_id"] == topic
-            and (year is None or r["event_year"] == year)]
+    matches = [r for r in cards if r["entity_id"] == owner["entity_id"] and r["topic_id"] == topic
+               and (year is None or r["event_year"] == year)]
+    if slot is None and subject is None:
+        return matches
+    if slot is not None:
+        if not isinstance(slot, str) or not slot.strip():
+            return []
+        matches = [r for r in matches if r.get("claim_slot") == slot]
+    if subject is not None:
+        entity = _exact_entity(subject)
+        if not entity:
+            return []
+        matches = [r for r in matches if reviewed_subject(r) == entity["name"]]
+    return matches if len(matches) == 1 else []
 
 
 def main():
@@ -147,9 +221,17 @@ def main():
     parser.add_argument("--place")
     parser.add_argument("--topic")
     parser.add_argument("--year", type=int)
+    parser.add_argument("--subject", help="Exact geographic subject within the original place")
+    parser.add_argument("--slot", help="Exact claim slot recorded by the internal review")
+    parser.add_argument("--review-id", help="Open a single note from the private editorial queue")
     args = parser.parse_args()
-    if bool(args.place) != bool(args.topic) or (args.year is not None and not args.topic):
+    narrowed = any(x is not None for x in (args.year, args.subject, args.slot))
+    if bool(args.place) != bool(args.topic) or (narrowed and not args.topic):
         parser.error("Use --place and --topic together")
+    if args.review_id is not None and (not args.review_id.strip() or args.place or args.topic or narrowed):
+        parser.error("Use --review-id alone")
+    if (args.place or args.review_id) and (os.getenv("CI") or os.getenv("GITHUB_ACTIONS")):
+        parser.error("Private notes are unavailable in CI")
     try:
         root = Path(__file__).resolve().parents[1]
         _scope()
@@ -160,8 +242,11 @@ def main():
         result = {"state": "INTERNAL_QA_ONLY", "batch_sha256": BATCH_SHA256,
                   "topics": dict(Counter(c["topic_id"] for c in cards)), "eligible": len(cards),
                   "publication_authorized": False}
-        if args.place:
-            result["references"] = lookup(cards, place=args.place, topic=args.topic, year=args.year)
+        if args.review_id:
+            result["references"] = [c for c in cards if c["review_id"] == args.review_id]
+        elif args.place:
+            result["references"] = lookup(cards, place=args.place, topic=args.topic, year=args.year,
+                                          subject=args.subject, slot=args.slot)
         _require(before == inspect_stopped(root) and reviewed_cards(store) == cards)
         _scope()
     except Exception:
