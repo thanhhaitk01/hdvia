@@ -32,7 +32,8 @@ def recover(question, recognition, rows):
     if _DYNAMIC.search(text):
         return None
     if re.fullmatch(r".+ có (?:nét )?gì nổi bật[?]?", text, re.I):
-        return _exact_landmark(text, recognition, rows)
+        result = select_landmark_title(text, recognition, rows)
+        return result if _enabled() else None
     match = _FRAME.fullmatch(text)
     if not match:
         return None
@@ -103,8 +104,13 @@ def reviewed_unindexed_intro(question, recognition, rows):
     return None
 
 
-def _exact_landmark(text, recognition, rows):
-    """A landmark overview can be indexed as architecture. Require the original question."""
+def select_landmark_title(question, recognition, rows):
+    """Only the original approved destination title can use this architecture index."""
+    text = " ".join(unicodedata.normalize("NFC", question).split())
+    if (recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific") or len(question) > 180 or _DYNAMIC.search(text)
+            or not re.fullmatch(r".+ có (?:nét )?gì nổi bật[?]?", text, re.I)):
+        return None
     entities = recognition.get("entities") or []
     if len(entities) != 1:
         return None
@@ -119,6 +125,8 @@ def _exact_landmark(text, recognition, rows):
         return None
     x = matches[0]
     if (x.get("domain") != "DESTINATION" or x.get("topic_id") != "topic:27"
+            or x.get("related_entity_id") is not None
+            or (entities[0].get("name") and _fact_text(entities[0]["name"]) != _fact_text(x.get("entity")))
             or x.get("publication_authorized") is not True
             or x.get("publication_status") != "APPROVED_FOR_PUBLICATION"
             or x.get("status") != "VERIFIED" or not x.get("origin_candidate_ids")
@@ -127,7 +135,7 @@ def _exact_landmark(text, recognition, rows):
         return None
     try:
         result = reviewed_answer(x) if has_public_evidence(x) else None
-        if result and traceable(result, x) and _enabled():
+        if result and traceable(result, x):
             return result
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
@@ -670,8 +678,17 @@ def coastal_community_target(question, recognition):
         from answer_focus import request_phrase
 
         return entities[0] if place and request_phrase(question, "của " + place, "ở " + place, "tại " + place) else None
-    pattern = r"(?:có thể tìm hiểu |nên tìm hiểu |tìm hiểu )?(?:cộng đồng (?:dân cư )?ven biển|làng chài) nào (?:ở|tại) "
-    return entities[0] if place and re.fullmatch(pattern + re.escape(place), _fact_text(question)) else None
+    return entities[0] if _coastal_scope(question, place) else None
+
+
+def _coastal_scope(question, place):
+    """Match only the same place and kind of community, with optional polite framing."""
+    text = _fact_text(question)
+    if not place or len(text) > 180:
+        return None
+    match = re.fullmatch(r"(?:có thể tìm hiểu |nên tìm hiểu |tìm hiểu )?"
+                         r"(cộng đồng (?:dân cư )?ven biển|làng chài) nào (?:ở|tại) " + re.escape(place), text)
+    return match[1].replace("dân cư ", "") if match else None
 
 
 def archipelago_location_question(question, entity):
@@ -681,7 +698,8 @@ def archipelago_location_question(question, entity):
     if entity.get("entity_type") != "ARCHIPELAGO":
         return False
     subject = normalize(entity["name"], fold=True)
-    lookup = r" (?:o dau|thuoc (?:dia phuong|tinh|thanh pho|tinh thanh) nao)(?: vay| nhi| a)?"
+    lookup = (r" (?:(?:nam )?(?:o|tai) dau|thuoc (?:dia phuong|tinh|thanh pho|tinh thanh|"
+              r"tinh thanh pho) nao)(?: vay| nhi| a)?")
     return bool(subject and re.fullmatch(re.escape(subject) + lookup, normalize(question, fold=True)))
 
 
@@ -707,8 +725,9 @@ def select_archipelago_location(question, entity, load_rows):
         if not province:
             continue
         name = re.sub(r"^(?:tỉnh|thành phố) ", "", _fact_text(province["name"]))
+        qualifier = r"(?:thành phố |tp\.? )?" if province["type"] == "thành phố" else r"(?:tỉnh )?"
         relation = (r" (?:là (?:một )?quần đảo )?(?:thuộc|ở|tại|nằm ở|nằm tại|nằm trong|trực thuộc) "
-                    r"(?:(?:địa phận|địa bàn|vùng biển) (?:của )?)?(?:tỉnh |thành phố )?")
+                    r"(?:(?:địa phận|địa bàn|vùng biển) (?:của )?)?" + qualifier)
         value = row.get("value")
         if (isinstance(value, str) and not re.search(r"[?？]", value)
                 and re.fullmatch(re.escape(subject) + relation + re.escape(name) + r"(?:, việt nam)?", _fact_text(value))):
@@ -735,15 +754,18 @@ def reviewed_coastal_community(question, entity, load_rows):
     return result if _enabled() else None
 
 
-def select_coastal_community(question, entity, load_rows):
+def select_coastal_community(question, entity, load_rows, *, confirm=None):
     """Select reviewed community evidence for this place and exact question."""
+    place = _fact_text(entity["name"])
+    scope = _coastal_scope(question, place)
     matches = {}
     for row in load_rows():
         if (not isinstance(row, dict) or row.get("entity_id") != entity["entity_id"]
                 or _fact_text(row.get("entity")) != _fact_text(entity["name"])
                 or row.get("topic_id") != "topic:17" or row.get("domain") != "PEOPLE"
                 or row.get("related_entity_id") is not None
-                or _fact_text(row.get("question")) != _fact_text(question)
+                or (_fact_text(row.get("question")) != _fact_text(question)
+                    and (not scope or _coastal_scope(row.get("question"), place) != scope))
                 or row.get("publication_authorized") is not True
                 or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
                 or type(row.get("revision")) is not int or row["revision"] < 1
@@ -756,6 +778,9 @@ def select_coastal_community(question, entity, load_rows):
     if len({item["answer"] for item in matches.values()}) != 1:
         return None
     ordered = [matches[key] for key in sorted(matches)]
+    # Each source must pass the same single-row check before merging evidence.
+    if confirm is not None and not all(confirm(item) for item in ordered):
+        return None
     return {**ordered[0], "sources": list(dict.fromkeys(url for result in ordered for url in result["sources"])),
             "knowledge_evidence": [evidence for result in ordered for evidence in result["knowledge_evidence"]]}
 

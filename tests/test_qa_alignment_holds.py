@@ -54,8 +54,8 @@ def test_version_scope_keeps_technical_results_separate(candidate, web, expected
     assert result["version_alignment"] == expected
     assert result["formal_acceptance"]=="LOCKED" and result["release_authorized"] is False
     assert result["web_acceptance"] == "PENDING"
-    if candidate:
-        assert result["gaps"] == dict(technical=0,content=118,references=7,unassessed=35)
+    assert result["gaps"] is result["scorecard"] is None
+    assert result["quality_state"] == "HOLD"
 
 
 def test_signed_metadata_rejects_duplicate_keys():

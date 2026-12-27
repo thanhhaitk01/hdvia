@@ -33,4 +33,8 @@ def test_candidate_workflow_consumes_single_verified_scorecard():
     assert 'card = build(report, observations, target, expected_tree=tree)' in gate
     assert 'card["content_receipt"]' in gate
     assert 'passed = card["score"]["meets_quality"] is True and not card["failures"]' in gate
-    assert "if not passed:\n    raise SystemExit" in gate
+    assert 'question_score_role="OFFLINE_QUALITY_DIAGNOSTIC_ONLY"' in gate
+    assert "offline_threshold_met=passed" in gate
+    assert "quality_gate_pass" not in gate and "raise SystemExit" not in gate
+    assert "if not passed:" in gate and "::warning::" in gate
+    assert "continue-on-error" not in FLOW

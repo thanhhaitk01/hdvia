@@ -188,7 +188,7 @@ def test_selfqa_discards_results_when_the_ledger_changes(probe):
     assert result["state"] == "HOLD" and result["stage"] == "recheck" and "selfqa" not in result
 
 
-def test_selfqa_scores_the_fixed_catalog_on_one_snapshot(probe, monkeypatch):
+def test_selfqa_scores_the_fixed_catalog_on_one_snapshot(probe, monkeypatch, tmp_path):
     import json
     import knowledge_layer
     import knowledge_sync_engine
@@ -215,6 +215,36 @@ def test_selfqa_scores_the_fixed_catalog_on_one_snapshot(probe, monkeypatch):
     assert len(score["cases"]) == 300 and len(score["references"]) == 15
     assert all("answer" not in case and "question" not in case for case in score["cases"])
     assert result["web_acceptance"] == "PENDING" and result["deployment_authorized"] is False
+    # Run an actual scored snapshot through the same verifier used by the admin.
+    # All data and the key in this test are synthetic and local to the test.
+    from qa.acceptance_board import readiness
+    from qa import selfqa_quality_gate as gate
+    from release_integrity_signature import manifest, sign_manifest
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    folder = tmp_path / "board" / "quality"
+    folder.mkdir(parents=True)
+    key = Ed25519PrivateKey.generate()
+    public = tmp_path / "public.pem"
+    public.write_bytes(key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+    raw = json.dumps(result).encode()
+    envelope = manifest("a" * 40, {gate.ARTIFACT: raw})
+    (folder / gate.ARTIFACT).write_bytes(raw)
+    (folder / "manifest.json").write_text(json.dumps(envelope))
+    (folder / "signature.hex").write_text(sign_manifest(envelope, key))
+    pin = tmp_path / "approval.json"
+    pin.write_text(json.dumps(dict(candidate_sha="a"*40, candidate_tree="c"*40, generation=42,
+                                   target_sha256=p.target_fingerprint(os.environ, (EPOCH, 42)),
+                                   content_sha256=score["content_receipt"]["content_sha256"],
+                                   evaluation=gate.evaluation_identity())))
+    settings = {"HDVIA_QA_APPROVED_RESULT_FILE": str(pin), "HDVIA_QA_BOARD_DIRECTORY": str(folder.parent),
+                "HDVIA_QA_BOARD_PUBLIC_KEY_FILE": str(public)}
+    quality = gate.selected_result(settings)
+    assert quality["state"] == "BELOW_QUALITY_GATE" and quality["scorecard"] == score["scorecard"]
+    ui = readiness(settings, "a" * 40)
+    assert ui["quality_state"] == quality["state"] and ui["scorecard"]["content"] == quality["passed"]
+    assert ui["quality_identity"]["content_sha256"] == quality["content_sha256"]
+    assert not ui["release_authorized"]
     ledger.snapshot.assert_called_once()
     with knowledge_layer.knowledge_read_scope():
         assert knowledge_layer.request_knowledge_diagnostic()["state"] == "NOT_REQUESTED"
@@ -408,3 +438,36 @@ def test_preserves_revocations_after_issue64(probe, tmp_path, monkeypatch, varia
             assert report["reason"] == reason
         score.assert_not_called()
     assert expected not in str(report)
+
+
+@pytest.mark.parametrize("key,other", [
+    ("HDVIA_QA_EXPECTED_HOST", "qa-b.example.invalid"),
+    ("HDVIA_QA_EXPECTED_DATABASE", "another_db"),
+    ("HDVIA_QA_EXPECTED_WORKER_ROLE", "other_reader"),
+    ("HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256", "f"*64),
+])
+def test_stopped_result_binds_approved_target_without_publishing_identifiers(probe, key, other):
+    env = dict(os.environ)
+    code = p.target_fingerprint(env, (EPOCH, 42))
+    assert code != p.target_fingerprint(dict(env, **{key: other}), (EPOCH, 42))
+    assert code != p.target_fingerprint(env, (UUID(int=1), 42))
+    assert code != p.target_fingerprint(env, (EPOCH, 43))
+    with patch.object(p, "score_stopped_qa", return_value={"content": {"passed": 0}}):
+        report = p.inspect_stopped(".", selfqa=True)
+    assert report["target_sha256"] == code
+    assert all(name not in json.dumps(report) for name in (str(EPOCH), env[key], "sensitive-placeholder"))
+
+
+@pytest.mark.parametrize("key,other", [
+    ("HDVIA_PRODUCTION_LEDGER_READ", "1"),
+    ("HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256", "f"*64),
+    ("HDVIA_UNIFIED_PREVIEW_SHA", "e"*40),
+    ("HDVIA_QA_EXPECTED_HOST", "another.example.invalid"),
+])
+def test_scope_changed_during_scoring_discarded(probe, monkeypatch, key, other):
+    def drift(*args):
+        monkeypatch.setenv(key, other)
+        return {"content": {"passed": 300}}
+    with patch.object(p, "score_stopped_qa", side_effect=drift):
+        result = p.inspect_stopped(".", selfqa=True)
+    assert result["state"] == "HOLD" and "selfqa" not in result and "target_sha256" not in result

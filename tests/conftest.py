@@ -221,10 +221,17 @@ def synthetic_transport_inventory(tmp_path, monkeypatch):
 @pytest.fixture
 def reviewed_answer(monkeypatch, request):
     """Build independent synthetic file records and the corresponding answer traces."""
+    # Import both bindings before patching. A first import during a synthetic
+    # review would otherwise retain its fake ledger after pytest restores it.
+    import knowledge_cognition
     import knowledge_layer
 
     ledger = {}
-    monkeypatch.setattr(knowledge_layer, "load_typed_claims", lambda: tuple(ledger.values()))
+    def load_sample():
+        return tuple(ledger.values())
+
+    monkeypatch.setattr(knowledge_layer, "load_typed_claims", load_sample)
+    monkeypatch.setattr(knowledge_cognition, "load_typed_claims", load_sample)
 
     def sample(name, topic, intent, text):
         key, url = f"sample:{len(ledger)}", "https://example.org/reference"

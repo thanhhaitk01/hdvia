@@ -132,14 +132,15 @@ jobs:
           result = {key: card[key] for key in (
               "target_sha", "target_tree", "evaluation", "score", "failures", "scope",
               "web_acceptance", "formal_acceptance", "release_authorized", "deployment_authorized")}
-          result.update(quality_gate_pass=passed, production_write=False)
+          result.update(question_score_role="OFFLINE_QUALITY_DIAGNOSTIC_ONLY",
+                        offline_threshold_met=passed, production_write=False)
           evidence = Path(os.environ["RUNNER_TEMP"]) / "quality-evidence"
           evidence.mkdir(exist_ok=True)
           (evidence / "content-receipt.json").write_text(json.dumps(card["content_receipt"], indent=2))
           (evidence / "summary.json").write_text(json.dumps(result, ensure_ascii=False, indent=2))
           print(json.dumps(result, ensure_ascii=False))
           if not passed:
-              raise SystemExit("Candidate has not met the content and reference gates")
+              print("::warning::Offline snapshot below target. Only the selected signed QA result determines quality.")
           PY
       - name: Audit local source and media availability without live requests
         if: always()

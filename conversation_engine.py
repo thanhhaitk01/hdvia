@@ -1677,7 +1677,7 @@ class ConversationIntelligenceEngine:
                 from knowledge_layer import load_typed_claims
 
                 if stopped_review_enabled():
-                    result = stopped_reference_answer(select_coastal_community(q, coastal, load_typed_claims))
+                    result = select_coastal_community(q, coastal, load_typed_claims, confirm=stopped_reference_answer)
                 else:
                     result = reviewed_coastal_community(q, coastal, load_typed_claims)
                 if result:
@@ -1800,6 +1800,21 @@ class ConversationIntelligenceEngine:
                     return answer
             if reviewed:
                 return response(result=reviewed, subjects=entities)
+
+        if (primary == "DESTINATION" and len(entities) == 1 and not operational_parts and not compared
+                and entities[0].get("entity_type") == "LANDMARK" and stopped_review_enabled()
+                and len(q) <= 180 and re.search(r"có (?:nét )?gì nổi bật[?]?$", _norm(q))
+                and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1"
+                and _published_cognition_enabled() and shared_knowledge_authority()):
+            from answer_recovery import select_landmark_title
+            from knowledge_layer import load_typed_claims
+
+            rows = load_typed_claims()
+            if not any(r.get("entity_id") == entities[0]["entity_id"] and r.get("topic_id") == "overview"
+                       for r in rows):
+                exact = stopped_reference_answer(select_landmark_title(q, recognition, rows))
+                if exact:
+                    return response(result=exact, subjects=entities)
 
         if primary == "ROUTE" and _vehicle_access(_norm(q)):
             capacity = re.search(r"\b(\d{1,2}) chỗ\b", _norm(q))

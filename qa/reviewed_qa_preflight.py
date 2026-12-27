@@ -88,14 +88,25 @@ def _media_inventory_coverage(answers):
                     "reads": reads}
 
 
+def target_fingerprint(env, version):
+    """Bind the checked authority and snapshot without publishing the connection."""
+    from qa.selfqa_technical import observation_digest
+    return observation_digest({
+        "scope": "hdvia-stopped-qa-postgres-v1",
+        "host": env["HDVIA_QA_EXPECTED_HOST"].lower(), "port": 5432,
+        "database": env["HDVIA_QA_EXPECTED_DATABASE"], "role": env["HDVIA_QA_EXPECTED_WORKER_ROLE"],
+        "epoch": str(version[0]), "generation": version[1],
+        "revoked_sha256": env["HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256"],
+    })
+
+
 def score_stopped_qa(ledger, store, sha, tree):
     from unittest.mock import patch
 
     from qa.frozen_answer_scope import stopped_review_scope
-    from qa.selfqa_quality_gate import evaluation_identity
-    from qa.score_policy import summary
-    from qa.selfqa_technical import content_receipt, execution_receipt, observe_execution, web_review_index
-    from self_qa_loop import SelfQALoop, release_gate_failures
+    from qa.scorecard import build
+    from qa.selfqa_technical import execution_receipt, observe_execution, web_review_index
+    from self_qa_loop import SelfQALoop
     from selfqa_catalog import PLACES
     from selfqa_feedback_loop import offline
 
@@ -136,16 +147,15 @@ def score_stopped_qa(ledger, store, sha, tree):
     if receipt["errors"] or not knowledge["QA_LEDGER_AVAILABLE"] or knowledge["QA_LEDGER_UNAVAILABLE"]:
         return result
     try:
-        binding = content_receipt(report, observations, sha, tree)
+        card = build(report, observations, sha, expected_tree=tree)
     except (ValueError, TypeError):
         receipt["errors"] = ["CONTENT_BINDING_INVALID"]
         return result
     review = web_review_index(report, receipt)
-    card = summary(receipt["executed"], report["passed"],
-                   sum(r["content_diagnostic"] == "PASS" for r in review["references"]))
-    return {**result, "evaluation": evaluation_identity(), "scorecard": card, "content_receipt": binding,
-            "content": {"passed": report["passed"], "evaluated": report["questions_evaluated"],
-                                  "gate_failures": release_gate_failures(report, sha)},
+    return {**result, "evaluation": card["evaluation"], "scorecard": card["score"],
+            "content_receipt": card["content_receipt"],
+            "content": {"passed": card["score"]["content"], "evaluated": receipt["executed"],
+                        "gate_failures": card["failures"]},
             "cases": review["cases"], "references": review["references"],
             "media_inventory_audits": media_audits}
 
@@ -221,13 +231,20 @@ def inspect_stopped(root, *, selfqa=False):
             return dict(report, reason="REVOKED_INVENTORY_MISMATCH")
         if selfqa:
             report["stage"] = "selfqa"
+            target = target_fingerprint(env, version)
             score = score_stopped_qa(ledger, store, sha, checkout_tree(root))
         report["stage"] = "recheck"
         if (env.get("HDVIA_AUTOMATION_STOP") != "1" or ledger.scoped_version() != version
                 or not checkout_matches(root, sha)):
             return report
         if selfqa:
-            report.update(selfqa=score, generation=version[1], stage="selfqa")
+            if (env.get("HDVIA_PRODUCTION_LEDGER_READ", "0") != "0"
+                    or env.get("HDVIA_UNIFIED_PREVIEW_SHA") != sha
+                    or UUID(env.get("HDVIA_QA_EXPECTED_EPOCH", "")) != expected_epoch
+                    or not target_matches(ledger, env)
+                    or target_fingerprint(env, version) != target):
+                return report
+            report.update(selfqa=score, generation=version[1], target_sha256=target, stage="selfqa")
             if "content" not in score:
                 return report
             report.update(state="QA_DIAGNOSTIC_ONLY", stage="complete")

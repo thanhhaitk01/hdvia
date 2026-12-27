@@ -10,6 +10,7 @@ from selfqa_catalog import CATALOG_SHA, catalog, fingerprint, reference_catalog
 
 SHA = "a" * 40
 TREE = "b" * 40
+TARGET = "e" * 64
 
 
 def bind(report):
@@ -29,6 +30,7 @@ def bind(report):
 def report():
     report = {
         "state": "QA_DIAGNOSTIC_ONLY", "stage": "complete", "candidate_sha": SHA, "generation": 4,
+        "target_sha256": TARGET,
         "execution_authorized": False, "publication_authorized": False,
         "deployment_authorized": False, "production_write": False, "web_acceptance": "PENDING",
         "selfqa": {
@@ -62,7 +64,9 @@ def verify(report, *, change_key=False, generation=4, replay=False, expected_eva
     return gate.verify(
         raw, signed, sign_manifest(signed, key),
         trusted_key=Ed25519PrivateKey.generate().public_key() if change_key else key.public_key(),
-        expected_sha=SHA, expected_tree=TREE, expected_generation=generation, expected_evaluation=expected_evaluation,
+        expected_sha=SHA, expected_tree=TREE, expected_generation=generation,
+        expected_evaluation=expected_evaluation, expected_target_sha256=TARGET,
+        expected_content_sha256=report.get("selfqa", {}).get("content_receipt", {}).get("content_sha256", "a"*64),
     )
 
 
@@ -149,3 +153,111 @@ def test_failures_are_quality_and_keep_the_execution_receipt(report):
     score["content"]["gate_failures"].clear()
     with pytest.raises(ValueError):
         verify(report)
+
+
+def selected_files(directory, report, *, key=None):
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+    key = key or Ed25519PrivateKey.generate()
+    folder = directory / "board" / "quality"
+    folder.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(report).encode()
+    bundle = manifest(SHA, {gate.ARTIFACT: raw})
+    (folder / gate.ARTIFACT).write_bytes(raw)
+    (folder / "manifest.json").write_text(json.dumps(bundle))
+    (folder / "signature.hex").write_text(sign_manifest(bundle, key))
+    public = directory / "reviewer.pem"
+    public.write_bytes(key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo))
+    approved = directory / "approved.json"
+    pin = dict(candidate_sha=SHA, candidate_tree=TREE, generation=4, target_sha256=TARGET,
+               content_sha256=report["selfqa"]["content_receipt"]["content_sha256"],
+               evaluation=gate.evaluation_identity())
+    approved.write_text(json.dumps(pin))
+    return {"HDVIA_QA_APPROVED_RESULT_FILE": str(approved), "HDVIA_QA_BOARD_DIRECTORY": str(folder.parent),
+            "HDVIA_QA_BOARD_PUBLIC_KEY_FILE": str(public)}, approved, folder
+
+
+def test_one_selected_result_for_cli_and_admin(tmp_path, report, monkeypatch, capsys):
+    from qa.acceptance_board import readiness
+    env, approved, folder = selected_files(tmp_path, report)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    for old in ("latest_report.json", "full_report.json", "hdvia-qa-readiness.json"):
+        (folder.parent / old).write_text('{"content":0,"references":0}')
+    result = gate.selected_result(env)
+    assert result["state"] == "QUALITY_PASS" and result["passed"] == 210
+    assert result["release_authorized"] is result["deployment_authorized"] is False
+    monkeypatch.setattr("sys.argv", ["selfqa_quality_gate"])
+    assert gate.main() == 0
+    assert json.loads(capsys.readouterr().out) == result
+    view = readiness(env, "c"*40)
+    assert view["scorecard"]["content"] == 210 and view["scorecard"]["references"] == 15
+    assert view["version_alignment"] == "DIFFERENT" and not view["release_authorized"]
+    assert view["candidate"] is None
+    assert gate.selected_result(dict(env, HDVIA_UNIFIED_PREVIEW_SHA="f"*40))["state"] == "HOLD"
+    approved.unlink()
+    assert gate.main() == 2
+    assert json.loads(capsys.readouterr().out)["scorecard"] is None
+    assert readiness(env, SHA)["scorecard"] is None
+
+
+@pytest.mark.parametrize("key,value", [
+    ("candidate_sha", "f"*40), ("candidate_tree", "f"*40), ("generation", 3), ("generation", True),
+    ("target_sha256", "1"*64), ("content_sha256", "2"*64), ("evaluation", {}), ("extra", "legacy"),
+])
+def test_wrong_approval_never_falls_back_to_other_scores(tmp_path, report, key, value):
+    env, approved, folder = selected_files(tmp_path, report)
+    pin = json.loads(approved.read_text())
+    pin[key] = value
+    approved.write_text(json.dumps(pin))
+    result = gate.selected_result(env)
+    assert result["state"] == "HOLD" and result["scorecard"] is None
+    assert not result["release_authorized"]
+
+
+def test_a_second_signature_cannot_substitute_a_better_result(tmp_path, report):
+    key = Ed25519PrivateKey.generate()
+    env, approved, folder = selected_files(tmp_path, report, key=key)
+    score = report["selfqa"]
+    score["cases"][210].update(diagnostic=None, ledger=None, reason=None)
+    score["content"]["passed"] = 211
+    bind(report)
+    raw = json.dumps(report).encode()
+    bundle = manifest(SHA, {gate.ARTIFACT: raw})
+    (folder / gate.ARTIFACT).write_bytes(raw)
+    (folder / "manifest.json").write_text(json.dumps(bundle))
+    (folder / "signature.hex").write_text(sign_manifest(bundle, key))
+    assert gate.selected_result(env)["state"] == "HOLD"
+
+
+def test_selected_below_threshold_stays_below_even_if_legacy_passed(report, tmp_path):
+    score = report["selfqa"]
+    score["references"][0]["content_diagnostic"] = "EVIDENCE_GAP"
+    score["content"]["gate_failures"] = ["unesco-948:EVIDENCE_GAP"]
+    bind(report)
+    env, approved, folder = selected_files(tmp_path, report)
+    (folder.parent / "latest_report.json").write_text('{"passed":300,"references":15}')
+    result = gate.selected_result(env)
+    assert result["state"] == "BELOW_QUALITY_GATE" and result["references_passed"] == 14
+    assert result["scorecard"]["content"] == 210
+
+
+@pytest.mark.parametrize("mutation", ["signature", "large", "duplicate", "future", "missing_target", "pin_in_bundle"])
+def test_unverifiable_selection_hides_all_counts(report, tmp_path, mutation):
+    if mutation == "missing_target":
+        report.pop("target_sha256")
+    if mutation == "future":
+        binding = report["selfqa"]["content_receipt"]
+        binding["assessed_at"] = "2099-01-01T00:00:00+00:00"
+        binding.pop("content_sha256")
+        binding["content_sha256"] = observation_digest(binding)
+    env, pin, folder = selected_files(tmp_path, report)
+    if mutation == "signature":
+        (folder / "signature.hex").write_text("0"*128)
+    if mutation == "large":
+        (folder / gate.ARTIFACT).write_bytes(b" " * 2_000_001)
+    if mutation == "duplicate":
+        pin.write_text('{"generation":4,' + pin.read_text()[1:])
+    if mutation == "pin_in_bundle":
+        env["HDVIA_QA_APPROVED_RESULT_FILE"] = str(pin.rename(folder / "pin.json"))
+    result = gate.selected_result(env)
+    assert result["state"] == "HOLD" and result["scorecard"] is None

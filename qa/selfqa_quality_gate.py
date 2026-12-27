@@ -1,6 +1,8 @@
 """Verify a signed, stopped-QA report against independently selected inputs."""
 import argparse
 import json
+import os
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 
@@ -68,7 +70,6 @@ def _counts(cases, references):
 def _verify_content_binding(binding, score, expected_sha, expected_tree):
     from qa.selfqa_technical import observation_digest
     from qa.reference_diagnostics_v2 import _instant
-    from datetime import datetime
 
     digest = lambda value: isinstance(value, str) and bool(re.fullmatch(r"[0-9a-f]{64}", value))
     if (not isinstance(binding, dict) or set(binding) != {"target_sha", "target_tree", "evaluation",
@@ -79,7 +80,8 @@ def _verify_content_binding(binding, score, expected_sha, expected_tree):
             or not digest(binding["content_sha256"])
             or binding["content_sha256"] != observation_digest({k: v for k, v in binding.items() if k != "content_sha256"})):
         raise ValueError("Invalid content binding")
-    _instant(datetime.fromisoformat(binding["assessed_at"]))
+    if _instant(datetime.fromisoformat(binding["assessed_at"])) > datetime.now(timezone.utc):
+        raise ValueError("Assessment time is in the future")
     cases, references = binding["cases"], binding["references"]
     if not isinstance(cases, list) or len(cases) != TOTAL or not isinstance(references, list) or len(references) != REFERENCE_TOTAL:
         raise ValueError("Incomplete content binding")
@@ -99,7 +101,7 @@ def _verify_content_binding(binding, score, expected_sha, expected_tree):
 
 
 def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expected_tree=None,
-           expected_generation, expected_evaluation):
+           expected_generation, expected_evaluation, expected_target_sha256, expected_content_sha256):
     if not verify_manifest(signed_manifest, signature, trusted_key, checkout=expected_sha,
                            artifacts={ARTIFACT: raw}):
         raise ValueError("Invalid diagnostic signature or checkout")
@@ -111,6 +113,10 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
             or report.get("web_acceptance") != "PENDING"
             or any(report.get(key) is not False for key in NON_AUTHORIZING)):
         raise ValueError("Invalid stopped-QA scope")
+    if (not isinstance(expected_target_sha256, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", expected_target_sha256)
+            or report.get("target_sha256") != expected_target_sha256):
+        raise ValueError("Unapproved QA target")
     score = report.get("selfqa")
     if (not isinstance(score, dict) or score.get("formal_acceptance") != "LOCKED"
             or score.get("evaluation") != expected_evaluation
@@ -126,6 +132,8 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
         raise ValueError("Incomplete technical execution or ledger coverage")
     passed, reference_failures = _counts(score.get("cases"), score.get("references"))
     _verify_content_binding(score.get("content_receipt"), score, expected_sha, expected_tree)
+    if score["content_receipt"]["content_sha256"] != expected_content_sha256:
+        raise ValueError("Not the selected assessment")
     failures = ([] if meets_content(passed, TOTAL) else ["QUESTION_GATE"]) + reference_failures
     content = score.get("content")
     if (not isinstance(content, dict) or type(content.get("passed")) is not int
@@ -137,7 +145,8 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
     card = summary(execution["executed"], passed, REFERENCE_TOTAL - len(reference_failures))
     if "scorecard" in score and json.dumps(score["scorecard"], sort_keys=True) != json.dumps(card, sort_keys=True):
         raise ValueError("Inconsistent scorecard")
-    return {"scorecard": card, "state": "BELOW_QUALITY_GATE" if failures else "QUALITY_PASS",
+    return {"scorecard": card, "state": "QUALITY_PASS" if card["meets_quality"] else "BELOW_QUALITY_GATE",
+            "target_sha256": expected_target_sha256,
             "candidate_sha": expected_sha, "generation": expected_generation,
             "candidate_tree": expected_tree, "content_sha256": score["content_receipt"]["content_sha256"],
             "evaluation": expected_evaluation, "technical_execution": 300, "passed": passed,
@@ -146,36 +155,65 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
             "release_authorized": False, "deployment_authorized": False}
 
 
-def main():
+def _read(path, limit):
+    if not path.is_file() or path.is_symlink():
+        raise ValueError("Expected a regular evidence file")
+    with path.open("rb") as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("Oversized QA input")
+    return data
+
+
+def selected_result(env):
+    """The admin view and CLI use a single externally selected, signed assessment."""
+    from cryptography.exceptions import UnsupportedAlgorithm
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("report", "manifest", "signature", "trusted_public_key", "expected_evaluation"):
-        parser.add_argument(name, type=Path)
-    parser.add_argument("--expected-sha", required=True)
-    parser.add_argument("--expected-tree", required=True)
-    parser.add_argument("--expected-generation", required=True, type=int)
-    args = parser.parse_args()
-
-    def read_json(path):
-        return json.loads(path.read_bytes(), object_pairs_hook=_unique_json)
-
+    hold = dict(state="HOLD", scorecard=None, release_authorized=False,
+                deployment_authorized=False, formal_acceptance="LOCKED", web_acceptance="PENDING")
+    base = env.get("HDVIA_QA_BOARD_DIRECTORY")
+    public = env.get("HDVIA_QA_BOARD_PUBLIC_KEY_FILE")
+    selection = env.get("HDVIA_QA_APPROVED_RESULT_FILE")
+    if not all((base, public, selection)):
+        return dict(hold, reason="MISSING")
     try:
-        key = load_pem_public_key(args.trusted_public_key.read_bytes())
+        root = Path(base).resolve(strict=True)
+        folder = root / "quality"
+        approved, public_key = Path(selection), Path(public)
+        if (folder.is_symlink() or approved.resolve().is_relative_to(root)
+                or public_key.resolve().is_relative_to(root)):
+            raise ValueError("Trust inputs must be independent of the submitted evidence")
+        pin = json.loads(_read(approved, 8192), object_pairs_hook=_unique_json)
+        if not isinstance(pin, dict) or set(pin) != {
+            "candidate_sha", "candidate_tree", "generation", "target_sha256", "content_sha256", "evaluation"
+        }:
+            raise ValueError("Expected one approval")
+        if env.get("HDVIA_UNIFIED_PREVIEW_SHA", pin["candidate_sha"]) != pin["candidate_sha"]:
+            raise ValueError("Approved result belongs to another candidate")
+        key = load_pem_public_key(_read(public_key, 4096))
         if not isinstance(key, Ed25519PublicKey):
-            raise ValueError("Reviewer key must be Ed25519")
-        with args.report.open("rb") as stream:
-            raw = stream.read(2_000_001)
-        result = verify(raw, read_json(args.manifest), args.signature.read_text(encoding="ascii").strip(),
-                        trusted_key=key, expected_sha=args.expected_sha, expected_tree=args.expected_tree,
-                        expected_generation=args.expected_generation,
-                        expected_evaluation=read_json(args.expected_evaluation))
-    except (OSError, ValueError, TypeError, RecursionError):
-        print(json.dumps({"state": "HOLD", "release_authorized": False, "deployment_authorized": False}))
-        return 2
+            raise ValueError("Unexpected reviewer key")
+        # Stable names only. Never scan archives or choose by timestamp or score.
+        return verify(
+            _read(folder / ARTIFACT, 2_000_000),
+            json.loads(_read(folder / "manifest.json", 4096), object_pairs_hook=_unique_json),
+            _read(folder / "signature.hex", 256).decode("ascii").strip(),
+            trusted_key=key, expected_sha=pin["candidate_sha"], expected_tree=pin["candidate_tree"],
+            expected_generation=pin["generation"], expected_evaluation=pin["evaluation"],
+            expected_target_sha256=pin["target_sha256"], expected_content_sha256=pin["content_sha256"])
+    except FileNotFoundError:
+        return dict(hold, reason="MISSING")
+    except (OSError, ValueError, TypeError, RecursionError, OverflowError, RuntimeError, UnsupportedAlgorithm):
+        return dict(hold, reason="UNVERIFIED")
+
+
+def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    result = selected_result(os.environ)
     print(json.dumps(result, sort_keys=True))
-    return 0 if result["state"] == "QUALITY_PASS" else 1
+    return {"QUALITY_PASS": 0, "BELOW_QUALITY_GATE": 1, "HOLD": 2}[result["state"]]
 
 
 if __name__ == "__main__":

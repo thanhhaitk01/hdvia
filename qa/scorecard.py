@@ -103,7 +103,7 @@ def markdown(card):
     lines += [f'| Tham chiếu bắt buộc | {s["references"]}/{s["reference_total"]} |',
               f'| Thực thi kỹ thuật | {s["technical"]}/{s["total"]} |',
               "| Kiểm tra trên web | Chưa xác nhận |", "",
-              "Kiểm thử cách ly. Kết quả kỹ thuật và tham chiếu không cộng vào điểm nội dung.",
+              "Chẩn đoán cách ly, không dùng để quyết định phát hành. Kết quả kỹ thuật và tham chiếu không cộng vào điểm nội dung.",
               f'Bản kiểm thử `{card["target_sha"]}` · Chưa cấp quyền phát hành.']
     audit = card.get("independent_review")
     if audit:

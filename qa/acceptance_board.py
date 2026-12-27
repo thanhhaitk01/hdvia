@@ -106,6 +106,8 @@ def _candidate_summary(root, key):
 
 def readiness(env, web_sha, *, phase="all"):
     """Read local, bounded evidence only. The issue #59 gate is independent."""
+    from qa.selfqa_quality_gate import selected_result
+
     web_sha = web_sha if _sha(web_sha) else None
     result = {"candidate": None, "candidate_evidence": "MISSING", "web_sha": web_sha,
               "web": None, "web_acceptance": "PENDING", "formal_acceptance": "LOCKED",
@@ -130,20 +132,32 @@ def readiness(env, web_sha, *, phase="all"):
                                       trusted_key=_trusted_key(reviewer_key), web_sha=web_sha)
         except (OSError, ValueError, TypeError, RecursionError, OverflowError):
             pass
+    # The signed board summary is operational metadata only. Even a valid
+    # summary cannot substitute for the independently selected QA receipt.
+    quality = selected_result(env)
+    result.update(quality_state=quality["state"], quality_reason=quality.get("reason"),
+                  quality_identity=None, scorecard=None, gaps=None, version_alignment="UNKNOWN")
     candidate = result["candidate"]
-    result["version_alignment"] = "UNKNOWN"
-    result["gaps"] = None
-    result["scorecard"] = None
-    if candidate:
-        if web_sha:
-            result["version_alignment"] = "MATCH" if web_sha == candidate["candidate_sha"] else "DIFFERENT"
-        score = score_policy.summary(candidate["technical"], candidate["content"], candidate["references"])
-        result["scorecard"] = dict(score, rubric_version=candidate["evaluation"]["rubric_version"],
+    totals = ("technical", "content", "references")
+    if quality["state"] in {"QUALITY_PASS", "BELOW_QUALITY_GATE"}:
+        score = quality["scorecard"]
+        binding = ("candidate_sha", "candidate_tree", "content_sha256", "evaluation")
+        result["quality_identity"] = {k: quality[k] for k in (*binding, "generation")}
+        if candidate and (any(candidate[k] != quality[k] for k in binding)
+                          or any(candidate[k] != score[k] for k in totals)):
+            candidate = None
+            result["candidate_evidence"] = "DIFFERENT"
+        result["scorecard"] = dict(score, rubric_version=quality["evaluation"]["rubric_version"],
                                    rubric_verified=True)
+        items = candidate["items"] if candidate else {}
         result["gaps"] = dict(
             technical=score["total"] - score["technical"], content=score["shortfall"],
             references=score["missing_references"],
-            unassessed=36 - sum(value != "NOT_ASSESSED" for value in candidate["items"].values()))
+            unassessed=36 - sum(value != "NOT_ASSESSED" for value in items.values()))
+    result["candidate"] = {k: v for k, v in candidate.items() if k not in totals} if candidate else None
+    revision = result["quality_identity"] or result["candidate"]
+    if revision and web_sha:
+        result["version_alignment"] = "MATCH" if web_sha == revision["candidate_sha"] else "DIFFERENT"
     selected = phase if phase in {str(n) for n in range(1, 7)} else "all"
     states = (result["candidate"] or {}).get("items", {})
     result["selected_phase"] = selected

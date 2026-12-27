@@ -43,23 +43,54 @@ Dùng quy tắc `hdvia-qa-revoked-inventory-v1` để lập dấu vân tay:
 2. Tính SHA-256 trên JSON chuẩn hóa của đối tượng có `schema` bằng `hdvia-qa-revoked-inventory-v1`, `candidate_sha` đầy đủ, `epoch` dạng UUID chuẩn, `generation` dạng số nguyên và danh sách `records`. Với cả bản ghi và đối tượng này, dùng UTF-8, sắp khóa, giữ ký tự Unicode, bỏ khoảng trắng phân cách và từ chối NaN.
 3. Giữ danh mục gốc và biên nhận thu hồi riêng. Biên nhận mới cần được duyệt khi thay đổi đích, SHA, epoch, generation hoặc danh sách bản thu hồi. Khi chưa có biên nhận, kết quả giữ `HOLD`. Khi danh mục gốc còn khớp nhưng dấu vết thu hồi khác, kết quả giữ `HOLD` với `REVOKED_INVENTORY_MISMATCH`. Rà ID, revision, trạng thái, nội dung, nguồn và lịch sử có khóa trước khi quyết định khôi phục. Chỉ báo trạng thái tổng hợp trong chẩn đoán.
 
-## Đánh giá chất lượng với biên nhận độc lập
 
-Lưu stdout chẩn đoán thành `selfqa-stopped-diagnostic.json` ở ngoài checkout.
-Reviewer kiểm kê runner, ảnh chụp kho, phiên bản bộ chấm và bằng chứng từng ca
-trước khi ký các byte báo cáo bằng `release_integrity_signature`. Khóa công
-khai và JSON kỳ vọng của `evaluation_identity()` phải lấy từ hồ sơ phê duyệt
-độc lập, khác quyền ghi báo cáo của runner. Giữ nguyên báo cáo và phiên bản
-nguồn cũ; mọi thay đổi sổ nguồn cần so sánh hai phiên bản và duyệt riêng.
+## Một kết quả chấm nội dung cho mỗi lần xét phát hành
 
-    python -m qa.selfqa_quality_gate selfqa-stopped-diagnostic.json manifest.json \
-        manifest.sig reviewer.pem approved-evaluator.json \
-        --expected-sha "$APPROVED_CANDIDATE_SHA" --expected-tree "$APPROVED_CANDIDATE_TREE" \
-        --expected-generation "$APPROVED_QA_GENERATION"
+Trang quản trị và lệnh kiểm chất lượng dùng chung `selected_result`. Điểm chẩn đoán
+trên kho tệp, các kho đối chiếu, kết quả cũ và các cờ kiểm độc lập không quyết
+định việc đạt ngưỡng nội dung. CI vẫn báo lỗi khi chạy thiếu câu, sai định danh,
+sai chứng cứ, sai biên nhận hoặc hỏng bộ kiểm. Sổ 36 mục và nghiệm thu web
+được kiểm riêng, không cung cấp điểm thay thế.
 
-Mã 2 là HOLD khi thiếu hoặc sai bằng chứng. Mã 1 xác nhận báo cáo hợp lệ về kỹ
-thuật nhưng thấp hơn 210/300 hoặc thiếu tham chiếu. Mã 0 chỉ là QUALITY_PASS
-khi đạt ít nhất 210/300, đủ 15/15 và không có lỗi. Thiếu cấu hình trên máy
-cục bộ chỉ mô tả máy đang chạy. Trạng thái chính sách GitHub lấy từ GitHub.
-Bước đọc snapshot dùng claim và dispatch đã đóng băng cho các tham chiếu
-chuyên biệt, giữ STOP=1 và không gọi luồng phục hồi trực tuyến.
+1. Trên runner được duyệt, giữ STOP và thực hiện kiểm kê đúng dự án, nhánh,
+   vai trò, epoch và generation theo phần trên. Chạy một lượt
+   `python -m qa.reviewed_qa_preflight --selfqa`. Giữ nguyên từng byte stdout
+   trong `selfqa-stopped-diagnostic.json` ở ngoài Git. Một lần chạy kỹ thuật
+   thành công chưa cấp quyền phát hành.
+2. Người duyệt đối chiếu lần chạy, phiên bản bộ chấm, toàn bộ 300 câu, 15
+   tham chiếu và chứng cứ trên cùng ảnh chụp. Kiểm độc lập dấu vân tay
+   `target_sha256` bằng `qa.reviewed_qa_preflight.target_fingerprint` với cấu hình
+   đích đã duyệt và cặp (epoch, generation). Hàm dùng tên máy chủ, cổng, tên
+   cơ sở dữ liệu, vai trò, phiên bản kho và kiểm kê các bản thu hồi. Không
+   đưa chuỗi kết nối vào báo cáo.
+3. Phê duyệt đúng một lần đo theo quy trình ký hiện có. Đặt báo cáo,
+   `manifest.json` và `signature.hex` của chính báo cáo đó trong thư mục
+   `quality` dưới `HDVIA_QA_BOARD_DIRECTORY`. Khóa công khai Ed25519 tại
+   `HDVIA_QA_BOARD_PUBLIC_KEY_FILE` và tệp JSON tại `HDVIA_QA_APPROVED_RESULT_FILE`
+   phải do người duyệt kiểm soát, nằm ngoài thư mục báo cáo. Không cho runner
+   tự chọn kết quả hoặc tự sao chép tham số phê duyệt từ báo cáo chưa duyệt.
+4. Tệp phê duyệt chứa đúng một đối tượng với sáu trường sau. Dùng đối tượng
+   `evaluation` hiện hành thay cho tệp chỉ có nhận diện bộ chấm trước đây.
+
+| Trường | Căn cứ đối chiếu |
+|---|---|
+| `candidate_sha` | Commit đích đầy đủ của lần kiểm |
+| `candidate_tree` | Cây Git độc lập của commit đích |
+| `generation` | Phiên bản kho QA đã kiểm kê, số nguyên |
+| `target_sha256` | Dấu vân tay của đúng kho QA đã duyệt |
+| `content_sha256` | Mã băm nội dung đã kiểm duyệt, bao gồm thời điểm và từng quyết định |
+| `evaluation` | Đối tượng do `evaluation_identity()` trả về trên mã đã duyệt |
+
+Chạy `python -m qa.selfqa_quality_gate` trong môi trường đã cấu hình ở bước 3.
+Lệnh dùng chính hồ sơ mà trang quản trị đọc. Nếu `HDVIA_UNIFIED_PREVIEW_SHA`
+có mặt, SHA phải trùng với lần xét. Khi đổi phiên bản hoặc kho đích, gỡ lựa
+chọn cũ trước khi xét lần mới. Lưu các hồ sơ lịch sử ở ngoài thư mục hiện hành.
+
+| Mã thoát | Kết quả |
+|---|---|
+| 2 | HOLD, không hiển thị điểm khi chưa chọn hoặc không xác minh được |
+| 1 | BELOW_QUALITY_GATE, biên nhận hợp lệ nhưng dưới 210/300 hoặc thiếu tham chiếu |
+| 0 | QUALITY_PASS, chạy đủ, đạt ít nhất 210/300 và đủ 15/15 |
+
+Ngay cả QUALITY_PASS cũng không cấp phép hợp nhất, triển khai, kích hoạt
+worker hoặc thay đổi dữ liệu. Tiếp tục đối chiếu #59 và #64.

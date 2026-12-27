@@ -41,7 +41,8 @@ def test_readiness_separates_candidate_web_and_release(signed_evidence):
     env, _ = signed_evidence()
     result = readiness(env, "b" * 40)
     assert result["candidate"]["candidate_sha"] == "a" * 40 and result["web_sha"] == "b" * 40
-    assert result["candidate"]["technical"] == 300 and result["candidate"]["content"] == 92
+    assert {"technical", "content", "references"}.isdisjoint(result["candidate"])
+    assert result["scorecard"] is result["quality_identity"] is None
     assert result["web_acceptance"] == "PENDING" and result["formal_acceptance"] == "LOCKED"
     assert result["release_authorized"] is False
     assert sum(len(phase["items"]) for phase in result["phases"]) == 36
