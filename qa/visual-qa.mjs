@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import measureText from './browser/measure-text.cjs';
 
 const base = process.env.HDVIA_QA_BASE || 'http://127.0.0.1:8000';
 const seed = [
@@ -46,6 +47,10 @@ const failures = [];
 const consoleErrors = [];
 const networkErrors = [];
 const contrastWarnings = [];
+const contrastReview = [];
+let contrastMeasured = 0;
+let contrastBelowMinimum = 0;
+let contrastUnresolved = 0;
 
 for (const [deviceName, viewport] of Object.entries(devices)) {
   const context = await browser.newContext({
@@ -142,35 +147,23 @@ for (const [deviceName, viewport] of Object.entries(devices)) {
         for (const issue of authContrast) failures.push({device:deviceName,route,type:'auth-label-contrast',...issue});
       }
 
-      const lowContrast = await page.evaluate(() => {
-        const luminance = c => {
-          const m = c.match(/rgba?\(([^)]+)\)/);
-          if (!m) return null;
-          const v = m[1].split(',').slice(0,3).map(x=>Number(x.trim())/255);
-          const f = x => x<=0.03928 ? x/12.92 : Math.pow((x+0.055)/1.055,2.4);
-          return 0.2126*f(v[0])+0.7152*f(v[1])+0.0722*f(v[2]);
-        };
-        const ratio = (a,b) => {
-          const la=luminance(a), lb=luminance(b);
-          if (la===null||lb===null) return 99;
-          const hi=Math.max(la,lb), lo=Math.min(la,lb);
-          return (hi+0.05)/(lo+0.05);
-        };
-        const out=[];
-        for (const el of [...document.querySelectorAll('h1,h2,h3,p,a,button,label,small,strong')].slice(0,300)) {
-          const s=getComputedStyle(el);
-          if (s.display==='none'||s.visibility==='hidden'||!el.textContent?.trim()) continue;
-          const r=ratio(s.color,s.backgroundColor);
-          if (r < 3.0) out.push({
-            tag:el.tagName,text:el.textContent.trim().slice(0,90),
-            color:s.color,bg:s.backgroundColor,ratio:Number(r.toFixed(2))
-          });
-        }
-        return out;
-      });
+      // Inspect each visible text node against its painted solid background,
+      // including alpha, using the same thresholds as the Journey workspace.
+      const labels = await page.locator('body').evaluate(measureText);
+      const lowContrast = labels.filter(x => x.ratio !== null && x.ratio < x.minimum);
+      const uncertain = labels.filter(x => x.ratio === null);
+      contrastMeasured += labels.length - uncertain.length;
+      contrastBelowMinimum += lowContrast.length;
+      contrastUnresolved += uncertain.length;
       if (lowContrast.length) {
         contrastWarnings.push({
           device:deviceName,route,warnings:lowContrast.slice(0,20),url:page.url()
+        });
+      }
+      if (uncertain.length) {
+        // Gradients and images must be reviewed on the captured screen.
+        contrastReview.push({
+          device:deviceName,route,count:uncertain.length,examples:uncertain.slice(0,20),url:page.url()
         });
       }
 
@@ -195,7 +188,7 @@ const summary = {
   failures,
   consoleErrors,
   networkErrors,
-  contrastWarnings,
+  contrastWarnings, contrastReview, contrastMeasured, contrastBelowMinimum, contrastUnresolved,
   generatedAt: new Date().toISOString()
 };
 await fs.writeFile('qa-results/report.json', JSON.stringify(summary,null,2));
@@ -205,7 +198,7 @@ console.log(JSON.stringify({
   failures: failures.length,
   consoleErrors: consoleErrors.length,
   networkErrors: networkErrors.length,
-  contrastWarnings: contrastWarnings.length
+  contrastWarnings: contrastWarnings.length, contrastMeasured, contrastBelowMinimum, contrastUnresolved
 }, null, 2));
 
 if (failures.length || consoleErrors.length || networkErrors.length) process.exit(1);

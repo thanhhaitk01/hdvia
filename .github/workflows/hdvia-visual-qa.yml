@@ -97,6 +97,9 @@ jobs:
       - name: Run Journey route + weather degradation tests
         run: python -m pytest -q tests/test_open_api_adapters_1144.py
 
+      - name: Check solid, transparent and unresolved contrast controls
+        run: node --test qa/visual-contrast.test.cjs
+
       - name: Run full PC + mobile visual QA
         env:
           HDVIA_QA_BASE: http://127.0.0.1:8000
@@ -110,7 +113,7 @@ jobs:
         if: always()
         run: |
           if [ -f qa-results/report.json ]; then
-            python -c "import json; from pathlib import Path; r=json.loads(Path('qa-results/report.json').read_text()); print('HDVIA QA GATE'); print('routes=',r.get('routesDiscovered',0)); print('failures=',len(r.get('failures',[]))); print('console_errors=',len(r.get('consoleErrors',[]))); print('network_errors=',len(r.get('networkErrors',[]))); print('contrast_warnings=',len(r.get('contrastWarnings',[])))"
+            python -c "import json; from pathlib import Path; r=json.loads(Path('qa-results/report.json').read_text()); print('HDVIA QA GATE'); print('routes=',r.get('routesDiscovered',0)); print('failures=',len(r.get('failures',[]))); print('console_errors=',len(r.get('consoleErrors',[]))); print('network_errors=',len(r.get('networkErrors',[]))); print('contrast_warnings=',len(r.get('contrastWarnings',[]))); print('contrast_measured=',r['contrastMeasured']); print('below_minimum=',r['contrastBelowMinimum']); print('manual_background_review=',r['contrastUnresolved'])"
           else
             echo 'QA report missing'
             exit 1
