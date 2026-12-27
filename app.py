@@ -2414,7 +2414,51 @@ def _queue_knowledge_update(result):
 
 @interactive_provider_budget
 @reuse_place_resolution
+def _screen_chat_evidence(result, *, archived=False):
+    """Keep restricted facts out of responses, persisted results and follow-up tokens."""
+    from knowledge_claims import public_source_url, requires_curator_review
+    from source_freshness import temporal_status
+
+    instant = datetime.now(timezone.utc)
+    verified_sources = []
+    withheld_urls = set()
+    withheld = False
+    for evidence in result.get("knowledge_evidence") or []:
+        if not isinstance(evidence, dict):
+            continue
+        if (requires_curator_review(evidence)
+                or evidence.get("status") in ("REVOKED", "EXPIRED", "CANDIDATE", "PENDING_REVIEW", "REJECTED")
+                or evidence.get("publication_status") not in (None, "APPROVED_FOR_PUBLICATION")
+                or (evidence.get("status") == "VERIFIED" and (
+                    evidence.get("valid_to") not in (None, "")
+                    or temporal_status(evidence, instant) != "CURRENT_OR_UNDATED"
+                    or ("revision" in evidence and (
+                        type(evidence["revision"]) is not int or evidence["revision"] <= 0))))):
+            withheld = True
+            if isinstance(evidence.get("source_urls"), list):
+                withheld_urls.update(url for url in evidence["source_urls"] if isinstance(url, str))
+            continue
+        if (not archived and result.get("data_status") in {"VERIFIED", "PARTIAL"}
+                and evidence.get("status") == "VERIFIED" and isinstance(evidence.get("source_urls"), list)):
+            verified_sources.extend(url for url in evidence["source_urls"] if public_source_url(url))
+
+    if withheld:
+        # Render from a new result, including on replay. A mixed answer may
+        # repeat a withheld fact in its prose, cards or nested references.
+        result = {"answer": "HDVIA cần đối chiếu lại nguồn trước khi trả lời câu này.",
+                  "data_status": "UNKNOWN", "confidence": "LOW", "knowledge_evidence": []}
+        verified_sources = [url for url in verified_sources if url not in withheld_urls]
+    return result, verified_sources, withheld
+
+
 def _ai_query_analyze(query, *, chat_context=None):
+    result, error = _analyze_before_evidence_check(query, chat_context=chat_context)
+    if isinstance(result, dict) and result.get("knowledge_evidence"):
+        result, _, _ = _screen_chat_evidence(result)
+    return result, error
+
+
+def _analyze_before_evidence_check(query, *, chat_context=None):
     """Unified Hành Trình AI adapter with conversation understanding.
 
     The conversation layer first identifies intent/place and predicts useful
@@ -3281,7 +3325,11 @@ def conversation_api():
 
 def _conversation_reply(message, result, journey_id, context_token, replace_workspace, error=None, *, archived=False, original_itinerary=None, departure_proposal=None, change_proposal=None):
     from adaptive_content import adaptive_content
-    from knowledge_claims import public_source_url
+    result, verified_sources, withheld = _screen_chat_evidence(result, archived=archived)
+    if withheld:
+        replace_workspace = False
+        departure_proposal = change_proposal = None
+        context_token = ""
 
     reliability = answer_reliability_notice(result)
     archived_alerts = archived and any(row.get("official_alerts") for row in result.get("weather_impact", []))
@@ -3291,14 +3339,6 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
     basis = {"data_status":result.get("data_status"),
              "reliability":reliability,
              "research_references":result.get("research_references") or []}
-    verified_sources = []
-    if not archived and result.get("data_status") in {"VERIFIED", "PARTIAL"}:
-        for evidence in result.get("knowledge_evidence") or []:
-            if (isinstance(evidence, dict) and evidence.get("status") == "VERIFIED"
-                    and not evidence.get("valid_to")
-                    and evidence.get("publication_status") in (None, "APPROVED_FOR_PUBLICATION")
-                    and isinstance(evidence.get("source_urls"), list)):
-                verified_sources.extend(url for url in evidence["source_urls"] if public_source_url(url))
     if verified_sources:
         basis["verified_sources"] = list(dict.fromkeys(verified_sources))[:8]
     if result.get("supplement_status") == "REFERENCE":

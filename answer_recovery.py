@@ -691,23 +691,31 @@ def _coastal_scope(question, place):
     return match[1].replace("dân cư ", "") if match else None
 
 
-def archipelago_location_question(question, entity):
+def _archipelago_location_match(question, entity):
     """Allow plain Vietnamese in the request only, never in the relation proof."""
     from knowledge_recognition import normalize
 
     if entity.get("entity_type") != "ARCHIPELAGO":
-        return False
+        return None
     subject = normalize(entity["name"], fold=True)
-    lookup = (r" (?:(?:nam )?(?:o|tai) dau|thuoc (?:dia phuong|tinh|thanh pho|tinh thanh|"
-              r"tinh thanh pho) nao)(?: vay| nhi| a)?")
-    return bool(subject and re.fullmatch(re.escape(subject) + lookup, normalize(question, fold=True)))
+    # Match an open location question only. Named alternatives and other
+    # administrative levels require separate evidence.
+    where = r"(?:nam )?(?:o|tai)"
+    level = r"(?:dia phuong|tinh|thanh pho|tinh thanh|tinh (?:(?:hay|hoac) )?thanh pho)"
+    lookup = rf" (?:{where} dau|(?:thuoc|{where}) (?P<level>{level}) nao)(?: vay| nhi| a)?"
+    return re.fullmatch(re.escape(subject) + lookup, normalize(question, fold=True)) if subject else None
+
+
+def archipelago_location_question(question, entity):
+    return _archipelago_location_match(question, entity) is not None
 
 
 def select_archipelago_location(question, entity, load_rows):
     """Read the exact reviewed archipelago-to-province relation."""
     from province_data import CURRENT_BY_CODE
 
-    if not archipelago_location_question(question, entity):
+    lookup = _archipelago_location_match(question, entity)
+    if not lookup:
         return None
     subject = _fact_text(entity["name"])
 
@@ -735,6 +743,10 @@ def select_archipelago_location(question, entity, load_rows):
             if result and traceable(result, row):
                 matches.append((parent, row["knowledge_id"], result))
     if len({parent for parent, _, _ in matches}) != 1:
+        return None
+    # Check the requested level after resolving conflicts across all parents.
+    parent_code = matches[0][0].removeprefix("adm:")
+    if lookup["level"] == "thanh pho" and CURRENT_BY_CODE[parent_code]["type"] != "thành phố":
         return None
     from qa.frozen_answer_scope import stopped_reference_answer, stopped_review_enabled
 
@@ -1082,6 +1094,182 @@ def select_performance_context(question, recognition, load_rows):
     return {"answer": answer, "confidence": "MEDIUM", "data_status": "PARTIAL" if gaps else "VERIFIED",
             "sources": list(dict.fromkeys(url for witness in witnesses for url in witness["source_urls"])),
             "knowledge_evidence": witnesses, "scope_incomplete": bool(gaps), "answer_scope_gaps": gaps}
+
+
+def site_observation_scope(question, recognition):
+    """A point of interest, its locality and one stable observation."""
+    from knowledge_recognition import recognize
+
+    if (len(question) > 190 or recognition.get("purpose") != "LOOKUP"
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or _DYNAMIC.search(question)):
+        return None
+    text = _fact_text(question)
+    match = re.fullmatch(
+        r"(?:khi tham quan|khi ghé thăm|khi đến) ([\w –-]{3,70}?) (?:ở|tại) ([\w ]{2,50}), "
+        r"(?:du khách|khách tham quan|tôi) có thể (?:quan sát|tìm thấy|phân biệt|nhận ra) "
+        r"[^.,;?!]{1,82}", text)
+    if not match or not re.search(r"\b(?:nào|gì|ra sao)\b", text):
+        return None
+    site, locality = match.groups()
+    city = recognize(locality)
+    if city.get("ambiguities") or len(city["entities"]) != 1:
+        return None
+    entity = city["entities"][0]
+    if (not entity.get("is_geographic") or _fact_text(entity["name"]) != locality
+            or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    # A recognition alias may absorb the place. A catalogued parent, when
+    # available, must agree. Do not mint a new landmark ID from this text.
+    for mention in recognition.get("entities", ()):
+        if mention.get("entity_id") == entity["entity_id"]:
+            continue
+        parent = _fact_text(mention.get("parent_destination"))
+        if (_fact_text(mention["name"]) != site or (parent and parent != locality)
+                or mention.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+            return None
+    return site, entity
+
+
+def reviewed_site_observation(question, scope, load_rows):
+    from qa.frozen_answer_scope import stopped_reference_answer, stopped_review_enabled
+
+    stopped = stopped_review_enabled()
+    if not stopped and not _enabled():
+        return None
+    site, city = scope
+    name = _fact_text(city["name"])
+    matches = []
+    for row in load_rows():
+        if not isinstance(row, dict):
+            continue
+        if (row.get("entity_id") != city["entity_id"] or _fact_text(row.get("entity")) != name
+                or _fact_text(row.get("question")) != _fact_text(question)
+                or _fact_text(row.get("claim_subject")) != site or row.get("related_entity_id")
+                or row.get("topic_id") != "topic:40" or row.get("domain") != "TOURISM"
+                or row.get("publication_authorized") is not True
+                or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+                or row.get("event_year") is not None or not has_public_evidence(row)):
+            continue
+        raw = row.get("value")
+        if not isinstance(raw, str) or re.search(r"[?？]", raw) or _fact_text(raw) == _fact_text(question):
+            return None
+        text = _fact_text(raw)
+        focus = _fact_text(question).split(", ", 1)[-1]
+        details = ("hoa văn", "tượng", "bia", "mái", "màu", "cột", "cổng", "ngói", "phù điêu")
+        if any(re.search(r"\b" + term + r"\b", focus) and not re.search(r"\b" + term + r"\b", text)
+               for term in details):
+            return None
+        if (_DYNAMIC.search(text) or re.search(r"\b(?:chưa|không|dự kiến|sắp tới)\b", text)
+                or not re.search(r"\b" + re.escape(site) + r"\b[^.;!?]{0,70}\b(?:ở|tại) "
+                                 + re.escape(name) + r"\b", text)
+                or not re.search(r"\b(?:quan sát|nhìn|phân biệt|nhận ra|tìm thấy)\b", text)):
+            return None
+        result = reviewed_answer(row)
+        if not result or not traceable(result, row):
+            return None
+        matches.append(result)
+    if len(matches) != 1:
+        return None
+    return stopped_reference_answer(matches[0]) if stopped else (matches[0] if _enabled() else None)
+
+
+def local_practice_target(question, recognition):
+    """Separate a named local practice from a general administrative lookup."""
+    if (recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific") or len(question) > 180 or _DYNAMIC.search(question)):
+        return None
+    entities = recognition.get("entities") or []
+    if (len(entities) not in (1, 2) or not all(entity.get("is_geographic") for entity in entities)
+            or any(entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION" for entity in entities)
+            or entities[0].get("entity_type") != "DESTINATION"):
+        return None
+    text = _fact_text(question)
+    local = re.escape(_fact_text(entities[0]["name"]))
+    if len(entities) == 1:
+        title = r"([^\W\d_]+(?: [^\W\d_]+){1,6})"
+        belief = re.fullmatch(r"(ngư dân|diêm dân|cư dân|người dân) " + local
+                              + r" (?:gửi gắm |gửi )?(?:ước nguyện|mong ước) gì (?:vào|trong) lễ (?:hội )?"
+                              + title, text)
+        if belief:
+            return "RELIGION", "topic:20", "RELIGION_BELIEF", belief.groups()
+        ritual = re.fullmatch(r"(?:nghi )?lễ (rước|cúng) " + title + r" (?:ở|tại) " + local
+                              + r" có (?:nét gì đặc trưng|gì đặc biệt|đặc điểm gì)", text)
+        if ritual:
+            return "CULTURE", "topic:18", "CULTURE", ritual.groups()
+        return None
+
+    # A qualifier can narrow a community claim only when the reviewed fact
+    # itself names both places together. Never infer the relation from a code.
+    site, parent = entities
+    if (parent.get("entity_type") != "PROVINCE" or not site.get("admin_code")
+            or parent["entity_id"] != "adm:" + site["admin_code"] or parent["name"] != site.get("province")):
+        return None
+    address = local + r" (?:ở|tại) " + re.escape(_fact_text(parent["name"]))
+    trade = re.fullmatch(r"(diêm dân|ngư dân|người dân|nông dân) " + address
+                         + r" (làm muối|trồng lúa|đánh bắt cá) (?:bằng cách nào|như thế nào)", text)
+    if trade:
+        return "PEOPLE", "topic:17", "PEOPLE", trade.groups()
+    farm = re.fullmatch(r"(?:một )?(nghề nông|nghề thủ công|nghề truyền thống) "
+                        r"(?:gắn với (?:đời sống )?|của )(người dân|cư dân) "
+                        r"(?:trên|ở|tại) (đảo )?" + address + r" là gì", text)
+    if farm:
+        place = (farm[3] or "") + _fact_text(site["name"])
+        return "PEOPLE", "topic:17", "PEOPLE", (farm[2], place, farm[1])
+    return None
+
+
+def reviewed_local_practice(question, entities, target, load_rows):
+    """Preserve the original reviewed subject, question, provenance and revision."""
+    from qa.frozen_answer_scope import stopped_reference_answer, stopped_review_enabled
+
+    stopped = stopped_review_enabled()
+    if not stopped and not _enabled():
+        return None
+    intent, topic, domain, terms = target
+    local, subject = _fact_text(entities[0]["name"]), entities[-1]
+    matches = []
+    for row in load_rows():
+        if not isinstance(row, dict):
+            continue
+        if (row.get("entity_id") != subject["entity_id"] or _fact_text(row.get("entity")) != _fact_text(subject["name"])
+                or row.get("topic_id") != topic or row.get("domain") != domain or row.get("related_entity_id")
+                or _fact_text(row.get("question")) != _fact_text(question) or row.get("event_year") is not None
+                or row.get("publication_authorized") is not True
+                or row.get("publication_status") != "APPROVED_FOR_PUBLICATION" or not has_public_evidence(row)):
+            continue
+        raw = row.get("value")
+        if not isinstance(raw, str) or re.search(r"[?？]", raw) or _fact_text(raw) == _fact_text(question):
+            return None
+        value = _fact_text(row.get("value"))
+        if (not value or _DYNAMIC.search(value) or re.search(r"\b(?:không|chưa|dự kiến|sắp tới|kế hoạch)\b", value)
+                or not re.search(r"\b" + re.escape(local) + r"\b", value)):
+            return None
+        for term in terms:
+            if term == "làm muối":
+                if not (re.search(r"\b(?:ruộng|làm|sản xuất) muối\b", value)
+                        and re.search(r"\b(?:dẫn|phơi|kết tinh|cho bay hơi|cô đặc)\b", value)):
+                    return None
+            elif not re.search(r"\b" + re.escape(term) + r"\b", value):
+                return None
+        if intent == "PEOPLE":
+            from knowledge_recognition import normalize
+
+            if (not _identified_local_example(row) or _fact_text(row.get("claim_subject")) != local
+                    or row["claim_slot"] != "community:" + normalize(local, fold=True).replace(" ", "-")
+                    or not re.search(r"\b" + re.escape(local + ", " + _fact_text(subject["name"])) + r"\b", value)):
+                return None
+        elif intent == "RELIGION" and not re.search(r"\b(?:ước nguyện|mong ước|cầu mong|ước mong)\b", value):
+            return None
+        result = reviewed_answer(row)
+        if not result or not traceable(result, row):
+            return None
+        matches.append(result)
+    if len(matches) != 1:
+        return None
+    if stopped:
+        return stopped_reference_answer(matches[0])
+    return matches[0] if _enabled() else None
 
 
 def local_people_topics(question):

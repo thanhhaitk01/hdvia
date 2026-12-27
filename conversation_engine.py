@@ -993,7 +993,9 @@ class ConversationIntelligenceEngine:
 
         # An edition's programme and actual outcomes require different evidence
         # from an account of the recurring festival.
-        from festival_outcomes import festival_outcome_request
+        from festival_outcomes import edition_detail, festival_outcome_request
+        if edition_detail(query, today=datetime.now(LOCAL).date()):
+            return "CURRENT_EVENTS"
         event = request_phrase(query, "sự kiện")
         festival = request_phrase(query, "lễ hội", "festival")
         historic_event = (request_phrase(query, "sự kiện lịch sử", "sự kiện trong lịch sử")
@@ -1550,18 +1552,25 @@ class ConversationIntelligenceEngine:
                         return response(result=seating, subjects=entities)
                 return response(f"Chưa có nguồn phù hợp xác nhận chỗ ngồi hoặc ghế ngồi cho khách tại {target}.",
                                 subjects=entities)
-        from festival_outcomes import festival_dialogue_scope, festival_outcome, festival_outcome_request
-        if primary == "CURRENT_EVENTS" and not compared and not operational_parts and festival_outcome_request(q):
+        from festival_outcomes import (detail_locality, edition_detail, festival_dialogue_scope,
+                                       festival_outcome, festival_outcome_request)
+        today = datetime.now(LOCAL).date()
+        detail = edition_detail(q, today=today) if primary == "CURRENT_EVENTS" else None
+        if (primary == "CURRENT_EVENTS" and not compared and not operational_parts
+                and (detail or festival_outcome_request(q))):
             from answer_recovery import _enabled
             from knowledge_layer import load_typed_claims
             from qa.frozen_answer_scope import stopped_review_enabled
 
             locality = places[0] if len(places) == 1 else None
             rows = ()
-            if (len(places) <= 1 and _published_cognition_enabled() and shared_knowledge_authority()
+            if detail:
+                locality = detail_locality(detail, places) if not recognition.get("unresolved_specific") else None
+            can_resolve = locality is not None if detail else len(places) <= 1
+            if (can_resolve and _published_cognition_enabled() and shared_knowledge_authority()
                     and (_enabled() or stopped_review_enabled())):
                 rows = load_typed_claims()
-            result, gap = festival_outcome(q, locality=locality, rows=rows, today=datetime.now(LOCAL).date())
+            result, gap = festival_outcome(q, locality=locality, rows=rows, today=today)
             answer = response(gap, result=result, subjects=entities)
             festival_scope = festival_dialogue_scope(q, place=locality["name"] if locality else "")
             if festival_scope:
@@ -1656,6 +1665,34 @@ class ConversationIntelligenceEngine:
                 result = (synthesize(history) if _published_cognition_enabled()
                           else _synthesize_facets(history, {}, allow_catalog=False))
                 return response(result=result, subjects=entities)
+        if not operational_parts and not compared and q.casefold().startswith("khi "):
+            from answer_recovery import reviewed_site_observation, site_observation_scope
+
+            if site_scope := site_observation_scope(q, recognition):
+                primary = "TOURISM"
+                intents = [primary, *(intent for intent in intents if intent != primary)]
+                if _published_cognition_enabled() and shared_knowledge_authority():
+                    from knowledge_layer import load_typed_claims
+
+                    observation = reviewed_site_observation(q, site_scope, load_typed_claims)
+                    if observation:
+                        return response(result=observation, subjects=entities)
+                return response("Chưa đủ nguồn để xác nhận chi tiết tại điểm tham quan này.", subjects=entities)
+        if not operational_parts and not compared and primary in {
+                "GENERAL_QA", "DESTINATION", "CULTURE", "RELIGION", "PEOPLE", "ADMIN", "FESTIVAL"}:
+            from answer_recovery import local_practice_target, reviewed_local_practice
+
+            if target := local_practice_target(q, recognition):
+                primary = target[0]
+                intents = [primary, *(intent for intent in intents if intent != primary)]
+                if _published_cognition_enabled() and shared_knowledge_authority():
+                    from knowledge_layer import load_typed_claims
+
+                    result = reviewed_local_practice(q, entities, target, load_typed_claims)
+                    if result:
+                        return response(result=result, subjects=entities)
+                return response("Chưa đủ nguồn đối chiếu về sinh hoạt của cộng đồng tại địa điểm này.",
+                                subjects=entities)
         from answer_recovery import coastal_community_target, unconfirmed_landmark_locality
         if (not operational_parts and not compared
                 and primary in {"GENERAL_QA", "DESTINATION", "TOURISM", "ARCHITECTURE", "CULTURE"}
@@ -2399,6 +2436,10 @@ class ConversationIntelligenceEngine:
         qn=_norm(q)
         intents=self.detect_intents(q)
         sovereignty_subjects = _sovereignty_subjects(q)
+        if sovereignty_subjects == ["Hoàng Sa"]:
+            from festival_outcomes import ritual_title_only
+            if ritual_title_only(q, today=datetime.now(LOCAL).date()):
+                sovereignty_subjects = []
         if sovereignty_subjects:
             subject_text = " và ".join(f"quần đảo {name}" for name in sovereignty_subjects)
             answer = (

@@ -94,6 +94,97 @@ def _sequence_question(text):
     return None
 
 
+# An edition's opening, venue or dedication needs a post-event report even
+# when the question does not include "đã". An explicit plan stays a plan.
+_EDITION_DETAIL = re.compile(
+    r"(?P<label>lễ hội|lễ|festival) (?P<title>[\w -]{3,85}?)"
+    r"(?: (?:ở|tại) (?P<before>[\w -]{2,45}))? "
+    r"(?:(?:năm )?(?P<year>[1-9]\d{3})|ngày (?P<date>\d{1,2}/\d{1,2}/[1-9]\d{3}))"
+    r"(?: (?:ở|tại) (?P<place>[\w ,.-]{2,60}?))? "
+    r"(?:đã )?(?P<action>khai mạc|diễn ra|được tổ chức) "
+    r"(?P<ask>(?:(?:khi nào|vào ngày nào)(?:, | và ))?(?:ở|tại) "
+    r"(?:đâu|(?:làng|đình|quảng trường|địa điểm) nào)"
+    r"(?: và (?:có (?:ý nghĩa|chủ đề) gì|kỷ niệm sự kiện nào|tưởng nhớ ai))?)"
+)
+
+
+def edition_detail(question, *, today):
+    if not isinstance(question, str) or len(question) > 220:
+        return None
+    text = _text(question).rstrip("?.")
+    if not text.startswith(("lễ ", "festival ")) or _PLAN.search(text):
+        return None
+    match = _EDITION_DETAIL.fullmatch(text)
+    if (not match or re.search(r"\b(?:lịch|sẽ|đang|thường|năm tới|dự định|âm lịch|không|chưa)\b", text)
+            or len(re.findall(r"\b[1-9]\d{3}\b", text)) != 1):
+        return None
+    if match["date"]:
+        day, month, year = map(int, match["date"].split("/"))
+        parsed = _date(f"{year:04}-{month:02}-{day:02}")
+        if not parsed or parsed >= today:
+            return None
+    elif int(match["year"]) >= today.year:
+        return None
+    return match
+
+
+def ritual_title_only(question, *, today):
+    """Only a closed edition and a venue/commemoration request qualify."""
+    match = edition_detail(question, today=today)
+    return bool(match and match["label"] in {"lễ", "lễ hội"}
+                and match["title"] == "khao lề thế lính hoàng sa"
+                and re.fullmatch(r"(?:đảo )?lý sơn(?:, (?:tỉnh )?quảng ngãi)?", match["place"] or "")
+                and not match["before"])
+
+
+def detail_locality(match, places):
+    """Keep an embedded landmark in the title or a written province qualifier."""
+    if not all(place.get("is_geographic") and place.get("recognition_status")
+               != "PENDING_OFFICIAL_RECONCILIATION" for place in places):
+        return None
+    if len(places) == 1:
+        return places[0]
+    if len(places) != 2:
+        return None
+    first, second = places
+    if (first.get("entity_type") == "LANDMARK" and first.get("parent_destination") == second["name"]
+            and _text(first["name"]) in match["title"] and match["place"] == _text(second["name"])):
+        return second
+    if (first.get("entity_type") == "DESTINATION" and first.get("admin_code")
+            and first["admin_code"] == second.get("admin_code")
+            and _text(second["name"]) in {_text(first.get("province")),
+                                        re.sub(r"^(?:tỉnh|thành phố) ", "", _text(first.get("province")))}
+            and match["place"] == _text(first["name"] + ", " + second["name"])):
+        return first
+    return None
+
+
+def _detail_supported(row, match, locality, activity_date):
+    """Only an exact reviewed question and its own dated evidence may answer."""
+    text = _text(row.get("value"))
+    name = _text(locality.get("name")) if locality else ""
+    title = match["title"]
+    if (not name or _text(row.get("entity")) != name or row.get("related_entity_id")
+            or re.search(r"[?？]|\b(?:khi nào|chủ đề gì|ở đâu|tại đâu|tưởng nhớ ai|ý nghĩa gì)\b", text)
+            or not all(re.search(r"\b" + re.escape(term) + r"\b", text) for term in (title, name))
+            or re.search(r"\b(?:chưa|không|hoãn|hủy|dự định|sẽ|theo lịch)\b", text)
+            or row.get("event_year") not in (None, activity_date.year)
+            or row["festival_outcome"]["year"] != activity_date.year):
+        return False
+    if any(place and place not in text for place in (match["before"], match["place"])):
+        return False
+    ask = match["ask"]
+    details = ("làng", "đình", "quảng trường", "chủ đề")
+    if any(word in ask and not re.search(r"\b" + word + r"\b", text) for word in details):
+        return False
+    if re.search(r"\b(?:ý nghĩa|kỷ niệm|tưởng nhớ)\b", ask) and not re.search(
+            r"\b(?:tưởng nhớ|kỷ niệm|tri ân|tưởng niệm|nhằm|cầu mùa)\b", text):
+        return False
+    dates = _period(text)[0]
+    return (dates == {activity_date} and (match["action"] != "khai mạc" or "khai mạc" in text)
+            and bool(re.search(r"\b(?:ở|tại|làng)\b", text)))
+
+
 def festival_outcome_request(question):
     text = festival_activity_question(question)
     festival_cue = re.search(r"\b(?:lễ hội|kỳ tháng|âm lịch)\b", text)
@@ -261,7 +352,12 @@ def cultural_festival_profile(entity, rows):
 def festival_outcome(question, *, locality=None, rows=(), today):
     text = festival_activity_question(question)
     names = {_text(name) for name in festival_names(question)}
+    detail = edition_detail(question, today=today)
     period = _period(text)
+    if detail:
+        names = {detail["title"]}
+        if detail["year"]:
+            period = (set(), set(), {detail["year"]}, set())
     days, edition_days, years, months = period
     first_day, last_day = bool(_FIRST_DAY.search(text)), bool(_LAST_DAY.search(text))
     full_day = bool(_COVERAGE.search(text) and last_day)
@@ -281,6 +377,7 @@ def festival_outcome(question, *, locality=None, rows=(), today):
     # an edition but by themselves do not establish an activity's occurrence.
     by_edition = defaultdict(lambda: defaultdict(list))
     has_recurring_edition = False
+    contradictory_editions = set()
     for row in rows:
         meta = row.get("festival_outcome")
         if (not isinstance(meta, dict) or row.get("domain") != "FESTIVAL_OUTCOME"
@@ -306,17 +403,35 @@ def festival_outcome(question, *, locality=None, rows=(), today):
             continue
         if kind == "LAST_DAY_PROGRAMME" and (activity_date != end or meta.get("all_activities_reviewed") is not True):
             continue
+        if detail:
+            if kind != "OTHER":
+                continue
+            # An approved cancellation of this activity remains relevant
+            # even if the publisher used a different question as the title.
+            if outcome != "OCCURRED" and _approved_answer(row):
+                contradictory_editions.add((row["entity_id"], meta["festival_id"], start, end, meta["year"]))
+            if _text(row.get("question")).rstrip("?.") != detail[0]:
+                continue
         if answer := _approved_answer(row):
+            if detail and (end > today or not _detail_supported(row, detail, locality, activity_date)):
+                return None, help_text
             edition = (row["entity_id"], meta["festival_id"], start, end, meta["year"])
             by_edition[edition][kind].append((outcome, activity_date, answer))
-    if len(by_edition) > 1:
+    if contradictory_editions.intersection(by_edition):
+        return None, help_text
+    if len(by_edition) > 1 or (detail and years and has_recurring_edition):
         return None, "Bạn có thể nêu địa phương và ngày tổ chức cụ thể của kỳ lễ hội cần kiểm tra? " + help_text
     by_activity = next(iter(by_edition.values()), {})
-    wanted = {"LAST_DAY_PROGRAMME"} if full_day else _activities(text)
+    wanted = {"OTHER"} if detail else {"LAST_DAY_PROGRAMME"} if full_day else _activities(text)
     if not wanted:
         wanted = set(by_activity) - {"LAST_DAY_PROGRAMME"}
     verified = {kind: reports for kind, reports in by_activity.items()
                 if kind in wanted and len({outcome for outcome, _, _ in reports}) == 1}
+    if detail and verified:
+        candidates = verified["OTHER"]
+        if (any(outcome != "OCCURRED" for outcome, _, _ in candidates)
+                or len({(day, _text(answer["answer"])) for _, day, answer in candidates}) != 1):
+            return None, "Chưa đủ chứng cứ thống nhất về chi tiết của kỳ lễ hội bạn hỏi."
     if not verified:
         if years and not months and not days and not edition_days and (has_recurring_edition or not by_edition):
             help_text = "Bạn có thể cho biết ngày tổ chức hoặc kỳ âm lịch của lễ hội? " + help_text
