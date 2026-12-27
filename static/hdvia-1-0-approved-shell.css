@@ -676,6 +676,41 @@ body .ai-live-answer-text { font-size: 17px !important; line-height: 1.7 !import
 .hdvia-reading-dialog .hdvia-narration-text p { font-size: var(--hdvia-reading-size) !important; }
 .hdvia-data-state { color: var(--hdvia-muted); font-size: 14px; display: block; }
 .hdvia-adaptive-section a { color: var(--hdvia-link); }
+/* Destination cards appear in both the conversation and the knowledge panel. */
+body .journey-page .ai-knowledge-item {
+  background: var(--hdvia-surface);
+  color: var(--hdvia-ink);
+  border-color: var(--hdvia-border);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body .journey-page .ai-knowledge-item > div:not(.ai-knowledge-image-wrap) {
+  color: var(--hdvia-ink);
+  font-size: 15px;
+  line-height: 1.6;
+}
+body .journey-page .ai-knowledge-item > div.ai-knowledge-item-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+body .journey-page .ai-knowledge-item b { color: var(--hdvia-ink); }
+body .journey-page .ai-knowledge-item .ai-knowledge-region { font-size: 14px; }
+body .journey-page .ai-knowledge-image-wrap .journey-image-source {
+  position: static;
+  display: block;
+  padding: 6px 0;
+  background: var(--hdvia-surface);
+  color: var(--hdvia-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+body .journey-page .ai-knowledge-item a[href],
+body .journey-page #hdvia-chat-log .is-assistant > :is(p, .guide-records, .hdvia-adaptive-section) a[href]:not(.btn) {
+  color: var(--hdvia-link) !important;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+  overflow-wrap: anywhere;
+}
 #hdvia-original-itinerary pre, .hdvia-operation-stop { white-space: pre-wrap; overflow-wrap: anywhere; }
 .hdvia-operation-stop {
   width: 100%; border: 1px solid var(--hdvia-border); border-radius: 8px;

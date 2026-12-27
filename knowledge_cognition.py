@@ -915,6 +915,11 @@ def plan_query(query, recognition, primary, *, typed_view=None):
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if not has_public_evidence(row): return ""
+    # The tourism database's item 16 covers Ngũ Hành Sơn alone. A city
+    # tag on that site record cannot establish a Đà Nẵng overview.
+    if (job["facet"] == "overview" and row["entity_id"] in {"dst:da-nang", "adm:48"}
+            and "https://csdl.vietnamtourism.gov.vn/dest/?item=16" in row["sources"]):
+        return ""
     # A relation-specific assertion needs an explicit pair request. Ordinary
     # facet jobs have no second identity, even if their primary entity matches.
     if row.get("related_entity_id"): return ""

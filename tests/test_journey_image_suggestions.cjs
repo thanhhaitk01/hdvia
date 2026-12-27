@@ -11,6 +11,7 @@ function section(start,end) {
   return src.slice(a,b);
 }
 class Element {
+  get childElementCount() {return this.children.filter(c => c instanceof Element).length;}
   get childNodes() {return this.children;}
   constructor(tag='div') {this.tag=tag;this.dataset={};this.children=[];this.hidden=false;this.isConnected=true;this.listeners={};}
   append(...children) {for(const c of children)this.appendChild(c);}
@@ -95,4 +96,102 @@ test('day eight without a matching forecast never borrows the first row',()=>{
 test('supplied programme retains precedence over proposed visit dates',()=>{
   const [first]=renderDays({operations:{kind:'SUPPLIED_TOUR',days:[{day:1,date:'2027-01-01'}]}});
   assert.deepEqual(first,{date:'2027-01-01',forecasts:['Mưa đầu năm']});
+});
+
+const airportTitle = 'File:2024 Da Nang International Airport (DAD) - international terminal - img 10.jpg';
+test('city image refuses airport title before decoding, keeps icon and hides credit', async () => {
+  const h = harness(async () => ({ok:true, json:async () => ({...good, title:airportTitle})}));
+  const c = card({placeImage:'Đà Nẵng'});
+  await h.api.resolveImage(c.n);
+  assert.equal(c.img.src, undefined);
+  assert.equal(c.source.hidden, true);
+  assert.equal(c.icon.hidden, false);
+});
+test('legacy station URLs on city cards fall back to a valid image and its attribution', async () => {
+  for (const fields of [
+    {imageUrl:'https://example.invalid/' + encodeURIComponent(airportTitle)},
+    {imageSource:'https://example.invalid/wiki/File:' + encodeURIComponent('Nhà_ga_Đà_Nẵng.jpg')},
+    {imageTitle:'Da Nang railway station'},
+  ]) {
+    const h = harness();
+    const c = card({...curated, placeImage:'Đà Nẵng', ...fields});
+    await h.api.resolveImage(c.n);
+    assert.equal(h.calls.length, 1);
+    assert.equal(c.img.src, good.image_url);
+    assert.equal(c.source.querySelector('a').href, good.source_url);
+  }
+});
+test('an explicitly rejected saved image is never decoded', async () => {
+  const h = harness(async () => ({ok:false, status:404}));
+  const c = card({...curated, imageStatus:'IMAGE_TRUTH_REJECTED'});
+  await h.api.resolveImage(c.n);
+  assert.equal(c.img.src, undefined);
+  assert.equal(c.icon.hidden, false);
+});
+test('requested transport locations and genuine city photos stay visible', async () => {
+  for (const [placeImage, imageTitle] of [
+    ['Sân bay Đà Nẵng', airportTitle],
+    ['Ga Đà Nẵng', 'Da Nang railway station'],
+    ['Đà Nẵng', 'Cầu Rồng - Đà Nẵng'],
+    ['Đà Nẵng', 'Da Nang Panorama'],
+  ]) {
+    const h = harness();
+    const c = card({...curated, placeImage, placeType:'Đô thị', imageTitle,
+      imageSource:'https://airport.example.invalid/file?from=airport'});
+    await h.api.resolveImage(c.n);
+    assert.equal(h.calls.length, 0);
+    assert.equal(c.img.hidden, false);
+    assert.equal(c.source.hidden, false);
+  }
+});
+
+const observation = 'Ở Đà Nẵng, Ngũ Hành Sơn nổi bật với những sườn núi dốc và đá cẩm thạch nhiều màu. ' +
+  'Khi quan sát đá, khách có thể nhận ra các sắc trắng sữa, hồng và xám có vân đỏ.';
+const reply = 'Đà Nẵng:\n• Tổng quan: ' + observation;
+function renderEvidence(answerText, facts, preserveLink = false) {
+  const ctx = vm.createContext({URL, document:{createElement:t => new Element(t)}});
+  vm.runInContext(section('  function make(', '  function norm(') +
+    section('  function httpsUrl(', '  function appendVerifiedSources(') +
+    section('  const contentLabels =', '  function renderStructuredResult('), ctx);
+  const pending = new Element(), heading = new Element('strong'), answer = new Element('p');
+  heading.className = 'hdvia-chat-speaker';
+  heading.after = state => pending.append(state);
+  pending.append(heading, answer);
+  answer.textContent = answerText;
+  if (preserveLink) answer.append(new Element('a'));
+  ctx.renderAdaptive({schema_version:1, kind:'DESTINATION_PROFILE', state:'VERIFIED',
+    subjects:[{label:'Đà Nẵng'}], sources:[{url:'https://example.invalid/one'}, {url:'https://example.invalid/two'}],
+    sections:[{kind:'FACTS', title:'Tổng quan', state:'VERIFIED', subject_ref:0, facts}]
+  }, pending, answer);
+  return {answer, details:pending.querySelector('details')};
+}
+test('a complete quoted fact moves its original citations inline without repeating a facts box', () => {
+  const {answer, details} = renderEvidence(reply, [{text:observation, source_refs:[0,1]}]);
+  assert.equal(details, null);
+  assert.equal(answer.children.filter(value => typeof value === 'string').join(''), reply);
+  assert.deepEqual(answer.querySelectorAll('a').map(a => a.href), ['https://example.invalid/one', 'https://example.invalid/two']);
+  assert.equal(answer.querySelector('a').rel, 'noopener noreferrer');
+});
+test('only repeated evidence is moved, new information keeps its own source', () => {
+  const extra = 'Quần thể gồm năm ngọn núi.';
+  const {answer, details} = renderEvidence(reply, [
+    {text:observation.normalize('NFD'), source_refs:[0]}, {text:extra, source_refs:[1]},
+  ]);
+  assert.equal(answer.querySelector('a').href, 'https://example.invalid/one');
+  assert.equal(details.querySelectorAll('p').length, 1);
+  assert.equal(details.querySelector('p').textContent, extra);
+  assert.equal(details.querySelector('p').querySelector('a').href, 'https://example.invalid/two');
+});
+test('partial matches, unlinked evidence and existing guide links stay intact', () => {
+  for (const [text, fact, refs, guide] of [
+    ['Không có năm ngọn núi.', 'có năm ngọn núi.', [0], false],
+    ['Dài 50 km.', 'Dài 5', [0], false],
+    [reply, observation, [], false],
+    [reply, observation, [0], true],
+  ]) {
+    const {answer, details} = renderEvidence(text, [{text:fact, source_refs:refs}], guide);
+    assert.equal(answer.textContent, text);
+    assert.equal(answer.querySelectorAll('a').length, guide ? 1 : 0);
+    assert.equal(details.querySelector('p').textContent, fact);
+  }
 });

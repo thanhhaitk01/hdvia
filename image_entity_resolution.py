@@ -42,6 +42,35 @@ def _usable_references(candidate):
             and ("source_url" not in candidate or _media_https_url(candidate["source_url"])))
 
 
+_FACILITY_SUBJECTS = (
+    re.compile(r"\b(?:airport|airfield|aerodrome|san bay|cang hang khong)\b"),
+    re.compile(r"\b(?:railway station|railroad station|train station|rail station|ga duong sat|ga tau hoa)\b"),
+    re.compile(r"\b(?:bus station|bus terminal|ben xe)\b"),
+)
+_TERMINAL = re.compile(r"\b(?:terminal|nha ga)\b")
+_STATION_PREFIX = re.compile(r"^(?:file:\s*)?ga[ _-]", re.IGNORECASE)
+
+
+def _compatible_subject(name, item):
+    """A city name and nearby coordinates also match its transport facilities."""
+    # Titles and object names describe the photo. Free-form descriptions can
+    # mention other sites, e.g. directions to a monument from the airport.
+    def subject(value):
+        # Recognize "Ga Đà Nẵng" before stripping accents (gà means chicken).
+        raw = unicodedata.normalize("NFC", str(value or "").strip())
+        return normalize(_STATION_PREFIX.sub("railway station ", raw))
+
+    requested = subject(name)
+    for label in (subject(item.get("title")), subject(item.get("caption"))):
+        if any(pattern.search(label) and not pattern.search(requested)
+               for pattern in _FACILITY_SUBJECTS):
+            return False
+        if (_TERMINAL.search(label) and not _TERMINAL.search(requested)
+                and not any(pattern.search(requested) for pattern in _FACILITY_SUBJECTS)):
+            return False
+    return True
+
+
 class VerifiedImageResolver:
     VERSION = "1.32.3-image-truth-gateway"
     MIN_CONFIDENCE = 78
@@ -356,7 +385,7 @@ class VerifiedImageResolver:
         candidates: List[Dict[str, Any]] = []
 
         def eligible(item, direct=False):
-            return _usable_references(item) and (
+            return _usable_references(item) and _compatible_subject(original, item) and (
                 not require_geography or (
                     license_reuse_allowed(item.get("license")) and
                     (direct or (point is not None and self._near_point(item.get("lat"), item.get("lon"), point)))

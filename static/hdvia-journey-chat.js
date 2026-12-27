@@ -148,12 +148,31 @@
     if (seen.size) parent.append(group);
   }
 
+  // Saved profiles can predate the server's city image filter. Only consider
+  // explicit transport subjects in titles or filenames, never host/query text.
+  function transportPhotoOnCityCard(node, title, image, source) {
+    function words(value) {
+      return norm(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d").replace(/[^a-z0-9]+/g, " ").trim();
+    }
+    const name = words(node.dataset.placeImage);
+    const transport = /\b(?:airport|international terminal|domestic terminal|(?:railway|train|rail) station|san bay|nha ga|cang hang khong)\b/;
+    if (transport.test(name) || /^ga /.test(name)) return false;
+    const city = /^(?:tp |thanh pho |da nang$|danang$)/.test(name) ||
+      /\b(?:do thi|thanh pho|city)\b/.test(words(node.dataset.placeType));
+    if (!city) return false;
+    const filename = url => {
+      const last = url.pathname.split("/").pop();
+      try { return decodeURIComponent(last); } catch (_) { return last; }
+    };
+    return [title, filename(image), filename(source)].some(value => transport.test(words(value)));
+  }
   async function applyImage(node, data) {
     const url = httpsUrl(data && data.image_url);
     const link = httpsUrl(data && data.source_url);
     const license = data && (data.provenance || {}).license;
     const img = node.querySelector("img");
-    if (!url || !link || !license || !img) return false;
+    if (!url || !link || !license || !img || transportPhotoOnCityCard(node, data.title, url, link)) return false;
 
     revealIcon(node);
     // Load eagerly once the viewport queue picks this card up.
@@ -226,8 +245,9 @@
   async function resolveImage(node) {
     const query = String(node.dataset.placeImage || "").trim();
     if (!query) return;
-    if (await applyImage(node, {
-      image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist,
+    const rejected = ["IMAGE_TRUTH_REJECTED", "LICENSE_REJECTED", "ATTRIBUTION_REQUIRED"];
+    if (!rejected.includes(node.dataset.imageStatus) && await applyImage(node, {
+      image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist, title: node.dataset.imageTitle,
       source_url: node.dataset.imageSource, provenance: { license: node.dataset.imageLicense }
     })) {
       node.dataset.imageResolved = "1";
@@ -270,7 +290,8 @@
   function imageMetadata(node, name, info, point = info) {
     node.dataset.placeImage = name;
     for (const [key, value] of Object.entries({
-      lat: point.lat, lon: point.lon, imageUrl: info.image_url,
+      lat: point.lat, lon: point.lon, placeType: info.type, imageTitle: info.image_title,
+      imageStatus: info.image_status, imageUrl: info.image_url,
       imageLicense: info.image_license, imageArtist: info.image_artist, imageSource: info.image_source_url
     })) {
       if (value != null && value !== "") node.dataset[key] = value;
@@ -610,7 +631,21 @@
     update();
   }
 
-  function renderAdaptive(content, pending) {
+  // Match only whole statements, including the labelled bullets used for
+  // profiles. Never treat a substring of a negation or a longer number as proof.
+  function displayedFactEnd(answer, fact) {
+    const value = String(fact || "").trim().normalize("NFC");
+    if (!value) return -1;
+    for (let i = answer.indexOf(value); i >= 0; i = answer.indexOf(value, i + 1)) {
+      const end = i + value.length;
+      if (/(?:^|[\n•:!?…]|\.\s)\s*$/u.test(answer.slice(0, i)) &&
+          (/^[.!?…]$/u.test(value.slice(-1)) || /^[ \t]*(?:$|\n|[.!?…](?:\s|$))/u.test(answer.slice(end)))) {
+        return end;
+      }
+    }
+    return -1;
+  }
+  function renderAdaptive(content, pending, answer) {
     if (content?.schema_version !== 1 || !contentLabels[content.kind]) return;
     pending.dataset.contentKind = content.kind;
     const title = (content.subjects || []).map(subject => subject.label).join(" · ") || contentLabels[content.kind];
@@ -622,6 +657,10 @@
       const state = make("small", "hdvia-data-state", stateLabels[content.state]);
       heading.after(state);
     }
+    // Keep hand-built guide links, other subjects and collapsed analyses intact.
+    const visible = answer?.childElementCount === 0 && (content.subjects || []).length <= 1
+      ? answer.textContent.normalize("NFC") : "";
+    const citations = new Map();
     for (const section of content.sections || []) {
       if (section.kind === "GUIDE_SCRIPT" && section.state === "DRAFT" && section.paragraphs?.length) {
         const details = make("details", "hdvia-adaptive-section");
@@ -654,20 +693,38 @@
       details.open = content.kind === "DESTINATION_PROFILE";
       details.append(make("summary", "", summary));
       for (const fact of section.facts || []) {
-        const text = make("p", "", fact.text);
-        for (const [index, ref] of (fact.source_refs || []).entries()) {
+        const end = section.state === "VERIFIED" ? displayedFactEnd(visible, fact.text) : -1;
+        const links = [];
+        for (const ref of fact.source_refs || []) {
           const url = httpsUrl(content.sources?.[ref]?.url);
-          if (!url) continue;
-          const link = make("a", "", " [" + (index + 1) + "]");
-          link.href = url;
+          if (!url || url.username || url.password || !Number.isInteger(ref)) continue;
+          const link = make("a", "", " [" + (ref + 1) + "]");
+          link.href = url.href;
+          link.setAttribute("aria-label", "Nguồn " + (ref + 1) + " · " + url.hostname);
           link.rel = "noopener noreferrer";
           link.target = "_blank";
-          text.append(link);
+          links.push(link);
         }
+        if (end >= 0 && links.length) {
+          if (!citations.has(end)) citations.set(end, new Map());
+          for (const link of links) citations.get(end).set(link.href, link);
+          continue;
+        }
+        const text = make("p", "", fact.text);
+        text.append(...links);
         details.append(text);
       }
-      if (section.facts?.length) pending.append(details);
+      if (details.childElementCount > 1) pending.append(details);
       else if (section.state !== content.state) pending.append(make("p", "hdvia-data-state", summary));
+    }
+    if (citations.size) {
+      let start = 0;
+      answer.textContent = "";
+      for (const end of [...citations.keys()].sort((a, b) => a - b)) {
+        answer.append(visible.slice(start, end), ...citations.get(end).values());
+        start = end;
+      }
+      answer.append(visible.slice(start));
     }
   }
 
@@ -1204,7 +1261,7 @@
           link.rel = "noopener noreferrer";
           pending.appendChild(link);
         }
-        renderAdaptive(data.adaptive_content, pending);
+        renderAdaptive(data.adaptive_content, pending, answer);
         if (data.departure_proposal?.token && data.departure_proposal?.date) {
           const confirm = make("button", "btn primary", "Xác nhận ngày khởi hành " + data.departure_proposal.date);
           confirm.type = "button";
