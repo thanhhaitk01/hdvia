@@ -1,0 +1,56 @@
+name: HDVIA cfce77ec controller dry manifest
+on:
+  push:
+    branches: [qa/hdvia-preview-controller-cfce77ec]
+    paths:
+      - '.github/workflows/hdvia-preview-controller-cfce77ec-qa.yml'
+permissions:
+  contents: read
+jobs:
+  dry:
+    if: github.repository == 'thanhhaitk01/hdvia' && github.ref == 'refs/heads/qa/hdvia-preview-controller-cfce77ec'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      HDVIA_REPOSITORY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+    steps:
+      - name: Require repository STOP and review-only branch
+        run: |
+          set -euo pipefail
+          test "$HDVIA_REPOSITORY_STOP" = 1
+          test "$GITHUB_REF" = refs/heads/qa/hdvia-preview-controller-cfce77ec
+      - name: Checkout controller
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: controller
+          persist-credentials: false
+      - name: Checkout exact application candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: cfce77ecd0ec144ef41e42e05674b99a26132b8a
+          path: candidate
+          persist-credentials: false
+
+      - name: Run offline controller tests
+        run: python3 -B -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
+      - name: Confirm the PR 100 contents without a deployment token
+        run: |
+          python3 -I -B - <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+          sys.path.insert(0, str(Path("controller/.github/hdvia-staging").resolve()))
+          import deploy_preview as m
+          source = Path("candidate").resolve()
+          m.require([m.SHA, m.TREE] == ["cfce77ecd0ec144ef41e42e05674b99a26132b8a", "b2f236050975c580083747b5c5c4a69263e44c5b"], "Wrong controller pins")
+          m.require(m.git(source,"rev-parse","HEAD","HEAD^{tree}").decode().splitlines() == [m.SHA,m.TREE], "Changed candidate")
+          m.require(not m.git(source,"status","--porcelain","--untracked-files=all"),"Dirty source")
+          cfg=json.loads((source/"vercel.json").read_text())
+          m.require(cfg["git"]["deploymentEnabled"] is False and not cfg.get("crons"),"Unexpected automation")
+          files, content=m.source_files(source)
+          digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+          m.require(len(files)==1450 and digest=="5a6554ff40cd4cdbd5446f1804891b4ad7291c68aab3e0a5546d47ec51be5eb5","Changed manifest")
+          payload=m.preview_payload(files)
+          m.require(set(payload)=={"name","project","env","files","gitMetadata","meta"} and payload["project"]==m.PROJECT,"Invalid Preview request")
+          m.require(payload["env"]=={"HDVIA_SELF_DELETE_ACCOUNT_IP":"1"} and payload["meta"]["hdviaMapAdmission"]=="NONE_STOPPED","Invalid deployment scope")
+          print("Dry manifest for PR 100",m.SHA,m.TREE,len(files),digest)
+          PY
