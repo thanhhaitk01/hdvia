@@ -1,4 +1,4 @@
-name: HDVIA 1.0 protected staging Preview - cf3d3cac single protected build, read preflight fix
+name: HDVIA 1.0 protected staging Preview - 8f72be7a PR 100 single build
 on:
   push:
     branches: [infra/hdvia-staging-deploy-d28e05d2]
@@ -17,7 +17,7 @@ jobs:
       github.event_name == 'push' &&
       github.repository == 'thanhhaitk01/hdvia' &&
       github.ref == 'refs/heads/infra/hdvia-staging-deploy-d28e05d2' &&
-      github.event.head_commit.message == 'Request HDVIA Preview cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4'
+      github.event.head_commit.message == 'Request HDVIA Preview 8f72be7a584be07807231792cf4773659e1e8b30'
     environment: hdvia-preview-qa
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -57,15 +57,15 @@ jobs:
           if not any(r.get("state")=="approved" and r.get("user",{}).get("login")=="thanhhaitk01"
                      for r in relevant) or any(r.get("state")=="rejected" for r in relevant):
               raise SystemExit("HOLD: no explicit owner approval for protected Preview environment")
-          pr=urllib.request.Request("https://api.github.com/repos/thanhhaitk01/hdvia/pulls/68",headers={
+          pr=urllib.request.Request("https://api.github.com/repos/thanhhaitk01/hdvia/pulls/100",headers={
               "Authorization":"Bearer "+os.environ["GITHUB_TOKEN"],"Accept":"application/vnd.github+json"})
           try:
               with urllib.request.build_opener(NoRedirect()).open(pr,timeout=15) as resp:
                   data=json.loads(resp.read(1500000))
               assert data["state"]=="open" and data["draft"] is True and data["merged"] is False
-              assert data["head"]["sha"]=="cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4"
-              assert data["head"]["ref"]=="codex/hdvia-1-0-operational-readiness" and data["head"]["repo"]["full_name"]=="thanhhaitk01/hdvia"
-              assert data["base"]["sha"]=="fb97b55675ff512ca2a8d2b1ab8578442a96febc" and data["base"]["ref"]=="main"
+              assert data["head"]["sha"]=="8f72be7a584be07807231792cf4773659e1e8b30"
+              assert data["head"]["ref"]=="qa/verify-web-reference-sources" and data["head"]["repo"]["full_name"]=="thanhhaitk01/hdvia"
+              assert data["base"]["sha"]=="66faa1e3a967e9b5acfe1d77ff3509c4f7f4b521" and data["base"]["ref"]=="main"
           except Exception:
               raise SystemExit("HOLD: candidate or base changed or cannot be confirmed") from None
           def read_json(path):
@@ -75,16 +75,25 @@ jobs:
                   return json.loads(resp.read(3000000))
           try:
               head=data['head']['sha']
-              receipt=read_json('actions/runs/50835753302')
-              assert receipt['head_sha']=='e2aecc52a7f74ca7be540ac28e73c4954af86e25' and receipt['event']=='push'
-              assert receipt['head_branch']=='qa/hdvia-ui-94f6fbeb'
+              receipt=read_json('actions/runs/52183466682')
+              assert receipt['head_sha']=='886dcc669f568b5867c0ba130f8c1be539eee05a' and receipt['event']=='push'
+              assert receipt['head_branch']=='qa/hdvia-preview-controller-8f72be7a'
               assert receipt['conclusion']=='success' and receipt['run_attempt']==1
-              ck=read_json('commits/'+head+'/check-runs?per_page=100')
+              ck=read_json('commits/'+head+'/check-runs?filter=all&per_page=100')
               rows=ck['check_runs']
               assert ck['total_count']==len(rows) and len(rows)<100
+              pins={'regression': (52180423572, 161356295143), 'controls': (52180423360, 161356499883), 'shared-checkpoint': (52180423443, 161356295135), 'Knowledge ledger and B2 (PostgreSQL 16)': (52180423408, 161356295394), 'Knowledge ledger and B2 (PostgreSQL 18)': (52180423408, 161356295714), 'performance': (52180423408, 161356295716)}
               required=['controls', 'Knowledge ledger and B2 (PostgreSQL 16)', 'Knowledge ledger and B2 (PostgreSQL 18)', 'performance', 'shared-checkpoint', 'regression']
               for name in required:
-                  hits=[row for row in rows if row['name']==name]
+                  run_id,job_id=pins[name]
+                  check=read_json('actions/runs/'+str(run_id))
+                  assert check['id']==run_id and check['head_sha']==head and check['head_branch']==data['head']['ref']
+                  assert check['event']=='pull_request' and check['status']=='completed' and check['conclusion']=='success'
+                  assert any(pr['number']==100 and pr['head']['sha']==head for pr in check['pull_requests'])
+                  job=read_json('actions/jobs/'+str(job_id))
+                  assert (job['id'],job['run_id'],job['name'],job['head_sha'])==(job_id,run_id,name,head)
+                  assert job['status']=='completed' and job['conclusion']=='success'
+                  hits=[row for row in rows if row['name']==name and row['url']==job['check_run_url'] and row['check_suite']['id']==check['check_suite_id']]
                   assert len(hits)==1
                   item=hits[0]
                   assert item['app']['slug']=='github-actions' and item['head_sha']==head
@@ -98,23 +107,23 @@ jobs:
       - name: Checkout immutable QA-reviewed controller
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: fe09eb3c7f99c4dc0982d32b3efaf75a9528b486
+          ref: 886dcc669f568b5867c0ba130f8c1be539eee05a
           path: controller
           persist-credentials: false
       - name: Checkout immutable application candidate
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
+          ref: 8f72be7a584be07807231792cf4773659e1e8b30
           path: candidate
           persist-credentials: false
       - name: Verify exact SHA and trees, controller tests and dry manifest without secrets
         run: |
           set -euo pipefail
-          test "$(git -C controller rev-parse HEAD)" = fe09eb3c7f99c4dc0982d32b3efaf75a9528b486
-          test "$(git -C controller rev-parse HEAD^{tree})" = 41813e5f6ec7ae932bed9010f5b6bc584912aad6
-          test "$(git -C candidate rev-parse HEAD)" = cf3d3cac9de86c519e32fd8c1823989c2bc7b3e4
-          test "$(git -C candidate rev-parse HEAD^{tree})" = 63b3affa195e8b8bddc84bd5d0c4976517a13496
-          python3 -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
+          test "$(git -C controller rev-parse HEAD)" = 886dcc669f568b5867c0ba130f8c1be539eee05a
+          test "$(git -C controller rev-parse HEAD^{tree})" = 36873b3737ad09bf590d06333854296956f814e1
+          test "$(git -C candidate rev-parse HEAD)" = 8f72be7a584be07807231792cf4773659e1e8b30
+          test "$(git -C candidate rev-parse HEAD^{tree})" = 79060adcc3b4151599692aecc9a0fbab4f7e68eb
+          python3 -B -m unittest discover -s controller/.github/hdvia-staging -p test_deploy_preview_identity.py -v
           python3 -I - <<'PY'
           from importlib.util import spec_from_file_location,module_from_spec
           from pathlib import Path
@@ -125,11 +134,11 @@ jobs:
           m.admit(p)
           files,_=m.source_files(p)
           digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-          m.require(digest=="e24f545c5f8efa65fa45c36b293285278c673be30fef1d2b53db796f2b87825d" and len(files)==1226,"Manifest differs from QA-reviewed dry plan")
+          m.require(digest=="dd05d66f69c78e3f7d5c96710bfab66ac426d60cd3463a9373646cbc3d0795a1" and len(files)==1450,"Manifest differs from QA-reviewed dry plan")
           m.require(m.preview_payload(files)["meta"]["hdviaMapAdmission"]=="NONE_STOPPED","Unexpected map admission")
           m.require(m.preview_payload(files).get("env")=={"HDVIA_SELF_DELETE_ACCOUNT_IP":"1"},"Only the approved deployment-scoped account flag is allowed")
           m.require(m.preview_payload(files)["meta"]["hdviaAccountIPPolicy"]=="omit-v1","Account policy receipt missing")
-          print("Verified exact STOP-only manifest, 1226 files; no unreviewed pack")
+          print("Verified exact STOP-only manifest, 1450 files; no unreviewed pack")
           PY
       - name: Require recent read-only hdvia_preview proof and three enabled erasure triggers
         run: |
@@ -140,7 +149,7 @@ jobs:
           observed=[{'tgname': 'hdvia_omit_late_account_ip', 'tgenabled': 'O', 'relname': 'audit_logs', 'proname': 'hdvia_omit_late_account_ip'}, {'tgname': 'hdvia_purge_self_deleted_journeys', 'tgenabled': 'O', 'relname': 'users', 'proname': 'hdvia_purge_self_deleted_journeys'}, {'tgname': 'hdvia_remove_self_account_ip', 'tgenabled': 'O', 'relname': 'users', 'proname': 'hdvia_remove_self_account_ip'}]
           expected={'hdvia_remove_self_account_ip':'users','hdvia_purge_self_deleted_journeys':'users','hdvia_omit_late_account_ip':'audit_logs'}
           assert len(observed)==3 and {r['tgname']:r['relname'] for r in observed if r['tgenabled']=='O' and r['proname']==r['tgname']}==expected
-          age=(datetime.now(timezone.utc)-datetime.fromisoformat('2026-12-21T15:36:22.815+00:00')).total_seconds()
+          age=(datetime.now(timezone.utc)-datetime.fromisoformat('2026-12-27T22:47:58.986000+00:00')).total_seconds()
           if not -30 <= age <= 3600:
               raise SystemExit("HOLD: control-plane proof expired. Refresh before requesting a new review.")
           print('Read-only hdvia_preview preflight is within its time window')
@@ -155,7 +164,7 @@ jobs:
           import os
           spec=spec_from_file_location("reviewed_controller",Path("controller/.github/hdvia-staging/deploy_preview.py").resolve())
           m=module_from_spec(spec);spec.loader.exec_module(m)
-          expected_latest='dpl_H6BoBspyRsa4Z6xZCPSAkZZiLJU2'
+
           original=m.vercel_api
           def readonly(token,method,path,**kwargs):
               m.require(method=='GET','Preflight is GET only')
@@ -163,17 +172,12 @@ jobs:
           m.vercel_api=readonly
           def guarded_preflight(token):
               m.verify_preview_preflight(token)
-              domains=m.vercel_api(token,"GET",f"/v9/projects/{m.PROJECT}/domains",query={"limit":100})
-              rows=domains.get("domains")
-              m.require(isinstance(rows,list) and len(rows)<100 and not (domains.get("pagination") or {}).get("next"),"Domain list incomplete")
-              m.require(all(isinstance(row.get("name"),str) and row["name"].lower().endswith(".vercel.app") for row in rows),"Staging has a non-Vercel domain")
-              latest=m.vercel_api(token,"GET","/v7/deployments",query={"projectId":m.PROJECT,"limit":1})
-              rows=latest.get("deployments") or []
-              m.require(len(rows)==1 and (rows[0].get("id") or rows[0].get("uid"))==expected_latest,"Latest deployment changed; do not create a duplicate")
-              print("Live domain list and unchanged previous deployment verified")
+              print("Verified domain inventory, predecessor and Production binding")
           try:
               m.admit(Path('candidate').resolve())
               guarded_preflight(os.environ['VERCEL_STAGING_DEPLOY_TOKEN'])
+          except m.Hold as exc:
+              raise SystemExit('HOLD: '+str(exc)) from None
           except Exception as exc:
               raise SystemExit('HOLD: staging preflight '+type(exc).__name__) from None
           PY
@@ -190,7 +194,7 @@ jobs:
           original_api=m.vercel_api
           original_preflight=m.verify_preview_preflight
           original_files=m.source_files
-          expected_latest="dpl_H6BoBspyRsa4Z6xZCPSAkZZiLJU2"
+
           creation_attempted=False
           def guarded_api(token,method,path,**kwargs):
               global creation_attempted
@@ -203,24 +207,22 @@ jobs:
                       m.require(body.get("meta",{}).get("hdviaMapAdmission")=="NONE_STOPPED","Unexpected map admission")
                       m.require(body.get("env")=={"HDVIA_SELF_DELETE_ACCOUNT_IP":"1"} and body.get("meta",{}).get("hdviaAccountIPPolicy")=="omit-v1","Wrong deployment account policy")
                       m.require(not any(k in body for k in ("customEnvironmentSlugOrId","deploymentId","build","projectSettings")),"Disallowed deployment override")
+                      from datetime import datetime,timezone
+                      age=(datetime.now(timezone.utc)-datetime.fromisoformat('2026-12-27T22:47:58.986000+00:00')).total_seconds()
+                      m.require(-30<=age<=3600,'Preview proof expired during file transfer')
+                      m.require(set(body)=={'name','project','env','files','gitMetadata','meta'},'Unexpected payload fields')
+                      m.require(body['gitMetadata']=={'commitSha':m.SHA,'commitRef':m.CANDIDATE_BRANCH},'Unexpected deployment branch')
                       creation_attempted=True
               else:
                   m.require(method=="GET","Unexpected Vercel method")
               return original_api(token,method,path,**kwargs)
           def guarded_preflight(token):
               original_preflight(token)
-              domains=guarded_api(token,"GET",f"/v9/projects/{m.PROJECT}/domains",query={"limit":100})
-              rows=domains.get("domains")
-              m.require(isinstance(rows,list) and len(rows)<100 and not (domains.get("pagination") or {}).get("next"),"Domain list incomplete")
-              m.require(all(isinstance(row.get("name"),str) and row["name"].lower().endswith(".vercel.app") for row in rows),"Staging has a non-Vercel domain")
-              latest=guarded_api(token,"GET","/v7/deployments",query={"projectId":m.PROJECT,"limit":1})
-              rows=latest.get("deployments") or []
-              m.require(len(rows)==1 and (rows[0].get("id") or rows[0].get("uid"))==expected_latest,"Latest deployment changed; do not create a duplicate")
-              print("Live domain list and unchanged previous deployment verified")
+              print("Verified domain inventory, predecessor and Production binding")
           def verified_files(source):
               files,contents=original_files(source)
               digest=hashlib.sha256(json.dumps(files,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-              m.require(digest=="e24f545c5f8efa65fa45c36b293285278c673be30fef1d2b53db796f2b87825d" and len(files)==1226,"Dry plan mismatch")
+              m.require(digest=="dd05d66f69c78e3f7d5c96710bfab66ac426d60cd3463a9373646cbc3d0795a1" and len(files)==1450,"Dry plan mismatch")
               return files,contents
           m.vercel_api=guarded_api
           m.verify_preview_preflight=guarded_preflight
