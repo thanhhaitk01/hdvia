@@ -200,7 +200,26 @@ def _statement_without_theme(value):
     return _text(text[:label.start()] + " " + tail)
 
 
-def _asserts_opening(text, title, year):
+def _opening_statement(value, title):
+    """Keep one opening assertion. A denial elsewhere needs an explicit, distinct object."""
+    statements = re.split(r"(?<=[.!?;])\s+", " ".join(unicodedata.normalize("NFC", value).split()))
+    candidates = []
+    for statement in statements:
+        part = _text(statement)
+        if "khai mạc" in part and title in part:
+            candidates.append(statement)
+            continue
+        if re.fullmatch(
+                r"(?:ban tổ chức|đại diện ban tổ chức) (?:đã )?(?:bác bỏ|phủ nhận) "
+                r"(?:tin đồn|thông tin|tin) (?:về )?(?:giá vé|(?:việc )?lễ hội (?:bị )?hủy)[.!]?", part):
+            continue
+        if re.search(r"\b(?:khai mạc|bác bỏ|phủ nhận|bác tin|cải chính|đính chính|sai sự thật|"
+                     r"hủy|hoãn|chưa|không|tin đồn|rút lại|thu hồi)\b", part):
+            return None
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _asserts_opening(text, title, year, locality):
     """Bind a reported opening to this edition, outside any quoted theme."""
     if re.search(
             r"\b(?:bác bỏ|phủ nhận|bác tin|bác thông tin|đính chính|cải chính|sai sự thật|"
@@ -210,17 +229,33 @@ def _asserts_opening(text, title, year):
     event = rf"(?:lễ hội |lễ |festival )?{re.escape(title)}(?: (?:năm )?{year})?"
     ceremony = rf"lễ khai mạc (?:của )?{event}"
     occurred = r"(?:đã )?(?:chính thức |long trọng )?diễn ra"
-    return bool(re.search(
+    opening = re.search(
         rf"\b(?:{event} (?:đã )?(?:chính thức |long trọng )?(?:được )?khai mạc"
-        rf"|{occurred} {ceremony}|{ceremony} {occurred})\b", text))
+        rf"|{occurred} {ceremony}|{ceremony} {occurred})\b", text)
+    if not opening:
+        return False
+    if not locality:
+        return True
+    # A place in the delegation, a second event or its title is not a venue.
+    # After the event and date are consumed, require a single locative phrase.
+    frame = text[:opening.start()] + " " + text[opening.end():]
+    frame = re.sub(r"(?:(?:sáng|trưa|chiều|tối|ngày) )?" + _DATE, " ", frame)
+    frame = re.sub(r"\s+", " ", frame).strip(" ,.")
+    frame = re.sub(r"(?:,? (?:với|có|mang))?(?: chủ đề\b.*)?$", "", frame).strip(" ,.")
+    return bool(re.fullmatch(
+        r"(?:ở|tại) (?:[\w –-]{1,65}(?:, | ở | tại ))?(?:thành phố |tỉnh )?"
+        + re.escape(locality), frame))
 
 
 def _detail_supported(row, match, locality, activity_date):
     """Only an exact reviewed question and its own dated evidence may answer."""
-    text = _text(row.get("value"))
+    raw = row.get("value")
+    if match["action"] == "khai mạc" and isinstance(raw, str):
+        raw = _opening_statement(raw, match["title"])
+    text = _text(raw)
     ask = match["ask"]
     if "chủ đề" in ask and text:
-        text = _statement_without_theme(row["value"])
+        text = _statement_without_theme(raw)
     name = _text(locality.get("name")) if locality else ""
     title = match["title"]
     if (not text or _PLAN.search(text) or not name or _text(row.get("entity")) != name or row.get("related_entity_id")
@@ -233,7 +268,8 @@ def _detail_supported(row, match, locality, activity_date):
         return False
     if any(place and place not in text for place in (match["before"], match["place"])):
         return False
-    if match["action"] == "khai mạc" and not _asserts_opening(text, title, activity_date.year):
+    if match["action"] == "khai mạc" and not _asserts_opening(
+            text, title, activity_date.year, match["place"] or match["before"]):
         return False
     details = ("làng", "đình", "quảng trường")
     if any(word in ask and not re.search(r"\b" + word + r"\b", text) for word in details):
