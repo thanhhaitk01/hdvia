@@ -500,3 +500,139 @@ def test_scope_drift_before_snapshot_prevents_scoring(probe):
     with patch.object(p, "score_stopped_qa") as score:
         assert p.inspect_stopped(".", selfqa=True)["state"] == "HOLD"
     score.assert_not_called()
+
+
+@pytest.fixture
+def successor(probe, tmp_path, monkeypatch):
+    from qa import preview_unified_preflight as pre
+    from qa.checkpoint_transition import LEGACY_SHA, TRANSITION_KEY, HANDOFF_KEY, REVIEW_KEY
+    from qa.unified_learning_handoff import _digest
+
+    os.environ.update(HDVIA_QA_DIAGNOSTIC_SHA="c"*40, HDVIA_QA_CARRYOVER_INVENTORY_SHA256="d"*64)
+    anchor = os.environ["HDVIA_UNIFIED_PREVIEW_SHA"]
+    wh = tmp_path / "data" / "warehouse"
+    wh.mkdir(parents=True)
+    (wh / "typed_knowledge_seed_v3.json").write_text('{"records":[]}')
+    catalog = {"target_sha": anchor, "handoff_revision": 2}
+    held = {
+        HANDOFF_KEY: {"revision": 2, "payload": catalog},
+        REVIEW_KEY: {"revision": 1, "payload": {"target_sha": LEGACY_SHA}},
+        TRANSITION_KEY: {"revision": 1, "payload": dict(target_sha=anchor, old_sha=LEGACY_SHA,
+            old_review_revision=1, handoff_revision=2, handoff_digest=_digest(catalog),
+            inventory_digest="d"*64, publication_authorized=False)},
+    }
+    store = Mock()
+    store.current.side_effect = lambda key, **_: held.get(key)
+    monkeypatch.setattr(p, "PostgresTaskCheckpoints", lambda ledger: store)
+    monkeypatch.setattr(p, "_descendant", Mock(return_value=True))
+    monkeypatch.setattr(pre, "_inspect_history", Mock(return_value=probe[3].return_value))
+    monkeypatch.setattr(p, "score_stopped_qa", Mock(return_value={"content": {"passed": 0}}))
+    return held, store, tmp_path
+
+
+def test_separate_read_only_sha_never_retargets_worker(successor, probe):
+    from qa import preview_unified_preflight as pre
+    held, store, root = successor
+    original = json.dumps(held)
+    os.environ.update(GITHUB_ACTIONS="true", GITHUB_SHA="c"*40)
+    result = p.inspect_stopped(root, selfqa=True)
+    assert result["state"] == "QA_DIAGNOSTIC_ONLY"
+    assert result["candidate_sha"] == "c"*40 and result["carryover_sha"] == "a"*40
+    assert not any(result[k] for k in ("execution_authorized", "publication_authorized", "deployment_authorized"))
+    assert "d"*64 not in json.dumps(result)
+    pre._inspect_history.assert_called_once_with(root, probe[1].return_value, revocation_scope=("c"*40, (EPOCH, 42)))
+    p.score_stopped_qa.assert_called_once_with(probe[1].return_value, store, "c"*40, "c"*40)
+    with pytest.raises(pre.CarryoverRequired):
+        pre.inspect_worker(root, probe[1].return_value, store, "c"*40)
+    assert original == json.dumps(held)
+    store.append.assert_not_called()
+
+
+def test_successor_rejects_a_revocation_receipt_for_another_sha(successor, probe):
+    root = successor[2]
+    probe[3].return_value["alignment"]["outside_baseline_revoked_sha256"] = "e"*64
+    result = p.inspect_stopped(root, selfqa=True)
+    assert result["state"] == "HOLD" and result["reason"] == "REVOKED_INVENTORY_MISMATCH"
+    p.score_stopped_qa.assert_not_called()
+
+
+@pytest.mark.parametrize("key,value", [
+    (p.DIAGNOSTIC_SHA, None), (p.CARRYOVER_DIGEST, None), (p.CARRYOVER_DIGEST, ""),
+    (p.DIAGNOSTIC_SHA, "a"*40), (p.DIAGNOSTIC_SHA, "origin/new"), ("GITHUB_SHA", "a"*40),
+    ("HDVIA_UNIFIED_PREVIEW_SHA", "bad"), ("HDVIA_AUTOMATION_STOP", "0")
+])
+def test_missing_or_malformed_successor_pins_hold_before_reader(successor, probe, key, value):
+    env = {**os.environ, "GITHUB_ACTIONS": "true", "GITHUB_SHA": "c"*40}
+    if value is None:
+        env.pop(key)
+    else:
+        env[key] = value
+    with patch.object(p, "os", SimpleNamespace(environ=env)):
+        result = p.inspect_stopped(successor[2], selfqa=True)
+    assert result["state"] == "HOLD"
+    probe[1].assert_not_called()
+    p.score_stopped_qa.assert_not_called()
+
+
+@pytest.mark.parametrize("fault", ["branch", "digest", "catalog", "review", "marker", "restored", "publication"])
+def test_descendant_requires_an_intact_frozen_anchor(successor, probe, fault):
+    from qa.checkpoint_transition import HANDOFF_KEY, TRANSITION_KEY, REVIEW_KEY
+    from qa import preview_unified_preflight as pre
+    held, store, root = successor
+    if fault == "branch":
+        p._descendant.return_value = False
+    if fault == "digest":
+        os.environ[p.CARRYOVER_DIGEST] = "e"*64
+    if fault == "catalog":
+        held[HANDOFF_KEY]["revision"] = 3
+    if fault == "review":
+        held[REVIEW_KEY]["revision"] = 2
+    if fault == "marker":
+        held.pop(TRANSITION_KEY)
+    if fault == "restored":
+        (root / "data/warehouse/validated_knowledge.jsonl").touch()
+    if fault == "publication":
+        held[TRANSITION_KEY]["payload"]["publication_authorized"] = True
+    assert p.inspect_stopped(root, selfqa=True)["state"] == "HOLD"
+    if fault == "branch":
+        probe[1].assert_not_called()
+    pre._inspect_history.assert_not_called()
+    p.score_stopped_qa.assert_not_called()
+    store.append.assert_not_called()
+
+
+@pytest.mark.parametrize("key", [p.DIAGNOSTIC_SHA, p.CARRYOVER_DIGEST, "HDVIA_UNIFIED_PREVIEW_SHA", "marker"])
+def test_descendant_drift_discards_score(successor, key):
+    from qa.checkpoint_transition import TRANSITION_KEY
+    held, store, root = successor
+
+    def change(*args):
+        if key == "marker":
+            held[TRANSITION_KEY]["payload"]["inventory_digest"] = "e"*64
+        else:
+            old = p.target_fingerprint(os.environ, (EPOCH, 42))
+            os.environ[key] = "f"*len(os.environ[key])
+            assert p.target_fingerprint(os.environ, (EPOCH, 42)) != old
+        return {"content": {"passed": 300}}
+
+    p.score_stopped_qa.side_effect = change
+    result = p.inspect_stopped(root, selfqa=True)
+    assert result["state"] == "HOLD" and "selfqa" not in result and "target_sha256" not in result
+    p.score_stopped_qa.assert_called_once()
+    store.append.assert_not_called()
+
+
+def test_successor_ancestry_requires_a_strict_descendant(tmp_path):
+    import subprocess
+    def git(*args):
+        return subprocess.check_output(["git", "-c", "user.name=QA", "-c", "user.email=qa@example.invalid",
+                                        *args], cwd=tmp_path, text=True).strip()
+    git("init", "-q")
+    git("commit", "--allow-empty", "-m", "base")
+    anchor = git("rev-parse", "HEAD")
+    git("commit", "--allow-empty", "-m", "next")
+    candidate = git("rev-parse", "HEAD")
+    assert p._descendant(tmp_path, anchor, candidate)
+    assert not p._descendant(tmp_path, candidate, anchor)
+    assert not p._descendant(tmp_path, anchor, anchor)
+    assert not p._descendant(tmp_path, "f"*40, candidate)

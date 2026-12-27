@@ -7,6 +7,29 @@ Dùng trong môi trường QA riêng đã được duyệt khi worker dừng. Kh
 3. Chạy `python -m qa.reviewed_qa_preflight`. Mã trả về 1 giữ chặn và cho biết giai đoạn cần đối chiếu. Mã 0 chỉ xác nhận khớp dữ liệu tại thời điểm đọc. Bảng đếm không chứa nội dung hồ sơ. Không lưu thông tin kết nối trong biên nhận.
 4. Lưu kết quả cùng biên nhận SHA, phiên bản kho và xác nhận độc lập của reviewer. Không dùng kết quả này làm bằng chứng web, chứng nhận 300 câu, quyền triển khai, quyền chạy worker hoặc thay đổi #59. Kiểm tra riêng môi trường Preview, thời gian phản hồi, nguồn gốc và các cổng phát hành theo quy trình của dự án.
 
+### Đọc kho QA từ một phiên bản phát triển tiếp sau chuyển tiếp #64
+
+Chế độ tùy chọn này chỉ dùng trong tiến trình chẩn đoán có STOP bằng 1,
+trước lần duyệt mới đầu tiên. Vẫn giữ `HDVIA_UNIFIED_PREVIEW_SHA` tại
+phiên bản ghi trong biên nhận chuyển tiếp. Người duyệt độc lập cần cung cấp
+đồng thời hai giá trị sau qua cấu hình bảo vệ của tiến trình.
+
+- `HDVIA_QA_DIAGNOSTIC_SHA` là mã commit đầy đủ của bản được phép
+  chẩn đoán, có phiên bản chuyển tiếp trong lịch sử tổ tiên. Bản checkout
+  và `GITHUB_SHA` trong Actions phải khớp mã này.
+- `HDVIA_QA_CARRYOVER_INVENTORY_SHA256` lấy từ hồ sơ kiểm kê chuyển tiếp
+  đã duyệt riêng, không lấy từ kho đang được kiểm tra.
+
+Lập lại biên nhận thu hồi ở đúng SHA chẩn đoán mới. Cả hai phiên bản và
+dấu kiểm kê chuyển tiếp cùng tham gia định danh kết quả. Khi thiếu một giá trị,
+khi lịch sử bàn giao hoặc kiểm duyệt đã tiến thêm, hoặc khi thay đổi cấu hình
+trong lúc chạy, kết quả giữ HOLD. Khi không khai báo cả hai biến, áp dụng
+quy trình cùng SHA như trước.
+
+Phiên chẩn đoán không sửa biên nhận #64, không cấp quyền chạy worker và
+không kế thừa phê duyệt của phiên bản trước. Để sử dụng dữ liệu mới ngoài
+danh mục gốc, vẫn cần đối chiếu và phê duyệt danh mục riêng.
+
 ### Chẩn đoán Self-QA trên kho đã đối chiếu
 
 Trong cùng runner bảo vệ, chạy `python -m qa.reviewed_qa_preflight --selfqa`. Chế độ này chỉ bắt đầu sau khi kiểm đủ SHA, endpoint, quyền, epoch, generation và inventory chuyển tiếp. Giữ STOP trong suốt lượt đo. Lượt đo đọc một snapshot Neon đã đối chiếu cho 300 câu và 15 tham chiếu, giữ dấu vết đọc kho theo từng câu, tắt nghiên cứu trong câu trả lời và chặn kết nối Python đến nhà cung cấp. Nếu SHA hoặc phiên bản kho thay đổi, công cụ bỏ kết quả.
@@ -123,3 +146,19 @@ phát hiện đổi kho, backend, cấu hình chạy hoặc phiên GitHub, giữ
   Trên PR, hai bộ trình duyệt cách ly dùng bản ghép thử. Kiểm tra riêng
   đầu nhánh qua tác vụ `selfqa-pr-head`. So sánh cây mã, không tráo đổi
   hai SHA. Kiểm tra WebKit cách ly không thay thế Safari trên iPhone thật.
+
+### Đọc các phiếu đã duyệt nội bộ
+
+Khi đã có đủ cấu hình kiểm kê ở trên, chạy `python -m qa.curated_knowledge`
+trên runner QA được bảo vệ để kiểm tra toàn bộ đợt. Thêm `--place "Hội An" --topic topic:26`
+để đọc ví dụ ẩm thực trong phiên riêng. Có thể lọc kỳ lễ hội bằng `--year`
+với `topic:19`. Kết quả có nội dung và liên kết nguồn chỉ dùng nội bộ.
+Không gửi đầu ra có nội dung lên nhật ký CI công khai.
+
+Mã băm trong module ràng buộc quyết định duyệt với từng bản ghi nguồn và
+phạm vi sử dụng. Lần đọc thứ hai lấy quyết định và tất cả chứng cứ cùng lúc.
+Thay đổi phiên bản, sai nội dung hoặc thiếu nguồn sẽ chặn cả đợt. Hồ sơ chưa
+xác định được chủ thể không được trả về. Kết quả là thông tin tham khảo QA.
+Quyết định này không sửa bảng tri thức công bố, không thay thế người duyệt
+phát hành và không được đưa vào bộ chấm. Khi thu hồi một phiếu, phải vô hiệu
+hóa đợt hiện tại trước khi trình đợt mới.

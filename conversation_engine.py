@@ -15,7 +15,7 @@ from functools import wraps
 
 from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope, eligible_verified_row, shared_knowledge_authority
 from knowledge_claims import claim_source_urls
-from answer_focus import (FOOD_MENU_CUES, food_serving_request, mark_food_requirements, mark_food_serving_details,
+from answer_focus import (FOOD_MENU_CUES, food_serving_request, local_topic_waived, mark_food_requirements, mark_food_serving_details,
                           prepared_phrase_matcher, request_phrase, required_food_checks, split_food_request)
 from knowledge_recognition import normalize as normalize_recognition, recognize
 from knowledge_self_healing import KnowledgeSelfHealingEngine
@@ -1450,6 +1450,9 @@ class ConversationIntelligenceEngine:
                        for job in plan["jobs"])):
             return None
         result = synthesize(plan)
+        if (primary == "CULTURE" and plan.get("topics") == ["topic:18"]
+                and plan.get("shared_qualified_gap_scope") and not result.get("knowledge_evidence")):
+            result = _retain_regional_culture_context(result, plan)
         evidence = result.get("knowledge_evidence") or []
         # Do not replace a useful legacy response with an empty typed response.
         # Require exact published warehouse evidence, not a name match alone.
@@ -1697,6 +1700,10 @@ class ConversationIntelligenceEngine:
             topics = local_people_topics(q) if primary in {"HISTORY", "PEOPLE", "GENERAL_QA", "CULTURE"} else ()
             if ritual:
                 topics = ("topic:19",)
+            if ((topics and local_topic_waived(q, food=False))
+                    or (primary == "FOOD" and local_topic_waived(q, food=True)
+                        and _facets(_without_names(q, recognition)) == ["topic:26"])):
+                return response(f"Bạn muốn tìm hiểu chủ đề nào khác ở {entities[0]['name']}?", subjects=entities)
             if topics:
                 if _published_cognition_enabled() and shared_knowledge_authority():
                     from knowledge_layer import load_typed_claims
@@ -1705,10 +1712,13 @@ class ConversationIntelligenceEngine:
                         return response(result=result, subjects=entities)
                 focus = {
                     ("topic:19",): "nghi lễ của lễ hội",
-                    ("topic:15",): "nhân vật gắn với địa phương",
-                    ("topic:17",): "cộng đồng cụ thể tại địa phương",
-                }.get(topics, "nhân vật hoặc cộng đồng cụ thể tại địa phương")
-                return response(f"Chưa có đủ nguồn đã đối chiếu về {focus} bạn hỏi.", subjects=entities)
+                    ("topic:15",): "nhân vật",
+                    ("topic:17",): "cộng đồng cụ thể",
+                }.get(topics, "nhân vật hoặc cộng đồng cụ thể")
+                missing = response(f"Chưa có đủ nguồn đã đối chiếu về {focus} ở {entities[0]['name']}.",
+                                   subjects=entities)
+                missing["answer_scope_gaps"] = [focus]
+                return missing
         if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
                 and not operational_parts and not compared and len(q) <= 180
                 and re.search(r"\b(?:ở|tại)\b", q, re.I)

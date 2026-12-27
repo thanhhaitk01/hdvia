@@ -13,6 +13,32 @@ from knowledge_ledger import configured_postgres
 from qa.preview_unified_preflight import CarryoverRequired, inspect_worker, require_worker_permissions
 from task_checkpoint_store import PostgresTaskCheckpoints
 
+DIAGNOSTIC_SHA = "HDVIA_QA_DIAGNOSTIC_SHA"
+CARRYOVER_DIGEST = "HDVIA_QA_CARRYOVER_INVENTORY_SHA256"
+
+
+def _descendant(root, anchor, candidate):
+    """Compare two explicitly reviewed commits without accepting local object replacements."""
+    return (anchor != candidate and subprocess.run(
+        ["git", "--no-replace-objects", "merge-base", "--is-ancestor", anchor, candidate],
+        cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15
+    ).returncode == 0)
+
+
+def _check_anchor(root, store, anchor, digest):
+    from qa.checkpoint_transition import HANDOFF_KEY, REVIEW_KEY, matches_carryover, permits_fresh_review
+    from qa.preview_unified_preflight import _packaged_inventory_retired
+
+    if not _packaged_inventory_retired(Path(root)):
+        raise CarryoverRequired("Packaged ledger changed")
+    catalog, prior = store.current(HANDOFF_KEY), store.current(REVIEW_KEY)
+    if (not catalog or not prior or catalog["revision"] != 2
+            or catalog["payload"].get("handoff_revision") != 2
+            or catalog != store.current(HANDOFF_KEY, at_revision=2)
+            or not matches_carryover(store, catalog, anchor, expected_inventory=digest)
+            or not permits_fresh_review(store, catalog, prior)):
+        raise CarryoverRequired("Historical QA handoff changed")
+
 
 def checkout_matches(root, sha):
     def git(*args):
@@ -97,6 +123,9 @@ def target_fingerprint(env, version):
         "database": env["HDVIA_QA_EXPECTED_DATABASE"], "role": env["HDVIA_QA_EXPECTED_WORKER_ROLE"],
         "epoch": str(version[0]), "generation": version[1],
         "revoked_sha256": env["HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256"],
+        **({"diagnostic_sha": env[DIAGNOSTIC_SHA],
+            "carryover_sha": env["HDVIA_UNIFIED_PREVIEW_SHA"],
+            "carryover_inventory_sha256": env[CARRYOVER_DIGEST]} if DIAGNOSTIC_SHA in env else {}),
     })
 
 
@@ -162,7 +191,10 @@ def score_stopped_qa(ledger, store, sha, tree):
 
 def inspect_stopped(root, *, selfqa=False):
     env = os.environ
-    sha = env.get("HDVIA_UNIFIED_PREVIEW_SHA", "")
+    anchor = env.get("HDVIA_UNIFIED_PREVIEW_SHA", "")
+    diagnostic = DIAGNOSTIC_SHA in env or CARRYOVER_DIGEST in env
+    sha = env.get(DIAGNOSTIC_SHA, "") if diagnostic else anchor
+    digest = env.get(CARRYOVER_DIGEST, "")
     expected_revoked_digest = env.get("HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256", "")
     report = dict(state="HOLD", stage="scope", execution_authorized=False,
                   publication_authorized=False, deployment_authorized=False,
@@ -176,8 +208,13 @@ def inspect_stopped(root, *, selfqa=False):
     for key in configured:
         if not env.get(key, "").strip():
             missing.append(key)
-    if not re.fullmatch("[0-9a-f]{40}", sha):
+    if not re.fullmatch("[0-9a-f]{40}", anchor):
         missing.append("HDVIA_UNIFIED_PREVIEW_SHA")
+    if diagnostic:
+        if not re.fullmatch("[0-9a-f]{40}", sha) or sha == anchor:
+            missing.append(DIAGNOSTIC_SHA)
+        if not re.fullmatch("[0-9a-f]{64}", digest):
+            missing.append(CARRYOVER_DIGEST)
     if not re.fullmatch("[0-9a-f]{64}", expected_revoked_digest):
         missing.append("HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256")
     if env.get("GITHUB_ACTIONS") == "true" and env.get("GITHUB_SHA") != sha:
@@ -199,7 +236,8 @@ def inspect_stopped(root, *, selfqa=False):
         return report
     # Retain only in memory. The report contains no credentials or connection details.
     watched = (*required, *configured, *other_connections, "HDVIA_PRODUCTION_LEDGER_READ",
-               "HDVIA_UNIFIED_PREVIEW_SHA", "HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256",
+               "HDVIA_UNIFIED_PREVIEW_SHA", DIAGNOSTIC_SHA, CARRYOVER_DIGEST,
+               "HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256",
                "HDVIA_QA_EXPECTED_EPOCH", "GITHUB_ACTIONS", "GITHUB_SHA",
                "PGHOSTADDR", "PGSERVICE", "PGOPTIONS", "PGPORT")
     frozen = {name: env.get(name) for name in watched}
@@ -212,6 +250,10 @@ def inspect_stopped(root, *, selfqa=False):
         report["stage"] = "checkout"
         if not checkout_matches(root, sha):
             return report
+        if diagnostic:
+            if not _descendant(root, anchor, sha):
+                return report
+            report.update(carryover_sha=anchor, diagnostic_descendant=True)
         report["stage"] = "reader"
         ledger = configured_postgres()
         report["stage"] = "target"
@@ -226,7 +268,12 @@ def inspect_stopped(root, *, selfqa=False):
             return report
         report["stage"] = "checkpoint_and_reviewed_inventory"
         store = PostgresTaskCheckpoints(ledger)
-        check = inspect_worker(root, ledger, store, sha, inventory_version=version)
+        if diagnostic:
+            from qa.preview_unified_preflight import _inspect_history
+            _check_anchor(root, store, anchor, digest)
+            check = _inspect_history(root, ledger, revocation_scope=(sha, version))
+        else:
+            check = inspect_worker(root, ledger, store, sha, inventory_version=version)
         alignment = check["alignment"]
         keys = ("expected_records", "current_records", "expected_public_records",
                 "current_public_records", "exact_expected")
@@ -247,6 +294,10 @@ def inspect_stopped(root, *, selfqa=False):
             target = target_fingerprint(env, version)
             score = score_stopped_qa(ledger, store, sha, checkout_tree(root))
         report["stage"] = "recheck"
+        if diagnostic:
+            if not same_context() or not _descendant(root, anchor, sha):
+                return report
+            _check_anchor(root, store, anchor, digest)
         if (not same_context() or ledger.scoped_version() != version
                 or not checkout_matches(root, sha) or not same_context()
                 or not target_matches(ledger, os.environ)):

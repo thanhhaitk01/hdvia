@@ -34,6 +34,7 @@ _NON_INGREDIENT_OBJECT = r"(?:thìa|muỗng|đũa|nĩa|dao|bát|chén|đĩa|tô|
 _INGREDIENT_PRESENCE = re.compile(
     r"\b(?:có|không) (?:chứa|lẫn|dính)\b|"
     rf"\b(?:có|không) (?:dùng|thêm|trộn) (?!{_NON_INGREDIENT_OBJECT}\b)\w+|"
+    rf"\bkhông có {_COMMON_INGREDIENT}\b|"
     rf"\b{_INGREDIENT_CONTEXT} không có\b|"
     r"\b(?:bảo đảm|cam đoan|chắc chắn)(?: \w+){0,3} không có\b|"
     rf"\b{_INGREDIENT_CONTEXT}(?: \w+){{0,3}} có "
@@ -138,6 +139,16 @@ def visitor_detail(question, recognition=None):
     if matches("chỗ ngồi", "ghế ngồi", "ghế nghỉ", "ngồi nghỉ", "ngồi nghỉ chân"):
         return "SEATING"
     return None
+
+
+def local_topic_waived(question, *, food):
+    """Bind a waiver to its own topic, not to an unrelated clause."""
+    topic = "đặc sản" if food else "(?:nhân vật|cộng đồng|nghi lễ)"
+    pattern = (r"\b(?:ngoài|trừ|bỏ qua|khỏi|đừng|không(?: cần| muốn| hỏi| phải| nhắc| thích)?) "
+               r"(?:(?:kể|nói|nêu|giới thiệu|đề cập|nhắc|tính|xét|hỏi) )?"
+               r"(?:(?:về|đến|phần|những|các|món|câu chuyện) ){0,3}" + topic + r"\b")
+    text = normalized(question)
+    return bool(re.search(pattern if text != _fold_word(text) else _fold_word(pattern), text))
 
 
 def split_food_request(question):

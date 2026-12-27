@@ -14,7 +14,7 @@ from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, 
                           explicit_causal_request, explicit_focus_gap, focus_gap_notice,
                           food_serving_request, mark_food_requirements, required_food_checks,
                           split_food_request, geographic_followups, local_requirement_clauses,
-                          requirement_waiver)
+                          requirement_waiver, local_topic_waived)
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
     guide_context_bridge, guide_reflection_prompt, guide_theme_opening, guide_interpretive_cue,
@@ -186,6 +186,21 @@ def _facets(text):
     if len(rows)>1 and not any(_phrase_in(context,k) for k in ("tổng quan","giới thiệu chung","và du lịch","kinh tế và du lịch")):
         rows=[x for x in rows if x!="overview"]
     return rows
+
+def _general_local_culture(masked):
+    """Allow regional context for a general question, never a narrower subject."""
+    if not _phrase(masked, "văn hóa địa phương"):
+        return False
+    # The place name has already been resolved. Any other unrecognized
+    # detail could constrain locality, community, event or time.
+    remainder = re.sub(
+        r"\b(?:zzsubjectboundaryzz|van hoa dia phuong|giai thich|gioi thieu|ke|thuyet minh|"
+        r"huong dan vien|hdv|du khach|khach|doan|dac sac|noi bat|tieu bieu|dac trung|"
+        r"hay|xin|vui long|giup|minh|toi|ban|mot|vai|nhung|cac|net|dieu|gi|nao|"
+        r"trong|ve|tai|o|ma|nen|can|de|cho|cua|co|la|nhu|the|duoc)\b",
+        " ", normalize(masked, fold=True))
+    return not remainder.strip()
+
 
 def _without_names(query, recognition):
     words=normalize(query).split()
@@ -838,6 +853,15 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         and simple_request in {simple_topic[0]+" SUBJECT",
                                simple_topic[0]+" của SUBJECT",
                                "SUBJECT "+simple_topic[0]})
+    # Keep a missing locality/topic pair visible even when the ledger
+    # has only dish origins or a same-name provincial culture record.
+    local_subject_request = (
+        ((primary == "FOOD" and facets == ["topic:26"] and not food_requirements
+          and not serving and not food_exclusions and _phrase(masked, "đặc sản")
+          and not local_topic_waived(query, food=True))
+         or (primary == "CULTURE" and facets == ["topic:18"] and _general_local_culture(masked)))
+        and not exclusion and not year and not time_unresolved
+        and not explicit_causal_request(query, primary) and not explicit_focus_gap(query, primary))
     # Keep the exact underlying topic for a qualified single-subject
     # question. A topical record cannot by itself establish causation.
     # The whole-topic admission flag remains separate.
@@ -847,7 +871,7 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         and (not exclusion or local_food_detail) and bool(facets)
         and ((simple_topic and facets==[simple_topic[1]]
               and (year or time_unresolved or explicit_causal_request(query,primary)))
-             or local_food_detail))
+             or local_food_detail or local_subject_request))
     if not (shared_exact_gap or shared_qualified_gap or province_topic_mismatch or len(facets)>1 or (len(subjects)>1 and bool(facets)) or script or action=="COMPARE" or nongeo or exact or local_food_detail or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
         return None
     if not facets: return None
