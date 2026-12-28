@@ -157,33 +157,57 @@ def _field_selection(receipts, requested):
     return fields
 
 
-def _covered_fields(fields, required):
-    # A legacy combined request receipt can establish both route quantities
-    # only if the approved wording independently identifies both measurements.
-    combined = fields.get("scope", {}).get("fact", "")
+def _legacy_route_quantities(fact, entities):
+    """Parse a bounded whole-route statement, not substrings of arbitrary prose.
+
+    The independent receipt already binds the ordered endpoints and request.
+    A named route in its wording must name those same endpoints. Unknown
+    clauses, duplicate quantities and unsupported wording require typed
+    independent receipts rather than guessing which part of the route is meant.
+    """
+    if not _text(fact):
+        return set()
+    fact = unicodedata.normalize("NFC", fact).casefold()
+    # Preserve decimal separators; split only complete measurement clauses.
+    clauses = re.split(r"(?<!\d)[.,]|[.,](?!\d)|[;\n!]|\s+và\s+", fact)
+    clauses = [" ".join(clause.split()) for clause in clauses if clause.strip()]
+    if not clauses:
+        return set()
+    number = r"\d+(?:[.,]\d+)?"
+    qualifier = r"(?:(?:là|khoảng|xấp xỉ|ước tính|gần|hơn|tầm|dự kiến)\s+)*"
+    whole = r"(?:\s+(?:toàn tuyến|cả tuyến|tuyến))?"
+    route = r"tuyến(?: mẫu| thử| đường| này)?"
+    if len(entities) == 2 and all(_text(entity.get("name")) for entity in entities):
+        names = [re.escape(" ".join(unicodedata.normalize("NFC", e["name"]).casefold().split()))
+                 for e in entities]
+        route += rf"(?:\s+(?:từ\s+)?{names[0]}\s+đến\s+{names[1]})?"
+    distance = (rf"(?:(?:quãng đường|khoảng cách|cự ly|độ dài|chiều dài){whole}"
+                rf"|{route}\s+dài)\s*(?::\s*)?{qualifier}{number}\s*km")
+    elapsed = rf"(?:{number}\s*(?:giờ|h)(?:\s*\d+\s*phút)?|{number}\s*phút)"
+    duration = (rf"(?:(?:thời gian di chuyển|thời gian đi|thời gian hành trình"
+                rf"|thời lượng di chuyển|thời lượng hành trình){whole}(?:\s+mất)?"
+                rf"|(?:{route}\s+)?mất)\s*(?::\s*)?{qualifier}{elapsed}")
+    quantities = set()
+    for clause in clauses:
+        if re.fullmatch(distance, clause):
+            field = "distance"
+        elif re.fullmatch(duration, clause):
+            field = "duration"
+        elif clause == "không thu phí":
+            # An explicitly unrelated toll statement does not negate distance/time.
+            continue
+        else:
+            return set()
+        if field in quantities:
+            return set()
+        quantities.add(field)
+    return quantities
+
+
+def _covered_fields(fields, required, entities=()):
     covered = set(fields)
-    if combined and required <= {"distance", "duration"}:
-        combined = unicodedata.normalize("NFC", combined).casefold()
-        # Free-form legacy evidence must explicitly name the quantity. Do not
-        # infer travel duration from a clock time or distance from a speed.
-        # Unclear wording should use separately approved typed receipts.
-        if ("?" in combined or re.search(r"\b(?:không|chưa|chẳng|chớ|hoặc|hay|có thể)\b", combined)):
-            return covered
-        clauses = re.split(r"(?<!\d)[.,]|[.,](?!\d)|[;\n!]", combined)
-        qualifiers = r"(?:(?:là|khoảng|xấp xỉ|ước tính|gần|hơn|tầm|dự kiến)\s+)*"
-        number = r"\d+(?:[.,]\d+)?"
-        distance = (r"\b(?:quãng đường|khoảng cách|cự ly|độ dài|chiều dài|dài)\s*"
-                    r"(?::\s*)?" + qualifiers + number
-                    + r"\s*km\b(?!\s*(?:/|mỗi\s+(?:giờ|h)\b|trên\s+(?:giờ|h)\b|per\b|[-–]\s*(?:h|giờ)\b))")
-        duration = (r"\b(?:mất|thời gian di chuyển|thời gian đi|thời gian hành trình|thời lượng(?: di chuyển| hành trình)?)\s*"
-                    r"(?::\s*)?" + qualifiers + number + r"\s*(?:giờ|phút|h)\b(?!\s*(?:/|mỗi\b|trên\b|per\b))")
-        distance_count = sum(len(re.findall(distance, clause)) for clause in clauses)
-        duration_count = sum(len(re.findall(duration, clause)) for clause in clauses
-                             if not re.search(r"\b(?:lúc|khởi hành|xuất phát|cập nhật|sáng|chiều|tối|trưa|đêm|am|pm)\b", clause))
-        if distance_count == 1:
-            covered.add("distance")
-        if duration_count == 1:
-            covered.add("duration")
+    if required and required <= {"distance", "duration"}:
+        covered.update(_legacy_route_quantities(fields.get("scope", {}).get("fact"), entities))
     return covered
 
 
@@ -215,9 +239,14 @@ def assess_operation(query, domain, result, instant):
         if candidates.get(key) != row or key in seen:
             return "operational_snapshot_mismatch"
         seen.add(key)
+    if domain == "ROUTE" and required and any(row["field"] == "scope" for row in rows):
+        # Apply the same standalone, conflict-free scope admission as replay.
+        if (len(rows) != 1 or any(row["field"] != "scope" for row in candidates.values())
+                or _field_selection(candidates.values(), {"scope"}) is None):
+            return "operational_conflict"
     delivered = _field_selection(rows, required)
     coverage_fields = {**(delivered or {}), **{r["field"]:r for r in rows if r["field"] == "scope"}}
-    if not required <= _covered_fields(coverage_fields, required):
+    if not required <= _covered_fields(coverage_fields, required, entities):
         return "operational_coverage_incomplete"
     if len({r["field"] for r in rows}) != len(rows):
         return "operational_conflict"
@@ -263,7 +292,7 @@ def scoped_provider_answer(query, intent):
     if (domain == "ROUTE" and required and fields == {} and candidates
             and all(row["field"] == "scope" for row in candidates.values())):
         combined = _field_selection(candidates.values(), {"scope"})
-        if combined and required <= _covered_fields(combined, required):
+        if combined and required <= _covered_fields(combined, required, entities):
             fields = combined
             combined_complete = True
     if not fields or not (required <= fields.keys() or combined_complete) or len(fields) > 12:

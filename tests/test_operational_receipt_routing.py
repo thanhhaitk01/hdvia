@@ -134,6 +134,16 @@ def test_combined_route_receipt_through_answer_entrypoint_needs_exact_scope():
         (coords, "Quãng đường 90 km. Cập nhật lúc 8 giờ 30 phút.", "UNKNOWN"),
         (coords, "Thời gian đi 2 giờ, tốc độ tối đa 80 km/h.", "UNKNOWN"),
         (coords, "Quãng đường: 90,5 km; thời gian di chuyển: 2 giờ 15 phút.", "LIVE"),
+        (coords, "Tuyến mẫu dài 90 km. Làm thủ tục mất 2 giờ.", "UNKNOWN"),
+        (coords, "Tuyến mẫu dài 90 km. Chờ phà mất 30 phút.", "UNKNOWN"),
+        (coords, "Tuyến mẫu dài 90 km. Đổi vé mất 30 phút.", "UNKNOWN"),
+        (coords, "Đường hầm dài 2 km. Thời gian di chuyển cả tuyến mất 2 giờ.", "UNKNOWN"),
+        (coords, "Chiều dài tuyến 90 km, thời gian di chuyển 2 giờ.", "LIVE"),
+        (coords, "Chiều dài 90 km và thời gian di chuyển 2 giờ.", "LIVE"),
+        (coords, "Tuyến mẫu dài 90 km, mất 2 giờ. Không thu phí.", "LIVE"),
+        (coords, "Tuyến thử Quảng Ngãi đến Đà Nẵng dài 90 km, mất 2 giờ.", "LIVE"),
+        (coords, "Tuyến thử Đà Nẵng đến Quảng Ngãi dài 90 km, mất 2 giờ.", "UNKNOWN"),
+        (coords, "Quãng đường 90 km, mất 2 giờ nhưng chỉ tính đoạn đầu.", "UNKNOWN"),
         (coords[::-1], "Tuyến mẫu dài 100 km, mất 2 giờ.", "UNKNOWN"),
     ):
         row = receipt(ROUTE, "ROUTE", fact, coordinates=points)

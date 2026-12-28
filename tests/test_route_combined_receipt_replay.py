@@ -93,6 +93,94 @@ class CombinedRouteReceiptReplayTests(unittest.TestCase):
             self.assertEqual(result["data_status"], "LIVE")
             self.assertIsNone(assess_operation(QUESTION, "ROUTE", result, WHEN))
 
+    def test_whole_route_scope_grammar_and_independent_assessor(self):
+        cases = (
+            ("Tuyến mẫu dài 90 km. Làm thủ tục mất 2 giờ.", False),
+            ("Tuyến mẫu dài 90 km. Chờ phà mất 30 phút.", False),
+            ("Tuyến mẫu dài 90 km. Thời lượng tham quan 2 giờ.", False),
+            ("Chiều dài tuyến 90 km, thời gian di chuyển 2 giờ.", True),
+            ("Chiều dài 90 km và thời gian di chuyển 2 giờ.", True),
+            ("Chiều dài 90 km, thời gian di chuyển 2 giờ.", True),
+            ("Tuyến mẫu dài 90 km, mất 2 giờ. Không thu phí.", True),
+            ("Tuyến mẫu dài 90 km, thời gian di chuyển 2 giờ.", True),
+            ("Đường hầm dài 2 km. Thời gian di chuyển cả tuyến mất 2 giờ.", False),
+            ("Tuyến mẫu dài 90 km. Ăn trưa mất 30 phút.", False),
+            ("Tuyến mẫu dài 90 km. Đổi vé mất 30 phút.", False),
+            ("Tuyến thử Huế đến Đà Nẵng dài 90 km, mất 2 giờ.", True),
+            ("Tuyến thử Đà Nẵng đến Huế dài 90 km, mất 2 giờ.", False),
+            ("Tuyến thử Huế đến Hà Nội dài 90 km, mất 2 giờ.", False),
+            ("Quãng đường 90 km của đoạn đầu, thời gian di chuyển 2 giờ.", False),
+            ("Quãng đường 90 km, mất 2 giờ cho đoạn đầu.", False),
+            ("Chiều dài 90 km, thời gian di chuyển 2 giờ; số liệu chưa xác nhận.", False),
+            ("Quãng đường 90 km và mất 2 giờ, không thu phí.", True),
+            ("Quãng đường toàn tuyến 90 km, thời gian di chuyển cả tuyến mất 2 giờ.", True),
+            ("Quãng đường 90 km, mất 2 giờ 15 phút/km.", False),
+            ("Quãng đường 90 km, mất 2 giờ 30 phút sáng.", False),
+            ("Tuyến mẫu dài 90 km, mất 2 giờ hoặc 3 giờ.", False),
+            ("Tuyến mẫu dài 90 km, mất 2 giờ nhưng chỉ tính đoạn đầu.", False),
+        )
+        for fact, valid in cases:
+            with self.subTest(fact=fact):
+                row = self.receipt(fact=fact)
+                alleged = dict(data_status="LIVE", subjects=recognize(QUESTION)["entities"],
+                               sources=[URL], operational_evidence=[row], answer=fact,
+                               knowledge_evidence=[])
+                with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+                    self.assertEqual(self.answer([row])["data_status"], "LIVE" if valid else "UNKNOWN")
+                    self.assertEqual(assess_operation(QUESTION, "ROUTE", alleged, WHEN),
+                                     None if valid else "operational_coverage_incomplete")
+
+    def test_legacy_route_quantity_mutation_matrix(self):
+        valid = "Quãng đường toàn tuyến 90 km; thời gian di chuyển cả tuyến 2 giờ."
+        invalid = (
+            valid.replace("Quãng đường toàn tuyến", "Đoạn đường hầm có chiều dài"),
+            valid.replace("Quãng đường toàn tuyến", "Quãng đường đi bộ đến bến xe"),
+            valid.replace("90 km", "90 km/h"),
+            valid.replace("90 km", "90 km cho mỗi chặng"),
+            valid.replace("90 km", "90 km hoặc 100 km"),
+            valid.replace("90 km", "90 km chưa xác nhận"),
+            valid.replace("thời gian di chuyển cả tuyến", "thời gian chờ xe"),
+            valid.replace("thời gian di chuyển cả tuyến", "thời gian tham quan"),
+            valid.replace("2 giờ", "2 giờ sáng"),
+            valid.replace("2 giờ", "2 giờ mỗi ngày"),
+            valid.replace("2 giờ", "2 giờ 15 phút/km"),
+            valid.replace("2 giờ", "2 giờ cho đoạn cuối"),
+            valid + " Số đo chỉ là ví dụ không có căn cứ.",
+            valid + " Thời gian di chuyển 3 giờ.",
+            valid + " Chiều dài 120 km.",
+            "Tuyến mẫu dài 90 km, mất 2 giờ. Tuy nhiên chỉ tính đoạn đi bộ.",
+            "Quãng đường 90 km, thời gian đi 2 giờ. Không phải toàn tuyến.",
+        )
+        for fact in invalid:
+            with self.subTest(fact=fact):
+                row = self.receipt(fact=fact)
+                alleged = dict(data_status="LIVE", subjects=recognize(QUESTION)["entities"],
+                               sources=[URL], operational_evidence=[row], answer=fact,
+                               knowledge_evidence=[])
+                with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+                    self.assertEqual(self.answer([row])["data_status"], "UNKNOWN")
+                    self.assertEqual(assess_operation(QUESTION, "ROUTE", alleged, WHEN),
+                                     "operational_coverage_incomplete")
+        row = self.receipt(fact=valid)
+        with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+            result = self.answer([row])
+            self.assertEqual(result["data_status"], "LIVE")
+            self.assertIsNone(assess_operation(QUESTION, "ROUTE", result, WHEN))
+
+    def test_assessor_cannot_select_scope_from_conflicting_or_mixed_receipts(self):
+        complete = self.receipt()
+        conflicting = self.receipt(receipt_id="other", fact="Tuyến mẫu dài 100 km, mất 3 giờ.")
+        partial = self.receipt(receipt_id="distance", field="distance", fact="Tuyến mẫu dài 100 km.")
+        alleged = dict(data_status="LIVE", subjects=recognize(QUESTION)["entities"],
+                       sources=[URL], operational_evidence=[complete], answer=complete["fact"],
+                       knowledge_evidence=[])
+        for rows in ([complete, conflicting], [complete, partial]):
+            with self.subTest(rows=[r["receipt_id"] for r in rows]):
+                with provider_review_scope(rows, approved_sources={URL}, serving_at=WHEN):
+                    self.assertEqual(self.answer(rows)["data_status"], "UNKNOWN")
+                    self.assertEqual(assess_operation(QUESTION, "ROUTE", alleged, WHEN),
+                                     "operational_conflict")
+
     def test_coordinates_are_still_required_in_order(self):
         for coords in (None, COORDS[::-1], [[0, 0], [0, 0]]):
             with self.subTest(coords=coords):
