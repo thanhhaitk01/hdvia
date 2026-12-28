@@ -1640,6 +1640,27 @@ def _nearby_relation_disputed(value, origin, target):
         r"gia dinh rang|neu|gia su|cach xa|o xa|nam xa)\b", text))
 
 
+def _nearby_pair_asserted(value, origin, target):
+    """Require a complete proximity statement about these exact two places."""
+    if _nearby_relation_disputed(value, origin, target):
+        return False
+    # Preserve Vietnamese diacritics and the full statement. Neither a pair
+    # of mentions nor a clause extracted from a retraction proves proximity.
+    text = " ".join(unicodedata.normalize("NFC", value).casefold().split())
+    first, second = _fact_text(origin), _fact_text(target)
+    if not first or not second or first == second:
+        return False
+    frame = r"(?:(?:trong|theo) (?:hồ sơ|tài liệu|bản ghi|mô phỏng), )?"
+    relation = (
+        r"(?:(?:nằm |ở )?(?:ngay |rất )?gần"
+        r"|(?:(?:nằm |ở )?trong |thuộc |ở )?(?:(?:vùng|khu vực) )?lân cận(?: của)?"
+        r"|là (?:một )?(?:địa điểm|địa danh|điểm tham quan) (?:gần|lân cận(?: của)?))"
+    )
+    return any(re.fullmatch(frame + re.escape(left) + " " + relation + " "
+                            + re.escape(right) + r"[.!]?", text)
+               for left, right in ((first, second), (second, first)))
+
+
 def select_nearby_relation(question, anchor, load_rows):
     """Use explicit dated proximity evidence for one exact geographical anchor."""
     from datetime import date, datetime
@@ -1682,7 +1703,7 @@ def select_nearby_relation(question, anchor, load_rows):
         return None
     row, other = candidates[0]
     # Preserve ambiguity if two records conflict. Never pick the favourable one.
-    if _nearby_relation_disputed(row["value"], anchor["name"], other):
+    if not _nearby_pair_asserted(row["value"], anchor["name"], other):
         return None
     answer = reviewed_answer(row)
     if not answer or not traceable(answer, row):

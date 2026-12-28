@@ -4,7 +4,7 @@ from answer_recovery import select_nearby_relation
 from knowledge_recognition import recognize
 from selfqa_catalog import catalog
 from selfqa_feedback_loop import offline
-from test_reviewed_answer_scopes import claim
+from test_reviewed_answer_scopes import answer_frozen, claim
 
 PAIRS = [
   [
@@ -155,3 +155,48 @@ def test_nearby_keeps_valid_nouns():
     assert not _nearby_relation_disputed(
         "Tài liệu nêu một ngôi chùa gần Sài Gòn trên chặng tham quan.",
         "Thành phố Hồ Chí Minh", "Địa đạo Củ Chi")
+
+
+@pytest.mark.parametrize("statement", [
+    "{a} ở gần {b}.",
+    "Theo hồ sơ, {b} nằm trong vùng lân cận của {a}.",
+    "{b} là một địa điểm gần {a}.",
+    "{b} nằm ngay gần {a}!",
+])
+def test_explicit_proximity_retains_only_a_dated_reference(example, answer_frozen, statement):
+    import unicodedata
+    question, anchor, row = example
+    text = statement.format(a=row["entity"], b=row["related_entity_name"])
+    row["value"] = unicodedata.normalize("NFD", text.upper())
+    result = select_nearby_relation(question, anchor, lambda: [row])
+    assert result["knowledge_evidence"][0]["source_urls"] == row["sources"]
+    final = answer_frozen(question, [row])
+    assert final["data_status"] == "REFERENCE"
+    assert final["knowledge_evidence"][0]["related_entity_id"] == row["related_entity_id"]
+
+
+@pytest.mark.parametrize("statement", [
+    "{b} ở xa hẳn về phía bắc của {a}.",
+    "Vị trí của {b} gần {a} vẫn đang chờ đối chiếu.",
+    "{b} nằm bên ngoài khu vực lân cận {a}.",
+    "{b} là một địa điểm có giá trị về lịch sử.",
+    "{b} nằm gần {a}. Nhận định này sau đó đã được thu hồi.",
+    "Bản thảo ghi lại giả thuyết rằng {b} nằm gần {a}.",
+    "{b} gần bến xe. Công viên Mẫu ở gần {a}.",
+    "{b} nằm gần bến xe của {a}.",
+    "{b} và {a} có tên trên cùng một bản đồ.",
+    "Đường đi từ {b} tới {a} dài hai mươi ki-lô-mét.",
+    "Đường {b} nằm gần {a}.",
+    "{b} nằm gần {a} Đông.",
+    "Gần đây, {b} và {a} đón nhiều du khách.",
+    "{b} nằm gần {a} nếu đi theo cung đường mới.",
+])
+def test_exact_pair_must_be_affirmed_before_it_can_be_used(example, answer_frozen, statement):
+    question, anchor, row = example
+    text = statement.format(a=row["entity"], b=row["related_entity_name"])
+    disputed = dict(row, value=text)
+    assert select_nearby_relation(question, anchor, lambda: [disputed]) is None
+    final = answer_frozen(question, [disputed])
+    assert final["data_status"] == "UNKNOWN"
+    assert not final["knowledge_evidence"] and not final["sources"]
+    assert text not in final["answer"]

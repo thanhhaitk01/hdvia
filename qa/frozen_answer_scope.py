@@ -351,6 +351,22 @@ def matches_review_evidence(evidence, *, instant):
         # Reproduce the qualified display from the authoritative record.
         # The answer cannot supply its own scope, date, unit or rounded figure.
         job = {"entity": {"entity_id": eid}, "facet": topic}
+        if topic == "topic:27":
+            # Display qualification checks the canonical location as well as
+            # its ID. Two copies of the same wrong label must not validate it.
+            from knowledge_recognition import recognize
+            label = record.get("entity")
+            if not isinstance(label, str) or not label.strip() or len(label) > 200:
+                return False
+            match = recognize(label)
+            places = match.get("entities") or ()
+            if (len(places) != 1 or match.get("ambiguities") or match.get("unresolved_specific")
+                    or match.get("unresolved_geographic_mentions")
+                    or not places[0].get("is_geographic") or places[0].get("entity_id") != eid
+                    or places[0].get("name") != label
+                    or places[0].get("recognition_status") not in ("CATALOG", "NAME_REFERENCE", "ADMIN_REFERENCE")):
+                return False
+            job["entity"]["name"] = places[0]["name"]
         rendered = _typed_value(record, job, None)
         if not rendered or rendered != evidence.get("fact"):
             return False
