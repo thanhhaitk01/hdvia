@@ -1305,13 +1305,23 @@ def reviewed_local_practice(question, entities, target, load_rows):
 
 
 def local_people_topics(question):
-    text = _fact_text(question)
-    if re.search(r"\b(?:nhân vật hay cộng đồng|nhân vật hoặc cộng đồng)\b", text):
+    from answer_focus import request_phrase
+
+    # Match coordinated requests in either order and plain/decomposed
+    # Vietnamese. Restrict the short words to the explicit paired phrase;
+    # unrelated community tourism must not become a biography request.
+    pairs = tuple(f"{left} {join} {quantifier}{right}"
+                  for left, right in (("nhân vật", "cộng đồng"), ("cộng đồng", "nhân vật"))
+                  for join in ("hay", "hoặc", "và")
+                  for quantifier in ("", "các ", "những "))
+    if request_phrase(question, *pairs):
         return ("topic:15", "topic:17")
-    if re.search(r"\b(?:cộng đồng cụ thể|cộng đồng(?: cư dân| dân cư)? nào|nhóm (?:người|cư dân) nào)\b", text):
+    if request_phrase(question, "cộng đồng cụ thể", "cộng đồng nào",
+                      "cộng đồng cư dân nào", "cộng đồng dân cư nào",
+                      "nhóm người nào", "nhóm cư dân nào"):
         return ("topic:17",)
-    if (re.search(r"\b(?:tên một nhân vật|nhân vật lịch sử nào|nhân vật tiêu biểu nào)\b", text)
-            and not re.search(r"\b(?:hoặc|hay|và) sự kiện\b", text)):
+    if (request_phrase(question, "tên một nhân vật", "nhân vật lịch sử nào", "nhân vật tiêu biểu nào")
+            and not request_phrase(question, "hoặc sự kiện", "hay sự kiện", "và sự kiện")):
         return ("topic:15",)
     return ()
 
@@ -1379,22 +1389,58 @@ def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=
             by_subject[subject].add(fact)
             by_slot[slot].add((subject, fact))
             candidates.append((subject, slot, fact, row["knowledge_id"], result))
-    examples = {}
-    evidence, sources = [], []
+    # First reserve space for a traceable example of every requested
+    # topic. A long person list must not crowd out community evidence.
+    eligible = [item for item in sorted(candidates, key=lambda item: item[:4])
+                if len(by_subject[item[0]]) == 1 and len(by_slot[item[1]]) == 1]
     limit = 1 if re.search(r"\b(?:một ví dụ|tên một|một cộng đồng|một nhân vật)\b", _fact_text(question)) else 5
-    for subject, slot, fact, _, result in sorted(candidates, key=lambda item: item[:4]):
-        if len(by_subject[subject]) != 1 or len(by_slot[slot]) != 1:
-            continue
-        if fact not in examples:
-            if len(examples) >= limit:
-                continue
-            examples[fact] = result["answer"]
-        evidence.extend(result["knowledge_evidence"])
-        sources.extend(result["sources"])
-    if not examples:
+    key = lambda item: (item[0][0], item[2])
+    chosen = {}
+    for topic in dict.fromkeys(topics):
+        if len(chosen) >= limit:
+            break
+        first = next((item for item in eligible if item[0][0] == topic), None)
+        if first:
+            chosen[key(first)] = first[4]["answer"]
+    for item in eligible:
+        if len(chosen) >= limit:
+            break
+        chosen.setdefault(key(item), item[4]["answer"])
+    if not chosen:
         return None
-    return {"answer": "\n".join(examples.values()), "confidence": "MEDIUM", "data_status": "VERIFIED",
-            "knowledge_evidence": evidence, "sources": list(dict.fromkeys(sources))}
+
+    evidence, sources = [], []
+    for item in eligible:
+        if key(item) in chosen:
+            evidence.extend(item[4]["knowledge_evidence"])
+            sources.extend(item[4]["sources"])
+    covered = {topic for topic, _ in chosen}
+    labels = {"topic:15": "nhân vật", "topic:17": "cộng đồng cụ thể"}
+    missing = [labels[topic] for topic in dict.fromkeys(topics) if topic not in covered]
+    # A complete "A or B" question accepts either. Do not generalize this
+    # to a conjunction, or to a longer question with independent clauses.
+    from knowledge_recognition import normalize
+    q = normalize(question, fold=True)
+    subject = normalize(entity["name"], fold=True)
+    if subject:
+        q = re.sub(r"(?<!\w)" + re.escape(subject) + r"(?!\w)", " zzsubjectzz ", q)
+    q = " ".join(q.split())
+    choice = set(topics) == set(labels) and bool(re.fullmatch(
+        r"(?:(?:nhung|cac) )?(?:nhan vat (?:hoac|hay) (?:(?:nhung|cac) )?cong dong|"
+        r"cong dong (?:hoac|hay) (?:(?:nhung|cac) )?nhan vat)"
+        r"(?: quan trong| tieu bieu)?(?: nao)?(?: (?:gan voi|o|tai|cua) zzsubjectzz)?", q))
+    alternatives = {"operator": "ANY", "requested_topics": list(topics),
+                    "selected_topics": [topic for topic in topics if topic in covered]} if choice else None
+    if choice:
+        missing = []
+    answer = "\n".join(chosen.values())
+    if missing:
+        answer += "\nChưa có đủ nguồn đã đối chiếu về " + ", ".join(missing) + "."
+    return {"answer": answer, "confidence": "MEDIUM",
+            "data_status": "PARTIAL" if missing else "VERIFIED",
+            "knowledge_evidence": evidence, "sources": list(dict.fromkeys(sources)),
+            **({"answer_scope_gaps": missing} if missing else {}),
+            **({"alternative_scope": alternatives} if alternatives else {})}
 
 
 def select_nearby_relation(question, anchor, load_rows):
@@ -1504,3 +1550,4 @@ def reviewed_craft_village(scope, load_rows):
         return None
     result = reviewed_answer(row)
     return result if result and traceable(result, row) and _enabled() else None
+
