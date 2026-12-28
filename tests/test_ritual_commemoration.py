@@ -56,7 +56,7 @@ class RitualScopeTests(unittest.TestCase):
     def test_review_must_cover_the_title_and_both_parts_in_one_scoped_claim(self):
         from festival_outcomes import reviewed_commemoration
         entity, = recognize("Lý Sơn")["entities"]
-        text = TITLE + " ở Lý Sơn tưởng nhớ các hùng binh Hoàng Sa. Nghi thức mẫu là đọc văn tế."
+        text = TITLE + " ở Lý Sơn tưởng nhớ các hùng binh Hoàng Sa. Một nghi thức là đọc văn tế."
         row = dict(knowledge_id="qa:illustration", revision=1, entity_id=entity["entity_id"],
                    entity="Lý Sơn", topic_id="topic:19", domain="FESTIVAL", status="VERIFIED",
                    festival_evidence_kind="CULTURAL_PROFILE", publication_authorized=True,
@@ -76,4 +76,13 @@ class RitualScopeTests(unittest.TestCase):
                 self.assertIsNone(reviewed_commemoration(entity, [{**row, **bad}]))
         self.assertIsNone(reviewed_commemoration(entity, [row, dict(row, knowledge_id="qa:other",
                             value=text.replace("đọc văn tế", "thả thuyền"))]))
-
+        for custom in ("Một nghi thức là thả thuyền thế mạng.", "Người dân đọc văn tế rồi thả thuyền."):
+            valid = text.replace("Một nghi thức là đọc văn tế.", custom)
+            self.assertEqual(reviewed_commemoration(entity, [dict(row, value=valid)])["answer"], valid)
+        for invalid in (text.replace("ở Lý Sơn", "ở Huế"), text.replace("ở Lý Sơn", ""),
+                        text.replace("Một nghi thức là", "Ở Huế, lễ khác có nghi thức"),
+                        text.replace("Một nghi thức là đọc văn tế.", "Việc đọc văn tế đã bị hủy bỏ."),
+                        text + " Nghi thức này đã bị hoãn.", text.rstrip(".") + "?",
+                        text.replace("ở Lý Sơn", "năm 2023 ở Lý Sơn")):
+            with self.subTest(invalid=invalid):
+                self.assertIsNone(reviewed_commemoration(entity, [dict(row, value=invalid)]))

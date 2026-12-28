@@ -100,6 +100,29 @@ class FishingVillageScopeTests(unittest.TestCase):
                     self.assertEqual(len(result["unresolved_specific"]), 1)
                     self.assertIsNone(coastal_community_target(q, result))
 
+    def test_exact_question_label_cannot_override_an_unrelated_claim(self):
+        q = "Những làng chài nổi bật ở Đà Nẵng?"
+        who = self.assert_identity(q, "dst:da-nang")["entities"][0]
+        url = "https://example.invalid/coastal"
+        row = dict(knowledge_id="qa:coastal", revision=1, question=q, entity=who["name"],
+                   entity_id=who["entity_id"], topic_id="topic:17", domain="PEOPLE",
+                   status="VERIFIED", publication_authorized=True,
+                   publication_status="APPROVED_FOR_PUBLICATION", sources=[url],
+                   provenance=[dict(url=url, source="QA", locator="synthetic statement")])
+        valid = "Làng chài Mân Thái là một làng chài nổi bật ở Đà Nẵng."
+
+        def pick(text):
+            return select_coastal_community(q, who, lambda: [dict(row, value=text)])
+
+        self.assertEqual(pick(valid)["answer"], valid)
+        for value in ("Làng chài Cửa Vạn là làng chài nổi bật ở Hạ Long.",
+                      "Đà Nẵng có nền kinh tế phát triển.", "Làng chài Mân Thái ở Đà Nẵng.",
+                      valid.replace("nổi bật", "lâu đời"), valid.replace(" là một ", " không phải là một "),
+                      valid.replace("Mân Thái", "Bến Mẫu"), valid + " Tại Huế có làng khác.",
+                      valid.replace("Đà Nẵng", "Huế"), valid.rstrip(".") + "?"):
+            with self.subTest(value=value):
+                self.assertIsNone(pick(value))
+
     def test_community_lookup_does_not_invent_or_merge_evidence(self):
         for q in ("Làng chài nào ở Đà Nẵng?", "Làng chài nào ở Đà Nẵng làm nước mắm?"):
             with self.subTest(question=q):

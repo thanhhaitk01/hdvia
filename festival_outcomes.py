@@ -168,9 +168,16 @@ def reviewed_commemoration(entity, rows):
     if len(matches) != 1:
         return None
     text, answer = matches[0]
-    if (_PLAN.search(text) or re.search(r"\b(?:không|chưa|chẳng|phủ nhận|có thể|\d{4})\b", text)
-            or not re.search(r"\btưởng (?:nhớ|niệm) (?:các |những )?(?:hùng binh|người lính|binh phu) hoàng sa\b", text)
-            or not re.search(r"\b(?:đọc văn tế|thả thuyền)\b", text)):
+    # Tie the actors and the custom to the named ceremony. Separate keyword
+    # hits can describe a different locality, a cancelled rite or a rumour.
+    ceremony = (r"lễ (?:hội )?khao lề thế lính hoàng sa (?:ở|tại) (?:đảo )?lý sơn"
+                r"(?:, (?:tỉnh )?quảng ngãi)? (?:nhằm |để )?tưởng (?:nhớ|niệm) "
+                r"(?:các |những )?(?:hùng binh|người lính|binh phu) hoàng sa")
+    boat = r"thả thuyền(?: thế mạng)?"
+    custom = rf"(?:đọc văn tế(?: (?:rồi|và) {boat})?|{boat})"
+    if not re.fullmatch(ceremony + r"(?:\. |, | với )"
+                        r"(?:(?:một |các )?nghi (?:thức|lễ)(?: tiêu biểu)? (?:là |gồm |bao gồm )?"
+                        r"|(?:người dân|các bô lão) )" + custom + r"\.?", text):
         return None
     return answer
 

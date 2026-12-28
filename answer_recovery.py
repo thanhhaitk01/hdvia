@@ -804,6 +804,34 @@ def reviewed_coastal_community(question, entity, load_rows):
     return result if _enabled() else None
 
 
+def _village_description_supported(scope, place, value):
+    """A matched question label alone cannot certify a village recommendation."""
+    from knowledge_recognition import _VILLAGE_DESCRIPTION, normalize, recognize
+
+    # Preserve the existing paths for plain identity and occupational questions.
+    if not scope or scope in {"làng chài", "cộng đồng ven biển"}:
+        return True
+    if len(value) > 240:
+        return False
+    text = " ".join(unicodedata.normalize("NFC", value).casefold().split())
+    claim = re.fullmatch(
+        rf"(?P<name>làng chài [\w -]{{1,60}}?) (?:là (?:một )?làng chài )?"
+        rf"(?:(?P<description>{_VILLAGE_DESCRIPTION}) )?(?:ở|tại) {re.escape(place)}\.?", text)
+    if not claim:
+        return False
+    names = recognize(claim["name"])["entities"]
+    if (len(names) != 1 or names[0].get("entity_type") != "LANDMARK"
+            or _fact_text(names[0].get("name")) != claim["name"]):
+        return False
+    # The adjective in a recommendation must occur in the approved fact.
+    # Bare identity claims cannot satisfy superlatives or a visit suggestion.
+    wording = normalize(scope, fold=True)
+    tail = wording.split("lang chai", 1)[-1].removeprefix(" nao")
+    requested = re.split(r" (?:o|tai) ", tail, maxsplit=1)[0].strip()
+    shown = normalize(claim["description"], fold=True)
+    return shown == requested and (bool(shown) or "goi y" not in wording)
+
+
 def select_coastal_community(question, entity, load_rows, *, confirm=None):
     """Select reviewed community evidence for this place and exact question."""
     place = _fact_text(entity["name"])
@@ -822,6 +850,8 @@ def select_coastal_community(question, entity, load_rows, *, confirm=None):
                 or not isinstance(row.get("value"), str) or not row["value"].strip()
                 or not has_public_evidence(row)):
             continue
+        if not _village_description_supported(scope, place, row["value"]):
+            return None
         result = reviewed_answer(row)
         if result and traceable(result, row):
             matches[row["knowledge_id"], row["revision"]] = result
