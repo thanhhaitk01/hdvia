@@ -166,3 +166,55 @@ def test_administrative_name_does_not_alias_a_different_claim(answer_frozen):
     r = run(answer_frozen, q, [example()])
     assert r["data_status"] == "UNKNOWN" and not r["sources"]
     assert "đọc văn tế" in r["answer"] and "An Vĩnh" in r["answer"]
+
+
+def culture_example():
+    row = example()
+    del row["event_year"], row["festival_evidence_kind"]
+    link = "https://quangngai.gov.vn/qa-fixture/fictional-example"
+    ref = dict(source="QA mẫu", locator="Mục thử", url=link, review_method="PUBLISHER_PAGE_TEXT",
+               accessed_at="2024-01-12", status="VERIFIED", revision=row["revision"],
+               entity_id=row["entity_id"], topic_id=row["topic_id"])
+    return dict(row, domain="CULTURE", origin_candidate_ids=[23], question=FULL, sources=[link],
+                provenance=[ref], value="Theo QA mẫu, ở đình An Vĩnh trên đảo Lý Sơn, bô lão đọc văn tế "
+                "tại lễ Khao lề thế lính Hoàng Sa để tưởng niệm các hùng binh Hoàng Sa.")
+
+
+def test_reading_description_cannot_confirm_an_edition(answer_frozen):
+    row = culture_example()
+    result = run(answer_frozen, Q, [row])
+    assert result["data_status"] == "PARTIAL" and result["sources"] == row["sources"]
+    assert row["value"] in result["answer"] and "2024" not in result["answer"]
+    assert not result["places"] and result["answer_scope_gaps"] == ["định danh đình làng An Vĩnh"]
+    for other in (dict(example(), knowledge_id="qa:edition"),
+                  dict(row, knowledge_id="qa:other", value=row["value"].replace("đọc", "không đọc"))):
+        assert run(answer_frozen, Q, [row, other])["data_status"] == "UNKNOWN"
+    dated = run(answer_frozen, Q.replace("thế lính", "thế lính năm 2024"), [row])
+    assert row["value"] not in dated["answer"] and row["sources"][0] not in dated["sources"]
+
+
+@pytest.mark.parametrize("change", [
+    {"question": OLD}, {"question": FULL.replace("An Vĩnh", "An Hải")},
+    {"event_date": None}, {"event_year": 2024}, {"festival_outcome": {}},
+    {"festival_evidence_kind": "CULTURAL_PROFILE"}, {"conflict_count": 1},
+    {"origin_candidate_ids": []}, {"origin_candidate_ids": [False]},
+    {"publication_authorized": False}, {"status": "REVOKED"}, {"review_only": True},
+    {"ref": {"revision": 1}}, {"ref": {"entity_id": None}}, {"ref": {"topic_id": None}},
+    {"ref": {"locator": " "}}, {"ref": {"status": None}}, {"ref": {"source": "Khác"}},
+    {"ref": {"review_method": None}}, {"ref": {"accessed_at": "2999-01-01"}},
+    {"ref": {"url": "https://quangngai.gov.vn.example.invalid/qa"}},
+    {"replace": ("đọc", "không đọc")}, {"replace": ("bô lão", "khách")},
+    {"replace": ("đình An Vĩnh", "đình An Hải")}, {"replace": ("tưởng niệm", "không tưởng niệm")},
+    {"replace": ("Hoàng Sa.", "Hoàng Sa. Lễ tổ chức hằng năm.")},
+])
+def test_cultural_description_requires_a_matching_review(answer_frozen, change):
+    row = culture_example()
+    if "ref" in change:
+        row["provenance"][0].update(change["ref"])
+        row["sources"] = [row["provenance"][0]["url"]]
+    elif "replace" in change:
+        row["value"] = row["value"].replace(*change["replace"])
+    else:
+        row.update(change)
+    result = run(answer_frozen, Q, [row])
+    assert result["data_status"] == "UNKNOWN" and not result["knowledge_evidence"] and not result["sources"]

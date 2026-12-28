@@ -385,10 +385,18 @@ def visit_preference(query, recognition):
     masked = normalize(_without_names(query, recognition), fold=True)
     masked = re.sub(r"zzsubjectboundaryzz(?: zzsubjectboundaryzz)*", "@", masked)
     prefix = _VISIT_FILTER.match(masked)
+    preference = prefix
     if not _VISIT_ASK.fullmatch(masked[prefix.end():] if prefix else masked):
-        return None
-    return {"interest": _INTEREST[prefix["interest"]] if prefix else None,
-            "exclude": bool(prefix and prefix["neg"])}
+        # A trailing conditional is scoped to a complete single-place request.
+        # Never absorb a second preference, a second location or a live question.
+        ask, marker, tail = masked.rpartition(" neu ")
+        if prefix or not marker or not _VISIT_ASK.fullmatch(ask):
+            return None
+        preference = _VISIT_FILTER.fullmatch(tail + " ")
+        if not preference or tail.endswith(" thi"):
+            return None
+    return {"interest": _INTEREST[preference["interest"]] if preference else None,
+            "exclude": bool(preference and preference["neg"])}
 
 
 _VOLATILE_VISIT = re.compile(

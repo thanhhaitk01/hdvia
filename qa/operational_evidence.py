@@ -131,12 +131,30 @@ def _coordinates(entities):
     return coords
 
 
+def _compatible_observation(domain, row):
+    """Exclude clear field and unit mismatches, including untyped observations.
+
+    A matching field alone is never evidence of freshness or factual accuracy.
+    The source reviewer must still inspect the underlying response.
+    """
+    field, fact = row.get("field"), row.get("fact")
+    if not _text(field) or not _text(fact):
+        return False
+    if domain != "ROUTE":
+        if field.casefold().strip() in {"distance", "duration", "arrival", "departure", "alternative"}:
+            return False
+        if re.fullmatch(r"(?:khoảng\s+)?\d+(?:[.,]\d+)?\s*(?:km|kilom[eé]t|kilometers?)\.?",
+                        unicodedata.normalize("NFC", fact).strip().casefold()):
+            return False
+    return True
+
+
 def _eligible(query, domain, entities, instant, *, coordinates=False):
     ids = [e["entity_id"] for e in entities]
     expected = _coordinates(entities)
     return {key: row for key, row in _provider_snapshot.get().items()
             if row.get("status") == "AUTHORIZED" and row.get("transport_status") == 200
-            and _text(row.get("provider_revision")) and _text(row.get("fact")) and _text(row.get("field"))
+            and _text(row.get("provider_revision")) and _compatible_observation(domain, row)
             and row.get("domain") == domain and row.get("subject_ids") == ids
             and row.get("request_sha256") == fingerprint(query)
             and ("coordinates" not in row or expected is not None and row["coordinates"] == expected)
@@ -215,6 +233,13 @@ def _legacy_route_fields(fact, entities):
         elif re.fullmatch(arrival, clause):
             field = "arrival"
         elif match := re.fullmatch(alternative, clause):
+            # Restriction phrases describe an unavailable way, not its name.
+            # Keep toponyms like "Núi Cấm" admissible.
+            if re.search(r"\b(?:(?:tạm |bị |đã )?cấm (?:lưu thông|xe|đường|đi|qua|vào|rẽ|di chuyển)"
+                         r"|(?:ngừng|ngưng|dừng) (?:khai thác|hoạt động|lưu thông|phục vụ|vận hành)"
+                         r"|phong tỏa|phong toả|phân luồng|hạn chế (?:xe|lưu thông|đi lại)"
+                         r"|đứt đường|sạt lở|ngập sâu)\b", match["via"]):
+                return set()
             # Repeating either endpoint is not an intermediate route. This
             # also rejects a bare, reversed pair masquerading as a detour.
             if any(re.search(rf"\b{re.escape(normalize(e['name'], fold=True))}\b",

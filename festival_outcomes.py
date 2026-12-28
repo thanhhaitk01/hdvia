@@ -183,6 +183,45 @@ def an_vinh_context(recognition):
     return True
 
 
+def _reviewed_reading_profile(row, text, today):
+    """A cited description of a custom cannot establish a festival edition."""
+    from urllib.parse import urlsplit
+    from knowledge_claims import claim_citations
+
+    origins = row.get("origin_candidate_ids")
+    if (not an_vinh_reading_request(row.get("question"))
+            or any(k in row for k in ("event_date", "event_year", "festival_evidence_kind", "festival_outcome"))
+            or not isinstance(origins, list) or len(origins) != 1
+            or type(origins[0]) is not int or origins[0] <= 0
+            or type(row.get("revision")) is not int or row["revision"] < 1):
+        return False
+    citations = claim_citations(row)
+    if len(citations) != 1 or row.get("provenance") != citations:
+        return False
+    ref, = citations
+    accessed = _date(ref.get("accessed_at"))
+    if (ref.get("status") != "VERIFIED" or ref.get("review_method") != "PUBLISHER_PAGE_TEXT"
+            or accessed is None or accessed > today or not _text(ref.get("locator"))
+            or type(ref.get("revision")) is not int
+            or any(row[k] != ref.get(k) for k in ("revision", "topic_id", "entity_id"))
+            or not ref.get("url") or row.get("sources") != [ref["url"]]):
+        return False
+    url = urlsplit(ref["url"])
+    publisher = _text(ref.get("source"))
+    if (url.hostname not in {"quangngai.gov.vn", "www.quangngai.gov.vn"}
+            or not url.path.strip("/") or not re.fullmatch(r"[\w ]{3,80}", publisher)):
+        return False
+    # Reject an unrelated statement, edition, negation or additional sentence.
+    content = text.removeprefix(f"theo {publisher}, ")
+    site = r"(?:tại|ở) đình (?:làng )?an vĩnh (?:trên |ở |tại )?(?:đảo )?lý sơn"
+    reading = (r"(?:các )?bô lão (?:thực hiện nghi thức )?đọc văn tế "
+               r"(?:trong|tại) lễ (?:hội )?khao lề thế lính hoàng sa")
+    purpose = (r"(?:tưởng nhớ|tưởng niệm) (?:những |các )?hùng binh "
+               r"(?:từng ra khơi làm nhiệm vụ trong đội )?hoàng sa")
+    link = r"(?: (?:để|nhằm) |[.] (?:qua nghi thức này, )?người dân )"
+    return re.fullmatch(rf"{site}, {reading}{link}{purpose}[.]?", content) is not None
+
+
 def reviewed_an_vinh_reading(recognition, rows, *, today):
     """Expose one reviewed excerpt only. A locality record is not a venue identity."""
     if not an_vinh_context(recognition):
@@ -192,7 +231,7 @@ def reviewed_an_vinh_reading(recognition, rows, *, today):
     for row in rows:
         if (not isinstance(row, dict) or not isinstance(row.get("entity_id"), str)
                 or row["entity_id"] not in localities or _text(row.get("entity")) != localities[row["entity_id"]]
-                or row.get("topic_id") != "topic:19" or row.get("domain") != "FESTIVAL"):
+                or row.get("topic_id") != "topic:19" or row.get("domain") not in ("FESTIVAL", "CULTURE")):
             continue
         text = _text(row.get("value"))
         if not all(part in text for part in ("khao lề thế lính", "an vĩnh", "lý sơn", "văn tế")):
@@ -204,8 +243,13 @@ def reviewed_an_vinh_reading(recognition, rows, *, today):
     if len(candidates) != 1:
         return None
     row, text, answer = candidates[0]
-    if (row.get("festival_evidence_kind") != "CULTURAL_PROFILE" or "festival_outcome" in row
-            or row.get("related_entity_id") or row.get("conflicts") or row.get("conflict_count")):
+    if row.get("related_entity_id") or row.get("conflicts") or row.get("conflict_count"):
+        return None
+    if row.get("domain") == "CULTURE":
+        if not _reviewed_reading_profile(row, text, today):
+            return None
+        return _reading_excerpt(answer)
+    if row.get("festival_evidence_kind") != "CULTURAL_PROFILE" or "festival_outcome" in row:
         return None
     year = row.get("event_year")
     if type(year) is not int or not 1000 <= year <= today.year:
@@ -220,6 +264,10 @@ def reviewed_an_vinh_reading(recognition, rows, *, today):
                r"(?:(?:để|nhằm) )?tưởng (?:nhớ|niệm) (?:những |các )?hùng binh hoàng sa[.]?")
     if not re.fullmatch(reading, text):
         return None
+    return _reading_excerpt(answer)
+
+
+def _reading_excerpt(answer):
     return {**answer, "data_status": "PARTIAL", "answer_scope_gaps": ["định danh đình làng An Vĩnh"],
             "answer": answer["answer"] + " HDVIA chưa đối chiếu được hồ sơ riêng của đình An Vĩnh."}
 

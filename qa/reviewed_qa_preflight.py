@@ -398,6 +398,8 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
             if (live.read(store, initial_trust, sha, tree, version[1], target, datetime.now(timezone.utc)) != checked
                     or live.trust(env) != initial_trust or not same_context()):
                 return report
+            # Bind a fresh read to the same reviewed target without exposing the records.
+            report.update(candidate_tree=tree, target_sha256=target)
         report.update(state="INVENTORY_MATCH_ONLY", stage="complete", generation=version[1])
     except Exception as exc:
         return inventory_failure(report, exc)

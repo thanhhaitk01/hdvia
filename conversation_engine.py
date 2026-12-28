@@ -1089,7 +1089,7 @@ class ConversationIntelligenceEngine:
             plan = plan_query(query, self.recognition(query), "GENERAL_QA")
             if plan and plan.get("action") == "EXPLAIN":
                 return "GENERAL_QA"
-        if "ưu tiên" in q or "uu tien" in q:
+        if any(term in q for term in ("ưu tiên", "uu tien", "trải nghiệm nổi bật", "trai nghiem noi bat")):
             from knowledge_cognition import visit_preference
             if visit_preference(query, self.recognition(query)):
                 return "TOURISM"
@@ -1948,14 +1948,20 @@ class ConversationIntelligenceEngine:
 
         if (primary in {"GENERAL_QA", "DESTINATION", "CULTURE", "ARCHITECTURE"}
                 and entities and not operational_parts and _published_cognition_enabled()
-                and os.getenv("HDVIA_AUTOMATION_STOP") == "0" and len(q) <= 180):
+                and len(q) <= 180 and (os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+                    or (stopped_review_enabled() and shared_knowledge_authority()
+                        and not compared and not recognition.get("unresolved_geographic_mentions")
+                        and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1"))):
             from learning_recheck import introduction
             from knowledge_layer import load_typed_claims
             lookup = re.fullmatch(r"(?:(?:cho mình biết về |nói cho tôi về |kể cho tôi về |tôi muốn tìm hiểu về )(.+?)|bạn giới thiệu về (.+?) được không)[?.!]?", q.strip(), re.I)
             subject = (lookup[1] or lookup[2]) if lookup else q
             rows = tuple(load_typed_claims())
             reviewed = introduction(subject, recognition, rows)
-            if not reviewed:
+            if stopped_review_enabled():
+                # Only the exact reviewed introduction from this immutable QA snapshot.
+                reviewed = stopped_reference_answer(reviewed)
+            elif not reviewed:
                 from answer_recovery import recover
                 recovered = recover(q, recognition, rows)
                 if recovered:

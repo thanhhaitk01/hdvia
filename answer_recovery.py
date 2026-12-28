@@ -1619,6 +1619,27 @@ def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=
             **({"alternative_scope": alternatives} if alternatives else {})}
 
 
+def _nearby_relation_disputed(value, origin, target):
+    """A typed relation cannot overrule a denial or an uncertain observation."""
+    if not isinstance(value, str) or not value.strip() or re.search(r"[?？]", value):
+        return True
+    # Mask proper names first. A word inside a place name is not a denial.
+    folded = _fact_text(value)
+    for name in sorted((origin, target), key=len, reverse=True):
+        folded = re.sub(r"(?<!\w)" + re.escape(_fact_text(name)) + r"(?!\w)", " @ ", folded)
+    from knowledge_recognition import normalize
+    if re.search(r"\b(?:chưa|chẳng(?! hạn\b)|nếu|nhầm|sai|không(?! gian\b))\b", folded):
+        return True
+    # Diacritic folding would conflate chùa/chưa, Sài/sai, chặng/chẳng, nêu/nếu.
+    folded = re.sub(r"\b(?:chùa|sài|chặng|nêu|nhằm|chẳng hạn)\b", " ", folded)
+    text = normalize(folded, fold=True)
+    return bool(re.search(
+        r"\b(?:khong(?! gian\b)|chua (?:the|duoc|xac|co|du|ro|nam|gan)|sai|nham|bac bo|phu nhan|dinh chinh|"
+        r"thieu can cu|thieu chung cu|thieu bang chung|nghi van|con tranh cai|"
+        r"can (?:kiem tra|xac nhan|xac minh|doi chieu)|tin don|co le|"
+        r"gia dinh rang|neu|gia su|cach xa|o xa|nam xa)\b", text))
+
+
 def select_nearby_relation(question, anchor, load_rows):
     """Use explicit dated proximity evidence for one exact geographical anchor."""
     from datetime import date, datetime
@@ -1660,6 +1681,9 @@ def select_nearby_relation(question, anchor, load_rows):
     if len(candidates) != 1:
         return None
     row, other = candidates[0]
+    # Preserve ambiguity if two records conflict. Never pick the favourable one.
+    if _nearby_relation_disputed(row["value"], anchor["name"], other):
+        return None
     answer = reviewed_answer(row)
     if not answer or not traceable(answer, row):
         return None

@@ -6,6 +6,7 @@ from datetime import timedelta
 from hashlib import sha256
 from urllib.parse import urlsplit
 import json
+import re
 
 from knowledge_claims import public_source_url
 from knowledge_recognition import recognize
@@ -44,11 +45,25 @@ def _nonblank(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def _consistent_original(row):
+    """A supplied original digest cannot disappear or change at content review."""
+    review = row.get("content_review")
+    reviewed = isinstance(review, dict) and "original_sha256" in review
+    if "original_sha256" not in row:
+        return not reviewed
+    original = row["original_sha256"]
+    if not isinstance(original, str) or not re.fullmatch("[a-f0-9]{64}", original):
+        return False
+    if row.get("inventory_review") is not None:
+        return not reviewed or review["original_sha256"] == original
+    return reviewed and review["original_sha256"] == original
+
+
 def _record_identity(row):
     """Validate identifiers before grouping records or rendering a finding."""
     return (isinstance(row, dict) and _nonblank(row.get('media_id'))
             and row['media_id'].isprintable() and row['media_id'] == row['media_id'].strip()
-            and type(row.get('revision')) is int and row['revision'] > 0
+            and type(row.get('revision')) is int and row['revision'] > 0 and _consistent_original(row)
             and row.get('kind') in ('image', 'video')
             and public_source_url(row.get('media_url')))
 
@@ -70,7 +85,10 @@ def _check_consistency(entries):
             if not _record_identity(row):
                 continue
             digest = _digest(row)
-            for key in (row['media_id'], _file_key(row)):
+            keys = [row['media_id'], _file_key(row)]
+            if 'original_sha256' in row:
+                keys.append(('original', row['original_sha256']))
+            for key in keys:
                 previous, value = seen.setdefault(key, (request, digest))
                 if previous != request and value != digest:
                     raise ValueError('Conflicting media records across requests')
@@ -130,6 +148,8 @@ def _receipt_result(question, receipt, allowed, instant):
             or not records or len(records) > 200 or not all(_record_identity(r) for r in records)
             or len({r['media_id'] for r in records}) != len(records)
             or len({_file_key(r) for r in records}) != len(records)
+            or len({r['original_sha256'] for r in records if 'original_sha256' in r})
+               != sum('original_sha256' in r for r in records)
             or receipt.get('inventory_sha256') != _digest(records)
             or any(r.get('inventory_review') is not None and not _bound_finding(r, eid, instant)
                    for r in records)):

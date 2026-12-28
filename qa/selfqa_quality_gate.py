@@ -200,6 +200,21 @@ def selected_result(env):
             expected_generation=pin["generation"], expected_evaluation=pin["evaluation"],
             expected_target_sha256=pin["target_sha256"], expected_content_sha256=pin["content_sha256"],
             evidence_trust=evidence_trust)
+        if evidence_trust is not None:
+            # The signature proves what was measured. It cannot establish that the
+            # referenced checkpoint is still current. Reuse the stopped, read-only
+            # inventory preflight. Never run the scorer or worker from the board.
+            if (not ledger_evidence._isolated_serving_allowed()
+                    or ledger_evidence.trust(os.environ, board=root) != evidence_trust):
+                raise ValueError("No isolated, current source of evidence")
+            from qa.reviewed_qa_preflight import inspect_stopped
+            current = inspect_stopped(Path(__file__).resolve().parents[1])
+            if (current.get("state") != "INVENTORY_MATCH_ONLY" or current.get("stage") != "complete"
+                    or any(current.get(k) != pin[k] for k in
+                           ("candidate_sha", "candidate_tree", "generation", "target_sha256"))
+                    or ledger_evidence.trust(os.environ, board=root) != evidence_trust
+                    or not ledger_evidence._isolated_serving_allowed()):
+                raise ValueError("QA evidence revoked or unavailable")
         # Never show a superseded selection if the reviewer rotates the inputs
         # while the signed report is being processed.
         if (env.get("HDVIA_QA_BOARD_DIRECTORY") != base or Path(base).resolve(strict=True) != root

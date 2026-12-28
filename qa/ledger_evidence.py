@@ -104,7 +104,7 @@ def check_selected(score, trusted, sha, tree, generation, target, board_key):
 
 
 def _records(batch, stmt):
-    from qa.operational_evidence import _required_fields
+    from qa.operational_evidence import _compatible_observation, _required_fields
     from qa.media_review_scope import _valid_asset
     from selfqa_catalog import catalog, fingerprint, PLACES
     from question_brain import QuestionBrain
@@ -128,7 +128,8 @@ def _records(batch, stmt):
         _require(isinstance(field,str) and field.strip() and (row["request_sha256"],field) not in fields)
         fields.add((row["request_sha256"],field))
         required = _required_fields(q,d)
-        _require(field=="scope" or not required or field in required)
+        # Open prompts use a whole-scope record, not arbitrary typed fields.
+        _require((field == "scope" or field in required) and _compatible_observation(d, row))
         observed = _instant(row["observed_at"])
         _require(observed and observed <= start and _instant(row["valid_from"]) <= start
                  and end <= _instant(row["valid_to"]) and end <= observed+timedelta(hours=_limits[d]))
