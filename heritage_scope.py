@@ -129,6 +129,51 @@ def _reviewed_period(value, dynasty):
     return (start, end) if start < end else None
 
 
+def _active_rank_decision(row, job):
+    """Admit a single dated domestic decision with the issuer before the site."""
+    from datetime import date
+    from unicodedata import normalize as unicode_normalize
+    from knowledge_claims import claim_citations, has_public_evidence
+
+    entity = job["entity"]
+    name = entity.get("name")
+    if (job.get("hold") or job.get("facet") != "topic:16" or row.get("topic_id") != "topic:16"
+            or entity.get("is_geographic") is not True or row.get("domain") != "HERITAGE"
+            or row.get("entity_id") != entity.get("entity_id") or row.get("related_entity_id")
+            or not isinstance(name, str) or not name or row.get("entity") != name
+            or job["history_subject"] != normalize(name)
+            or any(row.get(key, name) != name for key in ("claim_subject", "heritage_subject"))
+            or type(row.get("revision")) is not int or row["revision"] < 1
+            or type(row.get("event_year")) is not int or not has_public_evidence(row)):
+        return False
+    # Match the whole canonical name, retaining diacritics and compound names.
+    # A list or an embedded second sentence is not a single site.
+    site = unicode_normalize("NFC", name).replace("–", "-")
+    if not re.fullmatch(r"[^\W_]+(?:[ -]+[^\W_]+)*", site) or re.search(r"\b(?:và|hoặc)\b", site.casefold()):
+        return False
+    match = re.fullmatch(
+        r"Ngày ([0-9]{2})/([0-9]{2})/([1-9][0-9]{3}), Thủ tướng Chính phủ xếp hạng "
+        r"([^.,;!?\n]+) là di tích quốc gia đặc biệt theo Quyết định [1-9][0-9]{0,5}/QĐ-TTg\.",
+        unicode_normalize("NFC", row["value"]))
+    if not match or match[4].replace("–", "-").casefold() != site.casefold():
+        return False
+    try:
+        issued = date(int(match[3]), int(match[2]), int(match[1]))
+    except ValueError:
+        return False
+    if issued > date.today() or row["event_year"] != issued.year or row.get("event_date") != issued.isoformat():
+        return False
+    # An undated secondary source may corroborate, never supply the official date.
+    dated = [item for item in claim_citations(row) if item.get("date_issued") is not None]
+    return bool(dated) and all(
+        item.get("status") == "VERIFIED" and item["date_issued"] == issued.isoformat()
+        and item.get("source") == "Thủ tướng Chính phủ"
+        and type(item.get("revision")) is int
+        and all(item.get(key) == row.get(key) for key in ("entity_id", "topic_id", "revision"))
+        for item in dated
+    )
+
+
 def historical_assertion(row, job):
     """Check an affirmative source sentence, not a nearby bare number."""
     value = row.get("value")
@@ -145,8 +190,11 @@ def historical_assertion(row, job):
                 r"\b(?:khong|chua (?:duoc|co|ghi|xep)|du kien|co the|dinh chinh|thu hoi|hoac)\b", _fold(value))):
         return False
     subject = _fold(job["history_subject"])
-    if field in {"decision", "rank"} and not subject:
-        return False
+    if field in {"decision", "rank"}:
+        if not subject:
+            return False
+        if "thu tuong chinh phu xep hang" in _fold(value):
+            return _active_rank_decision(row, job)
     if job["entity"].get("entity_type") == "DYNASTY":
         # A named artefact stored under its dynasty must still agree with
         # the owner. The reverse holds for period and capital questions.
