@@ -1315,12 +1315,14 @@ def _people_terms(*phrases):
 
 
 _PEOPLE_NOUN = _people_terms("nhân vật", "cộng đồng")
-_PEOPLE_QUANTITY = _people_terms("một", "các", "những")
-_PEOPLE_DETAIL = _people_terms("cụ thể", "tiêu biểu", "quan trọng")
-_PEOPLE_JOIN = _people_terms("và", "hay", "hoặc")
+_PEOPLE_NUMBERS = dict(zip(("mot", "hai", "ba", "bon", "nam", "sau", "bay", "tam", "chin", "muoi"), range(1, 11)))
+_PEOPLE_QUANTITY = "(?:" + _people_terms("một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười", "các", "những") + r"|[1-9][0-9]{0,2})"
+_PEOPLE_DETAIL = _people_terms("cụ thể", "tiêu biểu", "quan trọng", "lịch sử", "cư dân", "dân cư")
+_PEOPLE_JOIN = _people_terms("và", "cùng với", "cùng", "hay", "hoặc")
+_PEOPLE_VERB = _people_terms("nêu", "kể tên", "cho biết", "giới thiệu")
 _PEOPLE_PAIR = re.compile(
     rf"\b(?:(?P<left_qty>{_PEOPLE_QUANTITY}) )?(?P<left>{_PEOPLE_NOUN})"
-    rf"(?: {_PEOPLE_DETAIL}){{0,2}} (?P<join>{_PEOPLE_JOIN}) "
+    rf"(?: {_PEOPLE_DETAIL}){{0,2}} (?P<join>{_PEOPLE_JOIN}) (?:{_PEOPLE_VERB} )?"
     rf"(?:(?P<right_qty>{_PEOPLE_QUANTITY}) )?(?P<right>{_PEOPLE_NOUN})"
     rf"(?: {_PEOPLE_DETAIL}){{0,2}}\b")
 
@@ -1380,14 +1382,26 @@ def _local_people_limits(question, entity, topics):
     pair = _local_people_pair(question)
     single_example = request_phrase(question, "một ví dụ")
     caps = {topic: 5 for topic in topics}
+    required = {topic: 1 for topic in topics}
+    quantified = set()
     choice = False
+
+    def quantity(raw):
+        value = normalize(raw, fold=True)
+        return int(value) if value.isascii() and value.isdecimal() else _PEOPLE_NUMBERS.get(value)
+
+    def apply(topic, raw):
+        n = quantity(raw)
+        if n:
+            required[topic] = n
+            caps[topic] = min(5, n)
+            quantified.add(topic)
+
     if pair and set(topics) == {"topic:15", "topic:17"}:
         for side in ("left", "right"):
             topic = "topic:15" if normalize(pair[side], fold=True) == "nhan vat" else "topic:17"
-            if normalize(pair[side + "_qty"], fold=True) == "mot":
-                caps[topic] = 1
-        # Only an entire, simple disjunctive request accepts either topic.
-        # Independent clauses or a conjunction cannot waive a topic.
+            apply(topic, pair[side + "_qty"])
+        # Check the complete normalized request, not just an OR inside it.
         q = normalize(question, fold=True)
         subject = normalize(entity["name"], fold=True)
         if subject:
@@ -1397,20 +1411,28 @@ def _local_people_limits(question, entity, topics):
         if folded_pair and normalize(pair["join"], fold=True) in {"hoac", "hay"}:
             prefix, suffix = q[:folded_pair.start()].strip(), q[folded_pair.end():].strip()
             choice = (bool(re.fullmatch(
-                r"(?:(?:hay )?(?:neu|ke ten|cho biet|gioi thieu)(?: ve)?(?: mot vi du(?: ve)?)?|"
+                r"(?:(?:o|tai) zzsubjectzz )?(?:(?:hay|vui long|xin) )?"
+                r"(?:(?:neu|ke ten|cho biet|gioi thieu)(?: ve)?(?: mot vi du(?: ve)?)?|"
                 r"mot vi du(?: ve)?)?", prefix))
                 and bool(re.fullmatch(
                     r"(?:nao(?: |$))?(?:(?:gan voi|lien quan den|o|tai|cua) zzsubjectzz)?"
                     r"(?: la gi)?", suffix)))
         if single_example:
-            caps = {topic: 1 for topic in topics}
-        limit = 1 if choice and all(cap == 1 for cap in caps.values()) else min(5, sum(caps.values()))
+            for topic in topics:
+                if topic not in quantified:
+                    caps[topic] = 1
+                    quantified.add(topic)
     else:
-        single = single_example or request_phrase(question, "tên một", "một cộng đồng", "một nhân vật")
-        if single:
-            caps = {topic: 1 for topic in topics}
-        limit = min(5, sum(caps.values()))
-    return caps, limit, choice
+        text = normalize(question)
+        for topic in topics:
+            noun = _people_terms("nhân vật") if topic == "topic:15" else _people_terms("cộng đồng")
+            match = re.search(rf"\b({_PEOPLE_QUANTITY}) {noun}\b", text)
+            if match:
+                apply(topic, match[1])
+            elif single_example or request_phrase(question, "tên một", "một cộng đồng", "một nhân vật"):
+                caps[topic] = 1
+                quantified.add(topic)
+    return caps, required, min(5, sum(caps.values())), choice, bool(quantified)
 
 
 def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=""):
@@ -1460,37 +1482,60 @@ def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=
     # topic. A long person list must not crowd out community evidence.
     eligible = [item for item in sorted(candidates, key=lambda item: item[:4])
                 if len(by_subject[item[0]]) == 1 and len(by_slot[item[1]]) == 1]
-    caps, limit, choice = _local_people_limits(question, entity, topics)
-    key = lambda item: (item[0][0], item[2])
+    caps, required, limit, choice, quantified = _local_people_limits(question, entity, topics)
+    # Count distinct subjects, not records, IDs or paraphrases. Preserve one
+    # deterministic evidence receipt per displayed example.
+    by_topic = defaultdict(list)
+    seen_subjects = set()
+    for item in eligible:
+        if item[0] not in seen_subjects:
+            seen_subjects.add(item[0])
+            by_topic[item[0][0]].append(item)
+    order = list(dict.fromkeys(topics))
+    if choice and quantified:
+        # Numeric alternatives require one *complete* branch, not a mix of
+        # individually insufficient alternatives. Prefer an adequate branch.
+        available = [t for t in order if by_topic[t]]
+        if available:
+            order = [max(available, key=lambda t: (
+                min(len(by_topic[t]), caps[t]) >= required[t],
+                min(len(by_topic[t]), caps[t]) / required[t]))]
+            limit = min(limit, caps[order[0]])
+
     chosen = {}
     chosen_counts = defaultdict(int)
+    selected = {}
     def reserve(item):
-        topic, _ = key(item)
-        if key(item) not in chosen and chosen_counts[topic] < caps[topic] and len(chosen) < limit:
-            chosen[key(item)] = item[4]["answer"]
+        topic, _ = item[0]
+        if item[0] not in chosen and chosen_counts[topic] < caps[topic] and len(chosen) < limit:
+            chosen[item[0]] = item[4]["answer"]
+            selected[item[0]] = item[4]
             chosen_counts[topic] += 1
-    for topic in dict.fromkeys(topics):
-        first = next((item for item in eligible if item[0][0] == topic), None)
-        if first:
-            reserve(first)
-    for item in eligible:
-        reserve(item)
-        if len(chosen) >= limit:
-            break
+
+    # Allocate requested minima round-robin before adding optional examples.
+    # The fixed five-example safety/display bound cannot certify larger asks.
+    for i in range(max(min(5, required[t]) for t in order)):
+        for topic in order:
+            if i < required[topic] and i < len(by_topic[topic]):
+                reserve(by_topic[topic][i])
+    for topic in order:
+        for item in by_topic[topic]:
+            reserve(item)
     if not chosen:
         return None
 
     evidence, sources = [], []
-    for item in eligible:
-        if key(item) in chosen:
-            evidence.extend(item[4]["knowledge_evidence"])
-            sources.extend(item[4]["sources"])
+    for result in selected.values():
+        evidence.extend(result["knowledge_evidence"])
+        sources.extend(result["sources"])
     covered = {topic for topic, _ in chosen}
     labels = {"topic:15": "nhân vật", "topic:17": "cộng đồng cụ thể"}
-    missing = [labels[topic] for topic in dict.fromkeys(topics) if topic not in covered]
+    missing = [labels[topic] if chosen_counts[topic] == 0 else
+               f"thêm {required[topic]-chosen_counts[topic]} {labels[topic]}"
+               for topic in order if chosen_counts[topic] < required[topic]]
     alternatives = {"operator": "ANY", "requested_topics": list(topics),
                     "selected_topics": [topic for topic in topics if topic in covered]} if choice else None
-    if choice:
+    if choice and any(chosen_counts[t] >= required[t] for t in topics):
         missing = []
     answer = "\n".join(chosen.values())
     if missing:

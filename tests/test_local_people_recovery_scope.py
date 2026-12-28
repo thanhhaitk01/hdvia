@@ -131,6 +131,53 @@ class LocalPeopleScopeTests(unittest.TestCase):
         self.assertEqual(result["data_status"], "PARTIAL")
         self.assertEqual({e["claim_key"] for e in result["knowledge_evidence"]}, {PERSON})
 
+    def test_composed_quantifiers_modifiers_and_repeated_verbs(self):
+        rows = [claim(t, i) for t in TOPICS for i in range(1, 7)]
+        for sentence in (
+            "Hãy nêu hai nhân vật lịch sử và một cộng đồng cụ thể ở Địa phương mẫu.",
+            "Nêu 2 nhân vật cùng một cộng đồng cụ thể ở Địa phương mẫu.",
+            "Kể tên một cộng đồng cụ thể và nêu hai nhân vật ở Địa phương mẫu.",
+            "Hãy nêu hai nhân vật và một cộng đồng ở Địa phương mẫu.",
+        ):
+            for q in (sentence, normalize(sentence, fold=True), unicodedata.normalize("NFD", sentence)):
+                with self.subTest(q=q):
+                    self.assertEqual(local_people_topics(q), TOPICS)
+                    result = self.run_selection(rows, question=q)
+                    self.assertEqual(result["data_status"], "VERIFIED")
+                    self.assertEqual(sum(e["claim_key"] == PERSON for e in result["knowledge_evidence"]), 2)
+                    self.assertEqual(sum(e["claim_key"] == COMMUNITY for e in result["knowledge_evidence"]), 1)
+                    partial = self.run_selection([claim(PERSON, 1), claim(COMMUNITY, 1)], question=q)
+                    self.assertEqual(partial["data_status"], "PARTIAL")
+                    self.assertIn("nhân vật", " ".join(partial["answer_scope_gaps"]))
+
+    def test_alternative_with_politeness_or_leading_locality(self):
+        rows = [claim(t, i) for t in TOPICS for i in range(1, 4)]
+        for q in ("Ở Địa phương mẫu, hãy nêu một nhân vật hoặc một cộng đồng cụ thể.",
+                  "Vui lòng nêu một nhân vật hoặc một cộng đồng cụ thể ở Địa phương mẫu."):
+            for available in ((PERSON,), (COMMUNITY,), TOPICS):
+                with self.subTest(q=q, available=available):
+                    result = self.run_selection([r for r in rows if r["topic_id"] in available], question=q)
+                    self.assertEqual(result["data_status"], "VERIFIED")
+                    self.assertEqual(len(result["knowledge_evidence"]), 1)
+
+    def test_alternative_does_not_waive_unmet_quantity_or_extra_clause(self):
+        q = "Nêu hai nhân vật hoặc hai cộng đồng ở Địa phương mẫu."
+        for rows in ([claim(PERSON, 1), claim(COMMUNITY, 1)],
+                     [claim(PERSON, 1), claim(PERSON, 2)]):
+            result = self.run_selection(rows, question=q)
+            self.assertEqual(result["data_status"], "PARTIAL" if len({r["topic_id"] for r in rows}) == 2 else "VERIFIED")
+        q = "Nêu một nhân vật hoặc một cộng đồng ở Địa phương mẫu và nêu sự kiện."
+        result = self.run_selection([claim(PERSON, 1)], question=q)
+        self.assertEqual(result["data_status"], "PARTIAL")
+
+    def test_duplicate_subject_does_not_count_as_two(self):
+        q = "Nêu hai nhân vật và một cộng đồng ở Địa phương mẫu."
+        first = claim(PERSON, 1)
+        duplicate = {**first, "knowledge_id": "qa:duplicate", "claim_slot": "person:duplicate"}
+        result = self.run_selection([first, duplicate, claim(COMMUNITY, 1)], question=q)
+        self.assertEqual(result["data_status"], "PARTIAL")
+        self.assertEqual(sum(e["claim_key"] == PERSON for e in result["knowledge_evidence"]), 1)
+
     def test_stopped_path_does_not_read_without_frozen_scope(self):
         with patch.dict(os.environ, {"HDVIA_AUTOMATION_STOP": "1", "HDVIA_ANSWER_RECOVERY": "1"}):
             self.assertIsNone(reviewed_local_example(ENTITY, TOPICS, lambda: self.fail("unexpected read")))
