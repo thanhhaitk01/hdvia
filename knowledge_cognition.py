@@ -31,7 +31,7 @@ VERSION="3.0-cognition-1"
 # taxonomy. Sub-facets prevent a generic paragraph from satisfying a statistic,
 # date, origin or other pinpoint request.
 FACETS=(
- ("topic:01","Địa lý",("vị trí địa lý","địa lý","ranh giới"),"geography"),
+ ("topic:01","Địa lý",("vị trí địa lý","địa lý","ranh giới","vị trí chính xác","nằm chính xác ở đâu","nằm ở đâu"),"geography"),
  ("topic:02","Địa hình và địa chất",("địa hình","địa chất"),"geology"),
  ("topic:03","Khí hậu",("khí hậu",),"climate"),
  ("topic:04","Sông ngòi, hồ và đầm phá",("sông ngòi","hệ thống sông","đầm phá"),"hydrology"),
@@ -45,7 +45,7 @@ FACETS=(
  ("topic:12","Sự kiện lịch sử",("sự kiện lịch sử","mốc lịch sử"),"historical_events"),
  ("topic:13","Lịch sử cách mạng",("lịch sử cách mạng","cách mạng","kháng chiến"),"revolution_history"),
  ("topic:14","Hành chính",("địa giới","hành chính","sáp nhập"),"administration"),
- ("topic:15","Danh nhân",("danh nhân","nhân vật lịch sử","nhân vật nổi tiếng","nhân vật tiêu biểu","tiểu sử","cuộc đời","sự nghiệp"),"biography"),
+ ("topic:15","Danh nhân",("danh nhân","nhân vật lịch sử","nhân vật nổi tiếng","nhân vật tiêu biểu","nhân vật hoặc sự kiện lịch sử","nhân vật và sự kiện lịch sử","sự kiện lịch sử và nhân vật","sự kiện lịch sử hoặc nhân vật","tiểu sử","cuộc đời","sự nghiệp"),"biography"),
  ("topic:16","Di tích và di sản",("di tích","di sản lịch sử"),"heritage"),
  ("topic:17","Con người và đời sống",("con người","đời sống","người dân"),"people"),
  ("topic:18","Văn hóa",("văn hóa",),"culture"),
@@ -115,6 +115,26 @@ def _phrase_in(context,term):
 def _phrase(text,term):
     return _phrase_in(_phrase_context(text),term)
 
+def _listed_religious_ritual(context):
+    """A bare ritual item, rather than an unrelated qualified ceremony.
+
+    Only used with explicit religion and places-of-worship topics. Accept
+    list order/quantifiers without treating an arbitrary following noun as
+    a religious rite. Masked entities and clause separators remain boundaries.
+    """
+    text, plain = context
+    ritual = "nghi le" if plain else "nghi lễ"
+    endings = ("và", "hoặc", "hay", "cùng", "tôn giáo", "tín ngưỡng",
+               "cơ sở thờ tự", "công trình thờ tự", "ở", "tại", "gắn với",
+               "nào", "là gì", "như thế nào", "zzsubjectboundaryzz", "zzclauseboundaryzz")
+    endings = tuple(normalize(x, fold=plain) for x in endings)
+    for match in re.finditer(r"(?<!\w)" + ritual + r"(?!\w)", text):
+        tail = text[match.end():].strip()
+        if not tail or any(tail == end or tail.startswith(end + " ") for end in endings):
+            return True
+    return False
+
+
 def _facets(text):
     from answer_focus import request_phrase
 
@@ -148,9 +168,9 @@ def _facets(text):
     # needs its own evidence, not just a paragraph about a pagoda. Do not
     # infer religious rituals from unrelated ceremonies or festival wording.
     ritual = "topic:20/ritual_practice"
-    if ("topic:20" in rows and "topic:21" in rows and "topic:19" not in rows
+    if ("topic:20" in rows and "topic:21" in rows and not any(f == "topic:19" or f.startswith("topic:19/") for f in rows)
             and ritual not in rows
-            and _phrase_in(context, "và nghi lễ")):
+            and _listed_religious_ritual(context)):
         rows.append(ritual)
     # In alternative descriptions of festivals, "cultural" modifies the
     # event. Keep any separate culture request, including a second clause.
@@ -913,6 +933,12 @@ def plan_query(query, recognition, primary, *, typed_view=None):
             scoped.extend((e,f) for e in ce for f in dict.fromkeys(pending+cf))
             pending=[]
         if pending: scoped=[]
+    # For a single resolved subject, splitting a list must not erase a
+    # whole-request facet whose contextual keywords span clauses. There is no
+    # cross-subject assignment ambiguity. Multiple subjects retain the
+    # independently resolved clause pairs, never a Cartesian product.
+    if scoped and len(subjects) == 1:
+        scoped.extend((subjects[0], f) for f in facets)
     pairs=scoped or [(e,f) for e in subjects for f in facets]
     specific=any(x.startswith(NUMERIC_PREFIX) or x.endswith("/origin") for x in facets)
     seen=set();jobs=[]
