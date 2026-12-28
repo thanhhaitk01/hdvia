@@ -327,7 +327,12 @@ def _same_name_province(index, rows, prior_words):
         return None
     destination = rows[0]
     unit = normalize(destination.get("admin_unit"))
-    if unit != "tỉnh " + normalize(destination.get("name")):
+    name = normalize(destination.get("name"))
+    # Centrally governed cities are province-level units as well. Only an
+    # exact same-name administrative reference can replace a tourism identity;
+    # a subordinate destination such as Hội An cannot borrow its parent ID.
+    city_unit = "thành phố " + (name[3:] if name.startswith("tp ") else name)
+    if unit not in ("tỉnh " + name, city_unit):
         return None
     provinces = [row for row in index[False].get(unit, {}).values() if row["entity_type"] == "PROVINCE"]
     return provinces[0] if len(provinces) == 1 else None
