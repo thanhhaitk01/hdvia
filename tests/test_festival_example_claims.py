@@ -89,3 +89,46 @@ def test_post_event_cancellation_remains_available_for_an_outcome_question():
     result, _ = festival_outcome("Lễ hội Giả Lập tại Huế ngày 01/05/2024 có đua ghe không?",
                                  locality=PLACE, rows=[row], today=date(2024, 5, 3))
     assert result and result["answer"] == row["value"]
+
+
+@pytest.mark.parametrize("stamp", [
+    "22 / 12 / 2031", "22-12-2031", "22 – 12 – 2031", "22–12–2031",
+    "22 - 12 - 2031", "22 tháng 12, 2031", "22 tháng 12/2031", "2031/12/22",
+    "2031.12.22", "2031 – 12 – 22", "22\u00a0/\u00a012 / 2031", "22 — 12 — 2031",
+    "22. 12. 2031", "22 tháng 12 năm 2031", "31/02/2031", "22/12-2031",
+])
+def test_calendar_not_a_standing_profile(stamp):
+    text = f"Ngày {stamp}, lễ hội Mẫu diễn ra ở Huế."
+    assert not festival_example_supported(text)
+    assert cultural_festival_profile(PLACE, [_profile("date", text)]) is None
+
+
+@pytest.mark.parametrize("year", [1802, 1999, 2000, 2010, 2025])
+@pytest.mark.parametrize("verb", ["được tổ chức hằng năm", "diễn ra vào mùa xuân hàng năm"])
+def test_annual_origins_use_reference_date(year, verb):
+    value = f"Lễ hội Mẫu gắn với Huế từ năm {year}, {verb}."
+    row = _profile("origin", value)
+    day = date(year + 1, 1, 1)
+    assert festival_example_supported(value, today=day)
+    result = cultural_festival_profile(PLACE, [row], today=day)
+    assert result and result["answer"] == value
+    assert result["knowledge_evidence"][0]["claim_ids"] == ["mock:origin"]
+    for at in (date(year - 1, 12, 31), date(year, 12, 31)):
+        assert not festival_example_supported(value, today=at)
+        assert cultural_festival_profile(PLACE, [row], today=at) is None
+
+
+@pytest.mark.parametrize("value", [
+    "Lễ hội Mẫu gắn với Huế từ năm 2031, được duy trì hằng năm.",
+    "Lễ hội Mẫu gắn với Huế từ năm 2026, được duy trì hằng năm.",
+    "Lễ hội Mẫu gắn với Huế từ năm 2000, tổ chức hằng năm. Lịch mới ngày 2031/12/22.",
+    "Lễ hội Mẫu gắn với Huế từ năm 2000, tổ chức hằng năm từ năm 2031.",
+    "Lễ hội Mẫu gắn với Huế từ năm 2000, tổ chức hằng năm. Khai mạc năm 2031.",
+    "Lễ hội Mẫu gắn với Huế từ năm 2000, tổ chức một lần vào mùa xuân.",
+    "Lễ hội Mẫu gắn với Huế từ năm 2000, đã ngừng tổ chức hằng năm.",
+    "Lễ hội Mẫu gắn với Huế từ năm 2000, diễn ra hằng năm vào ngày 22 / 12 / 2031.",
+])
+def test_origin_never_hides_a_schedule_or_unsupported_claim(value):
+    assert not festival_example_supported(value, today=date(2026, 12, 1))
+    assert cultural_festival_profile(PLACE, [_profile("mixed", value)], today=date(2026, 12, 1)) is None
+

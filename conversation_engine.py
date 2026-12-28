@@ -1554,21 +1554,26 @@ class ConversationIntelligenceEngine:
             return False
         if requested is None:
             requested = self._query_contract(q, primary, places)["requested_dimensions"]
-        if set(requested) - {"festival", "culture"}:
+        if set(requested) - {"festival", "culture", "script"}:
             return False
-        normalized = _norm(q)
+        from tourism_temporal_policy import local_festival_profile_focus
         name = places[0]["name"]
         aliases = {_norm(name), _norm((places[0].get("catalog") or {}).get("name") or ""),
                    _norm(entities[0]["name"])}
         subject_pattern = "|".join(re.escape(a) for a in sorted(aliases) if a)
         if not subject_pattern:
             return False
+        normalized = _norm(local_festival_profile_focus(q, aliases))
         place = rf"(?:{subject_pattern})"
+        # “Giới thiệu” can mark a script, so admit only a local introduction.
+        if "script" in requested:
+            return bool(re.fullmatch(
+                rf"(?:(?:hãy|xin) )?giới thiệu (?:về )?lễ hội truyền thống (?:ở|tại) {place}", normalized))
         festival = r"(?:lễ hội(?: hoặc sự kiện văn hóa)?|sự kiện văn hóa)"
         local = rf"{festival}(?: địa phương| truyền thống)?"
         attribute = r"(?:tiêu biểu|nổi bật)"
         return any(re.fullmatch(pattern, normalized) for pattern in (
-            rf"(?:ở |tại )?{place} có (?:những |các )?{local} (?:nào {attribute}|{attribute} nào)",
+            rf"(?:ở |tại )?{place} có (?:những |các )?{local} (?:nào(?: {attribute})?|{attribute} nào)",
             rf"(?:những |các )?(?:{local}|sự kiện hoặc lễ hội)"
             rf"(?: quan trọng| tiêu biểu| nổi bật)? nào (?:từng hoặc đang )?"
             rf"(?:gắn với|nổi bật (?:ở|tại)|tiêu biểu (?:ở|tại)) {place}",
@@ -2118,7 +2123,7 @@ class ConversationIntelligenceEngine:
 
             if (_published_cognition_enabled() and shared_knowledge_authority()
                     and (_enabled() or stopped_review_enabled())):
-                if profile := cultural_festival_profile(entities[0], load_typed_claims()):
+                if profile := cultural_festival_profile(entities[0], load_typed_claims(), today=today):
                     return response(result=profile, subjects=entities)
             evidence = []
             seen = set()
@@ -2131,7 +2136,7 @@ class ConversationIntelligenceEngine:
                     continue
                 urls = _published_source_urls(claim)
                 fact = _knowledge_fact_for_domain(claim, "FESTIVAL")
-                if not urls or not fact or fact in seen or not festival_example_supported(fact):
+                if not urls or not fact or fact in seen or not festival_example_supported(fact, today=today):
                     continue
                 seen.add(fact)
                 evidence.append({"subject": name, "entity_id": entities[0]["entity_id"],

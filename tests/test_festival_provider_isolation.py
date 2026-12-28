@@ -186,3 +186,59 @@ def test_short_window_requires_a_current_exact_receipt(isolated, answer_frozen, 
             held = answer_frozen(question, [row])
             assert held["data_status"] == "UNKNOWN" and not held.get("operational_evidence")
             assert row["value"] not in held["answer"]
+
+
+@pytest.mark.parametrize("question", [
+    "Huế có những lễ hội nào?",
+    "Huế có những lễ hội nào, không hỏi lịch tuần sau?",
+    "Huế có các lễ hội nào, không hỏi về lịch tháng tới?",
+    "Tuần sau tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế.",
+    "Sáng mai đoàn tới Huế. Xin giới thiệu về lễ hội truyền thống tại Huế.",
+])
+def test_background_only_uses_local_profile_despite_weather(isolated, answer_frozen, question):
+    row = profile(question)
+    baseline = answer_frozen(question, [row])
+    with weather_scope():
+        result = answer_frozen(question, [row])
+    assert result["intent"] == "FESTIVAL" and result["data_status"] == "VERIFIED"
+    assert result["answer"] == baseline["answer"] and row["value"] in result["answer"]
+    assert result["knowledge_evidence"] == baseline["knowledge_evidence"]
+    assert result["knowledge_evidence"][0]["source_urls"] == row["sources"]
+    assert not result.get("operational_evidence")
+
+
+@pytest.mark.parametrize("question", [
+    "Huế có những lễ hội nào, không hỏi lịch tuần sau?",
+    "Tuần sau tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế.",
+])
+def test_background_still_requires_eligible_local_evidence(isolated, answer_frozen, question):
+    row = profile(question)
+    for unsupported in (
+        profile("Hội An có lễ hội nào?"), dict(row, status="REVOKED"),
+        dict(row, publication_authorized=False),
+        dict(row, value="Lễ hội Mẫu không gắn với Huế."),
+        dict(row, value="Lễ hội Mẫu ở Huế sẽ diễn ra vào tuần tới."),
+    ):
+        plain = answer_frozen(question, [unsupported])
+        with weather_scope():
+            scoped = answer_frozen(question, [unsupported])
+        for result in (plain, scoped):
+            assert result["data_status"] == "UNKNOWN" and unsupported["value"] not in result["answer"]
+            assert not result.get("knowledge_evidence") and not result.get("operational_evidence")
+
+
+@pytest.mark.parametrize("question", [
+    "Tuần sau tôi đến Hội An, hãy giới thiệu lễ hội truyền thống ở Huế.",
+    "Tuần sau tôi đến Nơi Hư Cấu, hãy giới thiệu lễ hội truyền thống ở Huế.",
+    "Tuần sau tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế và thời tiết.",
+    "Tuần sau tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế và giá vé.",
+    "Tuần sau tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế diễn ra khi nào?",
+    "Huế có những lễ hội nào vào tháng tới, không hỏi lịch tuần sau?",
+    "Huế có những lễ hội nào, không hỏi lịch tuần sau mà hỏi lịch tuần này?",
+])
+def test_mixed_or_unresolved_visit_is_not_a_local_example(isolated, answer_frozen, question):
+    row = profile("Huế có lễ hội nào?")
+    with weather_scope():
+        result = answer_frozen(question, [row])
+    assert result["data_status"] not in {"VERIFIED", "LIVE", "REFERENCE"}
+    assert not result.get("operational_evidence")

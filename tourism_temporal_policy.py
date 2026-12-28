@@ -33,7 +33,7 @@ _RELATIVE_WINDOW = (
 _EVENT_WINDOW = re.compile(rf"\b{_RELATIVE_WINDOW}\b")
 _VISIT_FRAME = re.compile(
     rf"^{_RELATIVE_WINDOW} (?:tôi|mình|đoàn) (?:đi|đến|tới) "
-    r"[^,;.!?]{1,70}[,;.]\s*(?=\w)")
+    r"(?P<destination>[^,;.!?]{1,70})[,;.]\s*(?=\w)")
 _VISIT_BACKGROUND = re.compile(
     r"\b(?:nguồn gốc|ý nghĩa|lịch sử|giới thiệu (?:về )?lễ hội truyền thống)\b")
 _EXCLUDED_SCHEDULE = re.compile(
@@ -89,6 +89,20 @@ def festival_request(question, domain="FESTIVAL", *, explicit_programme_only=Fal
             r"\b(?:festival|tuần lễ du lịch|lễ hội pháo hoa|hoạt động)\b",q):
         return "ANNOUNCED_PROGRAMME"
     return "FESTIVAL_PROFILE"
+
+
+def local_festival_profile_focus(question, locality_names):
+    """Remove only non-event timing from an explicitly local profile request."""
+    if festival_request(question) not in {"FESTIVAL_PROFILE", "TRADITION_OR_BACKGROUND"}:
+        return ""
+    text = _EXCLUDED_SCHEDULE.sub("", " ".join(str(question or "").casefold().split()))
+    visit = _VISIT_FRAME.match(text)
+    if visit:
+        # Never discard an unrecognized destination or an additional task.
+        if visit.group("destination").strip() not in locality_names:
+            return ""
+        text = text[visit.end():]
+    return text
 
 
 def policy_for(domain, question=""):

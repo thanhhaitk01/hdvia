@@ -1,6 +1,7 @@
 """Festival edition scope and reviewed post-event activity selection."""
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 import re
 import unicodedata
 
@@ -649,8 +650,18 @@ _FESTIVAL_DENIAL = re.compile(
 
 _RECURRING_SEASON = re.compile(
     r"\bthường (?:được )?(?:tổ chức|diễn ra) (?:vào )?cuối (?:tuần|tháng|năm)\b")
-_HISTORICAL_ORIGIN = re.compile(
-    r"\btừ năm 1\d{3}(?=, [^.;!?]{1,75}\b(?:hằng|hàng) năm\b)")
+_ORIGIN_YEAR = re.compile(r"\btừ năm ([1-9]\d{3})\b")
+_ANNUAL_ORIGIN = re.compile(
+    r"\btừ năm [1-9]\d{3}(?=, [^.;!?]{1,75}\b(?:hằng|hàng) năm\b)")
+# This is an exclusion test, never a calendar parser. Treat ambiguous
+# separators and impossible calendar dates as edition data too.
+_DATE_SEPARATOR = r"\s*[/.\-\u2010-\u2015\u2212]\s*"
+_CALENDAR_STAMP = re.compile(
+    rf"\b(?:\d{{1,2}}{_DATE_SEPARATOR}\d{{1,2}}{_DATE_SEPARATOR}[1-9]\d{{3}}"
+    rf"|[1-9]\d{{3}}{_DATE_SEPARATOR}\d{{1,2}}{_DATE_SEPARATOR}\d{{1,2}}"
+    rf"|\d{{1,2}}\s+tháng\s+\d{{1,2}}(?:\s+năm\s+|\s*,\s*|{_DATE_SEPARATOR}|\s+)[1-9]\d{{3}})\b")
+_PROGRAMME_YEAR = re.compile(r"\bnăm [1-9]\d{3}\b")
+_OCCURRENCE = re.compile(r"\b(?:diễn ra|tổ chức|khai mạc|bế mạc)\b")
 
 
 def _profile_candidate(text):
@@ -659,8 +670,6 @@ def _profile_candidate(text):
             not in {"ANNOUNCED_PROGRAMME", "ACTUAL_OUTCOME", "IN_PROGRESS"})
 
 
-_DATED_PROGRAMME = re.compile(
-    rf"(?:{_DATE}|\b\d{{1,2}}[.-]\d{{1,2}}[.-][1-9]\d{{3}}\b|\bnăm [1-9]\d{{3}}\b)")
 _LIMITED_NEGATION = re.compile(
     r"\b(?:không diễn ra vào mùa (?:xuân|hạ|hè|thu|đông)|"
     r"không (?:được )?tổ chức (?:ở|tại) (?:cung điện|sân đình|quảng trường|bờ sông) "
@@ -668,11 +677,16 @@ _LIMITED_NEGATION = re.compile(
     r"không phải là lễ hội (?:cung đình|dân gian) mà là lễ hội (?:cung đình|dân gian))\b")
 
 
-def _affirmative_example(text):
-    if _FESTIVAL_NOTICE.search(text):
+def _affirmative_example(text, today):
+    if _FESTIVAL_NOTICE.search(text) or _CALENDAR_STAMP.search(text):
         return False
-    if (_DATED_PROGRAMME.search(_HISTORICAL_ORIGIN.sub("", text))
-            and re.search(r"\b(?:diễn ra|tổ chức|khai mạc|bế mạc)\b", text)):
+    origins = _ORIGIN_YEAR.findall(text)
+    if origins:
+        # A bare start year cannot establish an occurrence this year.
+        if len(origins) != 1 or int(origins[0]) >= today.year:
+            return False
+        text = _ANNUAL_ORIGIN.sub("", text)
+    if _PROGRAMME_YEAR.search(text) and _OCCURRENCE.search(text):
         return False
     # Only an already stated local festival may qualify its season or genre.
     if re.search(r"\b(?:lễ hội|ngày hội|festival)\b[^.;!?]+\b(?:ở|tại|của|gắn với) \w+", text):
@@ -680,13 +694,15 @@ def _affirmative_example(text):
     return not _FESTIVAL_DENIAL.search(text)
 
 
-def festival_example_supported(value):
+def festival_example_supported(value, *, today=None):
     """Screen local example text only. Source, identity and rights checks remain separate."""
     text = _text(value)
-    return _profile_candidate(text) and _affirmative_example(text)
+    today = today or datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    return _profile_candidate(text) and _affirmative_example(text, today)
 
 
-def cultural_festival_profile(entity, rows):
+def cultural_festival_profile(entity, rows, *, today=None):
+    today = today or datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
     approved = []
     answers = {}
     for row in rows:
@@ -705,7 +721,7 @@ def cultural_festival_profile(entity, rows):
     facts, conflicts = collect_facet(approved, lambda row: row["value"], "topic:19")
     # A direct denial must still conflict with an assertion in the same slot.
     # Once reconciled, exclude unsuitable facts together with their citations.
-    facts = [fact for fact in facts if _affirmative_example(_text(fact["value"]))]
+    facts = [fact for fact in facts if _affirmative_example(_text(fact["value"]), today)]
     if not facts:
         return None
     result = _combine([answers[ref["knowledge_id"], ref["revision"]]
