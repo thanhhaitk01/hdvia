@@ -131,3 +131,49 @@ def test_annual_origins_use_reference_date(year, verb):
 def test_origin_never_hides_a_schedule_or_unsupported_claim(value):
     assert not festival_example_supported(value, today=date(2026, 12, 1))
     assert cultural_festival_profile(PLACE, [_profile("mixed", value)], today=date(2026, 12, 1)) is None
+
+
+@pytest.mark.parametrize("value", [
+    "Tháng 12/2031, lễ hội Mẫu diễn ra ở Huế.",
+    "Tháng 12-2031, lễ hội Mẫu diễn ra ở Huế.",
+    "Tháng 12.2031, lễ hội Mẫu diễn ra ở Huế.",
+    "Tháng 12, 2031, lễ hội Mẫu diễn ra ở Huế.",
+    "Lễ hội Mẫu kỳ 2031 được tổ chức tại Huế.",
+    "Lễ hội Mẫu mùa 2031 được tổ chức tại Huế.",
+    "Lễ hội Mẫu lần thứ 5 (2031) được tổ chức tại Huế.",
+    "Lễ hội Mẫu 2031 được tổ chức tại Huế.",
+    "Lễ hội Mẫu kỳ 2031 tại Huế.",
+    "Festival Mẫu–2031 là ngày hội tại Huế.",
+    "Ngày hội Mẫu (2031 – 2032) ở Huế.",
+    "Lễ hội Mẫu gắn với Huế từ năm 2000, tổ chức hằng năm. Kỳ mới tháng 12 ⁄ 2031.",
+    "Theo tài liệu xuất bản năm 2025, lễ hội Mẫu kỳ 2031 gắn với Huế.",
+    "Tháng 12/2026, lễ hội Mẫu diễn ra ở Huế.",
+    "Theo tài liệu xuất bản năm 2026, lễ hội Mẫu kỳ 2031 gắn với Huế.",
+    "Theo tài liệu xuất bản năm 2031, lễ hội Mẫu gắn với Huế.",
+    "Lễ hội Mẫu 2031 tại Huế thu hút 3000 du khách.",
+])
+def test_edition_year_never_supplies_a_local_profile(value):
+    today = date(2026, 1, 1)
+    notice = _profile("notice", value)
+    other = _profile("other", "Ngày hội Khác gắn với Huế.")
+    assert not festival_example_supported(value, today=today)
+    assert cultural_festival_profile(PLACE, [notice], today=today) is None
+    result = cultural_festival_profile(PLACE, [notice, other], today=today)
+    assert result == cultural_festival_profile(PLACE, [other], today=today)
+    assert result["sources"] == other["sources"]
+
+
+@pytest.mark.parametrize("value", [
+    "Theo tài liệu xuất bản năm 2025, lễ hội Mẫu là một lễ hội truyền thống ở Huế.",
+    "Theo báo cáo tháng 12/2025, lễ hội Mẫu gắn với Huế.",
+    "Theo tài liệu xuất bản năm 2026, lễ hội Mẫu gắn với Huế.",
+    "Lễ hội Mẫu ở Huế thường thu hút hơn 3000 du khách.",
+    "Lễ hội Mẫu ở Huế được tổ chức hằng năm với 2031 người tham gia.",
+    "Lễ hội Mẫu ở Huế có 12031 người tham gia.",
+])
+def test_source_year_and_attendance_are_not_edition_years(value):
+    today = date(2026, 1, 1)
+    row = _profile("background", value)
+    assert festival_example_supported(value, today=today)
+    result = cultural_festival_profile(PLACE, [row], today=today)
+    assert result["answer"] == value and result["sources"] == row["sources"]

@@ -661,6 +661,15 @@ _CALENDAR_STAMP = re.compile(
     rf"|[1-9]\d{{3}}{_DATE_SEPARATOR}\d{{1,2}}{_DATE_SEPARATOR}\d{{1,2}}"
     rf"|\d{{1,2}}\s+tháng\s+\d{{1,2}}(?:\s+năm\s+|\s*,\s*|{_DATE_SEPARATOR}|\s+)[1-9]\d{{3}})\b")
 _PROGRAMME_YEAR = re.compile(r"\bnăm [1-9]\d{3}\b")
+# A year may occur in a title, an edition label or a partial date. Do
+# not require a particular separator or an occurrence verb to spot it.
+_PROFILE_YEAR = re.compile(r"(?<!\d)[1-9]\d{3}(?!\d)")
+_PUBLICATION_LEAD = re.compile(
+    r"^theo (?:tài liệu|ấn phẩm|báo cáo|sách) (?:được )?(?:xuất bản|phát hành|công bố) "
+    r"năm (?P<year>[1-9]\d{3})[,;] ")
+_ATTENDANCE_COUNT = re.compile(
+    r"\b(?:thu hút|đón|quy tụ|có|với) (?:(?:hơn|gần|khoảng|trên) )?"
+    r"[1-9]\d{3} (?:lượt )?(?:du khách|khách|người|nghệ nhân|nghệ sĩ)\b")
 _OCCURRENCE = re.compile(r"\b(?:diễn ra|tổ chức|khai mạc|bế mạc)\b")
 
 
@@ -687,6 +696,15 @@ def _affirmative_example(text, today):
             return False
         text = _ANNUAL_ORIGIN.sub("", text)
     if _PROGRAMME_YEAR.search(text) and _OCCURRENCE.search(text):
+        return False
+    # An undated profile cannot establish that this year's edition has
+    # happened. Earlier years (such as publication years) prove nothing
+    # about occurrence and are never used to assign an event date.
+    publication = _PUBLICATION_LEAD.match(text)
+    if publication and int(publication["year"]) <= today.year:
+        text = text[publication.end():]
+    years = _PROFILE_YEAR.findall(_ATTENDANCE_COUNT.sub(" ", text))
+    if any(int(year) >= today.year for year in years):
         return False
     # Only an already stated local festival may qualify its season or genre.
     if re.search(r"\b(?:lễ hội|ngày hội|festival)\b[^.;!?]+\b(?:ở|tại|của|gắn với) \w+", text):
