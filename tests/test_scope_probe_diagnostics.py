@@ -63,3 +63,24 @@ class ScopeProbeDiagnosticsTest(unittest.TestCase):
         d = diagnose(q, "STABLE_KNOWLEDGE", AUDIT, [], NOW)
         self.assertEqual(d["availability"], "NO_SNAPSHOT")
         self.assertNotEqual(d["stage"], "NO_CANDIDATE")
+
+
+class NearbyNameRecognitionTest(unittest.TestCase):
+    def test_source_reviewed_names_are_recognition_only_not_other_places(self):
+        from knowledge_recognition import recognize
+        names = {
+            "Bãi biển An Bàng": "poi:an-bang-beach-hoi-an",
+            "Làng gốm Bát Tràng": "poi:bat-trang-pottery-village",
+            "Đảo Tuần Châu": "poi:tuan-chau-island",
+            "Hồ Tuyền Lâm": "poi:tuyen-lam-lake",
+            "Khu du lịch sinh thái Bình Quới": "poi:binh-quoi-eco-tourism",
+            "Núi Thiên Ấn": "poi:thien-an-mountain-quang-ngai",
+        }
+        for name, eid in names.items():
+            with self.subTest(name=name):
+                result = recognize(name)
+                self.assertFalse(result["ambiguities"])
+                self.assertEqual([(row["entity_id"], row["name"], row["recognition_status"])
+                                  for row in result["entities"]], [(eid, name, "NAME_REFERENCE")])
+                self.assertTrue(result["entities"][0]["is_geographic"])
+                self.assertNotIn("catalog", result["entities"][0])

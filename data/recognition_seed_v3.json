@@ -572,6 +572,96 @@
         "https://danangfantasticity.com/en/cay-cau-da-nang/cau-rong"
       ],
       "identity_review": "Official local tourism portal identifies this bridge across the Han River in Da Nang. Name recognition only; not an administrative identity or a verified operational claim."
+    },
+    {
+      "id": "poi:an-bang-beach-hoi-an",
+      "name": "Bãi biển An Bàng",
+      "type": "LANDMARK",
+      "aliases": [],
+      "topics": [
+        "topic:01"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://vietnam.travel/things-to-do/top-things-to-do-hoi-an/"
+      ],
+      "identity_review": "Source identifies the named attraction. Search-only exact name; no administrative assignment, proximity, distance, opening hours, publication or other factual claim authorized."
+    },
+    {
+      "id": "poi:bat-trang-pottery-village",
+      "name": "Làng gốm Bát Tràng",
+      "type": "LANDMARK",
+      "aliases": [],
+      "topics": [
+        "topic:01"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://vietnam.travel/vi/things-to-do/full-day-trip-bat-trang-pottery-village/"
+      ],
+      "identity_review": "Source identifies the named attraction. Search-only exact name; no administrative assignment, proximity, distance, opening hours, publication or other factual claim authorized."
+    },
+    {
+      "id": "poi:tuan-chau-island",
+      "name": "Đảo Tuần Châu",
+      "type": "LANDMARK",
+      "aliases": [],
+      "topics": [
+        "topic:01"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://csdl.vietnamtourism.gov.vn/vcgt/?item=658"
+      ],
+      "identity_review": "Source identifies the named attraction. Search-only exact name; no administrative assignment, proximity, distance, opening hours, publication or other factual claim authorized."
+    },
+    {
+      "id": "poi:tuyen-lam-lake",
+      "name": "Hồ Tuyền Lâm",
+      "type": "LANDMARK",
+      "aliases": [],
+      "topics": [
+        "topic:01"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://csdl.vietnamtourism.gov.vn/dest/?item=77"
+      ],
+      "identity_review": "Source identifies the named attraction. Search-only exact name; no administrative assignment, proximity, distance, opening hours, publication or other factual claim authorized."
+    },
+    {
+      "id": "poi:binh-quoi-eco-tourism",
+      "name": "Khu du lịch sinh thái Bình Quới",
+      "type": "LANDMARK",
+      "aliases": [],
+      "topics": [
+        "topic:01"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://hello.hochiminhcity.gov.vn/vi/discover/khu-du-lich-sinh-thai-binh-quoi"
+      ],
+      "identity_review": "Source identifies the named attraction. Search-only exact name; no administrative assignment, proximity, distance, opening hours, publication or other factual claim authorized."
+    },
+    {
+      "id": "poi:thien-an-mountain-quang-ngai",
+      "name": "Núi Thiên Ấn",
+      "type": "LANDMARK",
+      "aliases": [],
+      "topics": [
+        "topic:01"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://camthanh.quangngai.gov.vn/gioi-thieu/danh-lam-thang-canh"
+      ],
+      "identity_review": "Source identifies the named attraction. Search-only exact name; no administrative assignment, proximity, distance, opening hours, publication or other factual claim authorized."
     }
   ]
 }
