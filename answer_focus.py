@@ -110,7 +110,7 @@ _ROUTE_DISTANCE_ASK = re.compile(
 _ROUTE_DURATION_ASK = re.compile(
     r"\b(?:bao lau|thoi gian (?:di chuyen|di duong|hanh trinh)|thoi luong (?:di chuyen|hanh trinh)|"
     r"(?:bao nhieu|may|bn) (?:phut|tieng|thoi gian)|(?:bao nhieu|bn) gio|"
-    r"(?:mat|het|ton|can) (?:khoang |tam )?may gio|may gio (?:dong ho|thi (?:den|toi)))\b"
+    r"(?:mat|het|ton|can) (?:khoang |tam )?may gio|may gio dong ho)\b"
 )
 
 
@@ -125,12 +125,38 @@ def route_measurement_fields(question):
     return fields
 
 
-def route_measurement_cue(question):
-    """Only offer the additional unit signal in the context of a route."""
+_ROUTE_CLOCK_QUESTION = r"(?:may gio|gio nao|khi nao|luc nao|bao gio)"
+_ROUTE_DEPARTURE = r"(?:(?:xe|tau|doan) )?(?:khoi hanh|xuat phat|khoi chay|lan banh|roi ben)|xe chay"
+_ROUTE_ARRIVAL = r"(?:(?:xe|tau|doan) )?(?:den|toi)(?: noi| ben| dich| tram)?"
+_ROUTE_OTHER = re.compile(
+    r"\b(?:(?:tuyen(?: duong)?|lo trinh|duong di|duong) (?:thay the|khac|du phong)|"
+    r"(?:lo trinh|tuyen|duong) tranh)\b"
+)
+
+
+def route_request_fields(question):
+    """Collect each requested route fact, independently of its answer or source."""
+    fields = route_measurement_fields(question)
+    text = _fold_word(normalized(question))
+    # An elapsed-time request or a supplied clock value is context, not
+    # another request for the departure or arrival clock.
+    text = re.sub(r"\b(?:mat|het|ton|can) (?:khoang |tam )?may gio\b|\b\d{1,2} gio\b", " ", text)
+    for role, event in (("departure", _ROUTE_DEPARTURE), ("arrival", _ROUTE_ARRIVAL)):
+        if re.search(rf"\b(?:{event}) (?:du kien )?(?:(?:vao )?luc |vao |la )?{_ROUTE_CLOCK_QUESTION}\b"
+                     rf"|\b{_ROUTE_CLOCK_QUESTION} (?:thi |se |du kien )?(?:{event})\b"
+                     rf"|\b(?:gio|thoi diem|thoi gian) (?:du kien )?(?:{event})\b", text):
+            fields.add(role)
+    if _ROUTE_OTHER.search(text):
+        fields.add("alternative")
+    return fields
+
+
+def route_request_cue(question):
+    """Only offer the additional signal in the context of a route."""
     text = _fold_word(normalized(question))
     return bool(re.search(r"\b(?:den|toi|cach)\b", text)
                 and not re.search(r"\b(?:tham quan|thuyet minh|che bien|cho xe|cho pha|lam thu tuc)\b", text)
-                and route_measurement_fields(question))
+                and route_request_fields(question))
 
 
 def _food_terms(*terms):

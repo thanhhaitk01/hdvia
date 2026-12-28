@@ -234,15 +234,88 @@ class CombinedRouteReceiptReplayTests(unittest.TestCase):
                         self.assertEqual(result["data_status"], "LIVE" if valid else "UNKNOWN")
                         self.assertEqual(assess_operation(q, "ROUTE", alleged, WHEN) is None, valid)
 
+    def test_all_nonempty_route_request_and_evidence_combinations(self):
+        from itertools import combinations
+        from qa.operational_evidence import _required_fields, _covered_fields
+
+        prompts = {
+            "distance": ("bao nhiêu km", "Quãng đường 90 km"),
+            "duration": ("mất bao nhiêu phút", "Mất 2 giờ"),
+            "departure": ("khởi hành lúc mấy giờ", "Khởi hành lúc 7 giờ"),
+            "arrival": ("đến nơi lúc mấy giờ", "Đến nơi lúc 9 giờ"),
+            "alternative": ("có tuyến thay thế nào", "Có tuyến thay thế qua điểm trung chuyển"),
+        }
+        subsets = [items for size in range(1, len(prompts) + 1)
+                   for items in combinations(prompts, size)]
+        entities = recognize(QUESTION)["entities"]
+        for requested in subsets:
+            query = "Từ Huế đến Đà Nẵng " + " và ".join(prompts[f][0] for f in requested) + "?"
+            required = _required_fields(query, "ROUTE")
+            self.assertEqual(required, set(requested))
+            for supplied in subsets:
+                fact = "; ".join(prompts[f][1] for f in supplied) + "."
+                fields = _covered_fields({"scope": {"fact": fact}}, required, entities)
+                self.assertEqual(required <= fields, set(requested) <= set(supplied), (query, fact))
+
+    def test_route_schedule_aliases_and_partial_proof(self):
+        cases = (
+            ("mấy giờ xe xuất phát", "Xe xuất phát lúc 07:30.", True),
+            ("mấy giờ xe khởi hành", "Đến nơi lúc 7 giờ.", False),
+            ("giờ khởi hành là khi nào", "Giờ khởi hành: 07:15.", True),
+            ("mấy giờ sẽ tới nơi", "Tới nơi lúc 9 giờ 30 phút.", True),
+            ("khi nào đến bến", "Đến bến lúc 9h15.", True),
+            ("mấy giờ thì tới nơi", "Tới nơi lúc 9 giờ.", True),
+            ("mất mấy giờ thì đến", "Mất 2 giờ.", True),
+            ("xuất phát lúc 7 giờ đến nơi mất bao lâu", "Mất 2 giờ.", True),
+            ("mấy giờ xuất phát", "Mất 2 giờ.", False),
+            ("có tuyến thay thế nào", "Đến nơi lúc 9 giờ.", False),
+            ("bao xa và mấy giờ khởi hành", "Quãng đường 90 km, xuất phát lúc 07:15.", True),
+            ("mất mấy tiếng và tới nơi khi nào", "Mất 2 giờ, tới nơi lúc 9 giờ.", True),
+            ("có đường đi khác nào", "Đường đi khác qua bến trung chuyển.", True),
+            ("có đường đi khác nào", "Có tuyến thay thế.", False),
+            ("có tuyến thay thế nào", "Tuyến thay thế qua điểm chưa xác nhận.", False),
+            ("khởi hành lúc mấy giờ", "Khởi hành lúc 27 giờ.", False),
+            ("mấy giờ đến nơi", "Đến nơi lúc 10:75.", False),
+            ("giờ khởi hành và giờ đến", "Khởi hành lúc 7 giờ, đến nơi lúc 9 giờ.", True),
+            ("giờ khởi hành và giờ đến", "Khởi hành lúc 7 giờ, khởi hành lúc 9 giờ.", False),
+            ("mấy giờ xe chạy và có tuyến khác nào", "Xe chạy lúc 7 giờ.", False),
+            ("mấy giờ khởi hành", "Chưa xác nhận khởi hành lúc 7 giờ.", False),
+        )
+        for request, fact, valid in cases:
+            with self.subTest(request=request, fact=fact):
+                q = f"Từ Huế đến Đà Nẵng {request}?"
+                row = self.receipt(request_sha256=fingerprint(q), fact=fact)
+                alleged = dict(data_status="LIVE", subjects=recognize(q)["entities"],
+                               sources=[URL], operational_evidence=[row], answer=fact,
+                               knowledge_evidence=[])
+                with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+                    result = scoped_provider_answer(q, "ROUTE")
+                    self.assertEqual(result["data_status"], "LIVE" if valid else "UNKNOWN")
+                    self.assertEqual(assess_operation(q, "ROUTE", alleged, WHEN) is None, valid)
+
+    def test_separate_clock_fields_must_match_roles_even_with_valid_coordinates(self):
+        q = "Từ Huế đến Đà Nẵng mấy giờ khởi hành và mấy giờ đến nơi?"
+        start = self.receipt(request_sha256=fingerprint(q), field="departure", fact="Khởi hành lúc 7 giờ.")
+        end = self.receipt(request_sha256=fingerprint(q), receipt_id="other", field="arrival", fact="Đến nơi lúc 9 giờ.")
+        for rows, expected in (([start, end], "LIVE"), ([start], "UNKNOWN"),
+                               ([start, dict(end, fact=start["fact"])], "UNKNOWN")):
+            with self.subTest(expected=expected), provider_review_scope(rows, approved_sources={URL}, serving_at=WHEN):
+                result = scoped_provider_answer(q, "ROUTE")
+                self.assertEqual(result["data_status"], expected)
+                alleged = dict(data_status="LIVE", subjects=recognize(q)["entities"],
+                               sources=[URL], operational_evidence=rows,
+                               answer="\n".join(row["fact"] for row in rows), knowledge_evidence=[])
+                self.assertEqual(assess_operation(q, "ROUTE", alleged, WHEN) is None, expected == "LIVE")
+
     def test_route_questions_without_travel_quantities_keep_their_scope(self):
-        from qa.operational_evidence import _required_fields
+        from answer_focus import route_measurement_fields
 
         for request, fact in (("có tuyến thay thế nào", "Có tuyến thử thay thế qua điểm trung chuyển."),
                               ("khởi hành lúc mấy giờ", "Khởi hành lúc 7 giờ."),
                               ("mấy giờ xuất phát", "Xuất phát lúc 7 giờ.")):
             with self.subTest(request=request):
                 q = f"Từ Huế đến Đà Nẵng {request}?"
-                self.assertEqual(_required_fields(q, "ROUTE"), set())
+                self.assertEqual(route_measurement_fields(q), set())
                 row = self.receipt(request_sha256=fingerprint(q), fact=fact)
                 with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
                     result = scoped_provider_answer(q, "ROUTE")
@@ -250,7 +323,7 @@ class CombinedRouteReceiptReplayTests(unittest.TestCase):
                     self.assertIsNone(assess_operation(q, "ROUTE", result, WHEN))
 
     def test_non_quantity_or_unsupported_request_cannot_consume_measurement_only_receipt(self):
-        from qa.operational_evidence import _required_fields
+        from answer_focus import route_measurement_fields
 
         for request in ("có tuyến thay thế nào", "mấy giờ xe khởi hành", "mấy giờ sẽ tới nơi",
                         "tốc độ bao nhiêu km/h", "đi hết mấy dặm", "có bao nhiêu cây cầu"):
@@ -258,7 +331,7 @@ class CombinedRouteReceiptReplayTests(unittest.TestCase):
             for field, fact in (("scope", "Tuyến từ Huế đến Đà Nẵng dài 90 km, mất 2 giờ."),
                                 ("distance", "Quãng đường 90 km.")):
                 with self.subTest(request=request, field=field):
-                    self.assertEqual(_required_fields(q, "ROUTE"), set())
+                    self.assertEqual(route_measurement_fields(q), set())
                     row = self.receipt(request_sha256=fingerprint(q), field=field, fact=fact)
                     alleged = dict(data_status="LIVE", subjects=recognize(q)["entities"],
                                    sources=[URL], operational_evidence=[row], answer=fact,

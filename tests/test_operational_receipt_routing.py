@@ -200,3 +200,50 @@ def test_engine_keeps_a_single_route_quantity(request_text, fact):
         assert result["intent"] == "ROUTE"
         assert result["data_status"] == "LIVE"
         assert result["operational_evidence"] == [row]
+
+
+_ROUTE_COMPONENTS = (
+    ("bao xa", "Quãng đường 90 km."),
+    ("mất bao lâu", "Mất 2 giờ."),
+    ("khởi hành lúc mấy giờ", "Khởi hành lúc 7 giờ."),
+    ("đến nơi lúc mấy giờ", "Đến nơi lúc 9 giờ."),
+    ("có tuyến thay thế nào", "Có tuyến thay thế qua điểm trung chuyển."),
+)
+
+
+def _schedule_checks():
+    for question, _ in _ROUTE_COMPONENTS:
+        for role, fact in _ROUTE_COMPONENTS:
+            yield question, fact, role == question
+    for question, complete in (
+            ("bao xa và khởi hành lúc mấy giờ", "Quãng đường 90 km, khởi hành lúc 7 giờ."),
+            ("mất bao lâu và đến nơi lúc mấy giờ", "Mất 2 giờ, đến nơi lúc 9 giờ."),
+            ("bao nhiêu km và có tuyến thay thế nào", "Quãng đường 90 km. Có tuyến thay thế qua điểm trung chuyển.")):
+        for partial in ("Quãng đường 90 km.", "Mất 2 giờ.", "Quãng đường 90 km, mất 2 giờ."):
+            yield question, partial, False
+        yield question, complete, True
+    yield "mấy giờ xe xuất phát và mấy giờ tới nơi", "Xe xuất phát lúc 7 giờ. Tới nơi lúc 9 giờ.", True
+    yield "khi nào đến bến", "Xuất phát lúc 7 giờ.", False
+    yield "có đường đi khác nào", "Đường đi khác qua bến trung chuyển.", True
+
+
+@pytest.mark.parametrize("request_text,fact,valid", list(_schedule_checks()))
+def test_route_schedule_and_alternative_answer_each_requested_role(request_text, fact, valid):
+    from qa.operational_evidence import assess_operation
+
+    q = f"Từ Huế đến Đà Nẵng {request_text}?"
+    entities = recognize(q)["entities"]
+    assert [e["entity_id"] for e in entities] == ["dst:hue", "dst:da-nang"]
+    row = receipt(q, "ROUTE", fact, coordinates=_coordinates(entities))
+    assert row["coordinates"] is not None
+    alleged = dict(data_status="LIVE", subjects=entities, sources=[URL],
+                   operational_evidence=[row], answer=fact, knowledge_evidence=[])
+    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+        result = answer(q)
+        assert result["intent"] == "ROUTE"
+        assert result["data_status"] == ("LIVE" if valid else "UNKNOWN")
+        assert (assess_operation(q, "ROUTE", alleged, WHEN) is None) is valid
+        if valid:
+            assert result["operational_evidence"] == [row]
+        else:
+            assert not result.get("operational_evidence") and not result.get("sources")

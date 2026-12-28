@@ -16,7 +16,7 @@ from functools import wraps
 from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope, eligible_verified_row, shared_knowledge_authority
 from knowledge_claims import claim_source_urls
 from answer_focus import (FOOD_MENU_CUES, food_serving_request, local_topic_waived, mark_food_requirements, mark_food_serving_details,
-                          prepared_phrase_matcher, request_phrase, required_food_checks, route_measurement_cue, split_food_request)
+                          prepared_phrase_matcher, request_phrase, required_food_checks, route_request_cue, split_food_request)
 from knowledge_recognition import normalize as normalize_recognition, recognize
 from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_CURRENT
@@ -964,10 +964,10 @@ class ConversationIntelligenceEngine:
             if len(local_places) >= 2:
                 scores["ITINERARY"] = scores.get("ITINERARY", 0) + 6
 
-        # Unit-only questions can lack the existing "bao xa"/"mất bao lâu"
+        # Unit and timetable questions can lack the existing "bao xa"/"mất bao lâu"
         # phrases. Require an unambiguous geographic pair for this extra cue.
         if ("ROUTE" not in scores and "ITINERARY" not in scores
-                and route_measurement_cue(query)):
+                and route_request_cue(query)):
             local_places = self._local_geographic_places(query)
             if local_places and len(local_places) == 2:
                 scores["ROUTE"] = 4

@@ -7,7 +7,7 @@ import re
 import unicodedata
 from copy import deepcopy
 
-from answer_focus import request_phrase, route_measurement_fields
+from answer_focus import request_phrase, route_request_fields
 from knowledge_claims import public_source_url
 from knowledge_recognition import normalize, recognize
 from selfqa_catalog import fingerprint
@@ -87,7 +87,7 @@ def _scope(query):
 
 def _required_fields(query, domain):
     if domain == "ROUTE":
-        return route_measurement_fields(query)
+        return route_request_fields(query)
     text = normalize(query, fold=True)
     if domain == "WEATHER":
         checks = {"temperature": r"nhiet do|bao nhieu do", "humidity": r"do am",
@@ -157,7 +157,7 @@ def _field_selection(receipts, requested):
     return fields
 
 
-def _legacy_route_quantities(fact, entities):
+def _legacy_route_fields(fact, entities):
     """Parse a bounded whole-route statement, not substrings of arbitrary prose.
 
     The independent receipt already binds the ordered endpoints and request.
@@ -187,26 +187,44 @@ def _legacy_route_quantities(fact, entities):
     duration = (rf"(?:(?:thời gian di chuyển|thời gian đi|thời gian hành trình"
                 rf"|thời lượng di chuyển|thời lượng hành trình){whole}(?:\s+mất)?"
                 rf"|(?:{route}\s+)?mất)\s*(?::\s*)?{qualifier}{elapsed}")
-    quantities = set()
+    clock = (r"(?:[01]?\d|2[0-3])(?::[0-5]\d|\s*(?:giờ|h)(?:\s*[0-5]?\d(?:\s*phút)?)?)"
+             r"(?:\s+(?:sáng|chiều|tối|trưa|đêm))?")
+    time_intro = r"(?:\s+(?:vào )?lúc\s+|\s*:\s*|\s+)"
+    departure = (rf"(?:(?:xe |tàu |đoàn |giờ )?(?:khởi hành|xuất phát|khởi chạy|lăn bánh|rời bến)"
+                 rf"|xe chạy){time_intro}{clock}")
+    arrival = rf"(?:xe |tàu |đoàn |giờ )?(?:đến|tới)(?: nơi| bến| đích| trạm)?{time_intro}{clock}"
+    alternative = (r"(?:có )?(?:tuyến(?: đường| thử)?|lộ trình|đường đi|đường) (?:thay thế|khác|dự phòng|tránh)"
+                   r"(?:\s*:\s*|\s+(?:đi |chạy )?qua\s+|\s+(?:là|theo)\s+)"
+                   r"(?!.*\b(?:chưa|không|chẳng|hoặc|hay|có thể|xác nhận lại|dự kiến|từ|đến|tới)\b)"
+                   r"[\w][\w /–-]{1,110}")
+    covered = set()
     for clause in clauses:
         if re.fullmatch(distance, clause):
             field = "distance"
         elif re.fullmatch(duration, clause):
             field = "duration"
+        elif re.fullmatch(departure, clause):
+            field = "departure"
+        elif re.fullmatch(arrival, clause):
+            field = "arrival"
+        elif re.fullmatch(alternative, clause):
+            field = "alternative"
         elif clause == "không thu phí":
             # An explicitly unrelated toll statement does not negate distance/time.
             continue
         else:
             return set()
-        if field in quantities:
+        if field in covered:
             return set()
-        quantities.add(field)
-    return quantities
+        covered.add(field)
+    return covered
 
 
 def _typed_route_contradiction(row, entities):
     """Reject visible contradictions even if an adapter labelled the split field."""
     field = row["field"]
+    if field in {"departure", "arrival", "alternative"}:
+        return _legacy_route_fields(row["fact"], entities) != {field}
     if field not in {"distance", "duration"}:
         return False
     fact = " ".join(unicodedata.normalize("NFC", row["fact"]).casefold().split())
@@ -215,7 +233,7 @@ def _typed_route_contradiction(row, entities):
     duration_units = {"s", "giây", "seconds", "phút", "min", "minutes", "h", "giờ", "tiếng", "hours"}
     if unit and unit not in (distance_units if field == "distance" else duration_units):
         return True
-    if _legacy_route_quantities(fact, entities) == {field}:
+    if _legacy_route_fields(fact, entities) == {field}:
         return False
     # A typed adapter may emit just a value and unit, without a label.
     # Do not accept free-form clocks, speeds, subsegments or reversed routes.
@@ -225,7 +243,7 @@ def _typed_route_contradiction(row, entities):
 
 
 def _route_scope_mismatch(query, required, rows, entities):
-    """Never let an empty requirement set silently validate a measurement.
+    """Never let an empty requirement set silently validate a different route fact.
 
     Keep operational questions about alternatives, restrictions and timetables
     eligible for non-measurement evidence. Unknown quantity requests need review.
@@ -236,10 +254,10 @@ def _route_scope_mismatch(query, required, rows, entities):
     if required:
         return any(_typed_route_contradiction(row, entities) for row in rows)
     for row in rows:
-        if row["field"] in {"distance", "duration"}:
+        if row["field"] in {"distance", "duration", "departure", "arrival", "alternative"}:
             return True
         if row["field"] == "scope" and (
-                _legacy_route_quantities(row["fact"], entities)
+                _legacy_route_fields(row["fact"], entities)
                 or re.search(r"\b(?:dài|quãng đường|khoảng cách|mất)\s+\d", row["fact"], re.I)):
             return True
     return False
@@ -247,8 +265,8 @@ def _route_scope_mismatch(query, required, rows, entities):
 
 def _covered_fields(fields, required, entities=()):
     covered = set(fields)
-    if required and required <= {"distance", "duration"}:
-        covered.update(_legacy_route_quantities(fields.get("scope", {}).get("fact"), entities))
+    if required and required <= {"distance", "duration", "departure", "arrival", "alternative"}:
+        covered.update(_legacy_route_fields(fields.get("scope", {}).get("fact"), entities))
     return covered
 
 
@@ -327,7 +345,7 @@ def scoped_provider_answer(query, intent):
             candidates = {} if candidates else festival
     fields = _field_selection(candidates.values(), required)
     # The existing assessor accepts a legacy combined route receipt when
-    # its approved wording establishes the requested quantities. Permit
+    # its approved wording establishes every requested fact. Permit
     # that same standalone receipt in stopped QA replay, after the usual
     # exact coordinate checks. Never mix it with partial split fields or
     # select a winner from conflicting scope receipts.
