@@ -30,17 +30,18 @@ def encode(data):
 
 
 class Operations(TestCase):
-    @classmethod
-    def setUpClass(cls):
-        env=patch.dict(os.environ,dict(VERCEL_ENV="qa",HDVIA_AUTOMATION_STOP="1",HDVIA_PRODUCTION_LEDGER_READ="0"),clear=True)
-        env.start()
-        cls.addClassCleanup(env.stop)
-        context = offline()
-        context.__enter__()
-        cls.addClassCleanup(context.__exit__, None, None, None)
-        cls.raw = make_inputs(CLOCK)
-        cls.questions = {r['number']:r for r in cases()}
-        cls.engine = SelfQALoop().engine
+    def setUp(self):
+        # The CI socket guard resolves loopback before every test. Keep the
+        # stricter offline guard active during each case, including its setup,
+        # and release it before the next pytest fixture is prepared.
+        self.enterContext(patch.dict(os.environ, {
+            "VERCEL_ENV": "qa", "HDVIA_AUTOMATION_STOP": "1",
+            "HDVIA_PRODUCTION_LEDGER_READ": "0",
+        }, clear=True))
+        self.enterContext(offline())
+        self.raw = make_inputs(CLOCK)
+        self.questions = {r['number']: r for r in cases()}
+        self.engine = SelfQALoop().engine
 
     def run_cases(self, *, named=False, split=False):
         raw = make_inputs(CLOCK, split_distances=split, named_detours=named)
