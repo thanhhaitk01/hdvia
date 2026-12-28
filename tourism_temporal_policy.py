@@ -21,9 +21,18 @@ _ANNOUNCEMENT_FRAME = re.compile(
 _TRIP_PREPARATION = re.compile(
     r"\s+(?:để (?:(?:tôi|mình|đoàn) )?(?:chuẩn bị|lên kế hoạch (?:đi|tour)|lập tour|đi (?:chơi|tham quan))"
     r"|cho chuyến (?:đi|tham quan))\b")
-# A trip lead-in can qualify the event. Discard it only for an explicit background request.
+# Use the same time grammar for the requested event and a traveller's
+# arrival. An arrival qualifies the event unless the next clause asks
+# explicitly about cultural background.
+_RELATIVE_WINDOW = (
+    r"(?:(?:tuần|tháng|năm) (?:này|tới|sau)|"
+    r"(?:sáng|trưa|chiều|tối|đêm) (?:nay|mai|mốt|ngày mai)|"
+    r"(?:thứ (?:hai|ba|tư|năm|sáu|bảy|bẩy|[2-7])|chủ nhật) (?:này|tới|sắp tới|sau)|"
+    r"(?:trong (?:vòng )?)?(?:\d{1,4}|một|hai|ba|bốn|năm|sáu|bảy|vài|mấy) "
+    r"(?:giờ|tiếng) (?:tới|tiếp theo|nữa))")
+_EVENT_WINDOW = re.compile(rf"\b{_RELATIVE_WINDOW}\b")
 _VISIT_FRAME = re.compile(
-    r"^(?:tuần|tháng|năm) (?:này|tới|sau) (?:tôi|mình|đoàn) (?:đi|đến|tới) "
+    rf"^{_RELATIVE_WINDOW} (?:tôi|mình|đoàn) (?:đi|đến|tới) "
     r"[^,;.!?]{1,70}[,;.]\s*(?=\w)")
 _VISIT_BACKGROUND = re.compile(
     r"\b(?:nguồn gốc|ý nghĩa|lịch sử|giới thiệu (?:về )?lễ hội truyền thống)\b")
@@ -63,7 +72,7 @@ def festival_request(question, domain="FESTIVAL", *, explicit_programme_only=Fal
     if (re.search(r"\b(?:vào )?tháng (?:0?[1-9]|1[0-2])\b", q)
             and re.search(r"\b(?:(?:lễ hội|sự kiện)(?: [\w]+){0,4} nào|có (?:những )?(?:lễ hội|sự kiện) gì)\b", q)):
         return "ANNOUNCED_PROGRAMME"
-    if request_phrase(q, *_EXPLICIT_PROGRAMME) or (
+    if _EVENT_WINDOW.search(q) or request_phrase(q, *_EXPLICIT_PROGRAMME) or (
         re.search(r"\b(?:năm|nam) \d{4}\b", q)
         and request_phrase(q, "lịch", "chương trình", "tổ chức khi nào")
     ):

@@ -223,6 +223,10 @@ def test_extended_date_disputes_do_not_hide_other_topics(measure, q, domain, ope
     "Trong nửa đầu năm 2024, ", "Vào cuối tháng 5 năm 2024, ", "Giữa quý II năm 2024, ",
     "Nửa sau năm 2024, ", "Trong 6 tháng đầu năm 2024, ", "Trong 6 tháng cuối năm 2024, ",
     "Sáu tháng đầu năm 2024, ", unicodedata.normalize("NFD", "TRONG SÁU THÁNG CUỐI NĂM 2024, "),
+    "Trong sáu tháng đầu của năm 2024, ", "Trong 6 tháng đầu của năm 2024, ",
+    "Trong nửa đầu của năm 2024, ", "Trong nửa sau của năm 2024, ", "Trong nửa cuối của năm 2024, ",
+    "Trong 6 tháng cuối của năm 2024, ", "Trong sáu tháng cuối của năm 2024, ",
+    unicodedata.normalize("NFD", "TRONG NỬA SAU CỦA NĂM 2024, "),
     unicodedata.normalize("NFD", "VÀO CUỐI NĂM 2024, "),
     unicodedata.normalize("NFD", "TRONG NĂM 2024, "),
 ])
@@ -255,6 +259,10 @@ def test_calendar_headings(measure, q, domain, opening, matches):
     "Theo tài liệu xuất bản nửa sau năm 2023, ", "Theo tài liệu xuất bản trong 6 tháng đầu năm 2023, ",
     "Theo tài liệu xuất bản trong 6 tháng cuối năm 2023, ", "Sáu tháng sau năm 2023, ",
     "Trong nửa sau năm học 2023, ",
+    "Theo báo cáo xuất bản trong sáu tháng đầu của năm 2023, ",
+    "Theo báo cáo xuất bản trong nửa sau của năm 2023, ",
+    "Trong nửa đầu của năm học 2023, ", "Trong nửa cuối của báo cáo năm 2023, ",
+    "Sau năm 2023, ", "Của năm 2023, ",
 ])
 def test_incidental_period_is_not_an_event_heading(measure, q, domain, context):
     rows = records(q, domain)

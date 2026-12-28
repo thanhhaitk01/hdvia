@@ -78,6 +78,19 @@ def test_upcoming_events_still_require_matching_observation(isolated, answer_fro
     "Lễ hội nào sẽ có ở Huế?",
     "Ngày kia ở Huế có lễ hội nào?",
     "Ngày mốt ở Huế có lễ hội nào?",
+    "Tối nay ở Huế có lễ hội nào?",
+    "Đêm nay ở Huế có lễ hội nào?",
+    "Sáng mai ở Huế có lễ hội nào?",
+    "Tối mai ở Huế có lễ hội nào?",
+    "Trưa mai ở Huế có lễ hội nào?",
+    "Chiều nay ở Huế có lễ hội nào?",
+    "Thứ bảy tới ở Huế có lễ hội nào?",
+    "Chủ nhật tới ở Huế có lễ hội nào?",
+    "Thứ 6 này ở Huế có lễ hội nào?",
+    "Trong 48 giờ tới ở Huế có lễ hội nào?",
+    "Trong vòng 24 giờ tới ở Huế có lễ hội nào?",
+    "Ở Huế có lễ hội gì trong 36 tiếng tới?",
+    "Trong hai giờ nữa ở Huế có lễ hội nào?",
     "Năm sau tôi đi Huế xem lễ hội nào?",
     "Năm sau tôi đi Huế thì xem được lễ hội nào?",
     "Năm sau tôi đi Huế, khi đó có lễ hội nào không?",
@@ -138,9 +151,38 @@ def test_activity_dates_do_not_override_the_requested_background():
     ("Tháng tới hãy lập tour Huế có lễ hội truyền thống.", "ITINERARY"),
     ("Tháng tới, nếu trời mưa thì nên đi đâu thay cho lễ hội ở Huế?", "PLAN_B"),
     ("Tuần sau tôi đến Huế, lễ hội có nguồn gốc từ đâu?", "FESTIVAL"),
+    ("Tối nay tôi đến Huế, lễ hội có nguồn gốc từ đâu?", "FESTIVAL"),
+    ("Thứ bảy tới tôi đi Huế, ý nghĩa của lễ hội là gì?", "FESTIVAL"),
+    ("Sáng mai hãy lập lịch trình đi Huế xem lễ hội.", "ITINERARY"),
     ("Tuần sau tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế.", "FESTIVAL"),
     ("Huế có những lễ hội nào, không hỏi lịch tuần sau?", "FESTIVAL"),
     ("Tuần sau tôi đi Huế. Ý nghĩa của lễ hội Mẫu là gì?", "FESTIVAL"),
 ])
 def test_trip_window_keeps_primary_task(isolated, answer_frozen, question, intent):
     assert answer_frozen(question, [profile("Huế có lễ hội nào?")])["intent"] == intent
+
+
+@pytest.mark.parametrize("question", [
+    "Tối nay ở Huế có lễ hội nào?",
+    "Thứ bảy tới ở Huế có lễ hội nào?",
+    "Trong vòng 24 giờ tới ở Huế có lễ hội nào?",
+])
+def test_short_window_requires_a_current_exact_receipt(isolated, answer_frozen, question):
+    row = profile(question)
+    event = provider_receipt(question, "scope", "Lễ hội giả lập tại Huế lúc 18 giờ ở sân khấu Mẫu.",
+                             domain="FESTIVAL", receipt_id="mock:short-window")
+    # Free-form requests are outside the sealed catalogue. Check admission
+    # separately from the provider selector used to answer an exact request.
+    from qa.operational_evidence import provider_review_scope
+    assert question not in catalog()
+    with pytest.raises(ValueError, match="Invalid observation records"), weather_scope(event):
+        pytest.fail("Off-catalogue observation entered the sealed set")
+    with provider_review_scope([event], approved_sources=[SOURCE], serving_at=WHEN):
+        result = answer_frozen(question, [row])
+        assert result["data_status"] == "LIVE" and result["operational_evidence"] == [event]
+        assert not result.get("knowledge_evidence") and row["value"] not in result["answer"]
+    for wrong in (dict(event, valid_to=WHEN.isoformat()), dict(event, subject_ids=["dst:other"])):
+        with provider_review_scope([wrong], approved_sources=[SOURCE], serving_at=WHEN):
+            held = answer_frozen(question, [row])
+            assert held["data_status"] == "UNKNOWN" and not held.get("operational_evidence")
+            assert row["value"] not in held["answer"]
