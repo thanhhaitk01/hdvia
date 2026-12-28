@@ -4,6 +4,7 @@ Deterministic, local, conservative. Recognition is not fact verification.
 from __future__ import annotations
 from request_timing import timed_phase
 import re
+import unicodedata
 from collections import defaultdict
 from functools import lru_cache
 from knowledge_claims import has_public_evidence
@@ -102,8 +103,9 @@ def _term_forms(term):
     return " "+normalize(term)+" ", " "+normalize(term,fold=True)+" "
 
 def _phrase_context(text):
-    normal=normalize(re.sub(r"[;\n]+", " zzclauseboundaryzz ", str(text)))
-    return " "+normal+" ",normal==normalize(text,fold=True)
+    bounded=re.sub(r"[;\n]+", " zzclauseboundaryzz ", str(text))
+    normal=normalize(bounded)
+    return " "+normal+" ",normal==normalize(bounded,fold=True)
 
 def _phrase_in(context,term):
     q,unaccented=context
@@ -879,7 +881,13 @@ def plan_query(query, recognition, primary, *, typed_view=None):
     # from shared requests ("lịch sử và ẩm thực Huế và Hội An").
     # Use original clauses only if every clause has an explicit subject and facet.
     from knowledge_recognition import recognize
-    clauses=re.split(r"(?i)\s+và\s+|[;\n]+",str(query))
+    # Accent fallback is permitted only for genuinely unaccented request
+    # words (entity names have already been masked). Normalize the original
+    # spelling to NFC and retain real punctuation/word boundaries: otherwise
+    # a plain or decomposed "và" turns separate subject-facet jobs into a
+    # shared Cartesian product. Accented non-conjunctions are never folded.
+    conjunction = r"(?:và|va)" if normalize(masked) == normalize(masked, fold=True) else "và"
+    clauses=re.split(r"(?i)\s+"+conjunction+r"\s+|[;\n]+",unicodedata.normalize("NFC",str(query)))
     scoped=[]
     if len(clauses)>1 and not excluded and not nongeo and action!="COMPARE" and not local_food_detail:
         pending=[]
@@ -1891,3 +1899,4 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
                     if job["facet"].split("/")[0] == "topic:26"}
         mark_food_requirements(result, required, entities.values())
     return result
+

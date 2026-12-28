@@ -5,7 +5,7 @@ from knowledge_claims import claim_citations, claim_source_urls, has_public_evid
 
 
 def _title(q):
-    text = " ".join(q.casefold().split()).rstrip("?.!")
+    text = " ".join(unicodedata.normalize("NFC", q).casefold().split()).rstrip("?.!")
     return re.sub(r"^(?:giới thiệu (?:về )?|kể về |cho tôi biết về )", "", text)
 
 
@@ -26,7 +26,7 @@ def introduction(q, recognition, rows):
                 or not isinstance(row.get("value"), str) or not row["value"].strip()
                 or not row.get("knowledge_id") or not row.get("revision")):
             continue
-        if not row["question"].casefold().startswith("giới thiệu "):
+        if not unicodedata.normalize("NFC", row["question"]).casefold().startswith("giới thiệu "):
             continue
         if key == _title(row["question"]) and has_public_evidence(row):
             matches.append(row)
@@ -137,3 +137,4 @@ def traceable(result, row):
                 and matches[0] == {"knowledge_id": claim_id, "revision": row["revision"]}):
             return True
     return False
+
