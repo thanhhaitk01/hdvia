@@ -73,7 +73,7 @@ class CompoundScopeTests(unittest.TestCase):
                 for q in variants(sentence):
                     with self.subTest(q=q):
                         self.assertIn("topic:15", recognize(q)["topics"])
-                        self.assert_plan(q, "HISTORY", {"topic:12", "topic:15"})
+                        self.assert_plan(q, "HISTORY", {"topic:12"} if "hoặc" in sentence else {"topic:12", "topic:15"})
 
     def test_no_unrelated_topic_inference(self):
         self.assertNotIn("topic:15", _facets("Nhân vật trong truyện dân gian Huế"))

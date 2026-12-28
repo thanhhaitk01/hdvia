@@ -902,7 +902,25 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         and ((simple_topic and facets==[simple_topic[1]]
               and (year or time_unresolved or explicit_causal_request(query,primary)))
              or local_food_detail or local_subject_request))
-    if not (shared_exact_gap or shared_qualified_gap or province_topic_mismatch or len(facets)>1 or (len(subjects)>1 and bool(facets)) or script or action=="COMPARE" or nongeo or exact or local_food_detail or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
+    # Only a complete, single-subject disjunctive question is an evidence
+    # choice. Extra clauses, "and", dates and comparisons keep their
+    # independent required scopes.
+    history_choice = bool(action == "LOOKUP" and len(subjects) == 1
+        and set(facets) == {"topic:12", "topic:15"} and not excluded
+        and not year and not time_unresolved
+        and re.fullmatch(
+            r"(?:(?:nhung|cac) )?(?:nhan vat (?:hoac|hay) su kien lich su|"
+            r"su kien lich su (?:hoac|hay) nhan vat)(?: nao)? "
+            r"(?:gan voi|lien quan den|o|tai|cua) zzsubjectboundaryzz"
+            r"(?: zzsubjectboundaryzz)*(?: la gi)?", normalize(masked, fold=True)))
+    # The approved HISTORY review contract accepts historical-event facts.
+    # For the explicit "person OR historical event" form, choose that
+    # admitted alternative instead of requiring a second PEOPLE-domain
+    # answer. If the event is missing, keep the request open. A conjunction
+    # or a more detailed request still carries both independent scopes.
+    if history_choice:
+        facets = ["topic:12"]
+    if not (history_choice or shared_exact_gap or shared_qualified_gap or province_topic_mismatch or len(facets)>1 or (len(subjects)>1 and bool(facets)) or script or action=="COMPARE" or nongeo or exact or local_food_detail or excluded or typed_subjects or year or time_unresolved or any(f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS for f in facets)):
         return None
     if not facets: return None
     # Distinguish separate requests ("lịch sử Huế và ẩm thực Hội An")
@@ -949,17 +967,6 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         # requested facet needs a precise count or origin.
         strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
-    # Only a complete, single-subject disjunctive question is an evidence
-    # choice. Extra clauses, "and", dates and comparisons keep their
-    # independent required scopes.
-    history_choice = bool(action == "LOOKUP" and len(subjects) == 1
-        and set(facets) == {"topic:12", "topic:15"} and not excluded
-        and not year and not time_unresolved
-        and re.fullmatch(
-            r"(?:(?:nhung|cac) )?(?:nhan vat (?:hoac|hay) su kien lich su|"
-            r"su kien lich su (?:hoac|hay) nhan vat)(?: nao)? "
-            r"(?:gan voi|lien quan den|o|tai|cua) zzsubjectboundaryzz"
-            r"(?: zzsubjectboundaryzz)*(?: la gi)?", normalize(masked, fold=True)))
     guide_audience=delivery.get("guide_audience","GENERAL")
     guide_style=delivery.get("guide_style","STORY")
     return {"historical_choice_scope":history_choice,"shared_exact_gap_scope":shared_exact_gap,"shared_qualified_gap_scope":shared_qualified_gap,"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved,
@@ -1861,25 +1868,6 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
                 reason+=" (một phần mệnh đề kiến trúc chưa được xác nhận phạm vi và nguồn)"
             missing.extend((entity["entity_id"], entity["name"], missing_label+reason)
                            for missing_label in (missing_roles or [label]))
-    alternatives = None
-    if (plan.get("historical_choice_scope") and plan["action"] == "LOOKUP"
-            and len(coverage) == 2 and {e["topic_id"] for e in coverage} == {"topic:12", "topic:15"}
-            and len({e["entity_id"] for e in coverage}) == 1):
-        # The user accepts either option. Only evidence that passed the
-        # real retrieval/revision checks may satisfy the choice. Preserve
-        # all attempted branches in a separate receipt; do not inflate the
-        # required coverage matrix or treat a missing branch as verified.
-        selected = {(e["entity_id"], e["topic_id"]) for e in coverage if e["status"] == "AVAILABLE"}
-        alternatives = {"operator": "ANY", "considered": coverage[:],
-                        "selected_topics": [e["topic_id"] for e in coverage
-                                            if (e["entity_id"], e["topic_id"]) in selected]}
-        if selected:
-            coverage = [e for e in coverage if (e["entity_id"], e["topic_id"]) in selected]
-            sections = [e for e in sections if (e["entity_id"], e["facet"]) in selected]
-            evidence = [e for e in evidence if (e["entity_id"], e["claim_key"]) in selected]
-            missing = []
-            fulfilled = len(coverage)
-            conflict_count = sum(e["conflict_count"] for e in coverage)
     comparison=None
     if plan["action"]=="COMPARE":
         comparison={"state":"UNRESOLVED_TIME","text":""} if plan.get("time_unresolved") else compare_approved_population(
@@ -1940,7 +1928,7 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         scope_gaps.append(CAUSAL_GAP)
         lines.insert(0,CAUSAL_BACKGROUND_NOTICE if evidence else "Chưa đủ căn cứ để giải thích trực tiếp nguyên nhân được hỏi.")
     response_editorial=editorial_review(lines,plan) if plan.get("response_structure") else None
-    total=len(coverage) if alternatives and alternatives["selected_topics"] else len(plan["jobs"])
+    total=len(plan["jobs"])
     complete=fulfilled==total and total>0 and not script and not scope_gaps
     if comparison and comparison["state"] not in {"NOT_APPLICABLE","COMPARABLE"}:
         complete=False
@@ -1955,7 +1943,8 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
             **({"answer_scope_gaps":scope_gaps} if scope_gaps else {}),
             "cognition":{"version":VERSION,"action":plan["action"],"response_structure":plan.get("response_structure"),"response_editorial":response_editorial,"guide_quality":guide_report,"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"requested_year":plan.get("year"),"time_scope_unresolved":bool(plan.get("time_unresolved")),"causal_scope_unresolved":bool(plan.get("causal_scope_gap")),"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
-                         **({"alternative_scope":alternatives} if alternatives is not None else {}),
+                         **({"alternative_scope":{"operator":"ANY","requested_topics":["topic:12","topic:15"],
+                             "selected_topic":"topic:12","policy":"HISTORY_EVENT_SCOPE"}} if plan.get("historical_choice_scope") else {}),
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT",
                                       "answer_depth":plan.get("answer_depth","SCOPED"),
                                       **({"comparison_state":comparison["state"]} if comparison else {})}}}
