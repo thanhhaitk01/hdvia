@@ -1603,6 +1603,32 @@ class ConversationIntelligenceEngine:
         from answer_recovery import performance_gap_answer, performance_target, performance_venue_question
         from qa.frozen_answer_scope import stopped_review_enabled, stopped_reference_answer
         locality = entities[0]["name"] if len(entities) == 1 and not non_geo else None
+        if (locality and not operational_parts and not compared and len(q) <= 180
+                and re.search(r"\btạo (?:hình|dáng)\b", _norm(unicodedata.normalize("NFC", q)))):
+            from answer_recovery import _enabled
+            from craft_evidence import craft_process_scope, select_craft_process
+            from knowledge_layer import load_typed_claims
+
+            if craft_process_scope(q, recognition):
+                primary = "CULTURE"
+                intents = [primary, *(intent for intent in intents if intent != primary)]
+                stopped = stopped_review_enabled()
+                selected = None
+                if (_published_cognition_enabled() and shared_knowledge_authority()
+                        and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1" and (stopped or _enabled())):
+                    selected = select_craft_process(q, recognition, load_typed_claims)
+                    if stopped:
+                        selected = stopped_reference_answer(selected)
+                    elif not _enabled():
+                        selected = None
+                if not selected:
+                    return response("Chưa đủ nguồn để xác nhận cách tạo hình gốm của làng nghề này.",
+                                    subjects=entities)
+                # A local craft does not establish a new map location.
+                answer = response(result=selected, subjects=entities)
+                if not stopped:
+                    answer["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_CRAFT_PROCESS"}
+                return answer
         if not operational_parts and not compared and performance_venue_question(q):
             primary = "CULTURE"
             return response(result={

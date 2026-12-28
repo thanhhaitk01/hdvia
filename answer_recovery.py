@@ -120,7 +120,7 @@ def select_landmark_title(question, recognition, rows):
     key = text.rstrip("?").casefold()
     matches = [x for x in rows if isinstance(x, dict) and x.get("entity_id") == entity_id
                and isinstance(x.get("question"), str)
-               and " ".join(x["question"].split()).rstrip("?").casefold() == key]
+               and " ".join(unicodedata.normalize("NFC", x["question"]).split()).rstrip("?").casefold() == key]
     if len(matches) != 1:
         return None
     x = matches[0]

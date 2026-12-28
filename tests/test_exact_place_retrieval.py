@@ -96,3 +96,46 @@ def test_landmark_original_approved_title_is_distinct_from_architecture_only(ans
                        {"origin_candidate_ids": []}, {"related_entity_id": "qa:other"}):
             assert row["value"] not in answer_frozen(question, [row | change])["answer"]
         assert row["value"] not in answer_frozen(question.replace("?", " và giá vé hôm nay?"), [row])["answer"]
+
+
+def test_landmark_normalizes_unicode_without_collapsing_conflicting_revisions(answer_frozen):
+    import unicodedata
+
+    question = "Cầu ngói Thanh Toàn có nét gì nổi bật?"
+    row = claim("qa:unicode", "poi:thanh-toan-covered-bridge", "Cầu ngói Thanh Toàn", "topic:27",
+                "DESTINATION", "Một hồ sơ minh họa về cây cầu.") | {
+                    "question": unicodedata.normalize("NFD", question), "origin_candidate_ids": [4]}
+    with offline():
+        assert answer_frozen(question, [row])["answer"] == row["value"]
+        other = dict(row, knowledge_id="qa:unicode-second", question=question, value="Diễn giải khác.")
+        both = answer_frozen(question, [row, other])
+        assert both["data_status"] == "UNKNOWN" and not both["knowledge_evidence"]
+        mismatch = dict(row, question=question.replace("ngói", "ngồi"))
+        assert row["value"] not in answer_frozen(question, [mismatch])["answer"]
+
+
+def test_approved_craft_detail_stays_bound_to_its_place_and_revision(answer_frozen, monkeypatch):
+    from knowledge_recognition import recognize
+
+    question = "Tại Ninh Bình, thợ gốm Làng Mẫu tạo dáng sản phẩm như thế nào?"
+    text = "Tại Ninh Bình, thợ gốm Làng Mẫu dùng khuôn gỗ để tạo dáng sản phẩm."
+    place, = recognize(question)["entities"]
+    row = claim("qa:craft-local", place["entity_id"], place["name"], "topic:25", "CULTURE", text)
+    row.update(question=question, origin_candidate_ids=[41])
+    row["provenance"][0].update(status="VERIFIED", revision=2, entity_id=place["entity_id"],
+                                topic_id=row["topic_id"])
+    with offline():
+        result = answer_frozen(question, [row])
+        assert result["intent"] == "CULTURE" and result["answer"] == text
+        assert result["sources"] == row["sources"] and result["data_status"] == "VERIFIED"
+        assert [s["entity_id"] for s in result["subjects"]] == [place["entity_id"]]
+        assert "answer_recovery" not in result
+        only, = result["knowledge_evidence"]
+        assert only["claim_revisions"] == [{"knowledge_id": row["knowledge_id"], "revision": 2}]
+        for change in (dict(question=question.replace("Làng Mẫu", "Làng Khác")), dict(revision=3),
+                       dict(entity_id="adm:37"), dict(publication_authorized=False)):
+            missing = answer_frozen(question, [row | change])
+            assert missing["data_status"] == "UNKNOWN" and text not in missing["answer"]
+            assert not missing["knowledge_evidence"]
+        monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "0")
+        assert answer_frozen(question, [row])["data_status"] == "UNKNOWN"
