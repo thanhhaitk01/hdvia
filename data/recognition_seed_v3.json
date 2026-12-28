@@ -678,6 +678,25 @@
         "https://thuvientinh.quangngai.gov.vn/muoi-hai-thang-canh-quang-ngai-thien-an-niem-ha/"
       ],
       "identity_review": "Official local references explicitly name the pagoda independently of Núi Thiên Ấn. Search-only exact name; no administrative assignment, proximity, distance, opening hours, publication or other factual claim authorized."
+    },
+    {
+      "id": "poi:chu-tuong-craft-village",
+      "name": "Làng đúc đồng Chú Tượng",
+      "type": "LANDMARK",
+      "aliases": [
+        "Làng Chú Tượng",
+        "Làng nghề đúc đồng Chú Tượng"
+      ],
+      "topics": [
+        "topic:25"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://baovanhoa.vn/lang-duc-dong-chu-tuong-con-ai-giu-lua-258679.html",
+        "https://baotintuc.vn/tran-tro-giu-hon-lua-lang-duc-dong-chu-tuong-post539957.html"
+      ],
+      "identity_review": "Public sources identify this named craft village independently of the pagoda and province. Search-only qualified names; no administrative assignment, technical description, proximity, opening hours or publication authorized."
     }
   ]
 }
