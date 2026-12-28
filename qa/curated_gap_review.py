@@ -81,7 +81,44 @@ def _inscription_leads(cards, exact):
     return {ids[0]: code for code, ids in matches.items() if len(ids) == 1}
 
 
-def _routes(cards, exact, groups):
+def _context_leads(cards, references):
+    """Route only unique, unresolved, same-place follow-ups for human review."""
+    from qa.release_reference_cases import CASES, reference_followup
+    from knowledge_recognition import recognize
+
+    hits = defaultdict(list)
+    for ref in references:
+        code = ref["case_id"]
+        case = CASES.get(code)
+        if (ref["content_diagnostic"]=="PASS" or not case or not case.context_question
+                or ref["context_sha256"] != fingerprint(case.context_question)
+                or ref["question_sha256"] != fingerprint(case.question)
+                or case.intent != "FOOD" or not case.names or len(case.names)!=1):
+            continue
+        owner = notes._exact_entity(case.names[0])
+        prior = recognize(case.context_question)
+        current = recognize(case.question)
+        if (not owner or current.get("entities") or current.get("ambiguities")
+                or current.get("unresolved_specific") or prior.get("ambiguities")
+                or prior.get("unresolved_specific")
+                or [i["entity_id"] for i in prior.get("entities",())]!=[owner["entity_id"]]):
+            continue
+        effective = reference_followup(case.question, dict(names=list(case.names),intent=""))
+        resolution = recognize(effective)
+        if (effective==case.question or resolution.get("ambiguities")
+                or [i["entity_id"] for i in resolution.get("entities",())]!=[owner["entity_id"]]):
+            continue
+        for card in cards:
+            if (card["topic_id"]=="topic:26" and card["domain"]==case.intent
+                    and card["entity_id"]==owner["entity_id"] and card["event_year"] is None
+                    and notes.reviewed_subject(card)==case.names[0]):
+                hits[code].append(card["review_id"])
+    return {ids[0]: code for code,ids in hits.items() if len(ids)==1
+            and sum(ids[0] in group for group in hits.values())==1}
+
+
+def _routes(cards, exact, groups, *, references=()):
+    context = _context_leads(cards, references)
     inscriptions = _inscription_leads(cards, exact)
     frequencies = Counter(fingerprint(c["question"]) for c in cards)
     for card in cards:
@@ -98,6 +135,9 @@ def _routes(cards, exact, groups):
         if not matches and frequencies[key] == 1 and card["review_id"] in inscriptions:
             yield dict(item, action="REVIEW_INSCRIPTION_SCOPE", reference=inscriptions[card["review_id"]])
             continue
+        if not matches and frequencies[key]==1 and card["review_id"] in context:
+            yield dict(item, action="REVIEW_FOLLOWUP_CONTEXT", reference=context[card["review_id"]])
+            continue
         numbers = groups.get((card["entity_id"], card["domain"]))
         if (numbers and not matches and card["event_year"] is None
                 and notes.reviewed_subject(card) == card["entity"]):
@@ -111,7 +151,7 @@ def review_queue(store, score, sha, tree):
     notes._scope()
     exact, missing = _checked_gaps(score, sha, tree)
     cards = notes.reviewed_cards(store)
-    items = list(_routes(cards, exact, _editorial_groups(missing)))
+    items = list(_routes(cards, exact, _editorial_groups(missing), references=score["references"]))
     notes._require(notes.reviewed_cards(store) == cards)
     return dict(state="INTERNAL_QA_ONLY", review_only=True, execution_authorized=False, quality_gap_closed=False,
                 publication_authorized=False, release_authorized=False, eligible=len(items),

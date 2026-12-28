@@ -18,8 +18,8 @@ DECISIONS = ('RIGHTS_WITHDRAWN', 'WRONG_SUBJECT', 'SOURCE_UNCONFIRMED')
 
 def _asset(slug, kind='image', day=21):
     stamp = f'2026-12-{day}T08:00:00+07:00'
-    binding = dict(media_id=slug, entity_id='dst:hue', revision=3, media_url=f'https://example.invalid/{slug}', source_url=SOURCE)
-    return {**binding, 'kind':kind, 'state':'APPROVED', 'rights':'DISPLAY_ALLOWED', 'license':'CC BY 4.0',
+    binding = dict(kind=kind, media_id=slug, entity_id='dst:hue', revision=3, media_url=f'https://example.invalid/{slug}', source_url=SOURCE)
+    return {**binding, 'state':'APPROVED', 'rights':'DISPLAY_ALLOWED', 'license':'CC BY 4.0',
             'rights_valid_to':'2027-01-01T00:00:00+00:00', 'locator':'QA fixture location',
             'captured_at':stamp, 'capture_basis':'SOURCE_CAPTURE_METADATA',
             'content_review': {'state':'EXACT_CONTENT_CONFIRMED', 'binding_sha256':_digest(binding),
@@ -27,8 +27,9 @@ def _asset(slug, kind='image', day=21):
                                'capture_sha256':_digest({'media_id':slug,'revision':3,'captured_at':stamp})}}
 
 
-def adverse(asset, decision):
-    binding = {key: asset[key] for key in ('media_id','entity_id','revision','media_url','source_url')}
+def adverse(asset, decision, review_entity_id=None):
+    binding = {key: asset[key] for key in ('media_id','entity_id','revision','media_url','source_url','kind')}
+    binding.update(review_entity_id=review_entity_id or 'dst:hue', decision=decision)
     asset['inventory_review'] = dict(decision=decision, reviewed_at=WHEN.isoformat(),
                                      binding_sha256=_digest(binding))
     return asset

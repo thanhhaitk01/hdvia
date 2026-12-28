@@ -932,6 +932,9 @@ class ConversationIntelligenceEngine:
     def detect_intents(self, query: str) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
         q = _norm(query)
+        from festival_outcomes import an_vinh_reading_request
+        if an_vinh_reading_request(query):
+            return ["FESTIVAL"]
         historical_object = (request_phrase(query, "ngày trước", "trước kia", "thời xưa", "đầu tiên")
                              and request_phrase(query, "tuyến phố", "tuyến xe", "con đường")
                              and not request_phrase(query, "đi từ", "chỉ đường", "bao xa"))
@@ -1021,8 +1024,8 @@ class ConversationIntelligenceEngine:
 
         # An edition's programme and actual outcomes require different evidence
         # from an account of the recurring festival.
-        from festival_outcomes import commemoration_request, edition_detail, festival_outcome_request
-        if commemoration_request(query):
+        from festival_outcomes import an_vinh_reading_request, commemoration_request, edition_detail, festival_outcome_request
+        if commemoration_request(query) or an_vinh_reading_request(query):
             return "FESTIVAL"
         if edition_detail(query, today=datetime.now(LOCAL).date()):
             return "CURRENT_EVENTS"
@@ -1086,6 +1089,10 @@ class ConversationIntelligenceEngine:
             plan = plan_query(query, self.recognition(query), "GENERAL_QA")
             if plan and plan.get("action") == "EXPLAIN":
                 return "GENERAL_QA"
+        if "ưu tiên" in q or "uu tien" in q:
+            from knowledge_cognition import visit_preference
+            if visit_preference(query, self.recognition(query)):
+                return "TOURISM"
         hard_subject_rules=(
             ("ROUTE", ("tuyến từ", "lộ trình", "tuyến thay thế", "khoảng cách", "bao xa", "đi từ")),
             ("WEATHER", ("thời tiết", "dự báo", "nhiệt độ", "mưa bão", "nắng nóng", "gió")),
@@ -1594,6 +1601,23 @@ class ConversationIntelligenceEngine:
         from festival_outcomes import (commemoration_request, detail_locality, edition_detail,
                                        festival_dialogue_scope, festival_outcome, festival_outcome_request,
                                        reviewed_commemoration)
+        from festival_outcomes import an_vinh_context, an_vinh_reading_request, reviewed_an_vinh_reading
+        if primary == "FESTIVAL" and an_vinh_reading_request(q) and an_vinh_context(recognition):
+            from answer_recovery import _enabled
+            from knowledge_layer import load_typed_claims
+            from qa.frozen_answer_scope import stopped_review_enabled
+
+            if (_published_cognition_enabled() and shared_knowledge_authority()
+                    and (_enabled() or stopped_review_enabled())):
+                selected = reviewed_an_vinh_reading(recognition, load_typed_claims(),
+                                                    today=datetime.now(LOCAL).date())
+                if selected:
+                    return response(result=selected, subjects=entities)
+            answer = response("Về nghi thức đọc văn tế tại đình làng An Vĩnh, Lý Sơn, HDVIA chưa có "
+                              "nguồn đã kiểm chứng để giới thiệu người đọc và ý nghĩa của nghi thức này.",
+                              subjects=entities)
+            answer["answer_scope_gaps"] = ["người đọc văn tế", "ý nghĩa của nghi thức đọc văn tế"]
+            return answer
         if primary == "FESTIVAL" and commemoration_request(q):
             from answer_recovery import _enabled
             from knowledge_layer import load_typed_claims
@@ -2543,8 +2567,8 @@ class ConversationIntelligenceEngine:
         intents=self.detect_intents(q)
         sovereignty_subjects = _sovereignty_subjects(q)
         if sovereignty_subjects == ["Hoàng Sa"]:
-            from festival_outcomes import commemoration_request, ritual_title_only
-            if commemoration_request(q):
+            from festival_outcomes import an_vinh_reading_request, commemoration_request, ritual_title_only
+            if commemoration_request(q) or an_vinh_reading_request(q):
                 intents = ["FESTIVAL"]
                 sovereignty_subjects = []
             elif ritual_title_only(q, today=datetime.now(LOCAL).date()):
@@ -2725,7 +2749,7 @@ class ConversationIntelligenceEngine:
                     and _published_cognition_enabled()):
                 try:
                     published = self._published_cognition_answer(q, primary, intents, places)
-                    if (published and published.get("data_status") == "VERIFIED"
+                    if (published and published.get("data_status") in {"VERIFIED", "PARTIAL"}
                             and published.get("knowledge_evidence")
                             and all(row.get("claim_key") == "topic:36/site_interpretation"
                                     for row in published["knowledge_evidence"])):

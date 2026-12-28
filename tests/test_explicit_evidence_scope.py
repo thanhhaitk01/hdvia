@@ -99,8 +99,8 @@ def test_operational_replay_through_real_engine(isolated, mutation):
 
 def _asset(slug, kind='image', day=21):
     stamp = f'2026-12-{day}T08:00:00+07:00'
-    binding = dict(media_id=slug, entity_id='dst:hue', revision=3, media_url=f'https://example.invalid/{slug}', source_url=SOURCE)
-    return {**binding, 'kind':kind, 'state':'APPROVED', 'rights':'DISPLAY_ALLOWED', 'license':'CC BY 4.0',
+    binding = dict(kind=kind, media_id=slug, entity_id='dst:hue', revision=3, media_url=f'https://example.invalid/{slug}', source_url=SOURCE)
+    return {**binding, 'state':'APPROVED', 'rights':'DISPLAY_ALLOWED', 'license':'CC BY 4.0',
             'rights_valid_to':'2027-01-01T00:00:00+00:00', 'locator':'QA fixture location',
             'captured_at':stamp, 'capture_basis':'SOURCE_CAPTURE_METADATA',
             'content_review': {'state':'EXACT_CONTENT_CONFIRMED', 'binding_sha256':_digest(binding),
@@ -118,7 +118,8 @@ def test_reviewed_media_through_real_engine(isolated, question, assets, mode):
     if mode == 'INVENTORY':
         asset = records[1]
         asset.update(state='QUARANTINED', entity_id='dst:other')
-        relevant = {key:asset[key] for key in ('media_id','entity_id','revision','media_url','source_url')}
+        relevant = {key:asset[key] for key in ('media_id','entity_id','revision','media_url','source_url','kind')}
+        relevant.update(review_entity_id='dst:hue', decision='WRONG_SUBJECT')
         asset['inventory_review'] = {'decision':'WRONG_SUBJECT','reviewed_at':WHEN.isoformat(),
                                      'binding_sha256':_digest(relevant)}
     receipt = dict(request_sha256=fingerprint(question), entity_id='dst:hue', assets=records,

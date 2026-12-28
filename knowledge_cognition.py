@@ -13,7 +13,7 @@ from response_structure import build_response_structure, editorial_review
 from guide_composition import render_guide_clause
 from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, TOPIC_EXCLUSION,
                           explicit_causal_request, explicit_focus_gap, focus_gap_notice,
-                          food_serving_request, mark_food_requirements, required_food_checks,
+                          direct_food_pair_request, food_serving_request, mark_food_requirements, required_food_checks,
                           split_food_request, geographic_followups, local_requirement_clauses,
                           requirement_waiver, local_topic_waived)
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
@@ -358,6 +358,179 @@ def _time_constraint(text):
     return (years[0] if len(years)==1 and not interval and not centuries else None,
             len(years)>1 or interval or centuries)
 
+_INTEREST = {
+    "lich su": "history", "hang dong": "caves", "hang dong va canh quan": "caves",
+    "ngam pho": "city",
+}
+_VISIT_ASK = re.compile(
+    r"(?:(?:du khach )?nen trai nghiem (?:o |tai )?@ nhu the nao va diem nao dang uu tien"
+    r"|trai nghiem noi bat va cach tham quan hieu qua (?:o|tai) @ la gi"
+    r"|(?:o |tai )?@ (?:thi )?nen uu tien diem nao"
+    r"|nen uu tien diem nao (?:o|tai) @)"
+)
+_VISIT_FILTER = re.compile(
+    r"(?:neu )?(?:(?:toi|minh|khach|du khach|doan|nhom) )?(?P<neg>khong )?(?:thich|muon|me) "
+    r"(?P<interest>hang dong va canh quan|hang dong|lich su|ngam pho) (?:thi )?"
+)
+
+
+def visit_preference(query, recognition):
+    """Interpret a preference only in a single-place visit-choice request."""
+    subjects = recognition.get("entities") or []
+    if (len(subjects) != 1 or not subjects[0].get("is_geographic")
+            or recognition.get("purpose", "LOOKUP") != "LOOKUP"
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or subjects[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    masked = normalize(_without_names(query, recognition), fold=True)
+    masked = re.sub(r"zzsubjectboundaryzz(?: zzsubjectboundaryzz)*", "@", masked)
+    prefix = _VISIT_FILTER.match(masked)
+    if not _VISIT_ASK.fullmatch(masked[prefix.end():] if prefix else masked):
+        return None
+    return {"interest": _INTEREST[prefix["interest"]] if prefix else None,
+            "exclude": bool(prefix and prefix["neg"])}
+
+
+_VOLATILE_VISIT = re.compile(
+    r"\b(?:hom nay|toi nay|ngay mai|tuan nay|hien nay|hien tai|gio mo cua|mo cua|dong cua|"
+    r"phi vao cua|phi tham quan|mien phi|gia vao|[0-9]+ (?:nghin|ngan|trieu) dong|"
+    r"gia [0-9]+ (?:nghin|ngan|trieu)|tam (?:ngung|dung|dong)|ngung don khach|"
+    r"mo luc|dong luc|gio don khach|"
+    r"gia ve|ve vao|[0-9]+ dong|vnd|lich (?:mo|trinh|dien|chay)|xep hang|hang nhat|tot nhat|"
+    r"dep nhat|dung dau|so mot|bat buoc|phun lua|phun nuoc|[0-9]+ (?:gio|phut))\b"
+)
+
+
+def _time_or_price_detail(text):
+    return (_VOLATILE_VISIT.search(normalize(text, fold=True))
+            or re.search(r"\b(?:gia vao cua|mo tu|lich phun|lich bieu dien)\b",
+                         normalize(text, fold=True))
+            or re.search(r"\b\d+(?:[.:]\d{2,3}|\s*(?:h\d{0,2}|k|đ|vnd))\b", text.casefold()))
+
+
+def _visit_matches(text, preference):
+    # Require a concrete recommendation and an activity in the same fact.
+    # A slot or an interest label alone cannot establish a match.
+    value = normalize(text, fold=True)
+    if (len(value) > 1100 or _time_or_price_detail(text) or value.count("neu ") > 1
+            or re.search(r"\b(?:khong|chua) (?:nen|the|co|duoc|thich|muon|phu hop)\b", value)):
+        return False
+    intro = re.fullmatch(
+        r"(?:neu (?:thich|muon) (.+?) )?(?:co the |nen )?(?:uu tien|chon|ghe tham|ghe) (.+)", value)
+    if not intro:
+        return False
+    category = _INTEREST.get(intro[1])
+    wanted = preference["interest"]
+    if intro[1] and not category:
+        return False
+    if wanted and (not category or (category == wanted) == preference["exclude"]):
+        return False
+    activity = re.search(r"\b(?:quan sat|chu y|tim hieu|chiem nguong|ngam|kham pha|xem)\b", intro[2])
+    if not activity:
+        return False
+    site = re.sub(r"(?: (?:de|hay|thu|nen|co the))+$", "", intro[2][:activity.start()].strip())
+    detail = intro[2][activity.end():].strip()
+    # One recommendation must not bring a second, unfiltered choice along.
+    if re.search(r"\b(?:nen|co the|sau do|tiep theo) (?:uu tien|chon|ghe|den|toi)\b", detail):
+        return False
+    if len(detail.split()) < 2 or re.match(r"(?:mot|cac|nhung|bat ky) ", site):
+        return False
+    cues = {
+        "history": r"bao tang|di tich|thanh co|den tho|khu luu niem|di chi",
+        "caves": r"hang|dong|nui|vom da|thach nhu",
+        "city": r"song|cau|pho|quang truong|ben cang",
+    }
+    original = re.findall(r"\w+", unicodedata.normalize("NFC", text))
+    if len(original) != len(value.split()):
+        return False
+    start = len(value[:intro.start(2)].split())
+    # Inspect only the name immediately following the site type. Initials
+    # in a later instruction do not turn a generic site into a named one.
+    for kind, pattern in cues.items():
+        if category and category != kind:
+            continue
+        match = re.search(r"\b(?:" + pattern + r") \w+", site)
+        if match:
+            first = start + len(site[:match.end()].split()) - 1
+            if first < len(original) and original[first][0].isupper():
+                return True
+    return False
+
+
+def _reviewed_guide_examples(row):
+    """Keep an explicitly scoped guide packet distinct from frequency data."""
+    text, scope = row.get("value"), row.get("scope")
+    if (not isinstance(text, str) or not isinstance(scope, str) or "%" in text
+            or len(text) > 1200 or row.get("domain") != "GUIDE"
+            or row.get("topic_id") != "topic:36/site_interpretation"
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or row.get("verification_method") != "MANUAL_AUTHORITATIVE_SOURCE_REVIEW"
+            or row.get("evidence_grade") != "AUTHORITATIVE_SOURCE_SCOPED"
+            or "khong phai khao sat" not in normalize(scope, fold=True)):
+        return False
+    header, _, body = text.partition("\n")
+    heading = normalize(header, fold=True)
+    # "Tỉnh ... hiện nay" can qualify an administrative area. Only allow
+    # the exact place in an editorial title with the survey disclaimer.
+    # Check all other header text, and every word in the body, as before.
+    place = row.get("entity")
+    checked_header = header
+    if isinstance(place, str) and place.strip():
+        checked_header = re.sub(
+            r"(\bvề du lịch (?:tỉnh|thành phố) " + re.escape(place.strip()) +
+            r") hiện nay(?= \(không phải thống kê tần suất câu hỏi của khách\)[:.]?\s*$)",
+            r"\1", header, count=1, flags=re.IGNORECASE)
+    if (not heading.startswith("goi y hoi dap ")
+            or "khong phai thong ke tan suat" not in heading
+            or _FREQUENCY.findall(heading) != ["tan suat"]
+            or _FREQUENCY.search(normalize(body, fold=True))
+            or _time_or_price_detail(checked_header + "\n" + body)):
+        return False
+    return sum(bool(re.match(r"^\s*•\s*[^?]+\?\s+\S", line))
+               for line in body.splitlines()) >= 2
+
+
+def _attributed_faq(row):
+    """Return true for a dated observation only, never for a survey estimate."""
+    from datetime import date
+    from knowledge_claims import claim_citations
+
+    text = row.get("value")
+    if (not isinstance(text, str) or row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or _time_or_price_detail(text)):
+        return False
+    normalized = normalize(text, fold=True)
+    if (len(text) > 1200 or "%" in text
+            or len(_FREQUENCY.findall(normalized)) != 1
+            or not re.search(r"\b(?:goi y|giai thich|tra loi|co the)\b", normalized)
+            or re.search(r"\b(?:vi du|gia dinh|minh hoa|khong|chua|ty le|nhat|phan tram)\b", normalized)):
+        return False
+    for item in claim_citations(row):
+        try:
+            mark = date.fromisoformat(item.get("published_at"))
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(item.get("source"), str) or not item.get("locator"):
+            continue
+        publisher = normalize(item["source"], fold=True)
+        if not publisher or mark > date.today() or mark.isoformat() != item["published_at"]:
+            continue
+        if normalized.startswith(f"theo {publisher} nam {mark.year} khach thuong hoi "):
+            return True
+        if (normalized.startswith("khach co the hoi ")
+                and f" {publisher} tung mo ta day la cau thuong gap nam {mark.year} " in normalized
+                and " goi y " in normalized):
+            return True
+    return False
+
+
+_FREQUENCY = re.compile(
+    r"\b(?:thuong hoi|thuong gap|hay hoi|pho bien nhat|tan suat|"
+    r"(?:thuong|hay) thac mac|(?:tren muoi|da so|phan lon) (?:du )?khach)\b"
+)
+
+
 def guide_faq_subject(query, recognition):
     """Exact single geographic FAQ request; never a generic or operational override."""
     subjects = recognition.get("entities", [])
@@ -661,6 +834,12 @@ def plan_query(query, recognition, primary, *, typed_view=None):
     if not subjects or any(e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION" for e in subjects):
         return None
     masked=_without_names(query,recognition)
+    if primary == "TOURISM" and (choice := visit_preference(query, recognition)):
+        return {"version": VERSION, "action": "LOOKUP", "scope_mode": "SHARED",
+                "topics": ["topic:40"], "excluded_topics": [], "duration_minutes": None,
+                "shared_qualified_gap_scope": True, "visit_preference": choice,
+                "jobs": [{"entity": subjects[0], "facet": "topic:40", "strict": True,
+                          "visit_preference": choice, "label": "Gợi ý tham quan"}]}
     if historical := heritage_plan(query, masked, recognition):
         return {"version": VERSION, **historical}
     rich=_rich_overview_plan(masked,subjects,recognition,primary)
@@ -976,10 +1155,96 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         strict=((exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)
                 or f in _DEEP_IDS or (shared_qualified_gap and local_architecture_detail and f == "topic:27"))
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
+    if (primary == "FOOD" and action == "LOOKUP" and len(jobs) == 1
+            and jobs[0]["facet"] == "topic:26" and jobs[0]["entity"].get("is_geographic")
+            and set(food_requirements) == {"local_produce"} and not serving
+            and not food_exclusions and not exclusion and not year and not time_unresolved
+            and direct_food_pair_request(masked)):
+        jobs[0]["local_food_question"] = query
+    if (primary == "GUIDE_SCRIPT" and len(jobs) == 1
+            and jobs[0]["facet"] == "topic:36/site_interpretation"
+            and guide_faq_subject(query, recognition)):
+        jobs[0]["guide_faq"] = True
+        shared_qualified_gap = True
     guide_audience=delivery.get("guide_audience","GENERAL")
     guide_style=delivery.get("guide_style","STORY")
     return {"historical_choice_scope":history_choice,"shared_exact_gap_scope":shared_exact_gap,"shared_qualified_gap_scope":shared_qualified_gap,"causal_scope_gap":explicit_causal_request(query,primary) if action=="LOOKUP" else False,"response_focus_gap":explicit_focus_gap(query,primary) if action=="LOOKUP" and not excluded else None,"response_structure":build_response_structure(query,primary),"guide_format":guide_output_format(query) if script else None,"guide_audience":guide_audience if script else None,"guide_style":guide_style if script else None,"guide_mode":guide_mode,"version":VERSION,"action":action,"topics":list(dict.fromkeys(facets)),"excluded_topics":excluded,"duration_minutes":delivery.get("duration_minutes"),"guide_delivery_request":delivery if script else None,"jobs":jobs,"scope_mode":"CLAUSE" if scoped else "SHARED","year":year,"time_unresolved":time_unresolved,
             "food_requirements": food_requirements if any(f.split("/")[0] == "topic:26" for f in facets) else ()}
+
+def _reviewed_local_food(row, question):
+    '''A role describes one already reviewed question, item and revision only.'''
+    note = row.get("food_annotation")
+    if not question or not isinstance(note, dict):
+        return None
+    item, raw = note.get("item"), row.get("value")
+    if (note.get("review_status") != "ANNOTATED_EXISTING_REVIEWED_CLAIM"
+            or note.get("role") not in ("LOCAL_DISH", "LOCAL_PRODUCE")
+            or row.get("topic_id") != "topic:26" or row.get("domain") != "FOOD"
+            or row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+            or row.get("question") != question or note.get("question") != question
+            or type(row.get("revision")) is not int or row["revision"] < 1
+            or type(note.get("revision")) is not int
+            or any(note.get(k) != row.get(k) for k in ("revision", "entity_id", "knowledge_id"))
+            or not isinstance(item, str) or not item.strip() or not isinstance(raw, str)
+            or item.strip() not in raw or note.get("excerpt") != raw
+            or len(raw) > 1200 or re.search(r"[?？]", raw)):
+        return None
+    # Only direct, affirmative statements about the named locality are in
+    # scope. A condiment, ingredient or place of sale is not proof of origin.
+    locality = row.get("entity")
+    if not isinstance(locality, str) or not locality.strip():
+        return None
+    # An annotated item must be a name, not a clause that can negate,
+    # qualify or question the attribution after the name.
+    if (not re.fullmatch(r"[^\W_]+(?: [^\W_]+){0,9}", item)
+            or re.search(r"\b(?:không|chẳng|chưa|chả phải|đâu|có thể|dường như|có lẽ|"
+                         r"là|phải|hình như|từng|được|nghe|đồn|cho rằng|hay|hoặc|"
+                         r"có phải|chỉ|nếu|chắc|biết|khi|vẫn|khó|sẽ|muốn|bị)\b", item, re.I)):
+        return None
+    predicate = (r"món ăn đặc sản (?:tại|ở|của)"
+                 if note["role"] == "LOCAL_DISH" else
+                 r"(?:sản vật|nông sản)(?: được sản xuất| được trồng)? (?:ở|tại|của)")
+    if not re.fullmatch(re.escape(item.strip()) + r" là (?:một )?" + predicate
+                        + " " + re.escape(locality.strip()) + r"[.]?", raw.strip(), re.I):
+        return None
+    return note
+
+
+def _selected_food_roles(rows, facts, question, answer):
+    '''Do not infer roles from generic text, source counts or storage keys.'''
+    if not question or len(facts) < 2:
+        return {}
+    by_id = defaultdict(list)
+    for row in rows:
+        if isinstance(row.get("knowledge_id"), str):
+            by_id[row["knowledge_id"]].append(row)
+    roles, items, slots = defaultdict(list), set(), set()
+    for fact in facts:
+        slot = fact["slot"]
+        if (slot == "__legacy__" or slot in slots or not fact["claim_ids"]
+                or fact["value"] not in answer):
+            return {}
+        slots.add(slot)
+        annotations = set()
+        for kid in fact["claim_ids"]:
+            if len(by_id[kid]) != 1:
+                return {}
+            row = by_id[kid][0]
+            note = _reviewed_local_food(row, question)
+            if (not note or row["value"] != fact["value"]
+                    or {"knowledge_id": kid, "revision": row["revision"]} not in fact["claim_revisions"]):
+                return {}
+            annotations.add((note["role"], normalize(note["item"], fold=True)))
+        if len(annotations) != 1:
+            return {}
+        role, item = annotations.pop()
+        if not item or item in items:
+            return {}
+        items.add(item)
+        roles[role].extend(fact["claim_ids"])
+    return dict(roles) if len(roles) == 2 else {}
+
 
 def _typed_value(row, job, year):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
@@ -992,6 +1257,23 @@ def _typed_value(row, job, year):
     # A relation-specific assertion needs an explicit pair request. Ordinary
     # facet jobs have no second identity, even if their primary entity matches.
     if row.get("related_entity_id"): return ""
+    if (job["facet"] == "topic:26" and "food_annotation" in row
+            and (row.get("entity") != job["entity"].get("name")
+                 or not _reviewed_local_food(row, job.get("local_food_question")))):
+        return ""
+    if job.get("guide_faq"):
+        raw = row.get("value")
+        if not isinstance(raw, str) or row.get("entity") != job["entity"].get("name"):
+            return ""
+        if not _reviewed_guide_examples(row) and (
+                _time_or_price_detail(raw) or "%" in raw
+                or (_FREQUENCY.search(normalize(raw, fold=True)) and not _attributed_faq(row))):
+            return ""
+    if job.get("visit_preference") and (
+            row.get("domain") != "TOURISM" or row.get("entity") != job["entity"].get("name")
+            or row.get("publication_authorized") is not True
+            or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"):
+        return ""
     if job.get("history_field") and not historical_assertion(row, job):
         return ""
     if question := job.get("reviewed_detail_question"):
@@ -1784,6 +2066,7 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
     sections=[]
     evidence=[];coverage=[];missing=[];fulfilled=0;conflict_count=0
     detail_gaps=[]
+    faq_basis = None
     calculations=[]
     for job in plan["jobs"]:
         entity=job["entity"];facet=job["facet"];label=job["label"]
@@ -1799,6 +2082,9 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
             # Different claim slots cannot break a tie about a single field.
             if job.get("history_field") and len(facts) > 1:
                 facts, conflicts = [], [job["history_field"]]
+        if preference := job.get("visit_preference"):
+            # Resolve conflicts before narrowing the set of reviewed facts.
+            facts = [fact for fact in facts if _visit_matches(fact["value"], preference)]
         incomplete_scope = ARCHITECTURE_SCOPE_INCOMPLETE in conflicts
         if incomplete_scope:
             conflicts.remove(ARCHITECTURE_SCOPE_INCOMPLETE)
@@ -1827,6 +2113,13 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
                 continue
         rejected_count=len(facts)-len(retained)
         facts=retained
+        if job.get("guide_faq"):
+            kept = {(v["knowledge_id"], v["revision"]) for fact in facts for v in fact["claim_revisions"]}
+            selected = [r for r in rows if (r.get("knowledge_id"), r.get("revision")) in kept]
+            if any(_attributed_faq(r) for r in selected):
+                faq_basis = "DATED_SOURCE_OBSERVATION"
+            elif selected and all(_reviewed_guide_examples(r) for r in selected):
+                faq_basis = "REVIEWED_EXAMPLES_ONLY"
         if job.get("history_field") == "duration" and facts:
             calculations.append(elapsed_years(facts[0]["value"], entity))
         supported = bool(facts) and all(fact["source_urls"] and fact["claim_ids"] for fact in facts)
@@ -1929,6 +2222,17 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
     if focus_gap:
         lines.append(focus_gap_notice(focus_gap) if evidence else "Chưa đủ căn cứ để giải thích cụ thể "+focus_gap+".")
     scope_gaps=[focus_gap] if focus_gap else []
+    if plan.get("visit_preference") and (not evidence or fulfilled != len(plan["jobs"])):
+        scope_gaps.append("điểm tham quan và lý do phù hợp")
+        lines.append("Chưa đủ căn cứ để đề xuất điểm tham quan kèm trải nghiệm phù hợp với yêu cầu.")
+    if (plan.get("action") == "LOOKUP" and len(plan["jobs"]) == 1
+            and plan["jobs"][0].get("guide_faq")):
+        # A site explanation or a historical mention cannot establish how
+        # often visitors ask a question today.
+        if not faq_basis:
+            scope_gaps.append("tần suất câu hỏi của du khách")
+        if faq_basis != "REVIEWED_EXAMPLES_ONLY":
+            lines.append("Chưa có dữ liệu xác nhận tần suất khách hỏi hiện nay.")
     if plan.get("local_relationship_scope") or plan.get("qualified_geographic_scope"):
         scope_gaps.extend(entry["label"].lower() for entry in coverage if entry["status"] != "AVAILABLE")
     if plan.get("specialist_detail_scope"):
@@ -1951,7 +2255,7 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
             "data_status":data_status,
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(x["source"] for x in evidence)),
             **({"answer_scope_gaps":scope_gaps} if scope_gaps else {}),
-            "cognition":{"version":VERSION,"action":plan["action"],"response_structure":plan.get("response_structure"),"response_editorial":response_editorial,"guide_quality":guide_report,"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"requested_year":plan.get("year"),"time_scope_unresolved":bool(plan.get("time_unresolved")),"causal_scope_unresolved":bool(plan.get("causal_scope_gap")),"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
+            "cognition":{"version":VERSION,"action":plan["action"],"response_structure":plan.get("response_structure"),"response_editorial":response_editorial,**({"faq_basis":faq_basis} if faq_basis else {}),"guide_quality":guide_report,"guide_mode":plan.get("guide_mode"),"topics":plan["topics"],"excluded_topics":plan.get("excluded_topics",[]),"scope_mode":plan["scope_mode"],"duration_minutes":plan["duration_minutes"],"requested_year":plan.get("year"),"time_scope_unresolved":bool(plan.get("time_unresolved")),"causal_scope_unresolved":bool(plan.get("causal_scope_gap")),"fulfilled":fulfilled,"total":total,"coverage":coverage,"complete":complete,
                          **({"alternative_scope":{"operator":"ANY","requested_topics":["topic:12","topic:15"],
                              "selected_topic":"topic:12","policy":"HISTORY_EVENT_SCOPE"}} if plan.get("historical_choice_scope") else {}),
                          "synthesis":{"version":SYNTHESIS_VERSION,"facts":len(evidence),"conflicts":conflict_count,"layout":"TOPIC" if plan["action"]=="COMPARE" else "SUBJECT",
@@ -1960,6 +2264,11 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
     if required := plan.get("food_requirements"):
         entities = {job["entity"]["entity_id"]:job["entity"] for job in plan["jobs"]
                     if job["facet"].split("/")[0] == "topic:26"}
+        if complete and len(plan["jobs"]) == 1 and plan["jobs"][0].get("local_food_question"):
+            question = plan["jobs"][0]["local_food_question"]
+            roles = _selected_food_roles(rows, facts, question, result["answer"])
+            if roles:
+                result["cognition"]["food_roles"] = roles
         mark_food_requirements(result, required, entities.values())
     return result
 

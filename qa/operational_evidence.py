@@ -177,10 +177,14 @@ def _legacy_route_fields(fact, entities):
     qualifier = r"(?:(?:là|khoảng|xấp xỉ|ước tính|gần|hơn|tầm|dự kiến)\s+)*"
     whole = r"(?:\s+(?:toàn tuyến|cả tuyến|tuyến))?"
     route = r"tuyến(?: mẫu| thử| đường| này)?"
+    named_detour = ""
     if len(entities) == 2 and all(_text(entity.get("name")) for entity in entities):
         names = [re.escape(" ".join(unicodedata.normalize("NFC", e["name"]).casefold().split()))
                  for e in entities]
         route += rf"(?:\s+(?:từ\s+)?{names[0]}\s+đến\s+{names[1]})?"
+        # A named detour must explicitly preserve both endpoints in request order.
+        # Only its intermediate stop enters the existing via validation.
+        named_detour = rf"tuyến thay thế từ {names[0]} đến {names[1]} qua |"
     distance = (rf"(?:(?:quãng đường|khoảng cách|cự ly|độ dài|chiều dài){whole}"
                 rf"|{route}\s+dài)\s*(?::\s*)?{qualifier}{number}\s*km")
     elapsed = rf"(?:{number}\s*(?:giờ|h|tiếng)(?:\s*\d+\s*phút)?|{number}\s*phút)"
@@ -194,8 +198,9 @@ def _legacy_route_fields(fact, entities):
     departure = (rf"(?:giờ )?(?:(?:{vehicle} )?(?:khởi hành|xuất phát|khởi chạy|lăn bánh|rời bến|"
                  rf"xuất bến|bắt đầu (?:đi|chạy))|{vehicle} chạy){time_intro}{clock}")
     arrival = rf"(?:giờ )?(?:{vehicle} )?(?:đến|tới)(?: nơi| bến| đích| trạm)?{time_intro}{clock}"
-    alternative = (r"(?:có )?(?:tuyến(?: đường| thử)?|lộ trình|đường đi|đường) (?:thay thế|khác|dự phòng|tránh|vòng)"
-                   r"(?:\s*:\s*|\s+(?:đi |chạy )?qua\s+|\s+(?:là|theo)\s+)"
+    alternative = (rf"(?:{named_detour}"
+                   r"(?:có )?(?:tuyến(?: đường| thử)?|lộ trình|đường đi|đường) (?:thay thế|khác|dự phòng|tránh|vòng)"
+                   r"(?:\s*:\s*|\s+(?:đi |chạy )?qua\s+|\s+(?:là|theo)\s+))"
                    r"(?!.*\b(?:chưa|không|chẳng|hoặc|hay|có thể|xác nhận lại|dự kiến|từ|đến|tới|"
                    r"cập nhật|chờ|xác minh|đang|tạm dừng|bị chặn|đóng|hết hiệu lực|km|phút|giờ|tiếng)\b)"
                    r"(?P<via>[^\W\d_][\w /–-]{1,110})")

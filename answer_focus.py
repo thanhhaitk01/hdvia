@@ -444,11 +444,44 @@ def geographic_followups(clause):
         yield key, label
 
 
+def direct_food_pair_request(masked):
+    """A reviewed pair covers only a list of foods and produce in one place."""
+    request = re.sub(r"zzsubjectboundaryzz(?: zzsubjectboundaryzz)*", "@", masked)
+    request, pairs = _PRODUCE_AND_DISH.subn("PAIR", request)
+    if pairs != 1 or request.count("@") != 1:
+        return False
+    items = r"(?:(?:những|các) )?(?:đặc sản )?PAIR(?: (?:nào|gì|tiêu biểu|đặc trưng))?"
+    return bool(re.fullmatch(
+        rf"(?:{items} (?:ở|tại|của|gắn (?:liền |trực tiếp )?với) @|"
+        rf"(?:(?:ở|tại) )?@ có {items})", request))
+
+
+def _has_reviewed_food_pair(result):
+    cognition = result.get("cognition") or {}
+    roles = cognition.get("food_roles")
+    if (not isinstance(roles, dict) or set(roles) != {"LOCAL_DISH", "LOCAL_PRODUCE"}
+            or not all(isinstance(group, list) and group for group in roles.values())
+            or cognition.get("complete") is not True or result.get("data_status") != "VERIFIED"):
+        return False
+    ids = [k for group in roles.values() for k in group]
+    evidence = result.get("knowledge_evidence") or ()
+    if (not all(isinstance(k, str) and k for k in ids) or len(set(ids)) != len(ids)
+            or len(evidence) < 2 or not all(isinstance(e, dict) and e.get("entity_id")
+                and e.get("claim_key") == "topic:26" and e.get("status") == "VERIFIED"
+                and e.get("source_urls") and e.get("fact") and e["fact"] in result["answer"]
+                and e.get("claim_ids") for e in evidence)):
+        return False
+    return (len({e["entity_id"] for e in evidence}) == 1
+            and Counter(ids) == Counter(k for e in evidence for k in e["claim_ids"]))
+
+
 def mark_food_requirements(result, required, entities=(), *, extra_labels=None):
     """Expose each unverified requirement while retaining source-bound facts."""
     gaps = list(result.get("answer_scope_gaps") or [])
     added = []
     for key in required:
+        if key == "local_produce" and _has_reviewed_food_pair(result):
+            continue
         label, advice = (extra_labels or FOOD_REQUIREMENTS)[key]
         if label in gaps:
             continue

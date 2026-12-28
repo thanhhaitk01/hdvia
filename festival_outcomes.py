@@ -128,6 +128,102 @@ def edition_detail(question, *, today):
     return match
 
 
+# Only scope the request. Neither a place name nor a catalogue entry
+# authorizes an assertion about a ceremony or creates a venue identity.
+_AN_VINH_SITE = r"(?:ở|tại) đình (?:làng )?an vĩnh (?:đảo |đặc khu )?lý sơn(?: (?:tỉnh )?quảng ngãi)?"
+_AN_VINH_RITE = r"lễ (?:hội )?khao lề thế lính(?: hoàng sa)?"
+_AN_VINH_READING = (
+    r"(?:(?:ở|tại) (?:tỉnh )?quảng ngãi )?"
+    rf"(?:(?:khi )?(?:thuyết minh|giới thiệu) về {_AN_VINH_RITE} {_AN_VINH_SITE} "
+    r"(?:(?:tôi |hướng dẫn viên )?nên )?(?:giới thiệu|giải thích|thuyết minh về) "
+    r"(?:nghi thức |nghi lễ )?đọc văn tế (?:như thế nào|ra sao)"
+    rf"|ai (?:là người )?đọc văn tế (?:trong|tại) {_AN_VINH_RITE} {_AN_VINH_SITE}"
+    rf"|{_AN_VINH_SITE} ai (?:là người )?đọc văn tế (?:trong|tại) {_AN_VINH_RITE})"
+    r"(?: (?:xin |và |hãy )?(?:dẫn|nêu|ghi rõ) nguồn(?: cụ thể)?)?"
+)
+
+
+_AN_VINH_PLAIN = "".join(c for c in unicodedata.normalize("NFD", _AN_VINH_READING)
+                         if unicodedata.category(c) != "Mn").replace("đ", "d")
+
+
+def an_vinh_reading_request(question):
+    """Require a single, explicit locality, ceremony and reading request."""
+    if not isinstance(question, str) or len(question) > 360:
+        return False
+    from knowledge_recognition import normalize
+    text = normalize(question)
+    # Never turn an explicitly different name, e.g. An Vịnh, into An Vĩnh.
+    if "an vĩnh" not in text and "an vinh" not in text:
+        return False
+    return re.fullmatch(_AN_VINH_PLAIN if text.isascii() else _AN_VINH_READING, text) is not None
+
+
+def an_vinh_context(recognition):
+    if (recognition.get("ambiguities") or recognition.get("unresolved_geographic_mentions")
+            or any(word not in ("đình", "dinh", "làng", "lang")
+                   for word in recognition.get("unresolved_specific", ()))):
+        return False
+    entities = recognition.get("entities", ())
+    names = {_text(e.get("name")) for e in entities}
+    if ("lý sơn" not in names or len(entities) > 2 or len(names) != len(entities)
+            or len({e.get("entity_id") for e in entities}) != len(entities)):
+        return False
+    for entity in entities:
+        if not entity.get("is_geographic") or not entity.get("entity_id"):
+            return False
+        if entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION":
+            return False
+        if (entity.get("entity_id") == "adm:51" and entity.get("entity_type") == "PROVINCE"
+                and _text(entity.get("name")) == "tỉnh quảng ngãi"):
+            continue
+        if (entity.get("entity_type") != "DESTINATION" or entity.get("admin_code") != "51"
+                or _text(entity.get("name")) not in {"lý sơn", "quảng ngãi"}):
+            return False
+    return True
+
+
+def reviewed_an_vinh_reading(recognition, rows, *, today):
+    """Expose one reviewed excerpt only. A locality record is not a venue identity."""
+    if not an_vinh_context(recognition):
+        return None
+    localities = {e["entity_id"]: _text(e["name"]) for e in recognition["entities"]}
+    candidates = []
+    for row in rows:
+        if (not isinstance(row, dict) or not isinstance(row.get("entity_id"), str)
+                or row["entity_id"] not in localities or _text(row.get("entity")) != localities[row["entity_id"]]
+                or row.get("topic_id") != "topic:19" or row.get("domain") != "FESTIVAL"):
+            continue
+        text = _text(row.get("value"))
+        if not all(part in text for part in ("khao lề thế lính", "an vĩnh", "lý sơn", "văn tế")):
+            continue
+        if answer := _approved_answer(row):
+            candidates.append((row, text, answer))
+    # Count related assertions before filtering positive wording. A negative
+    # report or a different attribution must not disappear from the decision.
+    if len(candidates) != 1:
+        return None
+    row, text, answer = candidates[0]
+    if (row.get("festival_evidence_kind") != "CULTURAL_PROFILE" or "festival_outcome" in row
+            or row.get("related_entity_id") or row.get("conflicts") or row.get("conflict_count")):
+        return None
+    year = row.get("event_year")
+    if type(year) is not int or not 1000 <= year <= today.year:
+        return None
+    if "event_date" in row or year == today.year:
+        day = _date(row.get("event_date"))
+        if day is None or day.year != year or day >= today:
+            return None
+    reading = (rf"(?:tại|trong) lễ (?:hội )?khao lề thế lính hoàng sa năm {year} (?:ở|tại) "
+               r"đình (?:làng )?an vĩnh, (?:đảo |đặc khu )?lý sơn, (?:tỉnh )?quảng ngãi, "
+               r"(?:các )?bô lão (?:đã )?(?:thực hiện nghi thức )?đọc văn tế "
+               r"(?:(?:để|nhằm) )?tưởng (?:nhớ|niệm) (?:những |các )?hùng binh hoàng sa[.]?")
+    if not re.fullmatch(reading, text):
+        return None
+    return {**answer, "data_status": "PARTIAL", "answer_scope_gaps": ["định danh đình làng An Vĩnh"],
+            "answer": answer["answer"] + " HDVIA chưa đối chiếu được hồ sơ riêng của đình An Vĩnh."}
+
+
 _LY_SON = r"(?:o|tai) (?:dao )?ly son"
 _RITUAL_TITLE = r"le (?:hoi )?khao le the linh hoang sa"
 _COMMEMORATION = re.compile(

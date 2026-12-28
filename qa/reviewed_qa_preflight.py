@@ -14,6 +14,7 @@ from knowledge_ledger import configured_postgres
 from qa.preview_unified_preflight import CarryoverRequired, inspect_worker, require_worker_permissions
 from task_checkpoint_store import PostgresTaskCheckpoints
 from qa.reviewed_snapshot import ENV_KEYS, read_inputs
+from qa import ledger_evidence as live
 
 DIAGNOSTIC_SHA = "HDVIA_QA_DIAGNOSTIC_SHA"
 CARRYOVER_DIGEST = "HDVIA_QA_CARRYOVER_INVENTORY_SHA256"
@@ -116,7 +117,7 @@ def _media_inventory_coverage(answers):
                     "reads": reads}
 
 
-def target_fingerprint(env, version):
+def base_fingerprint(env, version):
     """Bind the checked authority and snapshot without publishing the connection."""
     from qa.selfqa_technical import observation_digest
     return observation_digest({
@@ -132,11 +133,21 @@ def target_fingerprint(env, version):
     })
 
 
-def score_stopped_qa(ledger, store, sha, tree, *, supplement=None, receipts=None):
+def target_fingerprint(env, version):
+    return live.bind_target(base_fingerprint(env, version), live.trust(env))
+
+
+def score_stopped_qa(ledger, store, sha, tree, *, supplement=None, receipts=None, evidence=None):
     from qa.frozen_answer_scope import stopped_review_scope
     from selfqa_feedback_loop import offline
 
     instant = None
+    if evidence is not None:
+        if supplement is not None or receipts is not None:
+            raise ValueError("Detached and ledger sources cannot mix")
+        trusted, generation, target = evidence
+        instant = datetime.now(timezone.utc)
+        proof, records = live.read(store, trusted, sha, tree, generation, target, instant)
     if receipts is not None:
         from qa.reviewed_inputs import MAX_BYTES, reviewed_inputs
         from hashlib import sha256
@@ -156,10 +167,17 @@ def score_stopped_qa(ledger, store, sha, tree, *, supplement=None, receipts=None
         if receipts is not None:
             replay["receipts"] = scopes.enter_context(reviewed_inputs(
                 raw, expected_sha256=digest, target_sha=sha, target_tree=tree, review_time=instant))
+        if evidence is not None:
+            scopes.enter_context(live.serving(records, instant))
         result = _evaluate(sha, tree, instant)
         if replay:
             result["detached_inputs"] = replay
-        return result
+    if evidence is not None:
+        after = live.read(store, trusted, sha, tree, generation, target, datetime.now(timezone.utc))
+        if after != (proof, records):
+            raise ValueError("QA evidence changed")
+        result["ledger_evidence"] = proof
+    return result
 
 
 def _evaluate(sha, tree, instant):
@@ -264,7 +282,7 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
             or env.get("HDVIA_PRODUCTION_LEDGER_READ", "0") != "0"):
         return report
     # Retain only in memory. The report contains no credentials or connection details.
-    watched = (*required, *configured, *ENV_KEYS, *other_connections, "HDVIA_PRODUCTION_LEDGER_READ",
+    watched = (*required, *configured, *ENV_KEYS, *live.ENV_KEYS, *other_connections, "HDVIA_PRODUCTION_LEDGER_READ",
                "HDVIA_UNIFIED_PREVIEW_SHA", DIAGNOSTIC_SHA, CARRYOVER_DIGEST,
                "HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256",
                "HDVIA_QA_EXPECTED_EPOCH", "CI", "GITHUB_ACTIONS", "GITHUB_SHA",
@@ -276,6 +294,11 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
 
     report["candidate_sha"] = sha
     try:
+        initial_trust = live.trust(env)
+        if any(k in env for k in live.ENV_KEYS):
+            report["stage"] = "ledger_evidence"
+            if any(k in env for k in ENV_KEYS) or not initial_trust:
+                return report
         report["stage"] = "checkout"
         if not checkout_matches(root, sha):
             return report
@@ -323,11 +346,27 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
             return dict(report, reason="REVOKED_INVENTORY_MISMATCH")
         if not same_context() or not target_matches(ledger, os.environ):
             return report
+        if live.trust(env) != initial_trust:
+            return report
+        if initial_trust and not selfqa:
+            report["stage"] = "ledger_evidence"
+            target = live.bind_target(base_fingerprint(env, version), initial_trust)
+            tree = checkout_tree(root)
+            at = datetime.now(timezone.utc)
+            checked = live.read(store, initial_trust, sha, tree, version[1], target, at)
+            with live.serving(checked[1], at):
+                pass
         if selfqa:
             report["stage"] = "selfqa"
             target = target_fingerprint(env, version)
             tree = checkout_tree(root)
-            score = score_stopped_qa(ledger, store, sha, tree, **inputs)
+            trusted = initial_trust
+            options = dict(inputs)
+            if trusted is not None:
+                if live.bind_target(base_fingerprint(env,version),trusted) != target:
+                    return report
+                options["evidence"] = (trusted,version[1],target)
+            score = score_stopped_qa(ledger, store, sha, tree, **options)
             if review_notes and "content" in score:
                 from qa.curated_gap_review import review_queue
                 report["stage"] = "curated_review"
@@ -344,6 +383,10 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
         if selfqa:
             if target_fingerprint(os.environ, version) != target or read_inputs(os.environ) != inputs:
                 return report
+            if trusted is not None:
+                current, _ = live.read(store,trusted,sha,tree,version[1],target,datetime.now(timezone.utc))
+                if current != score.get("ledger_evidence") or live.trust(env)!=trusted or not same_context():
+                    return report
             report.update(selfqa=score, generation=version[1], target_sha256=target, stage="selfqa")
             if "content" not in score:
                 return report
@@ -351,6 +394,10 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
                 report["curated_review"] = queue
             report.update(state="QA_REPLAY_ONLY" if inputs else "QA_DIAGNOSTIC_ONLY", stage="complete")
             return report
+        if initial_trust:
+            if (live.read(store, initial_trust, sha, tree, version[1], target, datetime.now(timezone.utc)) != checked
+                    or live.trust(env) != initial_trust or not same_context()):
+                return report
         report.update(state="INVENTORY_MATCH_ONLY", stage="complete", generation=version[1])
     except Exception as exc:
         return inventory_failure(report, exc)

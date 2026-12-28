@@ -57,6 +57,23 @@ def reviewed_inputs(raw_bytes, *, expected_sha256, target_sha, target_tree, revi
     with offline(), ExitStack() as scopes:
         try:
             data = _load(raw_bytes, expected_sha256, target_sha, target_tree, review_time)
+            scopes.enter_context(checked_records(data, review_time))
+            providers, media = data["provider_receipts"], data["media_receipts"]
+        except (KeyError, TypeError, AttributeError, RecursionError, ValueError, OverflowError):
+            raise ValueError("Invalid reviewed QA inputs") from None
+        yield {"sha256": expected_sha256, "review_time": review_time.isoformat(),
+               "provider_receipts": len(providers), "media_receipts": len(media),
+               "publication_authorized": False, "execution_authorized": False}
+
+
+@contextmanager
+def checked_records(data, review_time):
+    """Same request, place, receipt and media checks for both transports."""
+    with offline(), ExitStack() as scopes:
+        try:
+            for key in ("provider_sources", "media_sources"):
+                sources = data[key]
+                _require(all(map(public_source_url,sources)) and len(set(sources))==len(sources))
             providers, media = data["provider_receipts"], data["media_receipts"]
             questions = {fingerprint(q): q for q in catalog()}
             _require((providers or media) and len(providers) <= len(questions) * 12
@@ -81,7 +98,5 @@ def reviewed_inputs(raw_bytes, *, expected_sha256, target_sha, target_tree, revi
                 question = questions[row["request_sha256"]]
                 _require(reviewed_media_answer(question, instant=review_time) is not None)
         except (KeyError, TypeError, AttributeError, RecursionError, ValueError, OverflowError):
-            raise ValueError("Invalid reviewed QA inputs") from None
-        yield {"sha256": expected_sha256, "review_time": review_time.isoformat(),
-               "provider_receipts": len(providers), "media_receipts": len(media),
-               "publication_authorized": False, "execution_authorized": False}
+            raise ValueError("Invalid observation records") from None
+        yield

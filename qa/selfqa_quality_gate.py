@@ -10,6 +10,7 @@ from qa.selfqa_assessment import evaluation_identity, validate_assessment
 from qa.selfqa_web_receipts import _unique_json
 from qa.score_policy import TOTAL, REFERENCE_TOTAL, meets_content, summary
 from release_integrity_signature import verify_manifest
+from qa import ledger_evidence
 from selfqa_catalog import CATALOG_SHA, catalog, fingerprint, reference_catalog
 
 ARTIFACT = "selfqa-stopped-diagnostic.json"
@@ -93,7 +94,8 @@ def _verify_content_binding(binding, score, expected_sha, expected_tree):
 
 
 def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expected_tree=None,
-           expected_generation, expected_evaluation, expected_target_sha256, expected_content_sha256):
+           expected_generation, expected_evaluation, expected_target_sha256, expected_content_sha256,
+           evidence_trust=None):
     if not verify_manifest(signed_manifest, signature, trusted_key, checkout=expected_sha,
                            artifacts={ARTIFACT: raw}):
         raise ValueError("Invalid diagnostic signature or checkout")
@@ -124,6 +126,8 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
         raise ValueError("Incomplete technical execution or ledger coverage")
     passed, reference_failures = _counts(score.get("cases"), score.get("references"))
     _verify_content_binding(score.get("content_receipt"), score, expected_sha, expected_tree)
+    ledger_evidence.check_selected(score, evidence_trust, expected_sha, expected_tree, expected_generation,
+                                   expected_target_sha256, trusted_key)
     if score["content_receipt"]["content_sha256"] != expected_content_sha256:
         raise ValueError("Not the selected assessment")
     failures = ([] if meets_content(passed, TOTAL) else ["QUESTION_GATE"]) + reference_failures
@@ -187,25 +191,28 @@ def selected_result(env):
         if not isinstance(key, Ed25519PublicKey):
             raise ValueError("Unexpected reviewer key")
         # Stable names only. Never scan archives or choose by timestamp or score.
+        evidence_trust = ledger_evidence.trust(env, board=root)
         result = verify(
             _read(folder / ARTIFACT, 2_000_000),
             json.loads(_read(folder / "manifest.json", 4096), object_pairs_hook=_unique_json),
             _read(folder / "signature.hex", 256).decode("ascii").strip(),
             trusted_key=key, expected_sha=pin["candidate_sha"], expected_tree=pin["candidate_tree"],
             expected_generation=pin["generation"], expected_evaluation=pin["evaluation"],
-            expected_target_sha256=pin["target_sha256"], expected_content_sha256=pin["content_sha256"])
+            expected_target_sha256=pin["target_sha256"], expected_content_sha256=pin["content_sha256"],
+            evidence_trust=evidence_trust)
         # Never show a superseded selection if the reviewer rotates the inputs
         # while the signed report is being processed.
         if (env.get("HDVIA_QA_BOARD_DIRECTORY") != base or Path(base).resolve(strict=True) != root
                 or env.get("HDVIA_QA_APPROVED_RESULT_FILE") != selection
                 or env.get("HDVIA_QA_BOARD_PUBLIC_KEY_FILE") != public
                 or env.get("HDVIA_UNIFIED_PREVIEW_SHA", pin["candidate_sha"]) != pin["candidate_sha"]
+                or evidence_trust != ledger_evidence.trust(env, board=root)
                 or _read(approved, 8192) != approval or _read(public_key, 4096) != pem):
             raise ValueError("Approval changed during verification")
         return result
     except FileNotFoundError:
         return dict(hold, reason="MISSING")
-    except (OSError, ValueError, TypeError, RecursionError, OverflowError, RuntimeError, UnsupportedAlgorithm):
+    except (OSError, ValueError, TypeError, RecursionError, OverflowError, RuntimeError, AttributeError, UnsupportedAlgorithm):
         return dict(hold, reason="UNVERIFIED")
 
 

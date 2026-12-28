@@ -4,6 +4,7 @@ from contextvars import ContextVar
 from hashlib import sha256
 from contextlib import contextmanager
 import re
+import unicodedata
 import json
 from datetime import date
 from zoneinfo import ZoneInfo
@@ -47,7 +48,7 @@ LABELS = {
     "CONTRADICTION": "Có chi tiết mâu thuẫn với chứng cứ",
     "SOURCE_REVIEW": "Cần xác minh tư liệu hoặc phiên bản",
     "CANDIDATE_NOT_SHOWN": "Kho có bản ghi cùng chủ đề chưa xuất hiện trong chứng cứ trả về",
-    "NO_CANDIDATE": "Chưa thấy bản ghi đúng cặp chủ thể và chủ đề trong kho đã kiểm",
+    "NO_CANDIDATE": "Thiếu ít nhất một cặp chủ thể và chủ đề trong phạm vi đã kiểm",
     "MISSING_CONTEXT": "Chưa đủ dấu vết để định vị phần thiếu",
     "ANSWER_REVIEW": "Kiểm lại câu trả lời với dữ kiện đã chọn",
     "DETAIL_GAP": "Cần kiểm thêm ý cụ thể",
@@ -101,6 +102,59 @@ def _eligible_topics(instant):
     return cache["index"]
 
 
+# Independent questions about requested facets. Do not consult the answer
+# planner or treat a mention, a contact request or proximity as a relation.
+_LINK = re.compile(r"\b(?:(?:lien he|lien quan|ket noi|quan he)(?: truc tiep)? (?:voi|den|toi)"
+                   r"|ganlienvoi)\b")
+_ITEMS = {"topic:36": r"dia diem|dia danh|diem tham quan|thang canh",
+          "topic:15": r"nhan vat|danh nhan", "topic:12": r"su kien|bien co|moc lich su",
+          "topic:16": r"di san|di tich"}
+_RITE = "topic:20/ritual_practice"
+
+
+def _compound_probes(query, explicit):
+    # Distinguish "gắn" from "gần", and the plural "những" from "nhưng".
+    text = unicodedata.normalize("NFC", query.casefold())
+    text = re.sub(r"\bgắn\s+(?:(?:liền|bó|trực tiếp)\s+)?với\b", "ganlienvoi", text)
+    text = re.sub(r"\bnhững\b", "cac", text)
+    extra = set()
+    for sentence in re.split(r"[;.!?]+", fold(text)):
+        restrict = re.search(r"\bchi (?:hoi|muon|can|lay|giu|noi ve)\b", sentence)
+        for enabled, part in active(sentence):
+            terms = {key for key, expr in _ITEMS.items()
+                     if re.search(r"\b(?:" + expr + r")\b", part)}
+            if not enabled:
+                extra.difference_update(terms)
+                if re.search(r"\bnghi le\b", part):
+                    extra.discard(_RITE)
+                continue
+            if ({"topic:20", "topic:21"} <= explicit
+                    and re.search(r"\b(?:tin nguong|ton giao)\b", part)
+                    and re.search(r"\b(?:co so tho tu|den chua)\b", part)
+                    and re.search(r"\bnghi le(?=$|,| (?:o|tai|nao|va|ganlienvoi|nhu the nao)\b)", part)
+                    and not re.search(r"\b(?:le hoi|ngay hoi)\b", part)):
+                extra.add(_RITE)
+            if restrict and part.strip() == sentence[restrict.end():].strip() and terms:
+                extra.difference_update(_ITEMS.keys() - terms)
+            if len(terms) < 2:
+                continue
+            if re.search(r"\blien he voi (?:ai|nguoi|ban to chuc|don vi|bo phan|khach san)\b", part):
+                continue
+            halves = _LINK.split(part)
+            if len(halves) != 2 or not all(piece.strip() for piece in halves):
+                continue
+            for side in halves:
+                if not re.search(r"\b(?:nao|liet ke|ke ten)\b", side):
+                    continue
+                # Require an actual list in the same clause on one side.
+                if not re.search(r",|\b(?:va|cung)\b", side):
+                    continue
+                listed = {key for key in terms if re.search(r"\b(?:" + _ITEMS[key] + r")\b", side)}
+                if len(listed) >= 2:
+                    extra.update(listed)
+    return extra
+
+
 def diagnose_topics(query, topics):
     result = set()
     for sentence in re.split(r"[;.!?]+", fold(query)):
@@ -113,7 +167,7 @@ def diagnose_topics(query, topics):
                     (result.add if enabled else result.discard)(key)
     if any(key.startswith("topic:26/") for key in topics):
         result.discard("topic:26")
-    return result | set(topics)
+    return result | _compound_probes(query, result) | set(topics)
 
 
 def scope_key(entity, topic, scope):

@@ -4,6 +4,7 @@ from contextvars import ContextVar
 from copy import deepcopy
 from datetime import timedelta
 from hashlib import sha256
+from urllib.parse import urlsplit
 import json
 
 from knowledge_claims import public_source_url
@@ -31,6 +32,7 @@ def media_review_scope(entries, *, allowed_sources, instant):
         if request in selected:
             raise ValueError('Ambiguous independent media receipt')
         selected[request] = deepcopy(entry)
+    _check_consistency(selected)
     token = _active.set((selected, frozenset(allowed_sources), instant))
     try:
         yield
@@ -38,20 +40,76 @@ def media_review_scope(entries, *, allowed_sources, instant):
         _active.reset(token)
 
 
+def _nonblank(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _record_identity(row):
+    """Validate identifiers before grouping records or rendering a finding."""
+    return (isinstance(row, dict) and _nonblank(row.get('media_id'))
+            and row['media_id'].isprintable() and row['media_id'] == row['media_id'].strip()
+            and type(row.get('revision')) is int and row['revision'] > 0
+            and row.get('kind') in ('image', 'video')
+            and public_source_url(row.get('media_url')))
+
+
+def _file_key(row):
+    # A fragment or the default HTTPS port does not identify a new file.
+    url = urlsplit(row['media_url'])
+    return url.hostname, url.path or '/', url.query
+
+
+def _check_consistency(entries):
+    """One review may reuse an identical record, never conflicting copies."""
+    seen = {}
+    for request, receipt in entries.items():
+        records = receipt.get('assets')
+        if not isinstance(records, list) or len(records) > 200:
+            continue  # rejected by _receipt_result
+        for row in records:
+            if not _record_identity(row):
+                continue
+            digest = _digest(row)
+            for key in (row['media_id'], _file_key(row)):
+                previous, value = seen.setdefault(key, (request, digest))
+                if previous != request and value != digest:
+                    raise ValueError('Conflicting media records across requests')
+
+
+def _binding(row):
+    return {key: row.get(key) for key in
+            ('media_id', 'entity_id', 'revision', 'media_url', 'source_url', 'kind')}
+
+
+def _bound_finding(row, eid, instant):
+    review = row.get('inventory_review')
+    if not isinstance(review, dict):
+        return False
+    decision = review.get('decision')
+    snapshot = dict(_binding(row), review_entity_id=eid, decision=decision)
+    reviewed = _instant(review.get('reviewed_at'))
+    return (decision in ('WRONG_SUBJECT', 'SOURCE_UNCONFIRMED', 'RIGHTS_WITHDRAWN')
+            and review.get('binding_sha256') == _digest(snapshot)
+            and reviewed is not None and reviewed <= instant and _nonblank(row.get('entity_id'))
+            and (row['entity_id'] == eid or
+                 (row.get('state') == 'QUARANTINED' and decision == 'WRONG_SUBJECT')))
+
+
 def _valid_asset(asset, entity_id, allowed, instant):
     # An inventory finding disputes the asset itself. Never fall back to an
     # earlier display approval on a contradictory or malformed record. The
     # inventory path separately checks the decision, binding and timestamp.
-    if (not isinstance(asset, dict) or not asset.get('media_id') or asset.get('entity_id') != entity_id
+    if (not _record_identity(asset) or asset.get('entity_id') != entity_id
             or asset.get('inventory_review') is not None
-            or type(asset.get('revision')) is not int or asset['revision'] < 1
-            or asset.get('kind') not in {'image', 'video'} or asset.get('state') != 'APPROVED'
-            or asset.get('rights') != 'DISPLAY_ALLOWED' or not asset.get('license') or not asset.get('locator')
+            or asset.get('state') != 'APPROVED' or asset.get('rights') != 'DISPLAY_ALLOWED'
+            or not _nonblank(asset.get('license')) or not _nonblank(asset.get('locator'))
+            or not isinstance(asset.get('content_review'), dict)
+            or not isinstance(asset.get('source_url'), str)
             or asset.get('source_url') not in allowed or not public_source_url(asset.get('source_url'))
             or not public_source_url(asset.get('media_url'))):
         return False
     check = asset.get('content_review') or {}
-    binding = {key: asset[key] for key in ('media_id', 'entity_id', 'revision', 'media_url', 'source_url')}
+    binding = _binding(asset)
     reviewed = _instant(check.get('reviewed_at'))
     until = _instant(asset.get('rights_valid_to'))
     return (check.get('state') == 'EXACT_CONTENT_CONFIRMED' and check.get('binding_sha256') == _digest(binding)
@@ -69,13 +127,20 @@ def _receipt_result(question, receipt, allowed, instant):
     records = receipt.get('assets')
     if (not captured or not timedelta(0) <= instant - captured <= timedelta(hours=24)
             or receipt.get('scope') != 'EXACT_REQUEST_SNAPSHOT' or not isinstance(records, list)
-            or not records or len(records) > 200 or any(not isinstance(r, dict) or not r.get('media_id') for r in records)
+            or not records or len(records) > 200 or not all(_record_identity(r) for r in records)
             or len({r['media_id'] for r in records}) != len(records)
-            or receipt.get('inventory_sha256') != _digest(records)):
+            or len({_file_key(r) for r in records}) != len(records)
+            or receipt.get('inventory_sha256') != _digest(records)
+            or any(r.get('inventory_review') is not None and not _bound_finding(r, eid, instant)
+                   for r in records)):
         return None
     checked = [asset for asset in records if _valid_asset(asset, eid, allowed, instant)]
     if is_inventory_request(question):
-        if receipt.get('complete_inventory') is not True:
+        # The digest above covers the entire mixed snapshot. Count only
+        # photos in this answer. Videos are still checked for other requests.
+        records = [r for r in records if r['kind'] == 'image']
+        checked = [r for r in checked if r['kind'] == 'image']
+        if receipt.get('complete_inventory') is not True or not records:
             return None
         # Quarantine is an individual review decision, not a count-based verdict.
         usable = {r['media_id'] for r in checked}
@@ -84,10 +149,9 @@ def _receipt_result(question, receipt, allowed, instant):
             if asset['media_id'] in usable:
                 continue
             review = asset.get('inventory_review')
-            snapshot = {key: asset.get(key) for key in ('media_id','entity_id','revision','media_url','source_url')}
-            if (not isinstance(review, dict) or review.get('binding_sha256') != _digest(snapshot)
-                    or review.get('decision') not in ('WRONG_SUBJECT', 'SOURCE_UNCONFIRMED', 'RIGHTS_WITHDRAWN')
-                    or not (reviewed := _instant(review.get('reviewed_at'))) or reviewed > instant):
+            # All findings (including quarantined mislabels) were checked
+            # against this inventory and the file type before filtering.
+            if review is None:
                 return None
             findings.append({'media_id': asset['media_id'], 'decision': review['decision']})
         labels = {'WRONG_SUBJECT':'không khớp đối tượng', 'SOURCE_UNCONFIRMED':'chưa xác nhận được nguồn',
@@ -110,7 +174,11 @@ def _receipt_result(question, receipt, allowed, instant):
             if asset['kind'] not in required:
                 continue
             capture = _instant(asset.get('captured_at'))
-            if (not capture or capture > instant or asset.get('capture_basis') != 'SOURCE_CAPTURE_METADATA'
+            # The displayed file must already exist both when this inventory
+            # was checked and when the reviewer inspected the exact content.
+            reviewed = _instant(asset['content_review'].get('reviewed_at'))
+            if (not capture or not reviewed or capture > min(captured, reviewed)
+                    or asset.get('capture_basis') != 'SOURCE_CAPTURE_METADATA'
                     or asset.get('content_review', {}).get('capture_sha256') != _digest({
                         'media_id': asset['media_id'], 'revision': asset['revision'], 'captured_at': asset.get('captured_at')})):
                 return None
