@@ -1,0 +1,85 @@
+"""Synthetic, offline checks for a local example versus an edition notice."""
+from datetime import date
+
+import pytest
+
+from festival_outcomes import cultural_festival_profile, festival_example_supported, festival_outcome
+from test_reviewed_answer_scopes import claim
+
+
+PLACE = {"entity_id": "dst:hue", "name": "Huế"}
+
+
+def _profile(key, value, *, slot=None):
+    row = claim("mock:" + key, PLACE["entity_id"], PLACE["name"], "topic:19",
+                "FESTIVAL", value, f"https://example.invalid/{key}")
+    return dict(row, festival_evidence_kind="CULTURAL_PROFILE", claim_slot=slot or key)
+
+
+@pytest.mark.parametrize("value", [
+    "Lễ hội Mẫu tại Huế đã bị hủy.",
+    "Ban tổ chức thông báo huỷ lễ hội Mẫu tại Huế.",
+    "Lễ hội Mẫu tại Huế tạm hoãn.",
+    "Thông báo ngừng tổ chức lễ hội Mẫu tại Huế.",
+    "Lễ hội Mẫu ở Huế đã dừng tổ chức.",
+    "Ngày 22/12/2031, lễ hội Mẫu diễn ra ở Huế.",
+    "Lễ hội Mẫu diễn ra ở Huế vào tháng 9 năm 2030.",
+    "Lễ hội Mẫu ở Huế không phải là lễ hội của Huế mà là lễ hội của Đà Nẵng.",
+    "Lễ hội Mẫu không phải là lễ hội của Huế.",
+    "Lễ hội Mẫu không gắn với Huế.",
+    "Lễ hội Mẫu không diễn ra ở Huế.",
+    "Lễ hội Mẫu chưa từng được tổ chức ở Huế.",
+    "Chưa có bằng chứng cho thấy lễ hội Mẫu gắn với Huế.",
+    "Thông tin lễ hội Mẫu ở Huế chưa được xác minh.",
+    "Lễ hội Mẫu dự kiến tổ chức tại Huế vào tháng 12 năm 2030.",
+    "Lễ hội Mẫu sẽ diễn ra ở Huế.",
+    "Lễ hội Mẫu có phải là lễ hội ở Huế không?",
+])
+def test_notice_never_supplies_an_example_or_its_citation(value):
+    assert not festival_example_supported(value)
+    rejected = _profile("notice", value)
+    good = _profile("other", "Ngày hội Khác là một sinh hoạt văn hóa của Huế.")
+    expected = cultural_festival_profile(PLACE, [good])
+    assert expected and expected["sources"] == good["sources"]
+    assert cultural_festival_profile(PLACE, [rejected]) is None
+    for rows in ([good, rejected], [rejected, good]):
+        assert cultural_festival_profile(PLACE, rows) == expected
+
+
+@pytest.mark.parametrize("value", [
+    "Lễ hội Mẫu là lễ hội truyền thống ở Huế, nhưng không diễn ra vào mùa hè.",
+    "Lễ hội Mẫu ở Huế không phải là lễ hội cung đình mà là lễ hội dân gian của Huế.",
+    "Lễ hội Mẫu là lễ hội truyền thống của Huế, không chỉ là dịp giao lưu.",
+    "Festival Mẫu không những gắn với Huế mà còn thu hút du khách.",
+    "Không gian lễ hội Mẫu gắn với văn hóa Huế.",
+    "Lễ hội Mẫu ở Huế có nghi thức sắp xếp lễ vật.",
+    "Lễ hội Mẫu là một phần không thể thiếu trong đời sống văn hóa Huế.",
+])
+def test_affirmative_profile_keeps_original_wording_and_evidence(value):
+    assert festival_example_supported(value)
+    row = _profile("sample", value)
+    result = cultural_festival_profile(PLACE, [row])
+    assert result["answer"] == value and result["data_status"] == "VERIFIED"
+    assert result["knowledge_evidence"][0]["claim_ids"] == [row["knowledge_id"]]
+
+
+def test_same_slot_denial_still_conflicts():
+    yes = _profile("yes", "Lễ hội Mẫu gắn với Huế.", slot="sample")
+    no = _profile("no", "Lễ hội Mẫu không gắn với Huế.", slot="sample")
+    for rows in ([yes, no], [no, yes]):
+        assert cultural_festival_profile(PLACE, rows) is None
+
+
+def test_post_event_cancellation_remains_available_for_an_outcome_question():
+    row = claim("mock:cancel", PLACE["entity_id"], PLACE["name"], "topic:19",
+                "FESTIVAL_OUTCOME", "Cuộc đua ghe của lễ hội Giả Lập tại Huế đã bị hủy.")
+    row["festival_outcome"] = {
+        "festival_id": "mock:event", "name": "Giả Lập", "activity": "BOAT_RACE",
+        "evidence_kind": "POST_EVENT_REPORT", "outcome": "CANCELED", "year": 2024,
+        "edition_start": "2024-05-01", "edition_end": "2024-05-02",
+        "activity_date": "2024-05-01", "report_date": "2024-05-02",
+    }
+    assert cultural_festival_profile(PLACE, [row]) is None
+    result, _ = festival_outcome("Lễ hội Giả Lập tại Huế ngày 01/05/2024 có đua ghe không?",
+                                 locality=PLACE, rows=[row], today=date(2024, 5, 3))
+    assert result and result["answer"] == row["value"]

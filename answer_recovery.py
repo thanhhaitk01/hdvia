@@ -759,6 +759,7 @@ _ARCHIPELAGO_LOCATION = (
     r"(?: (?:địa phận|địa bàn|vùng biển)(?: của)?)?|nằm trên địa bàn(?: của)?)"
 )
 _ARCHIPELAGO_AFFIRMATION = rf"(?:là {_ARCHIPELAGO_NOUN} )?{_ARCHIPELAGO_LOCATION}"
+_ARCHIPELAGO_PRESENT = r"(?:hiện(?: tại| nay)?|nay|bây giờ)"
 _ARCHIPELAGO_DENIAL = (
     rf"(?:là {_ARCHIPELAGO_NOUN} )?"
     r"(?:(?:không|chẳng|chả)(?: hề)?(?: còn)?|chưa(?: từng| bao giờ)?|đâu có) "
@@ -776,6 +777,11 @@ def select_archipelago_location(question, entity, load_rows):
     if not lookup:
         return None
     subject = _fact_text(entity["name"])
+    label = re.escape(subject)
+    # A present-time marker may qualify a veto, never a new positive answer.
+    denial_subject = rf"(?:{_ARCHIPELAGO_PRESENT},? {label}|{label}(?: {_ARCHIPELAGO_PRESENT})?)"
+    relation = (rf"(?:{label} {_ARCHIPELAGO_AFFIRMATION}|"
+                rf"(?P<denied>{denial_subject} {_ARCHIPELAGO_DENIAL})) ")
 
     matches = []
     denied_parents = set()
@@ -793,11 +799,10 @@ def select_archipelago_location(question, entity, load_rows):
             continue
         name = re.sub(r"^(?:tỉnh|thành phố) ", "", _fact_text(province["name"]))
         qualifier = r"(?:thành phố |tp |tp\. ?)?" if province["type"] == "thành phố" else r"(?:tỉnh )?"
-        relation = rf" (?:{_ARCHIPELAGO_AFFIRMATION}|(?P<denied>{_ARCHIPELAGO_DENIAL})) " + qualifier
         value = row.get("value")
         if not isinstance(value, str) or re.search(r"[?？]", value):
             continue
-        statement = re.fullmatch(re.escape(subject) + relation + re.escape(name) + r"(?:, việt nam)?",
+        statement = re.fullmatch(relation + qualifier + re.escape(name) + r"(?:, việt nam)?",
                                  _fact_text(value))
         if not statement:
             continue

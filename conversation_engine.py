@@ -1039,12 +1039,6 @@ class ConversationIntelligenceEngine:
                           ))
         if not historic_event and festival_outcome_request(query):
             return "CURRENT_EVENTS"
-        if not historic_event and request_phrase(query, "lễ hội", "sự kiện", "festival"):
-            from tourism_temporal_policy import festival_request
-            stage = festival_request(q, explicit_programme_only=True)
-            if stage in {"ACTUAL_OUTCOME", "IN_PROGRESS", "ANNOUNCED_PROGRAMME"}:
-                return "CURRENT_EVENTS"
-
         # An explicit itinerary request retains its structure even when weather or
         # distance is requested as a supporting analysis.
         if any(_has_term(q, m) for m in ("lập hành trình", "lập lịch trình", "lập tour", "phân tích hành trình", "tối ưu hành trình", "kiểm tra hành trình")):
@@ -1058,6 +1052,12 @@ class ConversationIntelligenceEngine:
         if (re.search(r"\bnếu\b[^.!?]{0,65}\b(?:mưa|bão)\b[^.!?]{0,25}\bthì\b", q)
                 and any(_has_term(q, marker) for marker in ("đi đâu", "làm gì", "đổi lịch", "phương án"))):
             return "PLAN_B"
+
+        if not historic_event and request_phrase(query, "lễ hội", "sự kiện", "festival"):
+            from tourism_temporal_policy import festival_request
+            stage = festival_request(query, explicit_programme_only=True)
+            if stage in {"ACTUAL_OUTCOME", "IN_PROGRESS", "ANNOUNCED_PROGRAMME"}:
+                return "CURRENT_EVENTS"
 
         if re.fullmatch(r".{1,90} (?:ở đâu|o dau)", q) and not any(
                 intent in intents for intent in ("FOOD", "SERVICE", "ACCOMMODATION", "ROUTE")):
@@ -1561,19 +1561,20 @@ class ConversationIntelligenceEngine:
         aliases = {_norm(name), _norm((places[0].get("catalog") or {}).get("name") or ""),
                    _norm(entities[0]["name"])}
         subject_pattern = "|".join(re.escape(a) for a in sorted(aliases) if a)
-        festival_pattern = r"(?:lễ hội(?: hoặc sự kiện văn hóa)?|sự kiện văn hóa)"
-        place_first = subject_pattern and re.fullmatch(
-                r"(?:ở |tại )?(?:" + subject_pattern + r") có (?:những |các )?"
-                + festival_pattern + r"(?: địa phương)? nào (?:tiêu biểu|nổi bật)", normalized)
-        festival_first = subject_pattern and re.fullmatch(
-                r"(?:những |các )?(?:" + festival_pattern + r"|sự kiện hoặc lễ hội)"
-                r"(?: quan trọng| tiêu biểu| nổi bật)? nào (?:từng hoặc đang )?"
-                r"(?:gắn với|nổi bật (?:ở|tại)|tiêu biểu (?:ở|tại)) (?:"
-                + subject_pattern + r")", normalized)
-        local_examples = subject_pattern and re.fullmatch(
-                r"(?:ở |tại )(?:" + subject_pattern + r"),? (?:những |các )?"
-                + festival_pattern + r" (?:nổi bật|tiêu biểu) gắn với địa phương là gì", normalized)
-        return bool(place_first or festival_first or local_examples)
+        if not subject_pattern:
+            return False
+        place = rf"(?:{subject_pattern})"
+        festival = r"(?:lễ hội(?: hoặc sự kiện văn hóa)?|sự kiện văn hóa)"
+        local = rf"{festival}(?: địa phương| truyền thống)?"
+        attribute = r"(?:tiêu biểu|nổi bật)"
+        return any(re.fullmatch(pattern, normalized) for pattern in (
+            rf"(?:ở |tại )?{place} có (?:những |các )?{local} (?:nào {attribute}|{attribute} nào)",
+            rf"(?:những |các )?(?:{local}|sự kiện hoặc lễ hội)"
+            rf"(?: quan trọng| tiêu biểu| nổi bật)? nào (?:từng hoặc đang )?"
+            rf"(?:gắn với|nổi bật (?:ở|tại)|tiêu biểu (?:ở|tại)) {place}",
+            rf"(?:ở |tại ){place},? (?:những |các )?{local} {attribute} gắn với địa phương là gì",
+            rf"(?:những |các )?{local} {attribute} (?:ở|tại) {place} là gì",
+        ))
 
     def _identity_scoped_answer(self, q, primary, intents, places):
         """Handle requests for which a legacy place summary cannot supply the answer."""
@@ -2112,7 +2113,7 @@ class ConversationIntelligenceEngine:
         if self._local_festival_examples(q, primary, places, recognition=recognition, requested=requested):
             name = places[0]["name"]
             from answer_recovery import _enabled
-            from festival_outcomes import cultural_festival_profile
+            from festival_outcomes import cultural_festival_profile, festival_example_supported
             from knowledge_layer import load_typed_claims
 
             if (_published_cognition_enabled() and shared_knowledge_authority()
@@ -2130,7 +2131,7 @@ class ConversationIntelligenceEngine:
                     continue
                 urls = _published_source_urls(claim)
                 fact = _knowledge_fact_for_domain(claim, "FESTIVAL")
-                if not urls or not fact or fact in seen:
+                if not urls or not fact or fact in seen or not festival_example_supported(fact):
                     continue
                 seen.add(fact)
                 evidence.append({"subject": name, "entity_id": entities[0]["entity_id"],

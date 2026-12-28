@@ -19,8 +19,13 @@ _provider_snapshot = ContextVar("operational_review_snapshot", default={})
 _serving_at = ContextVar("operational_review_serving_at", default=None)
 
 
+# Validate the written ISO offset first. fromisoformat can carry invalid
+# offset minutes into the next hour, moving a capture across a review cutoff.
+_ISO_OFFSET = re.compile(r"(?:Z|[+-](?:[01][0-9]|2[0-3])(?::?[0-5][0-9])?)\Z")
+
+
 def _instant(value):
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not _ISO_OFFSET.search(value):
         return None
     try:
         instant = datetime.fromisoformat(value)

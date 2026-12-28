@@ -6,6 +6,7 @@ from test_media_flow import NOW, replay
 import test_media_flow
 from media_fixtures import digest
 from qa.media_review_scope import reviewed_media_answer
+from qa.operational_evidence import _instant
 from selfqa_catalog import catalog, fingerprint
 
 
@@ -23,6 +24,31 @@ def _set_capture(asset, value):
 class CheckCaptureOrder(unittest.TestCase):
     setUp=test_media_flow.Flow.setUp
 
+    def test_iso_offset_must_be_valid_before_conversion(self):
+        for value in ("2026-01-12T10:00:00Z", "2026-01-12T17:00:00+07:00",
+                      "2026-01-12T02:30:00-07:30", "2026-01-12T15:45:00+0545"):
+            with self.subTest(value=value):
+                self.assertEqual(_instant(value), NOW)
+        for offset in ("+07:60", "+07:75", "-07:60", "+0760", "-0075", "+24:00",
+                       "+07:00:60", "+07:00:01", "+07:5", "+07:00.5", ""):
+            with self.subTest(offset=offset):
+                self.assertIsNone(_instant("2026-01-12T16:30:00" + offset))
+
+    def test_invalid_offset_does_not_make_a_late_capture_eligible(self):
+        # At +07:00 the local time is late. Carrying 60 or 75 minutes into
+        # the UTC offset would put it before both checks instead.
+        for original in self.data["media_receipts"]:
+            for index, asset in enumerate(original["assets"]):
+                if index and asset["kind"] != "video":
+                    continue
+                for offset in ("+07:00", "+07:60", "+07:75"):
+                    with self.subTest(request=original["request_sha256"], asset=index, offset=offset):
+                        row = copy.deepcopy(original)
+                        _set_capture(row["assets"][index], "2026-01-12T16:30:00" + offset)
+                        row["inventory_sha256"] = digest(row["assets"])
+                        with self.assertRaises(ValueError), replay(dict(self.data, media_receipts=[row])):
+                            pass
+
     def test_optional_capture_precedes_both_checks(self):
         # First representative pair and first inventory. The newest-photo
         # comparison below has stricter, mandatory capture requirements.
@@ -36,6 +62,7 @@ class CheckCaptureOrder(unittest.TestCase):
                 for capture, valid in (
                     (None, True),
                     (earlier.astimezone(offset).isoformat(), True),
+                    ((earlier + timedelta(microseconds=1)).isoformat(), False),
                     ((earlier + timedelta(seconds=1)).isoformat(), False),
                     ((NOW + timedelta(seconds=1)).isoformat(), False),
                     (earlier.replace(tzinfo=None).isoformat(), False),

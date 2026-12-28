@@ -133,8 +133,9 @@ def _records(batch, stmt):
         # Open prompts use a whole-scope record, not arbitrary typed fields.
         _require((field == "scope" or field in required) and _compatible_observation(d, row))
         observed = _instant(row["observed_at"])
-        _require(observed and observed <= start and _instant(row["valid_from"]) <= start
-                 and end <= _instant(row["valid_to"]) and end <= observed+timedelta(hours=_limits[d]))
+        valid_from, valid_to = _instant(row["valid_from"]), _instant(row["valid_to"])
+        _require(observed and valid_from and valid_to and observed <= start and valid_from <= start
+                 and end <= valid_to and end <= observed+timedelta(hours=_limits[d]))
         if d == "ROUTE":
             routes.setdefault(q, {})[field] = row
     # A receipt for a closed detour or reversed journey is not eligible at intake.
@@ -154,7 +155,8 @@ def _records(batch, stmt):
         _require(layer=="MEDIA_REVIEW" and checked and checked <= start and end <= checked+timedelta(hours=24))
         for asset in row["assets"]:
             if asset.get("inventory_review") is not None:
-                _require(_instant(asset["inventory_review"]["reviewed_at"]) <= start)
+                reviewed = _instant(asset["inventory_review"]["reviewed_at"])
+                _require(reviewed and reviewed <= start)
                 continue
             _require(_valid_asset(asset,row["entity_id"],allowed,start,checked_at=checked)
                      and _digest(asset["original_sha256"]) and type(asset["byte_count"]) is int

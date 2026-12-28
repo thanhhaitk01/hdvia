@@ -181,7 +181,9 @@ _DATE_HEADING = re.compile(
     r"^(?:(?:vào|trong|khoảng)\s+)?"
     # A part of a period can qualify a whole year, a quarter or a month.
     # Deliberately do not scan through source attribution or publication text.
-    r"(?:(?:(?:nửa|(?:những|các)\s+(?:ngày|tuần|tháng))\s+)?(?:đầu|giữa|cuối)\s+)?"
+    # "Nửa sau năm" identifies a half-year. "Sau năm" alone is relative.
+    r"(?:(?:nửa\s+sau|(?:6|sáu)\s+tháng\s+(?:đầu|cuối))\s+(?=năm\b)"
+    r"|(?:(?:nửa|(?:những|các)\s+(?:ngày|tuần|tháng))\s+)?(?:đầu|giữa|cuối)\s+)?"
     r"(?:"
     r"(?:(?:ngày\s+[0-9]{1,2}\s+)?tháng\s+[0-9]{1,2}\s+"
     r"|quý\s+(?:[1-4]|i{1,3}|iv)\s+|mùa\s+(?:xuân|hạ|hè|thu|đông)\s+)?"

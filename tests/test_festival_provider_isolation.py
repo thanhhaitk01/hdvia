@@ -70,3 +70,69 @@ def test_upcoming_events_still_require_matching_observation(isolated, answer_fro
         result = answer_frozen(question, [row])
         assert result["data_status"] == "LIVE" and result["operational_evidence"] == [event]
         assert evaluate_case(question, "FESTIVAL", result, review_time=WHEN)["ok"]
+
+
+@pytest.mark.parametrize("question", [
+    "Cuối tuần này ở Huế có lễ hội nào?",
+    "Huế sắp có lễ hội nào?",
+    "Lễ hội nào sẽ có ở Huế?",
+    "Ngày kia ở Huế có lễ hội nào?",
+    "Ngày mốt ở Huế có lễ hội nào?",
+    "Lễ hội nào diễn ra vào cuối tuần ở Huế?",
+    "Ở Huế có những lễ hội nổi bật nào vào tháng 5?",
+    "Tháng tới ở Huế có những lễ hội nào?",
+    "Huế có lễ hội nào vào tuần sau?",
+    "Lễ hội nào sẽ diễn ra ở Huế trong ba ngày tới?",
+    "Ở Huế có lễ hội gì trong 14 ngày tới?",
+    "Lễ hội nào sắp được tổ chức tại Huế?",
+    "Tuần tới ở Huế có sự kiện văn hóa nào?",
+])
+def test_relative_event_window_needs_a_schedule(isolated, answer_frozen, question):
+    row = profile(question)
+    def check():
+        result = answer_frozen(question, [row])
+        assert result["intent"] == "CURRENT_EVENTS"
+        assert result["data_status"] == "UNKNOWN"
+        assert not result.get("knowledge_evidence") and not result.get("operational_evidence")
+        assert row["value"] not in result["answer"]
+    check()
+    with weather_scope():
+        check()
+
+
+@pytest.mark.parametrize("question", [
+    "Huế có các lễ hội tiêu biểu nào?",
+    "Ở Huế có những lễ hội nổi bật nào?",
+    "Các lễ hội nổi bật ở Huế là gì?",
+    "Huế có lễ hội truyền thống nào tiêu biểu?",
+    "Những lễ hội truyền thống tiêu biểu tại Huế là gì?",
+])
+def test_examples_word_order_keeps_evidence_scope(isolated, answer_frozen, question):
+    row = profile(question)
+    baseline = answer_frozen(question, [row])
+    assert baseline["data_status"] == "VERIFIED"
+    with weather_scope():
+        result = answer_frozen(question, [row])
+        assert result["data_status"] == "VERIFIED" and result["answer"] == baseline["answer"]
+        assert result["knowledge_evidence"] == baseline["knowledge_evidence"]
+        assert not result.get("operational_evidence")
+        assert answer_frozen(question, [dict(row, status="REVOKED")])["data_status"] == "UNKNOWN"
+
+
+def test_activity_dates_do_not_override_the_requested_background():
+    from tourism_temporal_policy import festival_request
+    assert festival_request("Theo thông báo tuần này, lễ hội có nguồn gốc từ đâu?") == "TRADITION_OR_BACKGROUND"
+    assert festival_request("Ý nghĩa của lễ hội để chuẩn bị đi tuần sau là gì?") == "TRADITION_OR_BACKGROUND"
+    assert festival_request("Lễ hội đã diễn ra thế nào vào tuần này?") == "ACTUAL_OUTCOME"
+    assert festival_request("Tuần này những lễ hội nào đang diễn ra?") == "IN_PROGRESS"
+
+
+@pytest.mark.parametrize("question,intent", [
+    ("Lập lịch trình đi Huế tuần sau để thăm lễ hội.", "ITINERARY"),
+    ("Tháng tới hãy lập tour Huế có lễ hội truyền thống.", "ITINERARY"),
+    ("Tháng tới, nếu trời mưa thì nên đi đâu thay cho lễ hội ở Huế?", "PLAN_B"),
+    ("Tuần sau tôi đến Huế, lễ hội có nguồn gốc từ đâu?", "FESTIVAL"),
+    ("Tuần sau tôi đi Huế. Ý nghĩa của lễ hội Mẫu là gì?", "FESTIVAL"),
+])
+def test_trip_window_keeps_primary_task(isolated, answer_frozen, question, intent):
+    assert answer_frozen(question, [profile("Huế có lễ hội nào?")])["intent"] == intent

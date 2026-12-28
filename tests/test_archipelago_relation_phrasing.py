@@ -110,3 +110,60 @@ def test_other_statements_do_not_change_approved_relation(answer_frozen, detail)
         assert result["data_status"] == "VERIFIED" and result["answer"] == row["value"]
         assert [r["claim_ids"] for r in result["knowledge_evidence"]] == [[row["knowledge_id"]]]
         assert answer_frozen(CASE.question, [unrelated])["data_status"] == "UNKNOWN"
+
+
+_PRESENT = ("hiện", "hiện tại", "hiện nay", "nay", "bây giờ")
+
+
+@pytest.mark.parametrize("prompt", [CASE.question, "Quần đảo Cát Bà thuộc thành phố nào?"])
+@pytest.mark.parametrize("first", [False, True])
+@pytest.mark.parametrize("heading", [
+    SUBJECT, *(f"{SUBJECT} {word}" for word in _PRESENT),
+    *(f"{word.capitalize()}, {SUBJECT.lower()}" for word in _PRESENT),
+])
+@pytest.mark.parametrize("kind", ["current", "withdrawn", "future", "other_parent", "unbound", "question"])
+def test_present_denial_only_blocks_current_bound_parent(answer_frozen, prompt, first, heading, kind):
+    positive = _sample("thuộc thành phố Hải Phòng.")
+    parent = "adm:48" if kind == "other_parent" else "adm:31"
+    city = "Đà Nẵng" if kind == "other_parent" else "Hải Phòng"
+    denial = dict(_sample("", parent), knowledge_id="mock:denial",
+                  value=f"{heading} không thuộc thành phố {city}.")
+    if kind == "withdrawn":
+        denial["status"] = "REVOKED"
+    elif kind == "future":
+        denial["valid_from"] = "2999-01-01"
+    elif kind == "unbound":
+        denial["provenance"][0]["related_entity_id"] = None
+    elif kind == "question":
+        denial["value"] = denial["value"][:-1] + "?"
+    with offline():
+        result = answer_frozen(prompt, [denial, positive] if first else [positive, denial])
+    assert denial["value"] not in result["answer"]
+    if kind == "current":
+        assert result["data_status"] == "UNKNOWN" and not result["knowledge_evidence"]
+        assert positive["value"] not in result["answer"]
+    else:
+        assert result["data_status"] == "VERIFIED" and result["answer"] == positive["value"]
+        evidence, = result["knowledge_evidence"]
+        assert evidence["fact"] == positive["value"] and evidence["source_urls"] == positive["sources"]
+        assert evidence["claim_ids"] == [positive["knowledge_id"]]
+
+
+def test_mixed_current_and_expired_denials_never_create_a_new_affirmation(answer_frozen):
+    yes = _sample("thuộc TP.Hải Phòng.")
+    no = dict(_sample("hiện nay không còn nằm trên địa bàn thành phố Hải Phòng."),
+              knowledge_id="mock:denial", topic_id="topic:14", domain="ADMIN")
+    expired = dict(no, knowledge_id="mock:expired", valid_to="2020-01-01")
+    unrelated = dict(_sample("hiện nay không chỉ thuộc TP.Hải Phòng."), knowledge_id="mock:other")
+    double = dict(_sample("hiện không phải không thuộc TP.Hải Phòng."), knowledge_id="mock:double")
+    opening = dict(no, value="Hiện nay quần đảo Cát Bà không thuộc TP.Hải Phòng.")
+    with offline():
+        controls = [yes, expired, unrelated, double]
+        result = answer_frozen(CASE.question, controls)
+        assert result["answer"] == yes["value"] and result["data_status"] == "VERIFIED"
+        for rows in (controls + [no], [no] + controls, [no], [yes, opening],
+                     [_sample("hiện nay thuộc thành phố Hải Phòng.")],
+                     [dict(yes, value="Hiện nay, quần đảo Cát Bà thuộc TP.Hải Phòng.")]):
+            result = answer_frozen(CASE.question, rows)
+            assert result["data_status"] == "UNKNOWN" and not result["knowledge_evidence"]
+            assert all(r["value"] not in result["answer"] for r in rows)

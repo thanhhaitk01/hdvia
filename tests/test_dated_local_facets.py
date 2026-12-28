@@ -221,6 +221,8 @@ def test_extended_date_disputes_do_not_hide_other_topics(measure, q, domain, ope
     "Những ngày đầu năm 2024, ", "Các tháng cuối năm 2024, ",
     "Khoảng cuối năm 2024, ", "Mùa xuân năm 2024, ", "Vào mùa hè năm 2024, ",
     "Trong nửa đầu năm 2024, ", "Vào cuối tháng 5 năm 2024, ", "Giữa quý II năm 2024, ",
+    "Nửa sau năm 2024, ", "Trong 6 tháng đầu năm 2024, ", "Trong 6 tháng cuối năm 2024, ",
+    "Sáu tháng đầu năm 2024, ", unicodedata.normalize("NFD", "TRONG SÁU THÁNG CUỐI NĂM 2024, "),
     unicodedata.normalize("NFD", "VÀO CUỐI NĂM 2024, "),
     unicodedata.normalize("NFD", "TRONG NĂM 2024, "),
 ])
@@ -236,7 +238,11 @@ def test_calendar_headings(measure, q, domain, opening, matches):
     assert result["answer"].count("2024") == int(matches)
     assert (target["value"] in result["answer"]) is matches
 
-    if not matches:
+    if matches:
+        fact, = [r for r in result["knowledge_evidence"] if r["claim_key"] == target["topic_id"]]
+        assert fact["event_year"] == 2024 and fact["valid_from"] == target["valid_from"]
+        assert fact["fact"] in result["answer"] and result["answer"].count("2020-03-01") == 1
+    else:
         assert result["data_status"] == "PARTIAL"
         assert all(target["sources"][0] not in r["source_urls"] for r in result["knowledge_evidence"])
 
@@ -246,6 +252,9 @@ def test_calendar_headings(measure, q, domain, opening, matches):
     "Tài liệu công bố đầu năm 2025 ghi nhận rằng ", "Theo báo cáo mùa xuân năm 2023, ",
     "Theo tài liệu xuất bản cuối năm 2023, ", "Năm xuất bản: 2023. ",
     "Giữa hai đợt khảo sát năm 2023, ", "Đầu sách xuất bản năm 2023. ",
+    "Theo tài liệu xuất bản nửa sau năm 2023, ", "Theo tài liệu xuất bản trong 6 tháng đầu năm 2023, ",
+    "Theo tài liệu xuất bản trong 6 tháng cuối năm 2023, ", "Sáu tháng sau năm 2023, ",
+    "Trong nửa sau năm học 2023, ",
 ])
 def test_incidental_period_is_not_an_event_heading(measure, q, domain, context):
     rows = records(q, domain)

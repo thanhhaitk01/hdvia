@@ -632,6 +632,52 @@ def _answer_sequence(result, sequence, reports, text):
                          f"{first[0]} diễn ra trước {second[0]}.")
 
 
+_PROFILE_MARKER = re.compile(r"\b(?:lễ hội|ngày hội|festival)\b")
+_FESTIVAL_NOTICE = re.compile(
+    r"[?？]|\b(?:hủy|huỷ|hoãn|tạm (?:dừng|ngưng)|đình chỉ|dời lịch|lùi lịch|"
+    r"(?:dừng|ngừng|ngưng|thôi) (?:việc )?tổ chức|"
+    r"đề xuất|dự định|dự thảo|dự trù|sắp(?! (?:xếp|đặt)\b)|sẽ|"
+    r"chưa rõ|tin đồn|bác bỏ|phủ nhận|chờ (?:xác nhận|xác minh)|"
+    r"(?:thiếu|không đủ|chưa đủ) (?:bằng chứng|căn cứ))\b")
+# Match a negated relationship or assertion, not an isolated "không" in
+# affirmative expressions such as "không chỉ" or "không gian lễ hội".
+_FESTIVAL_DENIAL = re.compile(
+    r"\b(?:không|chưa|chẳng) (?:(?:hề|từng|còn|bao giờ|thể|được|thực sự) )*"
+    r"(?:phải|là|có|gắn|liên quan|thuộc|ở|tại|diễn ra|tổ chức|khai mạc|"
+    r"xác nhận|xác minh|kiểm chứng|ghi nhận|khẳng định|nêu|đề cập)\b")
+
+
+def _profile_candidate(text):
+    return (_PROFILE_MARKER.search(text) is not None and not _PLAN.search(text)
+            and festival_request(text, explicit_programme_only=True)
+            not in {"ANNOUNCED_PROGRAMME", "ACTUAL_OUTCOME", "IN_PROGRESS"})
+
+
+_DATED_PROGRAMME = re.compile(
+    rf"(?:{_DATE}|\bnăm [1-9]\d{{3}}\b)")
+_LIMITED_NEGATION = re.compile(
+    r"\b(?:không diễn ra vào mùa (?:xuân|hạ|hè|thu|đông)|"
+    r"không phải là lễ hội (?:cung đình|dân gian) mà là lễ hội (?:cung đình|dân gian))\b")
+
+
+def _affirmative_example(text):
+    if _FESTIVAL_NOTICE.search(text):
+        return False
+    if (_DATED_PROGRAMME.search(text)
+            and re.search(r"\b(?:diễn ra|tổ chức|khai mạc|bế mạc)\b", text)):
+        return False
+    # Only an already stated local festival may qualify its season or genre.
+    if re.search(r"\b(?:lễ hội|ngày hội|festival)\b[^.;!?]+\b(?:ở|tại|của|gắn với) \w+", text):
+        text = _LIMITED_NEGATION.sub("", text)
+    return not _FESTIVAL_DENIAL.search(text)
+
+
+def festival_example_supported(value):
+    """Screen local example text only. Source, identity and rights checks remain separate."""
+    text = _text(value)
+    return _profile_candidate(text) and _affirmative_example(text)
+
+
 def cultural_festival_profile(entity, rows):
     approved = []
     answers = {}
@@ -643,17 +689,15 @@ def cultural_festival_profile(entity, rows):
                 and not row.get("festival_outcome") and not row.get("related_entity_id")
                 and (kind == "CULTURAL_PROFILE" or kind is None
                      and row.get("verification_scope") == "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY")
-                and re.search(r"\b(?:lễ hội|ngày hội|festival)\b", value)
-                and not _PLAN.search(value)
-                and festival_request(row.get("value"), explicit_programme_only=True)
-                not in {"ANNOUNCED_PROGRAMME", "ACTUAL_OUTCOME", "IN_PROGRESS"}
+                and _profile_candidate(value)
                 and (answer := _approved_answer(row))):
             approved.append(row)
             answers[row["knowledge_id"], row["revision"]] = answer
     approved.sort(key=lambda row: (row["knowledge_id"], row["revision"], row["value"]))
     facts, conflicts = collect_facet(approved, lambda row: row["value"], "topic:19")
-    facts = [fact for fact in facts if not re.search(r"\b(?:chưa|không) (?:có|xác nhận|nêu|đề cập)\b",
-                                                  _text(fact["value"]))]
+    # A direct denial must still conflict with an assertion in the same slot.
+    # Once reconciled, exclude unsuitable facts together with their citations.
+    facts = [fact for fact in facts if _affirmative_example(_text(fact["value"]))]
     if not facts:
         return None
     result = _combine([answers[ref["knowledge_id"], ref["revision"]]

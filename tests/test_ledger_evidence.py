@@ -145,6 +145,34 @@ def test_ledger_rejects_capture_after_inventory_before_serving(sample):
         receive(signed, at)
 
 
+@pytest.mark.parametrize("section,field", [
+    ("asset", "captured_at"), ("asset", "rights_valid_to"), ("receipt", "checked_at"),
+    ("content_review", "reviewed_at"), ("inventory_review", "reviewed_at"),
+    ("provider", "valid_from"), ("provider", "valid_to"),
+])
+def test_ledger_rejects_normalized_offset_at_intake(sample, section, field):
+    prepare, at, _ = sample
+    data = fake_records(at)
+    row = next(r for r in data["media_receipts"] if r.get("complete_inventory"))
+    data["media_receipts"] = [row]
+    receive(prepare(data), at)
+    image = row["assets"][0]
+    target = {"asset": image, "receipt": row, "content_review": image["content_review"],
+              "inventory_review": row["assets"][-1]["inventory_review"],
+              "provider": data["provider_receipts"][0]}[section]
+    # Preserve the same effective time under a permissive parser. Only the
+    # written offset is invalid, and all affected synthetic digests are fresh.
+    local = datetime.fromisoformat(target[field]).astimezone(timezone(timedelta(hours=8)))
+    target[field] = local.replace(tzinfo=None).isoformat() + "+07:60"
+    image["content_review"]["capture_sha256"] = digest({
+        key: image[key] for key in ("media_id", "revision", "captured_at")
+    })
+    row["inventory_sha256"] = digest(row["assets"])
+    signed = prepare(data)
+    with pytest.raises(ValueError):
+        receive(signed, at)
+
+
 def test_cannot_mix_replay(sample):
     prepare,at,_=sample
     prepare()
