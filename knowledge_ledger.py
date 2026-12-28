@@ -68,6 +68,13 @@ class PostgresKnowledgeLedger:
     def _connect(self):
         return self._driver.connect(self._dsn, connect_timeout=3, prepare_threshold=None)
 
+    def _snapshot_connect(self):
+        """Open the snapshot connection; subclasses may validate inside it."""
+        return self._connect()
+
+    def _verify_snapshot_authority(self, connection):
+        """Optional authority check before reading generation or claim rows."""
+
     @staticmethod
     def _timeouts(connection):
         connection.execute("SET LOCAL statement_timeout = '2s'")
@@ -92,9 +99,10 @@ class PostgresKnowledgeLedger:
         """Verify generation even on a warm read and read rows in the same snapshot."""
         with self._lock:
             try:
-                with self._connect() as connection:
+                with self._snapshot_connect() as connection:
                     connection.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
                     self._timeouts(connection)
+                    self._verify_snapshot_authority(connection)
                     version = connection.execute(
                         "SELECT epoch, generation FROM hdvia_knowledge.ledger_version WHERE singleton AND ready"
                     ).fetchone()
@@ -361,3 +369,4 @@ class PostgresKnowledgeLedger:
                 )
         except (self._driver.Error, ValueError):
             raise LedgerUnavailable("Knowledge ledger import could not be confirmed") from None
+
