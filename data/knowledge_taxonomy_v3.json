@@ -198,7 +198,8 @@
       "keywords": [
         "tôn giáo",
         "tín ngưỡng",
-        "thờ mẫu"
+        "thờ mẫu",
+        "phật giáo"
       ]
     },
     {
@@ -211,7 +212,9 @@
         "chùa",
         "miếu",
         "phủ",
-        "nhà thờ"
+        "nhà thờ",
+        "cơ sở thờ tự",
+        "công trình thờ tự"
       ]
     },
     {
@@ -422,3 +425,4 @@
     }
   ]
 }
+

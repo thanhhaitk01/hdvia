@@ -51,8 +51,8 @@ FACETS=(
  ("topic:18","Văn hóa",("văn hóa",),"culture"),
  ("topic:18/customs","Phong tục, tập quán",("phong tục","tập quán"),"customs"),
  ("topic:19","Lễ hội",("lễ hội","ngày hội","festival"),"festival"),
- ("topic:20","Tôn giáo, tín ngưỡng",("tôn giáo","tín ngưỡng"),"religion"),
- ("topic:21","Công trình tôn giáo",("đình đền","đền chùa","chùa miếu","những chùa","các chùa","nhà thờ"),"religious_sites"),
+ ("topic:20","Tôn giáo, tín ngưỡng",("tôn giáo","tín ngưỡng","phật giáo"),"religion"),
+ ("topic:21","Công trình tôn giáo",("đình đền","đền chùa","chùa miếu","những chùa","các chùa","nhà thờ","cơ sở thờ tự","công trình thờ tự"),"religious_sites"),
  ("topic:22","Nghệ thuật",("nghệ thuật","âm nhạc","diễn xướng","nhã nhạc"),"arts"),
  ("topic:23","Văn học",("văn học","thơ ca","tác phẩm"),"literature"),
  ("topic:24","Truyền thuyết và giai thoại",("truyền thuyết","giai thoại","chuyện dân gian"),"legends"),
@@ -144,6 +144,14 @@ def _facets(text):
         remaining=(" "+" ".join(masked)+" ",context[1])
         rows=[f for f in rows if (not f.startswith("topic:") and f != "overview") or "/" in f
               or matches(f, remaining)]
+    # An explicitly listed ritual alongside religion and places of worship
+    # needs its own evidence, not just a paragraph about a pagoda. Do not
+    # infer religious rituals from unrelated ceremonies or festival wording.
+    ritual = "topic:20/ritual_practice"
+    if ("topic:20" in rows and "topic:21" in rows and "topic:19" not in rows
+            and ritual not in rows
+            and _phrase_in(context, "và nghi lễ")):
+        rows.append(ritual)
     # In alternative descriptions of festivals, "cultural" modifies the
     # event. Keep any separate culture request, including a second clause.
     if "topic:18" in rows and "topic:19" in rows:
