@@ -99,6 +99,30 @@ def _current(record):
             and temporal_status(record) == "CURRENT_OR_UNDATED")
 
 
+def _specific_name(name, *, dish=False):
+    if re.search(r"\b(?:bất k[ỳì]|này|đó|kia|ấy|nọ|vô danh|hay|hoặc|khác|ở đây|vân vân|tương tự|"
+                 r"đại loại|bên trên|như trên|bất cứ|chưa rõ|có thể|dường như)\b", name):
+        return False
+    # Some food names explicitly enumerate a pair of named dishes.
+    if "và" in name.split():
+        parts = name.split(" và ")
+        return (dish and len(parts) == 2 and parts[0] != parts[1]
+                and all(re.fullmatch(r"(?:bánh|bún|phở|cơm|chè|xôi|mì|gỏi|cháo) " + _TERM, p)
+                        and "và" not in p.split() for p in parts))
+    return True
+
+
+def stored_name_supported(row):
+    """A name that fails its original question cannot become a general fact."""
+    question = row.get("question")
+    if (not isinstance(question, str) or
+            not _text(question).startswith(("ngư dân ", "món nào ở ", "món nào tại "))):
+        return True
+    from knowledge_recognition import recognize
+    job = detail_job(question, recognize(question))
+    return job is None or supports_detail(row, job)
+
+
 def supports_detail(row, job):
     """Validate each contributor before the normal facet and dispatch checks."""
     question, domain, pattern = job["local_detail"]
@@ -128,11 +152,14 @@ def supports_detail(row, job):
             return False
     elif _NEGATIVE.search(scope):
         return False
-    if "animal" in groups and groups["animal"] == groups["title"]:
+    if "animal" in groups and (groups["animal"] == groups["title"]
+                               or not _specific_name(groups["animal"])):
         return False
-    if ("item" in groups and groups["item"].removesuffix(" còn").removeprefix("bánh ")
-            == groups["alias"].removeprefix("bánh ")):
-        return False
+    if "item" in groups:
+        item = groups["item"].removesuffix(" còn")
+        if (not _specific_name(item, dish=True)
+                or item.removeprefix("bánh ") == groups["alias"].removeprefix("bánh ")):
+            return False
     try:
         validate_ledger_record(row)
         if not _current(row) or not has_public_evidence(row):

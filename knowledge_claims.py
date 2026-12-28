@@ -133,6 +133,14 @@ def public_source_url(value):
         return False
 
 
+def _rights_compatible(item):
+    # Older ledger entries have no rights field. When the field is supplied
+    # it must identify the supported use, even on an individual source.
+    return (isinstance(item, dict) and
+            ("rights_status" not in item or
+             item["rights_status"] == "ORIGINAL_FACT_SUMMARY_WITH_ATTRIBUTION"))
+
+
 def citation_url(evidence, *, reviewed_official_excerpt=False):
     if not isinstance(evidence, dict) or requires_curator_review(evidence):
         return None
@@ -157,6 +165,10 @@ def claim_citations(row, *, reviewed_official_excerpt=False):
     sources = row.get("sources")
     provenance = row.get("provenance")
     if not isinstance(sources, list) or not isinstance(provenance, list):
+        return []
+    # A combined assertion has no per-sentence source assignment. A second
+    # citation cannot authorize publishing the held contributor's text.
+    if not _rights_compatible(row) or not all(map(_rights_compatible, provenance)):
         return []
     latest = {}
     for item in provenance:
@@ -200,7 +212,8 @@ def has_claim_scope(row):
 
 def requires_curator_review(task):
     """Preserve explicit review holds across both acquisition and ledger writes."""
-    if (task.get("publication_policy") in ("REVIEW_REQUIRED", "REVIEW_BEFORE_PUBLISH")
+    if (not _rights_compatible(task)
+            or task.get("publication_policy") in ("REVIEW_REQUIRED", "REVIEW_BEFORE_PUBLISH")
             or task.get("publication_status") == "REVIEW_REQUIRED"
             or task.get("publication_authorized") is False
             or task.get("review_only") is True

@@ -1273,9 +1273,6 @@ def _facet_value(row, job, year, *, for_guide=False):
     # Removing only that row could incorrectly certify another source.
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if not has_public_evidence(row): return ""
-    # Explicit rights holds also apply when the user asks for a broad topic.
-    if row.get("rights_status") in ("PENDING", "REVIEW_REQUIRED", "DENIED", "REVOKED"):
-        return ""
     # The tourism database's item 16 covers Ngũ Hành Sơn alone. A city
     # tag on that site record cannot establish a Đà Nẵng overview.
     if (job["facet"] == "overview" and row["entity_id"] in {"dst:da-nang", "adm:48"}
@@ -1313,6 +1310,10 @@ def _facet_value(row, job, year, *, for_guide=False):
     if job.get("local_detail"):
         from local_detail_scope import supports_detail
         if not supports_detail(row, job):
+            return ""
+    elif job["facet"] in ("topic:20", "topic:26") and row.get("question"):
+        from local_detail_scope import stored_name_supported
+        if not stored_name_supported(row):
             return ""
     if question := job.get("reviewed_detail_question"):
         reviewed = normalize(row.get("question"))

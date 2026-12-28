@@ -180,3 +180,88 @@ def test_two_cups_explanation_keeps_the_publisher_and_limits(answer_frozen):
                       fact.replace("để riêng", "trộn lại"), fact.replace("hạt sen ấm", "đậu đỏ ấm"),
                       fact.replace("cốc thứ hai", "đĩa thứ hai"), fact.replace("một cách", "mọi cách")):
             assert not answer_frozen(q, [dict(row, value=value)])["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("rights", [
+    "PENDING", "REVIEW_REQUIRED", "DENIED", "REVOKED", "pending", "?", "", None, False, [],
+])
+@pytest.mark.parametrize("query", [
+    "Món ăn nào ở Hội An được gọi là bánh khác?", "Ẩm thực Hội An có gì?", CASES[1][0],
+])
+def test_held_rights_never_surface_as_public_evidence(rights, query, answer_frozen):
+    from knowledge_claims import citation_url, claim_citations, has_public_evidence
+    with offline():
+        row = record(*CASES[1])
+        held = dict(row["provenance"][0], rights_status=rights)
+        for candidate in (dict(row, rights_status=rights), dict(row, provenance=[held])):
+            response = answer_frozen(query, [candidate])
+            assert not response["knowledge_evidence"] and row["value"] not in response["answer"]
+            assert not has_public_evidence(candidate)
+            assert not claim_citations(candidate)
+        assert not citation_url(held)
+
+
+@pytest.mark.parametrize("reverse", [True, False])
+@pytest.mark.parametrize("same", [True, False])
+def test_another_source_cannot_clear_a_rights_hold(same, reverse, answer_frozen):
+    from knowledge_claims import claim_citations, has_public_evidence
+    with offline():
+        row = record(*CASES[1])
+        held = dict(row["provenance"][0], rights_status="DENIED")
+        if not same:
+            held["url"] = "https://example.invalid/other"
+            row["sources"].append(held["url"])
+        row["provenance"].append(held)
+        if reverse:
+            row["provenance"].reverse()
+        assert not has_public_evidence(row)
+        assert not claim_citations(row)
+        result = answer_frozen("Ẩm thực Hội An có gì?", [row])
+        assert not result["knowledge_evidence"]
+
+
+def test_approved_attribution_and_legacy_source_without_status(answer_frozen):
+    with offline():
+        row = record(*CASES[1])
+        for source in (row["provenance"][0], dict(row["provenance"][0], rights_status=row["rights_status"])):
+            assert answer_frozen(CASES[1][0], [dict(row, provenance=[source])])["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("tail", [
+    "bất kỳ", "bất kì", "này", "đó", "kia", "ấy", "thứ nhất hay thứ hai", "A và B", "A hoặc B",
+    "chưa rõ", "đang chờ", "khác", "ở đây", "vân vân", "chưa xác định", "tương tự", "đại loại",
+])
+@pytest.mark.parametrize("i,original,base", [(1, "bánh thử", "bánh"), (2, "cá biển mẫu", "cá")])
+def test_names_must_not_be_placeholders_or_choices(i, original, base, tail, answer_frozen):
+    with offline():
+        row = record(*CASES[i])
+        row["value"] = row["value"].replace(original, f"{base} {tail}")
+        assert not answer_frozen(CASES[i][0], [row])["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("item,valid", [
+    ("bánh tròn và bánh dẹt", True),
+    ("bánh tròn và bánh tròn", False),
+    ("bánh tròn và bánh bất kỳ", False),
+    ("bánh tròn và món khác", False),
+])
+def test_pair_must_name_two_different_dishes(item, valid, answer_frozen):
+    with offline():
+        row = record(*CASES[1])
+        row["value"] = row["value"].replace("bánh thử", item)
+        assert bool(answer_frozen(CASES[1][0], [row])["knowledge_evidence"]) == valid
+
+
+@pytest.mark.parametrize("i,broad,original,base", [
+    (1, "Ẩm thực Hội An có gì?", "bánh thử", "bánh"),
+    (2, "Tín ngưỡng Cần Giờ có gì?", "cá biển mẫu", "cá"),
+])
+@pytest.mark.parametrize("tail", ["này", "ấy", "vô danh", "chưa rõ tên", "không rõ tên", "bất kỳ", "nọ", "gì đó"])
+def test_placeholder_answer_is_not_a_general_fact(i, broad, original, base, tail, answer_frozen):
+    with offline():
+        row = record(*CASES[i])
+        assert answer_frozen(broad, [row])["knowledge_evidence"]
+        row["value"] = row["value"].replace(original, f"{base} {tail}")
+        for q in [broad, CASES[i][0]]:
+            reply = answer_frozen(q, [row])
+            assert not reply["knowledge_evidence"] and row["value"] not in reply["answer"]
