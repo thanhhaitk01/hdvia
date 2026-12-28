@@ -892,6 +892,14 @@ def plan_query(query, recognition, primary, *, typed_view=None):
          or (primary == "CULTURE" and facets == ["topic:18"] and _general_local_culture(masked)))
         and not exclusion and not year and not time_unresolved
         and not explicit_causal_request(query, primary) and not explicit_focus_gap(query, primary))
+    # A qualified architecture question must retain its evidence scope even
+    # before the first typed record. Do not fall back to an unqualified
+    # catalog overview just because the ledger currently has no subject.
+    # The existing focus gap remains authoritative; admission is not proof.
+    local_architecture_detail = (
+        primary == "ARCHITECTURE" and facets == ["topic:27"]
+        and not exclusion and not year and not time_unresolved
+        and bool(explicit_focus_gap(query, primary)))
     # Keep the exact underlying topic for a qualified single-subject
     # question. A topical record cannot by itself establish causation.
     # The whole-topic admission flag remains separate.
@@ -901,7 +909,7 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         and (not exclusion or local_food_detail) and bool(facets)
         and ((simple_topic and facets==[simple_topic[1]]
               and (year or time_unresolved or explicit_causal_request(query,primary)))
-             or local_food_detail or local_subject_request))
+             or local_food_detail or local_subject_request or local_architecture_detail))
     # Only a complete, single-subject disjunctive question is an evidence
     # choice. Extra clauses, "and", dates and comparisons keep their
     # independent required scopes.
@@ -965,7 +973,8 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         seen.add((e["entity_id"],f))
         # Do not suppress independent broad facets merely because another
         # requested facet needs a precise count or origin.
-        strict=(exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX) or f in _DEEP_IDS
+        strict=((exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)
+                or f in _DEEP_IDS or (shared_qualified_gap and local_architecture_detail and f == "topic:27"))
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
     guide_audience=delivery.get("guide_audience","GENERAL")
     guide_style=delivery.get("guide_style","STORY")
