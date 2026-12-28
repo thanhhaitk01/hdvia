@@ -289,3 +289,45 @@ class RouteEngineRegression(unittest.TestCase):
         ):
             with self.subTest(question=question, fact=fact):
                 self.check_route(question, fact, valid)
+
+    def test_vehicle_is_context_not_the_requested_information(self):
+        for request, fact in (
+            ("mấy giờ xe xuất bến", "Chuyến xe xuất bến lúc 7 giờ."),
+            ("xe bắt đầu đi lúc mấy giờ", "Xe bắt đầu đi lúc 7 giờ."),
+            ("khi nào tàu tới nơi", "Tàu tới nơi lúc 9 giờ."),
+            ("có đường nào khác", "Có đường vòng qua điểm trung chuyển."),
+            ("có đường vòng nào không", "Có đường vòng qua điểm trung chuyển."),
+            ("đi xe mất mấy tiếng", "Mất 2 giờ."),
+        ):
+            with self.subTest(request=request):
+                self.check_route(request, fact, True)
+        engine = ConversationIntelligenceEngine()
+        for q in ("Ở Huế có những loại xe nào?", "Từ Huế đến Đà Nẵng có những loại xe nào?"):
+            with self.subTest(q=q):
+                self.assertEqual(engine._primary_intent(q, engine.detect_intents(q)), "TRANSPORT")
+
+    def test_no_road_lookup_to_answer_clock_only_question_without_schedule(self):
+        from unittest.mock import patch
+
+        with patch("conversation_engine.OPEN_API_ADAPTER.route", return_value={}) as route:
+            result = answer("Từ Huế đến Đà Nẵng mấy giờ xe xuất phát và mấy giờ tới nơi?")
+            route.assert_not_called()
+        self.assertEqual(result["intent"], "ROUTE")
+        self.assertEqual(result["data_status"], "UNKNOWN")
+        self.assertEqual(result["answer_scope_gaps"], ["giờ khởi hành", "giờ đến nơi"])
+        self.assertIn("Huế", result["answer"])
+        self.assertIn("Đà Nẵng", result["answer"])
+        self.assertNotIn(" km", result["answer"])
+
+    def test_road_metrics_cannot_supply_schedule(self):
+        from conversation_engine import _route_schedule_gap
+
+        original = dict(data_status="LIVE", answer="Tuyến thử dài 90 km.", sources=[URL])
+        result = _route_schedule_gap(original, {"distance", "departure"})
+        self.assertEqual(result["data_status"], "PARTIAL")
+        self.assertTrue(result["scope_incomplete"])
+        self.assertIn("90 km", result["answer"])
+        self.assertIn("giờ khởi hành", result["answer"])
+        self.assertNotIn("giờ đến nơi", result["answer"])
+        self.assertEqual(result["sources"], [URL])
+        self.assertEqual(_route_schedule_gap(original, {"distance"}), original)

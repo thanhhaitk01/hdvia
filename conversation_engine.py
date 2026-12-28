@@ -16,7 +16,8 @@ from functools import wraps
 from knowledge_layer import search_knowledge, catalog_entries, exact_place_claims, knowledge_read_scope, eligible_verified_row, shared_knowledge_authority
 from knowledge_claims import claim_source_urls
 from answer_focus import (FOOD_MENU_CUES, food_serving_request, local_topic_waived, mark_food_requirements, mark_food_serving_details,
-                          prepared_phrase_matcher, request_phrase, required_food_checks, route_request_cue, split_food_request)
+                          prepared_phrase_matcher, request_phrase, required_food_checks, route_request_cue,
+                          route_request_fields, split_food_request)
 from knowledge_recognition import normalize as normalize_recognition, recognize
 from knowledge_self_healing import KnowledgeSelfHealingEngine
 from province_data import PROVINCES_CURRENT
@@ -458,10 +459,29 @@ def _compose_guide_script(place_name: str, catalog: Dict[str, Any], fallback_det
 
 def _route_alternative_requested(query: str) -> bool:
     q = _norm(query)
-    return any(_has_term(q, term) for term in (
+    return (route_request_cue(query) and "alternative" in route_request_fields(query)) or any(_has_term(q, term) for term in (
         "tuyến thay thế", "tuyến đường thay thế", "đường đi thay thế",
         "tuyến đường khác", "đường đi khác", "lộ trình thay thế",
     ))
+
+
+def _route_schedule_gap(result, fields):
+    """A road provider's elapsed minutes never certify a scheduled clock time."""
+    labels = [label for role, label in (("departure", "giờ khởi hành"), ("arrival", "giờ đến nơi"))
+              if role in fields]
+    if not labels or result.get("operational_evidence"):
+        return result
+    subject = " → ".join(p["name"] for p in result.get("places", []))
+    prefix = (result.get("answer") or "").strip()
+    notice = "Chưa xác nhận được " + " và ".join(labels)
+    if not prefix and subject:
+        notice += " cho tuyến " + subject
+    notice += ". Cần đối chiếu lịch chạy theo ngày đi, đơn vị vận chuyển và điểm đón trả."
+    status = result.get("data_status", "UNKNOWN")
+    return {**result, "answer": "\n".join(filter(None, (prefix, notice))),
+            "data_status": "PARTIAL" if status in {"LIVE", "REFERENCE", "VERIFIED"} else status,
+            "confidence": "LOW", "scope_incomplete": True,
+            "answer_scope_gaps": list(dict.fromkeys([*(result.get("answer_scope_gaps") or []), *labels]))}
 
 
 def _legacy_detail_gaps(query: str, intent: str) -> List[str]:
@@ -1181,6 +1201,11 @@ class ConversationIntelligenceEngine:
             if intent == "FESTIVAL":
                 matched |= request_phrase(query, *(marker for marker in markers if marker != "sự kiện"))
             if intent in intents and matched:
+                # Vehicle words supply context for a two-endpoint route request.
+                # Keep general transport, fares and single-place questions intact.
+                if (intent == "TRANSPORT" and "ROUTE" in intents and route_request_cue(query)
+                        and len(self._local_geographic_places(query) or []) == 2):
+                    return "ROUTE"
                 return intent
         # Explicit destination requests outrank incidental audience context.
         if "GEOGRAPHY" in intents and any(_has_term(q, m) for m in ("ở đâu", "vị trí", "địa lý")):
@@ -2458,6 +2483,8 @@ class ConversationIntelligenceEngine:
 
         requirements = requested_details(query)
         result = self._answer_once(query, journey=journey, allow_inline_research=allow_inline_research)
+        if not journey and result.get("intent") == "ROUTE" and not result.get("operational_evidence"):
+            result = _route_schedule_gap(result, route_request_fields(query))
         result = apply_detail_gaps(result, requirements)
         if result.get("intent") == "FOOD":
             food_request, _ = split_food_request(query)
@@ -2541,6 +2568,15 @@ class ConversationIntelligenceEngine:
 
             if provider_result := scoped_provider_answer(q, primary):
                 return {**provider_result, "places": places, "intents": intents, "query": q, "routing": scope}
+            if primary == "ROUTE" and len(places) == 2:
+                fields = route_request_fields(q)
+                if fields and fields <= {"departure", "arrival"}:
+                    # No timetable evidence. Skip an unrelated road-distance request.
+                    return {"ok": True, "engine": self.VERSION, "query": q, "intent": primary,
+                            "places": places, "intents": intents, "routing": scope, "sources": [],
+                            "knowledge_evidence": [], "data_status": "UNKNOWN", "answer": "",
+                            "query_contract": self._query_contract(q, primary, places),
+                            "predicted_questions": [], "knowledge_enrichment": None, "self_healing": None}
         if os.getenv("HDVIA_AUTOMATION_STOP") == "0" and not journey and primary not in {"SAFETY", "EMERGENCY", "WEATHER", "ROUTE", "MEDIA"}:
             from guide_incidents import incident_guidance
             advice = incident_guidance(q)
