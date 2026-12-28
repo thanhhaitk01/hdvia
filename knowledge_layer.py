@@ -429,6 +429,18 @@ def eligible_verified_row(item):
             and item.get("publication_status") in (None,"APPROVED_FOR_PUBLICATION"))
 
 
+def _retrieval_scope_keys(item):
+    """Use exactly the same identity precedence as the scope predicate."""
+    eid = item.get("entity_id")
+    if eid:
+        return (("id", eid),) if isinstance(eid, str) else ()
+    labels = [item.get("destination"), item.get("place")]
+    if not any(labels):
+        labels = [item.get("title")]
+    return tuple(dict.fromkeys(("name", _norm(label)) for label in labels
+                               if isinstance(label, str) and label))
+
+
 class _KnowledgeIndex(tuple):
     """One revision-bound index, sharing references rather than copying facts."""
     def __new__(cls, rows):
@@ -440,8 +452,26 @@ class _KnowledgeIndex(tuple):
         # Small stores are faster to scan. Larger stores use compact token
         # postings when the index fits a bounded memory allowance.
         postings = {} if len(index) >= 1024 else None
+        # Scoped questions with common Vietnamese words otherwise scan most
+        # of the token index. Store compact ordinal postings, including the
+        # legacy reference rows, without treating those as verified evidence.
+        scope_postings = {} if len(index) >= 1024 else None
+        scope_memberships = 0
         memberships = 0
         for ordinal, (item, tokens) in enumerate(index):
+            if scope_postings is not None:
+                keys = _retrieval_scope_keys(item)
+                scope_memberships += len(keys)
+                if scope_memberships > 2_000_000:
+                    scope_postings = None
+                else:
+                    for key in keys:
+                        if key not in scope_postings:
+                            if len(scope_postings) >= 50_000:
+                                scope_postings = None
+                                break
+                            scope_postings[key] = array("I")
+                        scope_postings[key].append(ordinal)
             if postings is not None:
                 memberships += len(tokens)
                 if memberships > 2_000_000:
@@ -464,10 +494,20 @@ class _KnowledgeIndex(tuple):
         index.by_entity = {key: tuple(values) for key, values in by_entity.items()}
         index.by_place = {key: tuple(values) for key, values in by_place.items()}
         index.token_postings = postings
+        index.scope_postings = scope_postings
         return index
 
-    def candidate_rows(self, query_tokens):
+    def candidate_rows(self, query_tokens, *, scope=None):
         """Select all token-overlap rows, retaining the original order."""
+        if scope is not None and self.scope_postings is not None:
+            names, ids = scope
+            keys = [("name", name) for name in names] + [("id", eid) for eid in ids]
+            scoped = [self.scope_postings[key] for key in keys if key in self.scope_postings]
+            if sum(map(len, scoped)) < len(self) // 2:
+                ordinals = set()
+                for posting in scoped:
+                    ordinals.update(posting)
+                return (self[i] for i in sorted(ordinals) if query_tokens & self[i][1])
         if self.token_postings is None:
             return self
         lists = [self.token_postings[token] for token in query_tokens
@@ -554,7 +594,7 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions
     wanted = intent_map.get(intent, set())
     def candidates():
         index = _knowledge_index(revisions)
-        rows = index.candidate_rows(q) if isinstance(index, _KnowledgeIndex) else index
+        rows = index.candidate_rows(q, scope=scope) if isinstance(index, _KnowledgeIndex) else index
         for item, t in rows:
             if not _matches_retrieval_scope(item, scope):
                 continue
@@ -742,3 +782,4 @@ def answer_from_knowledge(query, limit=3):
         if detail:
             lines.append(f"{title}: {detail}" if title else detail)
     return ("\n".join(lines) if lines else "HDVIA hiện chưa có đủ thông tin đã được thẩm định để trình bày nội dung này."), hits
+
