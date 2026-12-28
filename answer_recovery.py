@@ -761,6 +761,7 @@ def select_archipelago_location(question, entity, load_rows):
     subject = _fact_text(entity["name"])
 
     matches = []
+    denied_parents = set()
     for row in load_rows():
         if (row.get("entity_id") != entity["entity_id"] or _fact_text(row.get("entity")) != subject
                 or row.get("topic_id") not in {"topic:01", "topic:14"}
@@ -774,16 +775,30 @@ def select_archipelago_location(question, entity, load_rows):
         if not province:
             continue
         name = re.sub(r"^(?:tỉnh|thành phố) ", "", _fact_text(province["name"]))
-        qualifier = r"(?:thành phố |tp\.? )?" if province["type"] == "thành phố" else r"(?:tỉnh )?"
-        relation = (r" (?:là (?:một )?quần đảo )?(?:thuộc|ở|tại|nằm ở|nằm tại|nằm trong|trực thuộc) "
-                    r"(?:(?:địa phận|địa bàn|vùng biển) (?:của )?)?" + qualifier)
+        qualifier = r"(?:thành phố |tp |tp\. ?)?" if province["type"] == "thành phố" else r"(?:tỉnh )?"
+        # Only "nằm trên địa bàn" establishes this administrative relation.
+        # Bare "nằm trên" can describe a physical feature instead.
+        relation = (r" (?:là (?:một )?(?:quần đảo|cụm đảo) )?"
+                    r"(?P<denied>(?:không(?: còn)?|chưa) )?"
+                    r"(?:(?:thuộc|ở|tại|nằm ở|nằm tại|nằm trong|trực thuộc) "
+                    r"(?:(?:địa phận|địa bàn|vùng biển) (?:của )?)?|nằm trên địa bàn (?:của )?)"
+                    + qualifier)
         value = row.get("value")
-        if (isinstance(value, str) and not re.search(r"[?？]", value)
-                and re.fullmatch(re.escape(subject) + relation + re.escape(name) + r"(?:, việt nam)?", _fact_text(value))):
-            result = reviewed_answer(row)
-            if result and traceable(result, row):
-                matches.append((parent, row["knowledge_id"], result))
-    if len({parent for parent, _, _ in matches}) != 1:
+        if not isinstance(value, str) or re.search(r"[?？]", value):
+            continue
+        statement = re.fullmatch(re.escape(subject) + relation + re.escape(name) + r"(?:, việt nam)?",
+                                 _fact_text(value))
+        if not statement:
+            continue
+        result = reviewed_answer(row)
+        if not result or not traceable(result, row):
+            continue
+        if statement["denied"]:
+            denied_parents.add(parent)
+        else:
+            matches.append((parent, row["knowledge_id"], result))
+    parents = {parent for parent, _, _ in matches}
+    if len(parents) != 1 or parents & denied_parents:
         return None
     # Check the requested level after resolving conflicts across all parents.
     parent_code = matches[0][0].removeprefix("adm:")

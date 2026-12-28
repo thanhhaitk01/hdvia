@@ -1541,6 +1541,40 @@ class ConversationIntelligenceEngine:
                 "predicted_questions": [], "routing": self._answer_scope(primary, public_places, q),
                 "query_contract": self._query_contract(q, primary, public_places)}
 
+    def _local_festival_examples(self, q, primary, places, *, recognition=None, requested=None):
+        """Recognize only undated local examples, never an edition or its programme."""
+        if primary != "FESTIVAL" or len(places) != 1:
+            return False
+        if recognition is None:
+            recognition = self.recognition(q)
+        entities = recognition["entities"]
+        if (len(entities) != 1 or not entities[0]["is_geographic"]
+                or recognition["purpose"] == "COMPARE" or recognition.get("ambiguities")
+                or recognition.get("unresolved_specific")):
+            return False
+        if requested is None:
+            requested = self._query_contract(q, primary, places)["requested_dimensions"]
+        if set(requested) - {"festival", "culture"}:
+            return False
+        normalized = _norm(q)
+        name = places[0]["name"]
+        aliases = {_norm(name), _norm((places[0].get("catalog") or {}).get("name") or ""),
+                   _norm(entities[0]["name"])}
+        subject_pattern = "|".join(re.escape(a) for a in sorted(aliases) if a)
+        festival_pattern = r"(?:lễ hội(?: hoặc sự kiện văn hóa)?|sự kiện văn hóa)"
+        place_first = subject_pattern and re.fullmatch(
+                r"(?:ở |tại )?(?:" + subject_pattern + r") có (?:những |các )?"
+                + festival_pattern + r"(?: địa phương)? nào (?:tiêu biểu|nổi bật)", normalized)
+        festival_first = subject_pattern and re.fullmatch(
+                r"(?:những |các )?(?:" + festival_pattern + r"|sự kiện hoặc lễ hội)"
+                r"(?: quan trọng| tiêu biểu| nổi bật)? nào (?:từng hoặc đang )?"
+                r"(?:gắn với|nổi bật (?:ở|tại)|tiêu biểu (?:ở|tại)) (?:"
+                + subject_pattern + r")", normalized)
+        local_examples = subject_pattern and re.fullmatch(
+                r"(?:ở |tại )(?:" + subject_pattern + r"),? (?:những |các )?"
+                + festival_pattern + r" (?:nổi bật|tiêu biểu) gắn với địa phương là gì", normalized)
+        return bool(place_first or festival_first or local_examples)
+
     def _identity_scoped_answer(self, q, primary, intents, places):
         """Handle requests for which a legacy place summary cannot supply the answer."""
         from knowledge_cognition import OPERATIONAL, plan_query, synthesize, _facets, _without_names
@@ -2075,67 +2109,44 @@ class ConversationIntelligenceEngine:
                     "sources": [source], "knowledge_evidence": [], "answer_scope_gaps": [],
                 }, subjects=entities)
 
-        normalized = _norm(q)
-        # Stable examples of festivals, including cultural events, use
-        # reviewed local claims rather than unrelated generic culture prose.
-        # Specific dates, named festivals and upcoming events remain on the
-        # existing stricter routes.
-        if (primary == "FESTIVAL" and len(places) == len(entities) == 1
-                and not non_geo and not compared and not mixed
-                and set(requested) <= {"festival", "culture"}):
+        if self._local_festival_examples(q, primary, places, recognition=recognition, requested=requested):
             name = places[0]["name"]
-            aliases = {_norm(name), _norm((places[0].get("catalog") or {}).get("name") or ""),
-                       _norm(entities[0]["name"])}
-            subject_pattern = "|".join(re.escape(a) for a in sorted(aliases) if a)
-            festival_pattern = r"(?:lễ hội(?: hoặc sự kiện văn hóa)?|sự kiện văn hóa)"
-            place_first = subject_pattern and re.fullmatch(
-                    r"(?:ở |tại )?(?:" + subject_pattern + r") có (?:những |các )?"
-                    + festival_pattern + r"(?: địa phương)? nào (?:tiêu biểu|nổi bật)", normalized)
-            festival_first = subject_pattern and re.fullmatch(
-                    r"(?:những |các )?(?:" + festival_pattern + r"|sự kiện hoặc lễ hội)"
-                    r"(?: quan trọng| tiêu biểu| nổi bật)? nào (?:từng hoặc đang )?"
-                    r"(?:gắn với|nổi bật (?:ở|tại)|tiêu biểu (?:ở|tại)) (?:"
-                    + subject_pattern + r")", normalized)
-            local_examples = subject_pattern and re.fullmatch(
-                    r"(?:ở |tại )(?:" + subject_pattern + r"),? (?:những |các )?"
-                    + festival_pattern + r" (?:nổi bật|tiêu biểu) gắn với địa phương là gì", normalized)
-            if place_first or festival_first or local_examples:
-                from answer_recovery import _enabled
-                from festival_outcomes import cultural_festival_profile
-                from knowledge_layer import load_typed_claims
+            from answer_recovery import _enabled
+            from festival_outcomes import cultural_festival_profile
+            from knowledge_layer import load_typed_claims
 
-                if (_published_cognition_enabled() and shared_knowledge_authority()
-                        and (_enabled() or stopped_review_enabled())):
-                    if profile := cultural_festival_profile(entities[0], load_typed_claims()):
-                        return response(result=profile, subjects=entities)
-                evidence = []
-                seen = set()
-                for claim in exact_place_claims([name, (places[0].get("catalog") or {}).get("name")]):
-                    if (claim.get("status") != "VERIFIED"
-                            or claim.get("domain") != "FESTIVAL"
-                            or claim.get("source_type") != "curated_official_reference"
-                            or claim.get("verification_scope") != "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY"
-                            or claim.get("entity_id") not in (None, entities[0]["entity_id"])):
-                        continue
-                    urls = _published_source_urls(claim)
-                    fact = _knowledge_fact_for_domain(claim, "FESTIVAL")
-                    if not urls or not fact or fact in seen:
-                        continue
-                    seen.add(fact)
-                    evidence.append({"subject": name, "entity_id": entities[0]["entity_id"],
-                                     "claim_key": "FESTIVAL", "fact": fact,
-                                     "source": claim["source"], "source_urls": urls,
-                                     "status": "REFERENCE"})
-                if evidence:
-                    return response(result={
-                        "answer": name + "\n" + "\n".join("• " + item["fact"] for item in evidence)
-                                  + "\nLịch tổ chức từng năm cần kiểm tra riêng.",
-                        "confidence": "MEDIUM", "data_status": "REFERENCE",
-                        "sources": list(dict.fromkeys(item["source"] for item in evidence)),
-                        "knowledge_evidence": evidence,
-                    }, subjects=entities)
-                return response(f"Chưa có đủ nguồn đã đối chiếu để giới thiệu các lễ hội địa phương tiêu biểu ở {name}.",
-                                subjects=entities)
+            if (_published_cognition_enabled() and shared_knowledge_authority()
+                    and (_enabled() or stopped_review_enabled())):
+                if profile := cultural_festival_profile(entities[0], load_typed_claims()):
+                    return response(result=profile, subjects=entities)
+            evidence = []
+            seen = set()
+            for claim in exact_place_claims([name, (places[0].get("catalog") or {}).get("name")]):
+                if (claim.get("status") != "VERIFIED"
+                        or claim.get("domain") != "FESTIVAL"
+                        or claim.get("source_type") != "curated_official_reference"
+                        or claim.get("verification_scope") != "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY"
+                        or claim.get("entity_id") not in (None, entities[0]["entity_id"])):
+                    continue
+                urls = _published_source_urls(claim)
+                fact = _knowledge_fact_for_domain(claim, "FESTIVAL")
+                if not urls or not fact or fact in seen:
+                    continue
+                seen.add(fact)
+                evidence.append({"subject": name, "entity_id": entities[0]["entity_id"],
+                                 "claim_key": "FESTIVAL", "fact": fact,
+                                 "source": claim["source"], "source_urls": urls,
+                                 "status": "REFERENCE"})
+            if evidence:
+                return response(result={
+                    "answer": name + "\n" + "\n".join("• " + item["fact"] for item in evidence)
+                              + "\nLịch tổ chức từng năm cần kiểm tra riêng.",
+                    "confidence": "MEDIUM", "data_status": "REFERENCE",
+                    "sources": list(dict.fromkeys(item["source"] for item in evidence)),
+                    "knowledge_evidence": evidence,
+                }, subjects=entities)
+            return response(f"Chưa có đủ nguồn đã đối chiếu để giới thiệu các lễ hội địa phương tiêu biểu ở {name}.",
+                            subjects=entities)
 
         if (primary == "RELATIONSHIPS" and not any(e["entity_type"] == "PERSON" for e in entities)
                 and re.match(r"^vua\s+(?!nào\b|thời\b|trong\b)\w+\s+\w+\s+(?:có|đã|là|thuộc)\b", _norm(q))):
@@ -2622,8 +2633,10 @@ class ConversationIntelligenceEngine:
                     return {**media_result, "places": places, "intents": intents, "query": q, "routing": scope}
             from qa.operational_evidence import scoped_provider_answer
 
-            if provider_result := scoped_provider_answer(q, primary):
-                return {**provider_result, "places": places, "intents": intents, "query": q, "routing": scope}
+            # A receipt for an unrelated live query must not shadow local cultural evidence.
+            if not self._local_festival_examples(q, primary, places):
+                if provider_result := scoped_provider_answer(q, primary):
+                    return {**provider_result, "places": places, "intents": intents, "query": q, "routing": scope}
             if primary == "ROUTE" and len(places) == 2:
                 fields = route_request_fields(q)
                 if fields and fields <= {"departure", "arrival"}:
