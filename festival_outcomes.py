@@ -645,7 +645,7 @@ _FESTIVAL_NOTICE = re.compile(
 _FESTIVAL_DENIAL = re.compile(
     r"\b(?:không|chưa|chẳng) (?:(?:hề|từng|còn|bao giờ|thể|được|thực sự) )*"
     r"(?:phải|là|có|gắn|liên quan|thuộc|ở|tại|diễn ra|tổ chức|khai mạc|"
-    r"xác nhận|xác minh|kiểm chứng|ghi nhận|khẳng định|nêu|đề cập)\b")
+    r"thu hút|đón|quy tụ|tập hợp|xác nhận|xác minh|kiểm chứng|ghi nhận|khẳng định|nêu|đề cập)\b")
 
 
 _RECURRING_SEASON = re.compile(
@@ -667,9 +667,13 @@ _PROFILE_YEAR = re.compile(r"(?<!\d)[1-9]\d{3}(?!\d)")
 _PUBLICATION_LEAD = re.compile(
     r"^theo (?:tài liệu|ấn phẩm|báo cáo|sách) (?:được )?(?:xuất bản|phát hành|công bố) "
     r"năm (?P<year>[1-9]\d{3})[,;] ")
+# Require both a quantity cue and a human unit. A bare “đến 2031”
+# or the year in a festival title may precede the word “người”.
 _ATTENDANCE_COUNT = re.compile(
-    r"\b(?:thu hút|đón|quy tụ|có|với) (?:(?:hơn|gần|khoảng|trên) )?"
-    r"[1-9]\d{3} (?:lượt )?(?:du khách|khách|người|nghệ nhân|nghệ sĩ)\b")
+    r"\b(?:thu hút|đón(?: tiếp)?|quy tụ|tập hợp|có|với|ghi nhận) "
+    r"(?:(?:hơn|gần|khoảng|trên|dưới|(?:lên )?(?:tới|đến)|xấp xỉ) )?"
+    r"(?P<count>[1-9]\d{3}) (?:lượt )?"
+    r"(?:du khách|khách|người|nghệ nhân|nghệ sĩ|diễn viên|vận động viên|đại biểu|tình nguyện viên)\b")
 _OCCURRENCE = re.compile(r"\b(?:diễn ra|tổ chức|khai mạc|bế mạc)\b")
 
 
@@ -703,8 +707,10 @@ def _affirmative_example(text, today):
     publication = _PUBLICATION_LEAD.match(text)
     if publication and int(publication["year"]) <= today.year:
         text = text[publication.end():]
-    years = _PROFILE_YEAR.findall(_ATTENDANCE_COUNT.sub(" ", text))
-    if any(int(year) >= today.year for year in years):
+    # Compare positions, since the same number can be both a count and a year.
+    counts = {match.span("count") for match in _ATTENDANCE_COUNT.finditer(text)}
+    if any(match.span() not in counts and int(match[0]) >= today.year
+           for match in _PROFILE_YEAR.finditer(text)):
         return False
     # Only an already stated local festival may qualify its season or genre.
     if re.search(r"\b(?:lễ hội|ngày hội|festival)\b[^.;!?]+\b(?:ở|tại|của|gắn với) \w+", text):

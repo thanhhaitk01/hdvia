@@ -177,3 +177,40 @@ def test_source_year_and_attendance_are_not_edition_years(value):
     assert festival_example_supported(value, today=today)
     result = cultural_festival_profile(PLACE, [row], today=today)
     assert result["answer"] == value and result["sources"] == row["sources"]
+
+
+@pytest.mark.parametrize("phrase", [
+    "thu hút tới 3000 du khách mỗi năm",
+    "thu hút đến 2031 lượt khách",
+    "đón xấp xỉ 3200 người",
+    "đón tiếp lên tới 3200 khách",
+    "quy tụ gần 5000 nghệ nhân",
+    "quy tụ trên 3000 diễn viên",
+    "có đến 2031 vận động viên",
+    "thu hút tới 2031 lượt du khách và quy tụ xấp xỉ 3200 nghệ sĩ",
+    "không chỉ quy tụ đến 3200 nghệ nhân mà còn mời nhiều đại biểu",
+])
+def test_attendance_keeps_the_original_text_and_source(phrase):
+    value = f"Lễ hội Mẫu là lễ hội truyền thống ở Huế, {phrase}."
+    row = _profile("count", value)
+    today = date(2026, 1, 1)
+    assert festival_example_supported(value, today=today)
+    result = cultural_festival_profile(PLACE, [row], today=today)
+    assert result["answer"] == value and result["sources"] == row["sources"]
+
+
+@pytest.mark.parametrize("value", [
+    "Lễ hội Mẫu kỳ 2031 ở Huế thu hút tới 2031 người.",
+    "Lễ hội Mẫu tại Huế thu hút đến 3000 người. Kỳ tiếp theo tháng 12/2031.",
+    "Lễ hội Mẫu ở Huế đón xấp xỉ 2031 du khách, kỳ 2026.",
+    "Đến 2031 người dân Huế tổ chức lễ hội Mẫu ở Huế.",
+    "Lễ hội Mẫu ở Huế không thu hút tới 3000 người.",
+    "Lễ hội Mẫu chưa từng đón đến 2031 lượt du khách ở Huế.",
+    "Lễ hội Mẫu không có 3000 du khách tại Huế.",
+    "Lễ hội Mẫu ở Huế không thu hút 1500 du khách.",
+    "Lễ hội Mẫu tại Huế thu hút 2031.",
+])
+def test_attendance_never_hides_a_year_or_denial(value):
+    today = date(2026, 1, 1)
+    assert not festival_example_supported(value, today=today)
+    assert cultural_festival_profile(PLACE, [_profile("count", value)], today=today) is None
