@@ -230,6 +230,14 @@ def _route_replays():
                     yield question, "Quãng đường 90 km, " + fact.lower(), True
                     yield question, "Quãng đường 90 km.", False
 
+    for subject in ("xe ", "", "tàu ", "đoàn "):
+        question = f"mấy giờ {subject}xuất phát và mấy giờ tới nơi"
+        departure = (subject or "xe ").capitalize() + "xuất phát lúc 7 giờ."
+        arrival = "Tới nơi lúc 9 giờ."
+        yield question, departure + " " + arrival, True
+        yield question, departure, False
+        yield question, arrival, False
+
 
 class RouteEngineRegression(unittest.TestCase):
     """Run under the data job's unittest selection, using the isolated module fixture."""
@@ -261,7 +269,7 @@ class RouteEngineRegression(unittest.TestCase):
 
     def test_route_replay_through_answer_entrypoint(self):
         cases = list(_route_replays())
-        self.assertEqual(len(cases), 132)
+        self.assertEqual(len(cases), 144)
         for index, (question, fact, valid) in enumerate(cases, 1):
             with self.subTest(index=index, question=question, fact=fact):
                 self.check_route(question, fact, valid, reverse=index == 6, grade=19 <= index <= 38)
@@ -302,9 +310,30 @@ class RouteEngineRegression(unittest.TestCase):
             with self.subTest(request=request):
                 self.check_route(request, fact, True)
         engine = ConversationIntelligenceEngine()
+        q = "Từ Huế đến Đà Nẵng mấy giờ xe xuất phát và mấy giờ tới nơi?"
+        intents = engine.detect_intents(q)
+        self.assertIn("TRANSPORT", intents)
+        self.assertIn("ROUTE", intents)
+        self.assertEqual(engine._primary_intent(q, intents), "ROUTE")
         for q in ("Ở Huế có những loại xe nào?", "Từ Huế đến Đà Nẵng có những loại xe nào?"):
             with self.subTest(q=q):
                 self.assertEqual(engine._primary_intent(q, engine.detect_intents(q)), "TRANSPORT")
+
+    def test_two_endpoint_catalog_questions_retain_direction_and_requested_fields(self):
+        from answer_focus import route_request_fields
+        from selfqa_catalog import catalog
+
+        engine = ConversationIntelligenceEngine()
+        queries = [q for q in catalog() if q.startswith(("Từ trung tâm ", "Nếu tuyến từ "))]
+        self.assertEqual(len(queries), 16)
+        for q in queries:
+            with self.subTest(question=q):
+                places = engine._local_geographic_places(q)
+                self.assertEqual(len(places), 2)
+                self.assertLess(q.index(places[0]["name"]), q.index(places[1]["name"]))
+                self.assertEqual(engine._primary_intent(q, engine.detect_intents(q)), "ROUTE")
+                expected = {"alternative"} if q.startswith("Nếu") else {"distance", "duration"}
+                self.assertEqual(route_request_fields(q), expected)
 
     def test_no_road_lookup_to_answer_clock_only_question_without_schedule(self):
         from unittest.mock import patch
