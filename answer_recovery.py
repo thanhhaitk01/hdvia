@@ -1304,17 +1304,43 @@ def reviewed_local_practice(question, entities, target, load_rows):
     return matches[0] if _enabled() else None
 
 
+def _people_terms(*phrases):
+    """Match accented or genuinely plain tokens, not other accented words."""
+    from knowledge_recognition import normalize
+
+    return "(?:" + "|".join(" ".join(
+        "(?:" + re.escape(word) + "|" + re.escape(plain) + ")" if word != plain else re.escape(word)
+        for word in phrase.split() for plain in (normalize(word, fold=True),))
+        for phrase in phrases) + ")"
+
+
+_PEOPLE_NOUN = _people_terms("nhân vật", "cộng đồng")
+_PEOPLE_QUANTITY = _people_terms("một", "các", "những")
+_PEOPLE_DETAIL = _people_terms("cụ thể", "tiêu biểu", "quan trọng")
+_PEOPLE_JOIN = _people_terms("và", "hay", "hoặc")
+_PEOPLE_PAIR = re.compile(
+    rf"\b(?:(?P<left_qty>{_PEOPLE_QUANTITY}) )?(?P<left>{_PEOPLE_NOUN})"
+    rf"(?: {_PEOPLE_DETAIL}){{0,2}} (?P<join>{_PEOPLE_JOIN}) "
+    rf"(?:(?P<right_qty>{_PEOPLE_QUANTITY}) )?(?P<right>{_PEOPLE_NOUN})"
+    rf"(?: {_PEOPLE_DETAIL}){{0,2}}\b")
+
+
+def _local_people_pair(question):
+    from knowledge_recognition import normalize
+
+    text = normalize(question)
+    for match in _PEOPLE_PAIR.finditer(text):
+        if normalize(match["left"], fold=True) != normalize(match["right"], fold=True):
+            return match
+    return None
+
+
 def local_people_topics(question):
     from answer_focus import request_phrase
 
-    # Match coordinated requests in either order and plain/decomposed
-    # Vietnamese. Restrict the short words to the explicit paired phrase;
-    # unrelated community tourism must not become a biography request.
-    pairs = tuple(f"{left} {join} {quantifier}{right}"
-                  for left, right in (("nhân vật", "cộng đồng"), ("cộng đồng", "nhân vật"))
-                  for join in ("hay", "hoặc", "và")
-                  for quantifier in ("", "các ", "những "))
-    if request_phrase(question, *pairs):
+    # Quantifiers and specificity belong to their own coordinated nouns.
+    # Do not fall back to one topic before checking the complete pair.
+    if _local_people_pair(question):
         return ("topic:15", "topic:17")
     if request_phrase(question, "cộng đồng cụ thể", "cộng đồng nào",
                       "cộng đồng cư dân nào", "cộng đồng dân cư nào",
@@ -1344,6 +1370,47 @@ def _traditional_ritual(row):
     return (row.get("domain") == "FESTIVAL" and "nghi lễ" in text
             and re.search(r"\b(?:truyền thống|theo lệ|ngày lệ|thường)\b", text)
             and not re.search(r"\b(?:kế hoạch|dự kiến|sắp tới|chương trình công bố|lịch tổ chức)\b", text))
+
+
+def _local_people_limits(question, entity, topics):
+    from answer_focus import request_phrase
+    from knowledge_recognition import normalize
+
+    topics = tuple(dict.fromkeys(topics))
+    pair = _local_people_pair(question)
+    single_example = request_phrase(question, "một ví dụ")
+    caps = {topic: 5 for topic in topics}
+    choice = False
+    if pair and set(topics) == {"topic:15", "topic:17"}:
+        for side in ("left", "right"):
+            topic = "topic:15" if normalize(pair[side], fold=True) == "nhan vat" else "topic:17"
+            if normalize(pair[side + "_qty"], fold=True) == "mot":
+                caps[topic] = 1
+        # Only an entire, simple disjunctive request accepts either topic.
+        # Independent clauses or a conjunction cannot waive a topic.
+        q = normalize(question, fold=True)
+        subject = normalize(entity["name"], fold=True)
+        if subject:
+            q = re.sub(r"(?<!\w)" + re.escape(subject) + r"(?!\w)", " zzsubjectzz ", q)
+        q = " ".join(q.split())
+        folded_pair = _PEOPLE_PAIR.search(q)
+        if folded_pair and normalize(pair["join"], fold=True) in {"hoac", "hay"}:
+            prefix, suffix = q[:folded_pair.start()].strip(), q[folded_pair.end():].strip()
+            choice = (bool(re.fullmatch(
+                r"(?:(?:hay )?(?:neu|ke ten|cho biet|gioi thieu)(?: ve)?(?: mot vi du(?: ve)?)?|"
+                r"mot vi du(?: ve)?)?", prefix))
+                and bool(re.fullmatch(
+                    r"(?:nao(?: |$))?(?:(?:gan voi|lien quan den|o|tai|cua) zzsubjectzz)?"
+                    r"(?: la gi)?", suffix)))
+        if single_example:
+            caps = {topic: 1 for topic in topics}
+        limit = 1 if choice and all(cap == 1 for cap in caps.values()) else min(5, sum(caps.values()))
+    else:
+        single = single_example or request_phrase(question, "tên một", "một cộng đồng", "một nhân vật")
+        if single:
+            caps = {topic: 1 for topic in topics}
+        limit = min(5, sum(caps.values()))
+    return caps, limit, choice
 
 
 def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=""):
@@ -1393,19 +1460,23 @@ def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=
     # topic. A long person list must not crowd out community evidence.
     eligible = [item for item in sorted(candidates, key=lambda item: item[:4])
                 if len(by_subject[item[0]]) == 1 and len(by_slot[item[1]]) == 1]
-    limit = 1 if re.search(r"\b(?:một ví dụ|tên một|một cộng đồng|một nhân vật)\b", _fact_text(question)) else 5
+    caps, limit, choice = _local_people_limits(question, entity, topics)
     key = lambda item: (item[0][0], item[2])
     chosen = {}
+    chosen_counts = defaultdict(int)
+    def reserve(item):
+        topic, _ = key(item)
+        if key(item) not in chosen and chosen_counts[topic] < caps[topic] and len(chosen) < limit:
+            chosen[key(item)] = item[4]["answer"]
+            chosen_counts[topic] += 1
     for topic in dict.fromkeys(topics):
-        if len(chosen) >= limit:
-            break
         first = next((item for item in eligible if item[0][0] == topic), None)
         if first:
-            chosen[key(first)] = first[4]["answer"]
+            reserve(first)
     for item in eligible:
+        reserve(item)
         if len(chosen) >= limit:
             break
-        chosen.setdefault(key(item), item[4]["answer"])
     if not chosen:
         return None
 
@@ -1417,18 +1488,6 @@ def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=
     covered = {topic for topic, _ in chosen}
     labels = {"topic:15": "nhân vật", "topic:17": "cộng đồng cụ thể"}
     missing = [labels[topic] for topic in dict.fromkeys(topics) if topic not in covered]
-    # A complete "A or B" question accepts either. Do not generalize this
-    # to a conjunction, or to a longer question with independent clauses.
-    from knowledge_recognition import normalize
-    q = normalize(question, fold=True)
-    subject = normalize(entity["name"], fold=True)
-    if subject:
-        q = re.sub(r"(?<!\w)" + re.escape(subject) + r"(?!\w)", " zzsubjectzz ", q)
-    q = " ".join(q.split())
-    choice = set(topics) == set(labels) and bool(re.fullmatch(
-        r"(?:(?:nhung|cac) )?(?:nhan vat (?:hoac|hay) (?:(?:nhung|cac) )?cong dong|"
-        r"cong dong (?:hoac|hay) (?:(?:nhung|cac) )?nhan vat)"
-        r"(?: quan trong| tieu bieu)?(?: nao)?(?: (?:gan voi|o|tai|cua) zzsubjectzz)?", q))
     alternatives = {"operator": "ANY", "requested_topics": list(topics),
                     "selected_topics": [topic for topic in topics if topic in covered]} if choice else None
     if choice:

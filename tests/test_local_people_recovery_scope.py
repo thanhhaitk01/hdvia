@@ -45,6 +45,48 @@ class LocalPeopleScopeTests(unittest.TestCase):
                 with self.subTest(q=q):
                     self.assertEqual(local_people_topics(q), TOPICS)
 
+    def test_quantified_conjunction_reserves_and_limits_each_topic(self):
+        source = [claim(topic, i) for topic in TOPICS for i in range(1, 7)]
+        cases = (
+            ("Hãy nêu một nhân vật và một cộng đồng cụ thể ở Địa phương mẫu.", {PERSON: 1, COMMUNITY: 1}),
+            ("Hãy nêu một cộng đồng cụ thể và một nhân vật ở Địa phương mẫu.", {PERSON: 1, COMMUNITY: 1}),
+            ("Một nhân vật và các cộng đồng tiêu biểu ở Địa phương mẫu", {PERSON: 1, COMMUNITY: 4}),
+            ("Kể tên một nhân vật và các cộng đồng tiêu biểu ở Địa phương mẫu", {PERSON: 1, COMMUNITY: 4}),
+            ("Một nhân vật và một cộng đồng ở Địa phương mẫu", {PERSON: 1, COMMUNITY: 1}),
+            ("Một nhân vật và cộng đồng nào ở Địa phương mẫu?", {PERSON: 1, COMMUNITY: 4}),
+        )
+        for sentence, counts in cases:
+            for q in (sentence, normalize(sentence, fold=True), unicodedata.normalize("NFD", sentence)):
+                with self.subTest(q=q):
+                    topics = local_people_topics(q)
+                    self.assertEqual(topics, TOPICS)
+                    result = self.run_selection(source, topics, q)
+                    self.assertEqual(result["data_status"], "VERIFIED")
+                    self.assertEqual({t: sum(e["claim_key"] == t for e in result["knowledge_evidence"])
+                                      for t in TOPICS}, counts)
+                    for t in TOPICS:
+                        incomplete = self.run_selection([r for r in source if r["topic_id"] == t], topics, q)
+                        self.assertEqual(incomplete["data_status"], "PARTIAL")
+                        self.assertEqual({e["claim_key"] for e in incomplete["knowledge_evidence"]}, {t})
+
+    def test_quantified_or_selects_one_example_and_no_false_gap(self):
+        for sentence in ("Một nhân vật hoặc một cộng đồng ở Địa phương mẫu",
+                         "Hãy nêu một cộng đồng cụ thể hay một nhân vật ở Địa phương mẫu"):
+            for q in (sentence, normalize(sentence, fold=True)):
+                topics = local_people_topics(q)
+                self.assertEqual(topics, TOPICS)
+                for available in ((PERSON,), (COMMUNITY,), TOPICS):
+                    result = self.run_selection([claim(t, i) for t in available for i in range(1, 7)], topics, q)
+                    self.assertEqual(result["data_status"], "VERIFIED")
+                    self.assertEqual(len(result["knowledge_evidence"]), 1)
+                    self.assertFalse(result.get("answer_scope_gaps"))
+
+    def test_related_to_alias_is_an_explicit_alternative(self):
+        q = "Nhân vật hoặc cộng đồng nào liên quan đến Địa phương mẫu?"
+        self.assertEqual(local_people_topics(q), TOPICS)
+        result = self.run_selection([claim(COMMUNITY, 1)], TOPICS, q)
+        self.assertEqual(result["data_status"], "VERIFIED")
+
     def test_one_scope_missing_is_partial_in_both_directions(self):
         for available, missing in ((PERSON, COMMUNITY), (COMMUNITY, PERSON)):
             with self.subTest(available=available):
