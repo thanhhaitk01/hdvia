@@ -236,7 +236,19 @@ def scoped_provider_answer(query, intent):
         if festival:
             candidates = {} if candidates else festival
     fields = _field_selection(candidates.values(), required)
-    if not fields or not required <= fields.keys() or len(fields) > 12:
+    # The existing assessor accepts a legacy combined route receipt when
+    # its approved wording establishes the requested quantities. Permit
+    # that same standalone receipt in stopped QA replay, after the usual
+    # exact coordinate checks. Never mix it with partial split fields or
+    # select a winner from conflicting scope receipts.
+    combined_complete = False
+    if (domain == "ROUTE" and required and fields == {} and candidates
+            and all(row["field"] == "scope" for row in candidates.values())):
+        combined = _field_selection(candidates.values(), {"scope"})
+        if combined and required <= _covered_fields(combined, required):
+            fields = combined
+            combined_complete = True
+    if not fields or not (required <= fields.keys() or combined_complete) or len(fields) > 12:
         return {"ok": True, "data_status": "UNKNOWN", "intent": intent, "sources": [],
                 "answer": "Chưa có đủ dữ kiện vận hành độc lập và còn hiệu lực cho yêu cầu này."}
     # A caller must never be able to mutate the independent receipt used for comparison.

@@ -123,3 +123,19 @@ def test_never_borrow_a_point_for_an_area_another_id_or_partial_coordinates(monk
         assert _coordinates([{**hub, **changes}]) is None
     monkeypatch.delitem(CACHED_PLACES_BY_NAME, "quảng ngãi")
     assert _coordinates([hub]) is None
+
+
+def test_combined_route_receipt_through_answer_entrypoint_needs_exact_scope():
+    coords = [list(CACHED_PLACES_BY_NAME[name][1:]) for name in ("quảng ngãi", "đà nẵng")]
+    for points, fact, expected in (
+        (coords, "Tuyến mẫu dài 100 km, mất 2 giờ.", "LIVE"),
+        (coords, "Tuyến mẫu dài 100 km.", "UNKNOWN"),
+        (coords[::-1], "Tuyến mẫu dài 100 km, mất 2 giờ.", "UNKNOWN"),
+    ):
+        row = receipt(ROUTE, "ROUTE", fact, coordinates=points)
+        with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+            result = answer(ROUTE)
+            assert result["data_status"] == expected
+            if expected == "LIVE":
+                assert result["operational_evidence"] == [row]
+                assert evaluate_case(ROUTE, "ROUTE", result, review_time=WHEN)["ok"]
