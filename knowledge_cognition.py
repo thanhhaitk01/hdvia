@@ -1265,6 +1265,13 @@ def _typed_value(row, job, year):
     # A relation-specific assertion needs an explicit pair request. Ordinary
     # facet jobs have no second identity, even if their primary entity matches.
     if row.get("related_entity_id"): return ""
+    if job["facet"] == "topic:27":
+        # A location ID does not resolve a conflicting printed subject or domain.
+        # An annotated excerpt needs both. Legacy background may omit a label.
+        annotated = "architecture_annotations" in row
+        if ((annotated or "entity" in row) and row.get("entity") != job["entity"].get("name")
+                or (annotated or "domain" in row) and row.get("domain") != "ARCHITECTURE"):
+            return ""
     if (job["facet"] == "topic:26" and "food_annotation" in row
             and (row.get("entity") != job["entity"].get("name")
                  or not _reviewed_local_food(row, job.get("local_food_question")))):

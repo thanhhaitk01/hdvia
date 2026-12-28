@@ -132,3 +132,71 @@ def test_visit_preference_placement(answer_frozen, question, expected):
     assert result["intent"] == "TOURISM"
     assert result["data_status"] == "VERIFIED"
     assert {k for k, text in TEXTS.items() if text in result["answer"]} == expected
+
+
+@pytest.mark.parametrize("field", ["alternative", "scope"])
+@pytest.mark.parametrize("number", [30, 68, 106, 144, 182, 219, 256, 293])
+def test_detour_receipt_rechecked_before_scoring(batch, prompts, field, number):
+    q = prompts[number]["question"]
+    row = next(r for r in batch["provider_receipts"] if r["request_sha256"] == fingerprint(q))
+    row["field"] = field
+    ledger_evidence._records(batch, metadata(batch))
+    row["fact"] += " bị cấm lưu thông"
+    with pytest.raises(ValueError):
+        ledger_evidence._records(batch, metadata(batch))
+
+
+@pytest.mark.parametrize("fault", ["reversed", "missing_duration", "mixed", "wrong_measure"])
+def test_route_scope_at_inventory(batch, fault):
+    row = next(r for r in batch["provider_receipts"] if r["domain"] == "ROUTE" and r["field"] == "scope")
+    if fault == "reversed":
+        row["subject_ids"].reverse()
+    if fault == "missing_duration":
+        row["fact"] = "Quãng đường dài 12 km"
+    if fault == "mixed":
+        batch["provider_receipts"].append(dict(row, field="distance", fact="12 km"))
+    if fault == "wrong_measure":
+        row.update(field="distance", fact="12 phút")
+    with pytest.raises(ValueError):
+        ledger_evidence._records(batch, metadata(batch))
+
+
+# Only complete distance assertions conflict here. Distances within a weather
+# observation can describe visibility, wind speed or the extent of a warning.
+@pytest.mark.parametrize("fact", [
+    "12 kilômét", "12 ki-lô-mét", "12 ki lô mét", "12 kilômet",
+    "12 kilomet", "12 kilometres", "12km", "  12,5\u00a0KM. ",
+    "Khoảng cách 12 km", "Khoảng cách: 12 km.", "Khoảng cách là 12,5 km",
+    "Khoảng cách ước tính 12 km", "Quãng đường dài 12 km", "Cự ly: 12 km",
+    "  KHOẢNG    CÁCH  :\t khoảng   12,5 KM .", "khoang cach: 12 km",
+    unicodedata.normalize("NFD", "Khoảng cách là 12 kilômét."),
+])
+def test_distance_wording_in_open_weather_receipt(batch, prompts, fact):
+    q = prompts[31]["question"]
+    row = next(r for r in batch["provider_receipts"] if r["request_sha256"] == fingerprint(q))
+    row.update(field="scope", fact=fact)
+    with pytest.raises(ValueError):
+        ledger_evidence._records(batch, metadata(batch))
+    with provider_review_scope([row], approved_sources={row["source_url"]}, serving_at=NOW):
+        assert scoped_provider_answer(q, "WEATHER")["data_status"] == "UNKNOWN"
+        result = dict(data_status="LIVE", operational_evidence=[row], subjects=_scope(q),
+                      sources=[row["source_url"]], answer=fact)
+        assert assess_operation(q, "WEATHER", result, NOW) is not None
+
+
+@pytest.mark.parametrize("fact", [
+    "Nhiệt độ từ 22 đến 29 °C.", "22–29 °C", "Tầm nhìn 12 km.",
+    "Tầm nhìn xa khoảng 12 kilômét.", "Tầm nhìn từ 8 đến 12 km.",
+    "12–15 km", "12 km/h", "12km/h", "12 kilômét/giờ",
+    "Gió mạnh 12–15 km/h.", "Mưa lớn trong phạm vi 12 km.",
+    "12 mm", "12 m/s", "Khoảng 12 km/h.",
+])
+def test_weather_measurements_are_not_route_distances(batch, prompts, fact):
+    q = prompts[31]["question"]
+    row = next(r for r in batch["provider_receipts"] if r["request_sha256"] == fingerprint(q))
+    row.update(field="scope", fact=fact)
+    ledger_evidence._records(batch, metadata(batch))
+    with provider_review_scope([row], approved_sources={row["source_url"]}, serving_at=NOW):
+        result = scoped_provider_answer(q, "WEATHER")
+        assert result["data_status"] == "LIVE" and result["answer"] == fact
+        assert assess_operation(q, "WEATHER", result, NOW) is None

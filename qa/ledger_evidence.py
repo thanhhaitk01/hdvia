@@ -104,7 +104,8 @@ def check_selected(score, trusted, sha, tree, generation, target, board_key):
 
 
 def _records(batch, stmt):
-    from qa.operational_evidence import _compatible_observation, _required_fields
+    from qa.operational_evidence import (_compatible_observation, _covered_fields, _required_fields,
+                                         _route_scope_mismatch, _scope)
     from qa.media_review_scope import _valid_asset
     from selfqa_catalog import catalog, fingerprint, PLACES
     from question_brain import QuestionBrain
@@ -121,6 +122,7 @@ def _records(batch, stmt):
     _require(tuple(q for q,_ in prompts)==catalog())
     by_id = {fingerprint(q):(q,d,evidence_layer(q,d)) for q,d in prompts}
     fields = set()
+    routes = {}
     for row in batch["provider_receipts"]:
         q,d,layer = by_id[row["request_sha256"]]
         _require(layer=="DYNAMIC_OR_OPERATIONAL" and row["domain"]==d and _digest(row["response_sha256"]))
@@ -133,6 +135,18 @@ def _records(batch, stmt):
         observed = _instant(row["observed_at"])
         _require(observed and observed <= start and _instant(row["valid_from"]) <= start
                  and end <= _instant(row["valid_to"]) and end <= observed+timedelta(hours=_limits[d]))
+        if d == "ROUTE":
+            routes.setdefault(q, {})[field] = row
+    # A receipt for a closed detour or reversed journey is not eligible at intake.
+    # Use the same route parser as delivery. A whole-scope answer must stand alone.
+    for q, group in routes.items():
+        endpoints = _scope(q)
+        required = _required_fields(q, "ROUTE")
+        _require(len(endpoints) == 2 and all(
+            r.get("subject_ids") == [e["entity_id"] for e in endpoints] for r in group.values()))
+        _require(not _route_scope_mismatch(q, required, group.values(), endpoints))
+        if "scope" in group:
+            _require(len(group) == 1 and required <= _covered_fields(group, required, endpoints))
     allowed = frozenset(batch["media_sources"])
     for row in batch["media_receipts"]:
         _,_,layer = by_id[row["request_sha256"]]

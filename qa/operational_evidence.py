@@ -131,6 +131,16 @@ def _coordinates(entities):
     return coords
 
 
+# A whole distance value, optionally labelled. Never match a fragment of
+# visibility, wind speed or a warning's geographic coverage.
+_DISTANCE_ONLY = re.compile(
+    r"(?:(?:khoảng cách|khoang cach|quãng đường|quang duong|cự ly|cu ly)"
+    r"(?: (?:là|la|dài|dai))?(?: ?[:=] ?| ))?"
+    r"(?:(?:khoảng|khoang|ước tính|uoc tinh) )?"
+    r"\d+(?:[.,]\d+)? ?(?:km|ki[ -]?l[oô][ -]?m[eé]t|kilomet(?:er|re)s?) ?\.?"
+)
+
+
 def _compatible_observation(domain, row):
     """Exclude clear field and unit mismatches, including untyped observations.
 
@@ -143,8 +153,7 @@ def _compatible_observation(domain, row):
     if domain != "ROUTE":
         if field.casefold().strip() in {"distance", "duration", "arrival", "departure", "alternative"}:
             return False
-        if re.fullmatch(r"(?:khoảng\s+)?\d+(?:[.,]\d+)?\s*(?:km|kilom[eé]t|kilometers?)\.?",
-                        unicodedata.normalize("NFC", fact).strip().casefold()):
+        if _DISTANCE_ONLY.fullmatch(" ".join(unicodedata.normalize("NFC", fact).casefold().split())):
             return False
     return True
 
