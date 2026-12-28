@@ -21,10 +21,14 @@ _ANNOUNCEMENT_FRAME = re.compile(
 _TRIP_PREPARATION = re.compile(
     r"\s+(?:để (?:(?:tôi|mình|đoàn) )?(?:chuẩn bị|lên kế hoạch (?:đi|tour)|lập tour|đi (?:chơi|tham quan))"
     r"|cho chuyến (?:đi|tham quan))\b")
-# A travel date in a separate lead-in does not date the festival itself.
+# A trip lead-in can qualify the event. Discard it only for an explicit background request.
 _VISIT_FRAME = re.compile(
     r"^(?:tuần|tháng|năm) (?:này|tới|sau) (?:tôi|mình|đoàn) (?:đi|đến|tới) "
-    r"[^,;.!?]{1,70}[,;.!?]\s*")
+    r"[^,;.!?]{1,70}[,;.]\s*(?=\w)")
+_VISIT_BACKGROUND = re.compile(
+    r"\b(?:nguồn gốc|ý nghĩa|lịch sử|giới thiệu (?:về )?lễ hội truyền thống)\b")
+_EXCLUDED_SCHEDULE = re.compile(
+    r"[,;]\s*không hỏi (?:về )?lịch (?:tuần|tháng|năm) (?:này|sau|tới)[.!?]*$")
 _EXPLICIT_PROGRAMME = (
     "sắp tới", "sắp diễn ra", "hôm nay", "ngày mai", "năm nay", "năm sau",
     "ngày kia", "ngày mốt", "sẽ có", "cuối tuần", "cuối tháng", "cuối năm",
@@ -43,7 +47,13 @@ def festival_activity_question(question):
 def festival_request(question, domain="FESTIVAL", *, explicit_programme_only=False):
     """Classify the requested evidence, not an unverified festival identity."""
     q = _TRIP_PREPARATION.split(festival_activity_question(question), maxsplit=1)[0]
-    q = _VISIT_FRAME.sub("", q)
+    q = _EXCLUDED_SCHEDULE.sub("", q)
+    visit = _VISIT_FRAME.match(q)
+    if visit:
+        focus = q[visit.end():]
+        if (_VISIT_BACKGROUND.search(focus)
+                and not request_phrase(focus, "lễ hội nào", "khi nào", "lịch", "diễn ra", "sự kiện nào")):
+            q = focus
     # Completed activities require evidence of actual occurrence, not a plan.
     if re.search(r"\b(?:đã (?:thực sự |thực tế )?(?:diễn ra|tổ chức|thực hiện|kết thúc)|"
                  r"vừa kết thúc|sau khi kết thúc|sau lễ hội|tổng kết|kết quả|hoạt động thực tế)\b", q):

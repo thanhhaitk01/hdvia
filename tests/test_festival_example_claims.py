@@ -23,6 +23,9 @@ def _profile(key, value, *, slot=None):
     "Thông báo ngừng tổ chức lễ hội Mẫu tại Huế.",
     "Lễ hội Mẫu ở Huế đã dừng tổ chức.",
     "Ngày 22/12/2031, lễ hội Mẫu diễn ra ở Huế.",
+    "Ngày 22-12-2031, lễ hội Mẫu diễn ra ở Huế.",
+    "Ngày 22.12.2031, lễ hội Mẫu diễn ra ở Huế.",
+    "Lễ hội Mẫu thường tổ chức vào cuối năm, nhưng năm sau sẽ hoãn.",
     "Lễ hội Mẫu diễn ra ở Huế vào tháng 9 năm 2030.",
     "Lễ hội Mẫu ở Huế không phải là lễ hội của Huế mà là lễ hội của Đà Nẵng.",
     "Lễ hội Mẫu không phải là lễ hội của Huế.",
@@ -48,6 +51,9 @@ def test_notice_never_supplies_an_example_or_its_citation(value):
 
 @pytest.mark.parametrize("value", [
     "Lễ hội Mẫu là lễ hội truyền thống ở Huế, nhưng không diễn ra vào mùa hè.",
+    "Lễ hội Mẫu gắn với Huế, thường được tổ chức vào cuối năm.",
+    "Lễ hội Mẫu gắn với Huế từ năm 1802, tổ chức vào mùa xuân hằng năm.",
+    "Lễ hội Mẫu ở Huế không được tổ chức tại cung điện mà tại bờ sông.",
     "Lễ hội Mẫu ở Huế không phải là lễ hội cung đình mà là lễ hội dân gian của Huế.",
     "Lễ hội Mẫu là lễ hội truyền thống của Huế, không chỉ là dịp giao lưu.",
     "Festival Mẫu không những gắn với Huế mà còn thu hút du khách.",

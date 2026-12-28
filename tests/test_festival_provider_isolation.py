@@ -78,6 +78,12 @@ def test_upcoming_events_still_require_matching_observation(isolated, answer_fro
     "Lễ hội nào sẽ có ở Huế?",
     "Ngày kia ở Huế có lễ hội nào?",
     "Ngày mốt ở Huế có lễ hội nào?",
+    "Năm sau tôi đi Huế xem lễ hội nào?",
+    "Năm sau tôi đi Huế thì xem được lễ hội nào?",
+    "Năm sau tôi đi Huế, khi đó có lễ hội nào không?",
+    "Tuần sau tôi đến Huế, có lễ hội nào diễn ra?",
+    "Tuần sau tôi đến Huế, lúc đó có lễ hội nào?",
+    "Tuần sau tôi đến Huế, có lễ hội nào vào tuần đó?",
     "Lễ hội nào diễn ra vào cuối tuần ở Huế?",
     "Ở Huế có những lễ hội nổi bật nào vào tháng 5?",
     "Tháng tới ở Huế có những lễ hội nào?",
@@ -132,6 +138,8 @@ def test_activity_dates_do_not_override_the_requested_background():
     ("Tháng tới hãy lập tour Huế có lễ hội truyền thống.", "ITINERARY"),
     ("Tháng tới, nếu trời mưa thì nên đi đâu thay cho lễ hội ở Huế?", "PLAN_B"),
     ("Tuần sau tôi đến Huế, lễ hội có nguồn gốc từ đâu?", "FESTIVAL"),
+    ("Tuần sau tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế.", "FESTIVAL"),
+    ("Huế có những lễ hội nào, không hỏi lịch tuần sau?", "FESTIVAL"),
     ("Tuần sau tôi đi Huế. Ý nghĩa của lễ hội Mẫu là gì?", "FESTIVAL"),
 ])
 def test_trip_window_keeps_primary_task(isolated, answer_frozen, question, intent):

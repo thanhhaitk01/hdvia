@@ -647,23 +647,31 @@ _FESTIVAL_DENIAL = re.compile(
     r"xác nhận|xác minh|kiểm chứng|ghi nhận|khẳng định|nêu|đề cập)\b")
 
 
+_RECURRING_SEASON = re.compile(
+    r"\bthường (?:được )?(?:tổ chức|diễn ra) (?:vào )?cuối (?:tuần|tháng|năm)\b")
+_HISTORICAL_ORIGIN = re.compile(
+    r"\btừ năm 1\d{3}(?=, [^.;!?]{1,75}\b(?:hằng|hàng) năm\b)")
+
+
 def _profile_candidate(text):
     return (_PROFILE_MARKER.search(text) is not None and not _PLAN.search(text)
-            and festival_request(text, explicit_programme_only=True)
+            and festival_request(_RECURRING_SEASON.sub("", text), explicit_programme_only=True)
             not in {"ANNOUNCED_PROGRAMME", "ACTUAL_OUTCOME", "IN_PROGRESS"})
 
 
 _DATED_PROGRAMME = re.compile(
-    rf"(?:{_DATE}|\bnăm [1-9]\d{{3}}\b)")
+    rf"(?:{_DATE}|\b\d{{1,2}}[.-]\d{{1,2}}[.-][1-9]\d{{3}}\b|\bnăm [1-9]\d{{3}}\b)")
 _LIMITED_NEGATION = re.compile(
     r"\b(?:không diễn ra vào mùa (?:xuân|hạ|hè|thu|đông)|"
+    r"không (?:được )?tổ chức (?:ở|tại) (?:cung điện|sân đình|quảng trường|bờ sông) "
+    r"mà (?:ở|tại) (?:cung điện|sân đình|quảng trường|bờ sông)|"
     r"không phải là lễ hội (?:cung đình|dân gian) mà là lễ hội (?:cung đình|dân gian))\b")
 
 
 def _affirmative_example(text):
     if _FESTIVAL_NOTICE.search(text):
         return False
-    if (_DATED_PROGRAMME.search(text)
+    if (_DATED_PROGRAMME.search(_HISTORICAL_ORIGIN.sub("", text))
             and re.search(r"\b(?:diễn ra|tổ chức|khai mạc|bế mạc)\b", text)):
         return False
     # Only an already stated local festival may qualify its season or genre.
