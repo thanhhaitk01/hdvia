@@ -130,6 +130,10 @@ def test_combined_route_receipt_through_answer_entrypoint_needs_exact_scope():
     for points, fact, expected in (
         (coords, "Tuyến mẫu dài 100 km, mất 2 giờ.", "LIVE"),
         (coords, "Tuyến mẫu dài 100 km.", "UNKNOWN"),
+        (coords, "Tuyến mẫu dài 90 km, khởi hành lúc 7 giờ.", "UNKNOWN"),
+        (coords, "Quãng đường 90 km. Cập nhật lúc 8 giờ 30 phút.", "UNKNOWN"),
+        (coords, "Thời gian đi 2 giờ, tốc độ tối đa 80 km/h.", "UNKNOWN"),
+        (coords, "Quãng đường: 90,5 km; thời gian di chuyển: 2 giờ 15 phút.", "LIVE"),
         (coords[::-1], "Tuyến mẫu dài 100 km, mất 2 giờ.", "UNKNOWN"),
     ):
         row = receipt(ROUTE, "ROUTE", fact, coordinates=points)

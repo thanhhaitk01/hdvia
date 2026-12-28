@@ -4,6 +4,7 @@ from contextvars import ContextVar
 from datetime import datetime, timedelta
 import os
 import re
+import unicodedata
 from copy import deepcopy
 
 from answer_focus import request_phrase
@@ -162,9 +163,26 @@ def _covered_fields(fields, required):
     combined = fields.get("scope", {}).get("fact", "")
     covered = set(fields)
     if combined and required <= {"distance", "duration"}:
-        if re.search(r"\b\d+(?:[.,]\d+)?\s*km\b", combined, re.I):
+        combined = unicodedata.normalize("NFC", combined).casefold()
+        # Free-form legacy evidence must explicitly name the quantity. Do not
+        # infer travel duration from a clock time or distance from a speed.
+        # Unclear wording should use separately approved typed receipts.
+        if ("?" in combined or re.search(r"\b(?:không|chưa|chẳng|chớ|hoặc|hay|có thể)\b", combined)):
+            return covered
+        clauses = re.split(r"(?<!\d)[.,]|[.,](?!\d)|[;\n!]", combined)
+        qualifiers = r"(?:(?:là|khoảng|xấp xỉ|ước tính|gần|hơn|tầm|dự kiến)\s+)*"
+        number = r"\d+(?:[.,]\d+)?"
+        distance = (r"\b(?:quãng đường|khoảng cách|cự ly|độ dài|chiều dài|dài)\s*"
+                    r"(?::\s*)?" + qualifiers + number
+                    + r"\s*km\b(?!\s*(?:/|mỗi\s+(?:giờ|h)\b|trên\s+(?:giờ|h)\b|per\b|[-–]\s*(?:h|giờ)\b))")
+        duration = (r"\b(?:mất|thời gian di chuyển|thời gian đi|thời gian hành trình|thời lượng(?: di chuyển| hành trình)?)\s*"
+                    r"(?::\s*)?" + qualifiers + number + r"\s*(?:giờ|phút|h)\b(?!\s*(?:/|mỗi\b|trên\b|per\b))")
+        distance_count = sum(len(re.findall(distance, clause)) for clause in clauses)
+        duration_count = sum(len(re.findall(duration, clause)) for clause in clauses
+                             if not re.search(r"\b(?:lúc|khởi hành|xuất phát|cập nhật|sáng|chiều|tối|trưa|đêm|am|pm)\b", clause))
+        if distance_count == 1:
             covered.add("distance")
-        if re.search(r"\b\d+\s*(?:giờ|phút|h)\b", combined, re.I):
+        if duration_count == 1:
             covered.add("duration")
     return covered
 

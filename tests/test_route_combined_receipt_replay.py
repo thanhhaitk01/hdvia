@@ -55,6 +55,44 @@ class CombinedRouteReceiptReplayTests(unittest.TestCase):
                 with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
                     self.assertEqual(self.answer([row])["data_status"], "UNKNOWN")
 
+    def test_clock_speed_negation_and_uncertainty_do_not_establish_route_quantities(self):
+        cases = (
+            "Tuyến mẫu dài 90 km, khởi hành lúc 7 giờ.",
+            "Quãng đường 90 km. Cập nhật lúc 8 giờ 30 phút.",
+            "Thời gian đi 2 giờ, tốc độ tối đa 80 km/h.",
+            "Tuyến mẫu dài 90 km/h, mất 2 giờ.",
+            "Tuyến mẫu dài 90 km / h, mất 2 giờ.",
+            "Quãng đường 90 km mỗi giờ, mất 2 giờ.",
+            "Tuyến mẫu không dài 90 km, mất 2 giờ.",
+            "Tuyến mẫu dài 90 km, chưa xác nhận mất 2 giờ.",
+            "Quãng đường 90 km, thời gian đi 7 giờ sáng.",
+            "Tuyến mẫu dài 90 km, mất 2 giờ hay 3 giờ?",
+            "Tuyến mẫu dài 90 km, mất 2 giờ; chưa xác nhận.",
+            "Tuyến mẫu dài 90 km; quãng đường 120 km; mất 2 giờ.",
+            "Tuyến mẫu dài 90 km; mất 2 giờ; thời gian đi 3 giờ.",
+            "Tuyến mẫu dài 90 km; mất 2 giờ/km.",
+        )
+        for fact in cases:
+            with self.subTest(fact=fact):
+                row = self.receipt(fact=fact)
+                # Test both the serving path and an independently constructed
+                # answer with the same alleged receipt.
+                alleged = dict(data_status="LIVE", subjects=recognize(QUESTION)["entities"],
+                               sources=[URL], operational_evidence=[row], answer=fact,
+                               knowledge_evidence=[])
+                with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+                    self.assertEqual(self.answer([row])["data_status"], "UNKNOWN")
+                    self.assertEqual(assess_operation(QUESTION, "ROUTE", alleged, WHEN),
+                                     "operational_coverage_incomplete")
+
+    def test_explicit_distance_and_duration_with_decimal_and_minutes(self):
+        fact = "Quãng đường: 90,5 km; thời gian di chuyển: 2 giờ 15 phút."
+        row = self.receipt(fact=fact)
+        with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+            result = self.answer([row])
+            self.assertEqual(result["data_status"], "LIVE")
+            self.assertIsNone(assess_operation(QUESTION, "ROUTE", result, WHEN))
+
     def test_coordinates_are_still_required_in_order(self):
         for coords in (None, COORDS[::-1], [[0, 0], [0, 0]]):
             with self.subTest(coords=coords):
