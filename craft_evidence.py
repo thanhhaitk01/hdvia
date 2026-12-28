@@ -57,10 +57,11 @@ def select_craft_process(question, recognition, load_rows):
         return None
     eid, name, craft = scope
     subject = _address(name) + re.escape(craft)
-    key = _text(question).removesuffix("?")
+    # Match only the equivalent forms admitted by the same exact-scope parser.
+    # Different wording must not hide a second competing claim for that scope.
     matches = [r for r in load_rows() if isinstance(r, dict) and r.get("entity_id") == eid
                and r.get("topic_id") == "topic:25" and r.get("domain") == "CULTURE"
-               and _text(r.get("question")).removesuffix("?") == key]
+               and craft_process_scope(r.get("question"), recognition) == scope]
     if len(matches) != 1:
         return None
     row = matches[0]
@@ -85,3 +86,4 @@ def select_craft_process(question, recognition, load_rows):
         return result if result and traceable(result, row) else None
     except (ValueError, TypeError, KeyError, AttributeError):
         return None
+
