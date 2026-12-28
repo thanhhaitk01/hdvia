@@ -23,7 +23,7 @@ from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_fo
 from knowledge_recognition import facet_terms, normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
 from knowledge_synthesis import (ARCHITECTURE_SCOPE_INCOMPLETE, DATED_EVENT_FACETS, dated_event_text,
-    collect_facet, render_sections,
+    collect_facet, disputed_event_year, render_sections,
     reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request,
     requested_explanation_aspect, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION)
 
@@ -1255,7 +1255,16 @@ def _selected_food_roles(rows, facts, question, answer):
     return dict(roles) if len(roles) == 2 else {}
 
 
-def _typed_value(row, job, year, *, for_guide=False):
+def _typed_value(row, job, year):
+    """A single disputed source must not reconstruct a valid evidence line."""
+    if job["facet"] in DATED_EVENT_FACETS and disputed_event_year(row):
+        return ""
+    return _facet_value(row, job, year)
+
+
+def _facet_value(row, job, year, *, for_guide=False):
+    # Keep the disputed row for collect_facet to withhold its entire slot.
+    # Removing only that row could incorrectly certify another source.
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if not has_public_evidence(row): return ""
     # The tourism database's item 16 covers Ngũ Hành Sơn alone. A city
@@ -2099,7 +2108,7 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
             facts, conflicts = ([fact] if fact else []), []
         else:
             facts, conflicts = collect_facet(
-                rows, lambda row: _typed_value(row, job, year, for_guide=plan["action"] == "GUIDE_SCRIPT"), facet)
+                rows, lambda row: _facet_value(row, job, year, for_guide=plan["action"] == "GUIDE_SCRIPT"), facet)
             # Different claim slots cannot break a tie about a single field.
             if job.get("history_field") and len(facts) > 1:
                 facts, conflicts = [], [job["history_field"]]

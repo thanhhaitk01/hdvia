@@ -191,3 +191,40 @@ def test_guide_reconstructs_the_document_before_adding_year(measure, q):
     assert result["answer"].count("2024") == 1
     assert "Theo hồ sơ, vào mùa xuân, dân làng dựng cổng." in result["answer"]
     assert "guide_draft_review_required" in verdict["failures"]
+
+
+@pytest.mark.parametrize("q,domain", CASES)
+@pytest.mark.parametrize("opening", ["Trong năm 2023, ", "Năm: 2023. ", "Tháng 5 năm 2023, "])
+def test_extended_date_disputes_do_not_hide_other_topics(measure, q, domain, opening):
+    from knowledge_cognition import _typed_value
+
+    rows = records(q, domain)
+    target = rows[2]
+    target.update(event_year=2024, valid_from="2020-03-01", value=opening + target["value"])
+    result, verdict = measure(q, domain, rows)
+    assert not verdict["ok"] and result["data_status"] == "PARTIAL"
+    assert target["value"] not in result["answer"]
+    assert "2024" not in result["answer"]
+    assert {r["claim_key"] for r in result["knowledge_evidence"]} == set(FIELDS[domain]) - {target["topic_id"]}
+    assert rows[0]["value"] in result["answer"]
+    job = {"entity": {"entity_id": target["entity_id"]}, "facet": target["topic_id"]}
+    assert not _typed_value(target, job, None)
+
+
+@pytest.mark.parametrize("q,domain", [CASES[0], CASES[8]])
+@pytest.mark.parametrize("opening", [
+    "Trong năm 2024, ", "Năm: 2024. ", "Tháng 5 năm 2024, ", "Ngày 12 tháng 5 năm 2024, ",
+    "Vào tháng 5/2024, ", "12/05/2024, ", "2024-05-12, ", "Quý II năm 2024, ",
+    unicodedata.normalize("NFD", "TRONG NĂM 2024, "),
+])
+@pytest.mark.parametrize("matches", [True, False])
+def test_calendar_headings(measure, q, domain, opening, matches):
+    rows = records(q, domain)
+    target = rows[2]
+    if not matches:
+        opening = opening.replace("2024", "2023")
+    target.update(event_year=2024, valid_from="2020-03-01", value=opening + target["value"])
+    result, verdict = measure(q, domain, rows)
+    assert verdict["ok"] is matches
+    assert result["answer"].count("2024") == int(matches)
+    assert (target["value"] in result["answer"]) is matches

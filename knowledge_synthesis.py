@@ -174,16 +174,26 @@ def _reviewed_architecture_variants(items):
 DATED_EVENT_FACETS = frozenset({"topic:12", "topic:20/ritual_practice"})
 
 
+# Restrict matching to a leading date. A publication year, comparison or
+# historical detail elsewhere in a sentence is not the event's time anchor.
+_DATE_HEADING = re.compile(
+    r"^(?:(?:vào|trong)\s+)?(?:"
+    r"(?:(?:ngày\s+[0-9]{1,2}\s+)?tháng\s+[0-9]{1,2}\s+|quý\s+(?:[1-4]|i{1,3}|iv)\s+)?"
+    r"năm(?:\s*:\s*|\s+)(?P<year>[0-9]{1,4})\b"
+    r"|(?:(?:ngày\s+)?[0-9]{1,2}[./-][0-9]{1,2}|tháng\s+[0-9]{1,2})[./-](?P<calendar>[0-9]{4})\b"
+    r"|(?P<iso>[0-9]{4})-[0-9]{2}-[0-9]{2}\b"
+    r"|(?P<label>[0-9]{4})(?=\s*[:,–—]|\s+-\s))", re.I,
+)
+
+
 def _opening_year(text):
-    """Read explicit year headings, never incidental dates in the narrative."""
     if not isinstance(text, str):
         return None
-    match = re.match(r"^(?:(?:vào\s+)?năm\s+([0-9]{1,4})\b|([0-9]{4})(?=\s*[:,–—]|\s+-\s))",
-                     unicodedata.normalize("NFC", text.strip()), re.I)
-    return int(match.group(1) or match.group(2)) if match else None
+    match = _DATE_HEADING.match(unicodedata.normalize("NFC", text.strip()))
+    return int(match.group(match.lastgroup)) if match else None
 
 
-def _disputed_event_year(row):
+def disputed_event_year(row):
     year = row.get("event_year")
     return (type(year) is int and 1 <= year <= 9999
             and _opening_year(row.get("value")) not in (None, year))
@@ -251,7 +261,7 @@ def collect_facet(rows, value_for_row, facet):
         for value,row,key in items:
             unique[key].append((value,row))
         if len(unique)!=1 or (facet in DATED_EVENT_FACETS and any(
-                _disputed_event_year(row) for _, row, _ in items)):
+                disputed_event_year(row) for _, row, _ in items)):
             conflicts.append(slot)
             continue
         key, matches = next(iter(unique.items()))
