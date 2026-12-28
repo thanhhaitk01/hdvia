@@ -338,6 +338,22 @@ def _same_name_province(index, rows, prior_words):
     return provinces[0] if len(provinces) == 1 else None
 
 
+def _fishing_village_name_missing(words, end, spans):
+    """Do not fold Cửa into của or Thọ into thờ in a possible site name."""
+    if end >= len(words) or any(a == end for a, _ in spans):
+        return False
+    if words[end] == "cua":
+        return not any(a == end + 1 for a, _ in spans)
+    if words[end] in {"nào","nao","gì","gi","có","co","và","va","hay","ở","o","tại","tai",
+                      "trong","của","ven","gần","gan","trên","tren","là","la","thuộc","thuoc",
+                      "dưới","duoi","quanh","đẹp","dep","cổ","gắn"}:
+        return False
+    return " ".join(words[end:end+2]) not in {
+        "truyền thống","truyen thong","địa phương","dia phuong","du lịch","du lich",
+        "tiêu biểu","tieu bieu","lâu đời","lau doi","nổi tiếng","noi tieng","việt nam","viet nam",
+    }
+
+
 def recognize(query):
     index,starts=build_index()
     text = unicodedata.normalize("NFC", str(query or "")).casefold()
@@ -504,6 +520,13 @@ def recognize(query):
                     if folded_words[j:j+len(category_words)]==category_words]
     for pos in range(len(folded_words)):
         if any(a<=pos<b for a,b in spans) or any(a<=pos<b for a,b in category_spans): continue
+        # A matched village already has a span. A generic fishing village is
+        # a category, but do not answer for the city when a site is unknown.
+        if (pos + 1 < len(words) and words[pos] in ("làng", "lang") and words[pos+1] in ("chài", "chai")):
+            end = pos + 2
+            if _fishing_village_name_missing(words, end, spans):
+                unresolved_specific.append(" ".join(words[pos:end]))
+            continue
         for prefix in prefixes:
             end=pos+len(prefix)
             if tuple(folded_words[pos:end])!=prefix or end>=len(folded_words): continue

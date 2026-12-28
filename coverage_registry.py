@@ -76,7 +76,11 @@ for d in DESTINATIONS:
             RECOGNIZED_PLACES[key] = dict(destination_record)
     for raw in (d.get("highlights") or []):
         landmark_key = _norm(raw)
-        if landmark_key:
+        # A highlight may repeat a catalog destination or describe a category
+        # shared by many places. Keep both as display text, without assigning
+        # the highlighting destination as their geographic parent.
+        if (landmark_key and landmark_key != "làng chài"
+                and not RECOGNIZED_PLACES.get(landmark_key, {}).get("catalog")):
             RECOGNIZED_PLACES[landmark_key] = {
                 "name": raw,
                 "province": admin_unit,

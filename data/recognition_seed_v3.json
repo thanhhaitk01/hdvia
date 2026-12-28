@@ -697,6 +697,38 @@
         "https://baotintuc.vn/tran-tro-giu-hon-lua-lang-duc-dong-chu-tuong-post539957.html"
       ],
       "identity_review": "Public sources identify this named craft village independently of the pagoda and province. Search-only qualified names; no administrative assignment, technical description, proximity, opening hours or publication authorized."
+    },
+    {
+      "id": "poi:man-thai-fishing-village",
+      "name": "Làng chài Mân Thái",
+      "type": "LANDMARK",
+      "aliases": [],
+      "topics": [
+        "topic:17"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://ttvhda.danang.gov.vn/tin-tuc/chuong-trinh-nghe-thuat-sap-dat-chu-de-ky-uc.html",
+        "https://baodanang.vn/trai-nghiem-don-nhip-cho-ca-binh-minh-tai-bai-bien-man-thai-3345547.html"
+      ],
+      "identity_review": "Only the complete fishing village name is a search identity. No administrative assignment, current activities, reuse rights or publication authorized."
+    },
+    {
+      "id": "poi:cua-van-fishing-village",
+      "name": "Làng chài Cửa Vạn",
+      "type": "LANDMARK",
+      "aliases": [],
+      "topics": [
+        "topic:17"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://travel.quangninh.gov.vn/article/lang-chai-cua-van-binh-yen-giua-vinh-thien-duong-9e4",
+        "https://www.quangninh.gov.vn/chuyen-de/diemden/Trang/ChiTietTinTuc.aspx?nid=153251"
+      ],
+      "identity_review": "Only the complete fishing village name is a search identity. No administrative assignment, current activities, reuse rights or publication authorized."
     }
   ]
 }
