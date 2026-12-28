@@ -1955,7 +1955,7 @@ class ConversationIntelligenceEngine:
                 # proximity. A missing or disabled exact relation must not
                 # fall through to the generic geography path as VERIFIED.
                 return response(result={
-                    "answer": f"Chưa có đủ chứng cứ đã đối chiếu về các địa danh/POI lân cận {entities[0]['name']}. "
+                    "answer": f"Hồ sơ hiện chưa có danh sách POI lân cận đã xác minh cho {entities[0]['name']}. "
                               "Cần xác minh từng địa danh và quan hệ vị trí trước khi đề xuất tham quan.",
                     "data_status": "UNKNOWN", "confidence": "LOW", "sources": [],
                     "knowledge_evidence": [], "scope_incomplete": True,
