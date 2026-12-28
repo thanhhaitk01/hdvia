@@ -178,9 +178,13 @@ DATED_EVENT_FACETS = frozenset({"topic:12", "topic:20/ritual_practice"})
 # historical detail elsewhere in a sentence is not the event's time anchor.
 _DATE_HEADING = re.compile(
     # Qualify only a leading calendar period, never dates inside source notes.
-    r"^(?:(?:vào|trong)\s+)?"
-    r"(?:(?:đầu|giữa|cuối|nửa\s+(?:đầu|cuối))\s+(?=(?:năm|tháng|quý)\b))?(?:"
-    r"(?:(?:ngày\s+[0-9]{1,2}\s+)?tháng\s+[0-9]{1,2}\s+|quý\s+(?:[1-4]|i{1,3}|iv)\s+)?"
+    r"^(?:(?:vào|trong|khoảng)\s+)?"
+    # A part of a period can qualify a whole year, a quarter or a month.
+    # Deliberately do not scan through source attribution or publication text.
+    r"(?:(?:(?:nửa|(?:những|các)\s+(?:ngày|tuần|tháng))\s+)?(?:đầu|giữa|cuối)\s+)?"
+    r"(?:"
+    r"(?:(?:ngày\s+[0-9]{1,2}\s+)?tháng\s+[0-9]{1,2}\s+"
+    r"|quý\s+(?:[1-4]|i{1,3}|iv)\s+|mùa\s+(?:xuân|hạ|hè|thu|đông)\s+)?"
     r"năm(?:\s*:\s*|\s+)(?P<year>[0-9]{1,4})\b"
     r"|(?:(?:ngày\s+)?[0-9]{1,2}[./-][0-9]{1,2}|tháng\s+[0-9]{1,2})[./-](?P<calendar>[0-9]{4})\b"
     r"|(?P<iso>[0-9]{4})-[0-9]{2}-[0-9]{2}\b"

@@ -218,6 +218,8 @@ def test_extended_date_disputes_do_not_hide_other_topics(measure, q, domain, ope
     "Trong năm 2024, ", "Năm: 2024. ", "Tháng 5 năm 2024, ", "Ngày 12 tháng 5 năm 2024, ",
     "Vào tháng 5/2024, ", "12/05/2024, ", "2024-05-12, ", "Quý II năm 2024, ",
     "Đầu năm 2024, ", "Vào giữa năm 2024, ", "Cuối năm 2024, ",
+    "Những ngày đầu năm 2024, ", "Các tháng cuối năm 2024, ",
+    "Khoảng cuối năm 2024, ", "Mùa xuân năm 2024, ", "Vào mùa hè năm 2024, ",
     "Trong nửa đầu năm 2024, ", "Vào cuối tháng 5 năm 2024, ", "Giữa quý II năm 2024, ",
     unicodedata.normalize("NFD", "VÀO CUỐI NĂM 2024, "),
     unicodedata.normalize("NFD", "TRONG NĂM 2024, "),
@@ -241,6 +243,7 @@ def test_calendar_headings(measure, q, domain, opening, matches):
 
 @pytest.mark.parametrize("q,domain", [CASES[0], CASES[8]])
 @pytest.mark.parametrize("context", [
+    "Tài liệu công bố đầu năm 2025 ghi nhận rằng ", "Theo báo cáo mùa xuân năm 2023, ",
     "Theo tài liệu xuất bản cuối năm 2023, ", "Năm xuất bản: 2023. ",
     "Giữa hai đợt khảo sát năm 2023, ", "Đầu sách xuất bản năm 2023. ",
 ])
