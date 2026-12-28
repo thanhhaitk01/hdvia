@@ -45,7 +45,7 @@ def test_exact_domestic_decision_keeps_unchanged_evidence(q, answer_frozen):
 
 @pytest.fixture(params=["decision", "rank"])
 def job(request):
-    return dict(history_field=request.param, history_subject=SITE.lower(), facet="topic:16",
+    return dict(active_rank_query=True, history_field=request.param, history_subject=SITE.lower(), facet="topic:16",
                 entity={"name": SITE, "entity_id": ID, "is_geographic": True})
 
 
@@ -115,3 +115,56 @@ def test_competing_decision_numbers_cannot_be_arbitrated(answer_frozen):
             result = answer_frozen(q, records)
             assert result["data_status"] != "VERIFIED"
             assert not result["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("query", [
+    *[f"Quyết định nào xếp hạng Cầu Rồng {tail} là di tích quốc gia đặc biệt?"
+      for tail in ("cũ", "số 2", "và Cổng Mẫu", "ở huyện Mẫu", "hoặc Cổng Đông")],
+    "Cầu Rồng được xếp hạng di tích quốc gia đặc biệt theo Quyết định 456/QĐ-TTg?",
+    "Quyết định nào xếp hạng Cầu Rồng là di tích quốc gia đặc biệt đã bị thu hồi?",
+    "Cầu Rồng và Cổng Mẫu được xếp hạng di tích quốc gia đặc biệt vào năm nào?",
+    "Cầu Rồng được xếp hạng di tích quốc gia đặc biệt khi nào và do ai quản lý?",
+])
+def test_do_not_truncate_subject_or_requested_action(query, answer_frozen):
+    with offline():
+        result = answer_frozen(query, [example()])
+    assert result["data_status"] != "VERIFIED"
+    assert not result["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("change", [
+    {"valid_from": "2999-01-01"}, {"valid_from": "bad date"}, {"conflicts": ["other"]},
+    {"conflict_count": 1}, {"decision_number": "456/QĐ-TTg"}, {"decision_date": "2022-01-01"},
+])
+def test_require_current_consistent_sources_and_record(change, job):
+    row = example()
+    assert not historical_assertion(dict(row, **change), job)
+    row["provenance"][0].update(change)
+    assert not historical_assertion(row, job)
+
+
+@pytest.mark.parametrize("change", [
+    {"date_issued": "2023-02-28"}, {"source": "Cơ quan khác"}, {"conflict_count": 1},
+    {"valid_from": "2999-01-01"}, {"date_issued": None}, {"topic_id": "topic:27"},
+])
+def test_duplicate_current_citation_must_agree_in_any_order(change, job):
+    row = example()
+    item, = row["provenance"]
+    alt = dict(item, **change)
+    for order in ([item, alt], [alt, item]):
+        assert not historical_assertion(dict(row, provenance=order), job)
+    assert historical_assertion(dict(row, provenance=[item, dict(item)]), job)
+
+
+def test_untied_secondary_source_cannot_corroborate(job):
+    row = example()
+    url = "https://example.invalid/secondary"
+    row["sources"].append(url)
+    assert not historical_assertion(row, job)
+    secondary = dict(row["provenance"][0], url=url, source="Danh mục", date_issued=None, revision=1)
+    row["provenance"].append(secondary)
+    assert not historical_assertion(row, job)
+    secondary["revision"] = 2
+    assert historical_assertion(row, job)
+    secondary["publication_authorized"] = False
+    assert not historical_assertion(row, job)

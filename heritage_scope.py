@@ -98,6 +98,18 @@ def heritage_plan(query, masked, recognition):
                 add("topic:16", "decision", "số quyết định xếp hạng trong nước", rank, site)
             if not decision or re.search(r"\b(?:nam nao|nam may|khi nao|thoi diem nao)\b", text):
                 add("topic:16", "rank", "năm xếp hạng di tích quốc gia", rank, site)
+            # A recognized span can be a prefix of another site. Limit the
+            # active decision shortcut to complete single-field requests.
+            title = re.escape(_fold(site))
+            designation = r"di tich quoc gia dac biet"
+            direct = rf"{title} duoc xep hang {designation} "
+            for job in jobs:
+                if job["history_field"] == "decision":
+                    job["active_rank_query"] = bool(re.fullmatch(
+                        rf"(?:quyet dinh nao xep hang {title} la {designation}|{direct}theo quyet dinh nao)", text))
+                elif job["history_field"] == "rank":
+                    job["active_rank_query"] = bool(re.fullmatch(
+                        direct + r"(?:vao )?(?:nam nao|nam may|khi nao)", text))
     if not jobs:
         return None
     if re.search(r"\b(?:(?:khong|chua) (?:duoc|phai|ghi|co|xep)|truoc nam|sau nam)\b|\b\d{4}\b", text):
@@ -134,10 +146,12 @@ def _active_rank_decision(row, job):
     from datetime import date
     from unicodedata import normalize as unicode_normalize
     from knowledge_claims import claim_citations, has_public_evidence
+    from source_freshness import temporal_status
 
     entity = job["entity"]
     name = entity.get("name")
-    if (job.get("hold") or job.get("facet") != "topic:16" or row.get("topic_id") != "topic:16"
+    if (job.get("hold") or job.get("active_rank_query") is not True
+            or job.get("facet") != "topic:16" or row.get("topic_id") != "topic:16"
             or entity.get("is_geographic") is not True or row.get("domain") != "HERITAGE"
             or row.get("entity_id") != entity.get("entity_id") or row.get("related_entity_id")
             or not isinstance(name, str) or not name or row.get("entity") != name
@@ -153,7 +167,7 @@ def _active_rank_decision(row, job):
         return False
     match = re.fullmatch(
         r"Ngày ([0-9]{2})/([0-9]{2})/([1-9][0-9]{3}), Thủ tướng Chính phủ xếp hạng "
-        r"([^.,;!?\n]+) là di tích quốc gia đặc biệt theo Quyết định [1-9][0-9]{0,5}/QĐ-TTg\.",
+        r"([^.,;!?\n]+) là di tích quốc gia đặc biệt theo Quyết định ([1-9][0-9]{0,5}/QĐ-TTg)\.",
         unicode_normalize("NFC", row["value"]))
     if not match or match[4].replace("–", "-").casefold() != site.casefold():
         return False
@@ -163,15 +177,43 @@ def _active_rank_decision(row, job):
         return False
     if issued > date.today() or row["event_year"] != issued.year or row.get("event_date") != issued.isoformat():
         return False
-    # An undated secondary source may corroborate, never supply the official date.
-    dated = [item for item in claim_citations(row) if item.get("date_issued") is not None]
-    return bool(dated) and all(
-        item.get("status") == "VERIFIED" and item["date_issued"] == issued.isoformat()
-        and item.get("source") == "Thủ tướng Chính phủ"
-        and type(item.get("revision")) is int
-        and all(item.get(key) == row.get(key) for key in ("entity_id", "topic_id", "revision"))
-        for item in dated
-    )
+
+    def consistent(record):
+        return (not record.get("conflicts") and not record.get("conflict_count")
+                and record.get("decision_date", issued.isoformat()) == issued.isoformat()
+                and record.get("decision_number", match[5]) == match[5]
+                and temporal_status(record) == "CURRENT_OR_UNDATED")
+
+    if not consistent(row):
+        return False
+    # Validate every record for the cited revision before URL deduplication.
+    # The order of conflicting copies must never select an official date.
+    cited = {(item.get("url") or item.get("source_url")): item for item in claim_citations(row)}
+    if any(not isinstance(url, str) or url not in cited for url in row["sources"]):
+        return False
+    if any(item.get("revision") != row["revision"] for item in cited.values()):
+        return False
+    dated = False
+    for item in row["provenance"]:
+        if not isinstance(item, dict):
+            return False
+        url = item.get("url") or item.get("source_url")
+        if not isinstance(url, str) or url not in row["sources"]:
+            continue
+        if url not in cited or type(item.get("revision")) is not int:
+            return False
+        if item["revision"] < row["revision"]:
+            continue
+        if (not consistent(item) or item.get("status") != "VERIFIED"
+                or item.get("related_entity_id") or item.get("publication_authorized", True) is not True
+                or any(item.get(k) != row[k] for k in ("entity_id", "topic_id", "revision"))
+                or any(item.get(k) != cited[url].get(k) for k in ("date_issued", "source"))):
+            return False
+        if item.get("date_issued") is not None:
+            if item["date_issued"] != issued.isoformat() or item.get("source") != "Thủ tướng Chính phủ":
+                return False
+            dated = True
+    return dated
 
 
 def historical_assertion(row, job):
