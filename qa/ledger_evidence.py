@@ -156,7 +156,7 @@ def _records(batch, stmt):
             if asset.get("inventory_review") is not None:
                 _require(_instant(asset["inventory_review"]["reviewed_at"]) <= start)
                 continue
-            _require(_valid_asset(asset,row["entity_id"],allowed,start)
+            _require(_valid_asset(asset,row["entity_id"],allowed,start,checked_at=checked)
                      and _digest(asset["original_sha256"]) and type(asset["byte_count"]) is int
                      and asset["byte_count"]>0 and end <= _instant(asset["rights_valid_to"])
                      and asset["content_review"]["original_sha256"]==asset["original_sha256"])

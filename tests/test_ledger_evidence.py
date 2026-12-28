@@ -126,6 +126,25 @@ def test_still_requires_real_evidence_contract(sample,fault):
             pytest.fail("invalid records admitted")
 
 
+def test_ledger_rejects_capture_after_inventory_before_serving(sample):
+    prepare, at, _ = sample
+    data = fake_records(at)
+    row = data["media_receipts"][0]
+    video = next(a for a in row["assets"] if a["kind"] == "video")
+    # Same testing key and receipt before changing the chronology.
+    receive(prepare(data), at)
+    row["checked_at"] = (at - timedelta(minutes=30)).isoformat()
+    video["content_review"]["reviewed_at"] = (at - timedelta(minutes=10)).isoformat()
+    video["captured_at"] = (at - timedelta(minutes=20)).isoformat()
+    video["content_review"]["capture_sha256"] = digest({
+        key: video[key] for key in ("media_id", "revision", "captured_at")
+    })
+    row["inventory_sha256"] = digest(row["assets"])
+    signed = prepare(data)
+    with pytest.raises(ValueError):
+        receive(signed, at)
+
+
 def test_cannot_mix_replay(sample):
     prepare,at,_=sample
     prepare()

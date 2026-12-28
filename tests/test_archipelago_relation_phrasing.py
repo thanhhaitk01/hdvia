@@ -68,15 +68,45 @@ def test_archipelago_requires_consistent_parent_and_bound_provenance(answer_froz
     "không thuộc TP.Hải Phòng.",
     "không nằm trên địa bàn thành phố Hải Phòng.",
     "không còn trực thuộc thành phố Hải Phòng.",
+    "không thuộc về thành phố Hải Phòng.",
+    "không hề thuộc thành phố Hải Phòng.",
+    "không phải là một quần đảo thuộc thành phố Hải Phòng.",
+    "không nằm trong phạm vi hành chính của thành phố Hải Phòng.",
+    "chẳng hề nằm trong địa giới hành chính của TP.Hải Phòng.",
+    "không còn là một cụm đảo trực thuộc TP. Hải Phòng.",
+    "là một quần đảo không thuộc quyền quản lý hành chính của Hải Phòng.",
 ])
-def test_archipelago_rejects_direct_conflict_for_same_parent(answer_frozen, denial):
+@pytest.mark.parametrize("prompt", [CASE.question, "Quần đảo Cát Bà thuộc thành phố nào?"])
+def test_archipelago_rejects_direct_conflict_for_same_parent(answer_frozen, denial, prompt):
     row = _sample("nằm trên địa bàn thành phố Hải Phòng.")
     other = dict(_sample(denial), knowledge_id="mock:archipelago:denial")
     with offline():
         for rows in ([row, other], [other, row]):
-            result = answer_frozen(CASE.question, rows)
+            result = answer_frozen(prompt, rows)
             assert result["data_status"] == "UNKNOWN" and not result["knowledge_evidence"]
         for ignored in (dict(other, status="REVOKED"), _sample("không thuộc thành phố Đà Nẵng.", "adm:48")):
-            result = answer_frozen(CASE.question, [row, ignored])
+            result = answer_frozen(prompt, [row, ignored])
             assert result["data_status"] == "VERIFIED" and result["answer"] == row["value"]
+        assert answer_frozen(prompt, [other])["data_status"] == "UNKNOWN"
 
+
+@pytest.mark.parametrize("detail", [
+    "không thuộc về thành phố Hải Phòng?",
+    "không chỉ thuộc thành phố Hải Phòng.",
+    "không nằm trên tuyến phà của thành phố Hải Phòng.",
+    "không phải là một điểm du lịch thuộc thành phố Hải Phòng.",
+    "không có chuyến tàu từ thành phố Hải Phòng.",
+    "không thuộc thành phố Hải Phòng vào thời điểm năm 1910.",
+    "không thuộc quyền quản lý của doanh nghiệp ở TP.Hải Phòng.",
+    "không phải không thuộc thành phố Hải Phòng.",
+    "không thuộc về thành phố Đà Nẵng.",
+    "thuộc về thành phố Hải Phòng.",
+])
+def test_other_statements_do_not_change_approved_relation(answer_frozen, detail):
+    row = _sample("thuộc TP.Hải Phòng.")
+    unrelated = dict(_sample(detail), knowledge_id="mock:archipelago:context")
+    with offline():
+        result = answer_frozen(CASE.question, [unrelated, row])
+        assert result["data_status"] == "VERIFIED" and result["answer"] == row["value"]
+        assert [r["claim_ids"] for r in result["knowledge_evidence"]] == [[row["knowledge_id"]]]
+        assert answer_frozen(CASE.question, [unrelated])["data_status"] == "UNKNOWN"

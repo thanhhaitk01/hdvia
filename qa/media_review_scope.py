@@ -113,7 +113,7 @@ def _bound_finding(row, eid, instant):
                  (row.get('state') == 'QUARANTINED' and decision == 'WRONG_SUBJECT')))
 
 
-def _valid_asset(asset, entity_id, allowed, instant):
+def _valid_asset(asset, entity_id, allowed, instant, *, checked_at):
     # An inventory finding disputes the asset itself. Never fall back to an
     # earlier display approval on a contradictory or malformed record. The
     # inventory path separately checks the decision, binding and timestamp.
@@ -129,6 +129,12 @@ def _valid_asset(asset, entity_id, allowed, instant):
     check = asset.get('content_review') or {}
     binding = _binding(asset)
     reviewed = _instant(check.get('reviewed_at'))
+    # Capture is optional outside newest-file comparisons. When supplied it
+    # must be timezone-aware and precede or coincide with both inspections.
+    if 'captured_at' in asset:
+        capture = _instant(asset['captured_at'])
+        if not capture or not reviewed or capture > min(checked_at, reviewed):
+            return False
     until = _instant(asset.get('rights_valid_to'))
     return (check.get('state') == 'EXACT_CONTENT_CONFIRMED' and check.get('binding_sha256') == _digest(binding)
             and bool(reviewed and reviewed <= instant and until and instant < until))
@@ -154,7 +160,7 @@ def _receipt_result(question, receipt, allowed, instant):
             or any(r.get('inventory_review') is not None and not _bound_finding(r, eid, instant)
                    for r in records)):
         return None
-    checked = [asset for asset in records if _valid_asset(asset, eid, allowed, instant)]
+    checked = [asset for asset in records if _valid_asset(asset, eid, allowed, instant, checked_at=captured)]
     if is_inventory_request(question):
         # The digest above covers the entire mixed snapshot. Count only
         # photos in this answer. Videos are still checked for other requests.
@@ -194,10 +200,7 @@ def _receipt_result(question, receipt, allowed, instant):
             if asset['kind'] not in required:
                 continue
             capture = _instant(asset.get('captured_at'))
-            # The displayed file must already exist both when this inventory
-            # was checked and when the reviewer inspected the exact content.
-            reviewed = _instant(asset['content_review'].get('reviewed_at'))
-            if (not capture or not reviewed or capture > min(captured, reviewed)
+            if (not capture
                     or asset.get('capture_basis') != 'SOURCE_CAPTURE_METADATA'
                     or asset.get('content_review', {}).get('capture_sha256') != _digest({
                         'media_id': asset['media_id'], 'revision': asset['revision'], 'captured_at': asset.get('captured_at')})):

@@ -751,6 +751,23 @@ def archipelago_location_question(question, entity):
     return _archipelago_location_match(question, entity) is not None
 
 
+# Extra denial forms only veto a matching, traceable administrative relation.
+# They never expand the affirmative wording eligible to answer a question.
+_ARCHIPELAGO_NOUN = r"(?:một )?(?:quần đảo|cụm đảo)"
+_ARCHIPELAGO_LOCATION = (
+    r"(?:(?:thuộc|ở|tại|nằm ở|nằm tại|nằm trong|trực thuộc)"
+    r"(?: (?:địa phận|địa bàn|vùng biển)(?: của)?)?|nằm trên địa bàn(?: của)?)"
+)
+_ARCHIPELAGO_AFFIRMATION = rf"(?:là {_ARCHIPELAGO_NOUN} )?{_ARCHIPELAGO_LOCATION}"
+_ARCHIPELAGO_DENIAL = (
+    rf"(?:là {_ARCHIPELAGO_NOUN} )?"
+    r"(?:(?:không|chẳng|chả)(?: hề)?(?: còn)?|chưa(?: từng| bao giờ)?|đâu có) "
+    rf"(?:phải )?(?:là {_ARCHIPELAGO_NOUN} )?"
+    rf"(?:{_ARCHIPELAGO_LOCATION}|thuộc về|thuộc quyền quản lý hành chính của"
+    r"|(?:nằm trong|thuộc) (?:phạm vi|địa giới) hành chính(?: của)?)"
+)
+
+
 def select_archipelago_location(question, entity, load_rows):
     """Read the exact reviewed archipelago-to-province relation."""
     from province_data import CURRENT_BY_CODE
@@ -776,13 +793,7 @@ def select_archipelago_location(question, entity, load_rows):
             continue
         name = re.sub(r"^(?:tỉnh|thành phố) ", "", _fact_text(province["name"]))
         qualifier = r"(?:thành phố |tp |tp\. ?)?" if province["type"] == "thành phố" else r"(?:tỉnh )?"
-        # Only "nằm trên địa bàn" establishes this administrative relation.
-        # Bare "nằm trên" can describe a physical feature instead.
-        relation = (r" (?:là (?:một )?(?:quần đảo|cụm đảo) )?"
-                    r"(?P<denied>(?:không(?: còn)?|chưa) )?"
-                    r"(?:(?:thuộc|ở|tại|nằm ở|nằm tại|nằm trong|trực thuộc) "
-                    r"(?:(?:địa phận|địa bàn|vùng biển) (?:của )?)?|nằm trên địa bàn (?:của )?)"
-                    + qualifier)
+        relation = rf" (?:{_ARCHIPELAGO_AFFIRMATION}|(?P<denied>{_ARCHIPELAGO_DENIAL})) " + qualifier
         value = row.get("value")
         if not isinstance(value, str) or re.search(r"[?？]", value):
             continue
