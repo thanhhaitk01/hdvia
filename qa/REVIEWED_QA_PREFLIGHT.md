@@ -177,6 +177,9 @@ Tùy chọn này bị chặn trên CI. Mỗi phiếu chỉ vào một nhóm.
 
 * `REVIEW_EXACT_QUESTION` dành cho một câu chưa đạt trùng nguyên văn và
   không cần ngữ cảnh. Người duyệt vẫn phải kiểm tra chủ thể, thời kỳ và nguồn.
+* `REVIEW_INSCRIPTION_SCOPE` nối hai cách hỏi năm ghi danh của cùng một
+  di sản khi khớp tên đã đăng ký, mã chủ thể và đường dẫn UNESCO. Cần đọc
+  lại nguồn và kiểm tra quyền sử dụng. Việc nối phiếu không xác nhận năm.
 * `REVIEW_RELATED_DOMAIN` gom việc theo địa điểm và lĩnh vực. Đây chỉ là gợi ý
   cho biên tập viên, không xác nhận phiếu trả lời được câu hỏi.
 * `REVIEW_ORIGINAL_SCOPE` giữ phiếu ở phạm vi gốc để kiểm tra riêng.

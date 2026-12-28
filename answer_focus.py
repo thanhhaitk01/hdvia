@@ -82,7 +82,15 @@ _BEFORE_SERVING = r"trước(?: khi)? (?:ăn|dùng|thưởng thức)"
 _SERVING_BEFORE = re.compile(rf"\b(?:{_BEFORE_SERVING}|{_SERVING_OPERATION}(?: đều)? trước(?: hay không| không|$))\b")
 _SERVING_UNCERTAIN = re.compile(r"\b(?:chưa rõ|chưa biết|chưa xác nhận|không rõ|không biết|nếu|có thể)\b")
 FOOD_ALLERGY_GAP = "thành phần và nguy cơ tiếp xúc chéo với chất gây dị ứng"
+_PRODUCE_AND_DISH = tuple(
+    first + " và " + second
+    for dish in ("món ăn", "đặc sản", "món ngon")
+    for produce in ("nông sản", "sản vật")
+    for first, second in ((dish, produce), (produce, dish))
+)
 FOOD_REQUIREMENTS = {
+    "local_produce": ("sản vật riêng của địa phương ngoài các món ăn",
+                      "Cần đối chiếu thêm nguồn về sản vật của đúng địa bàn."),
     "food_ingredients": ("thành phần hoặc sự hiện diện của nguyên liệu được hỏi",
                          "Cần hỏi nơi chế biến về nguyên liệu của đúng món và phần ăn cụ thể."),
     "food_allergy": (FOOD_ALLERGY_GAP,
@@ -193,6 +201,10 @@ def required_food_checks(text):
         if not clause:
             continue
         asks = prepared_phrase_matcher(clause)
+        # Only independent coordinated nouns. A dish example is not
+        # evidence of local production. Alternatives keep their original scope.
+        if asks(*_PRODUCE_AND_DISH):
+            required.add("local_produce")
         composition = serving and asks("nguyên liệu gồm", "thành phần gồm", "thành phần chính là",
                                       "thành phần món gồm", "làm từ những gì")
         if _INGREDIENT_PRESENCE.search(clause) or composition or asks(

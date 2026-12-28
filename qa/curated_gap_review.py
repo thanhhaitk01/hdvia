@@ -1,11 +1,12 @@
 """Join internal review notes to gaps AFTER scoring. No answer or write path."""
 from collections import Counter, defaultdict
 import re
+from urllib.parse import urlsplit
 
 from qa import curated_knowledge as notes
 from qa.score_policy import TOTAL, REFERENCE_TOTAL, summary
 from qa.selfqa_quality_gate import _counts, _verify_content_binding, evaluation_identity
-from selfqa_catalog import CATALOG_SHA, PLACES, catalog, fingerprint
+from selfqa_catalog import CATALOG_SHA, PLACES, catalog, fingerprint, reference_catalog
 
 
 def _checked_gaps(score, sha, tree):
@@ -48,7 +49,40 @@ def _editorial_groups(missing):
     return groups
 
 
+def _inscription_leads(cards, exact):
+    """Match open year questions about one registered property, never the proposed answer."""
+    from answer_recovery import _HERITAGE, _inscription_request
+    from qa.reference_source_registry import URLS
+
+    def property_key(question):
+        request = _inscription_request(question)
+        if request and request[1] is None:
+            return _HERITAGE.get(request[0])
+
+    pending = {}
+    for code, question, context in reference_catalog():
+        if (not context and code.startswith("unesco-")
+                and exact.get(fingerprint(question)) == [("reference", code)]):
+            key = property_key(question)
+            if key and code == "unesco-" + key[0]:
+                pending[key] = code
+    matches = defaultdict(list)
+    for card in cards:
+        if (card["domain"] != "HERITAGE_INSCRIPTION" or card["topic_id"] != "topic:16/inscription"
+                or card["event_year"] is not None):
+            continue
+        key = property_key(card["question"])
+        if key not in pending or card["entity_id"] != key[1]:
+            continue
+        code = pending[key]
+        urls = [row["url"] for row in card["sources"] if urlsplit(row["url"]).hostname == "whc.unesco.org"]
+        if len(urls) == 1 and urls[0] in (URLS[code], URLS[code] + "/"):
+            matches[code].append(card["review_id"])
+    return {ids[0]: code for code, ids in matches.items() if len(ids) == 1}
+
+
 def _routes(cards, exact, groups):
+    inscriptions = _inscription_leads(cards, exact)
     frequencies = Counter(fingerprint(c["question"]) for c in cards)
     for card in cards:
         notes._require(notes.lookup(cards, place=card["entity"], topic=card["topic_id"],
@@ -60,6 +94,9 @@ def _routes(cards, exact, groups):
                 and (card["event_year"] is None or re.search(r"\b%s\b" % card["event_year"], card["question"]))):
             kind, case_id = matches[0]
             yield dict(item, action="REVIEW_EXACT_QUESTION", **{kind: case_id})
+            continue
+        if not matches and frequencies[key] == 1 and card["review_id"] in inscriptions:
+            yield dict(item, action="REVIEW_INSCRIPTION_SCOPE", reference=inscriptions[card["review_id"]])
             continue
         numbers = groups.get((card["entity_id"], card["domain"]))
         if (numbers and not matches and card["event_year"] is None
