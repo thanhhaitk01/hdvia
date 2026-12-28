@@ -1936,20 +1936,31 @@ class ConversationIntelligenceEngine:
 
         if (primary == "GEOGRAPHY" and len(entities) == len(places) == 1
                 and not non_geo and not compared and not operational_parts
-                and _published_cognition_enabled() and shared_knowledge_authority()):
+                and set(requested) <= {"geography"}):
             from answer_focus import operational_focus
 
             if operational_focus(q, primary, places=places) == ["NEARBY_POI"]:
-                from answer_recovery import select_nearby_relation
-                from knowledge_layer import load_typed_claims
-                stopped = stopped_review_enabled()
-                if stopped or os.environ.get("HDVIA_AUTOMATION_STOP") == "0":
-                    nearby = select_nearby_relation(q, entities[0], load_typed_claims)
-                    if stopped:
-                        nearby = stopped_reference_answer(nearby)
-                    if nearby:
-                        nearby["data_status"] = "REFERENCE"
-                        return response(result=nearby, subjects=entities)
+                if _published_cognition_enabled() and shared_knowledge_authority():
+                    from answer_recovery import select_nearby_relation
+                    from knowledge_layer import load_typed_claims
+                    stopped = stopped_review_enabled()
+                    if stopped or os.environ.get("HDVIA_AUTOMATION_STOP") == "0":
+                        nearby = select_nearby_relation(q, entities[0], load_typed_claims)
+                        if stopped:
+                            nearby = stopped_reference_answer(nearby)
+                        if nearby:
+                            nearby["data_status"] = "REFERENCE"
+                            return response(result=nearby, subjects=entities)
+                # Catalog highlights and administrative records do not establish
+                # proximity. A missing or disabled exact relation must not
+                # fall through to the generic geography path as VERIFIED.
+                return response(result={
+                    "answer": f"Chưa có đủ chứng cứ đã đối chiếu về các địa danh/POI lân cận {entities[0]['name']}. "
+                              "Cần xác minh từng địa danh và quan hệ vị trí trước khi đề xuất tham quan.",
+                    "data_status": "UNKNOWN", "confidence": "LOW", "sources": [],
+                    "knowledge_evidence": [], "scope_incomplete": True,
+                    "answer_scope_gaps": ["địa danh lân cận đã xác minh"],
+                }, subjects=entities)
 
         # A location lookup is not a request for nearby POIs. Use only the
         # exact current province record; this is dated reference, not live data.
