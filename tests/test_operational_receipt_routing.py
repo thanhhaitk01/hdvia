@@ -242,13 +242,15 @@ def _route_replays():
 class RouteEngineRegression(unittest.TestCase):
     """Run under the data job's unittest selection, using the isolated module fixture."""
 
-    def check_route(self, request_text, fact, valid, *, reverse=False, grade=False):
+    def check_route(self, request_text, fact, valid, *, reverse=False, grade=False, pair=None):
         from qa.operational_evidence import assess_operation
 
-        q = f"Từ Huế đến Đà Nẵng {request_text}?"
+        q = request_text if pair else f"Từ Huế đến Đà Nẵng {request_text}?"
+        pair = pair or ("Huế", "Đà Nẵng")
+        ids = {"Huế": "dst:hue", "Đà Nẵng": "dst:da-nang"}
         entities = recognize(q)["entities"]
-        self.assertEqual([e["entity_id"] for e in entities], ["dst:hue", "dst:da-nang"])
-        coords = [list(CACHED_PLACES_BY_NAME[name][1:]) for name in ("huế", "đà nẵng")]
+        self.assertEqual([e["entity_id"] for e in entities], [ids[name] for name in pair])
+        coords = [list(CACHED_PLACES_BY_NAME[name.casefold()][1:]) for name in pair]
         self.assertEqual(_coordinates(entities), coords)
         row = receipt(q, "ROUTE", fact, coordinates=coords[::-1] if reverse else coords)
         alleged = dict(data_status="LIVE", subjects=entities, sources=[URL],
@@ -273,6 +275,42 @@ class RouteEngineRegression(unittest.TestCase):
         for index, (question, fact, valid) in enumerate(cases, 1):
             with self.subTest(index=index, question=question, fact=fact):
                 self.check_route(question, fact, valid, reverse=index == 6, grade=19 <= index <= 38)
+
+    def test_place_mentions_between_action_and_question(self):
+        from answer_focus import route_request_fields
+        from unittest.mock import patch
+
+        start, end = "Xe xuất phát lúc 7 giờ.", "Tới nơi lúc 9 giờ."
+        for pair in (("Huế", "Đà Nẵng"), ("Đà Nẵng", "Huế")):
+            a, b = pair
+            for q in (
+                f"Từ {a} đến {b} xe xuất phát lúc mấy giờ và đến nơi lúc mấy giờ?",
+                f"Xe xuất phát từ {a} lúc mấy giờ và đến nơi lúc mấy giờ tại {b}?",
+                f"Xe ở {a} xuất phát lúc mấy giờ và đến {b} lúc mấy giờ?",
+                f"Xe xuất phát từ {a} lúc mấy giờ và đến {b} lúc mấy giờ?",
+                f"Mấy giờ xe xuất phát từ {a} và mấy giờ tới {b}?",
+                f"Mấy giờ xe xuất phát từ {a} và tới {b} lúc mấy giờ?",
+                f"Xe rời bến ở {a} lúc mấy giờ và mấy giờ tới {b}?",
+                f"Xe khởi hành ở {a} lúc mấy giờ và tới {b} lúc mấy giờ?",
+            ):
+                for fact, valid in ((start + " " + end, True), (start, False), (end, False)):
+                    with self.subTest(q=q, fact=fact):
+                        self.assertEqual(route_request_fields(q), {"departure", "arrival"})
+                        self.check_route(q, fact, valid, pair=pair)
+                with self.subTest(q=q, fact=None), patch("conversation_engine.OPEN_API_ADAPTER.route") as route:
+                    result = answer(q)
+                    route.assert_not_called()
+                    self.assertEqual(result["data_status"], "UNKNOWN")
+                    self.assertEqual(result["answer_scope_gaps"], ["giờ khởi hành", "giờ đến nơi"])
+            for q, fact, field in (
+                (f"Từ {a} đến {b} mấy giờ xe xuất phát?", start, "departure"),
+                (f"Xe từ {a} tới {b} lúc mấy giờ?", end, "arrival"),
+                (f"Xe khởi hành từ {a} lúc 7 giờ và đến {b} lúc mấy giờ?", end, "arrival"),
+                (f"Xe xuất phát từ {a} lúc mấy giờ và tới {b} lúc 9 giờ?", start, "departure"),
+            ):
+                with self.subTest(q=q, fact=fact):
+                    self.assertEqual(route_request_fields(q), {field})
+                    self.check_route(q, fact, True, pair=pair)
 
     def test_single_quantity_and_context(self):
         for question, fact, valid in (

@@ -136,10 +136,37 @@ _ROUTE_OTHER = re.compile(
 )
 
 
+def _route_clock_text(question, text):
+    """Keep the two local mention spans as bounded slots inside clock questions."""
+    if not (re.search(rf"\b{_ROUTE_CLOCK_QUESTION}\b", text)
+            and re.search(r"\b(?:den|toi)\b", text)):
+        return text
+    from knowledge_recognition import recognize
+
+    result = recognize(question)
+    places = result.get("entities", ())
+    spans = result.get("mention_spans", ())
+    if (result.get("ambiguities") or result.get("unresolved_specific")
+            or len(places) != 2 or len(spans) != 2
+            or not all(p.get("is_geographic") for p in places)
+            or [s["entity_id"] for s in spans] != [p["entity_id"] for p in places]):
+        return text
+    words = text.split()
+    for span in reversed(spans):
+        words[span["start"]:span["end"]] = ["@place"]
+    text = " ".join(words)
+    # Suppress only the place within an actual timing clause. In a lead-in
+    # such as "từ A đến B mấy giờ xe xuất phát", B is not an arrival ask.
+    text = re.sub(r"\b(?:tu|o|tai) @place (?=(?:vao |luc |la |khi |may gio|bao gio|gio nao))", "", text)
+    return re.sub(r"\b(den|toi) @place (?=(?:(?:vao )?luc |vao |la )?"
+                  rf"{_ROUTE_CLOCK_QUESTION}\b(?! (?:thi |se )?(?:{_ROUTE_DEPARTURE}|{_ROUTE_ARRIVAL})\b))",
+                  r"\1 noi ", text)
+
+
 def route_request_fields(question):
     """Collect each requested route fact, independently of its answer or source."""
     fields = route_measurement_fields(question)
-    text = _fold_word(normalized(question))
+    text = _route_clock_text(question, _fold_word(normalized(question)))
     # An elapsed-time request or a supplied clock value is context, not
     # another request for the departure or arrival clock.
     # Keep the number in place until we have distinguished a statement
