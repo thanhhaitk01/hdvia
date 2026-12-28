@@ -2630,6 +2630,14 @@ class ConversationIntelligenceEngine:
             }
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
+        if (not journey and len(q) <= 240 and primary in {"GENERAL_QA", "RELATIONSHIPS", "ECONOMY"}
+                and q.rstrip().endswith(("?", "."))):
+            from local_detail_scope import detail_job
+            detail = detail_job(q, self.recognition(q))
+            if detail:
+                # Derived from the complete request before consulting any stored claim.
+                primary = detail["local_detail"][1]
+                intents = [primary, *(item for item in intents if item != primary)]
         scope=self._answer_scope(primary, places, q)
         if not journey:
             if primary == "MEDIA":

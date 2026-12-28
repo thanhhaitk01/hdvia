@@ -849,6 +849,12 @@ def plan_query(query, recognition, primary, *, typed_view=None):
                 "shared_qualified_gap_scope": True, "visit_preference": choice,
                 "jobs": [{"entity": subjects[0], "facet": "topic:40", "strict": True,
                           "visit_preference": choice, "label": "Gợi ý tham quan"}]}
+    if primary in {"GENERAL_QA", "RELATIONSHIPS", "CULTURE", "ECONOMY", "FOOD", "RELIGION"}:
+        from local_detail_scope import detail_job
+        if job := detail_job(query, recognition):
+            return {"version": VERSION, "action": "LOOKUP", "topics": [job["facet"]],
+                    "excluded_topics": [], "scope_mode": "EXACT_DETAIL", "duration_minutes": None,
+                    "jobs": [job], "specialist_detail_scope": True, "shared_qualified_gap_scope": True}
     if historical := heritage_plan(query, masked, recognition):
         return {"version": VERSION, **historical}
     rich=_rich_overview_plan(masked,subjects,recognition,primary)
@@ -1267,6 +1273,9 @@ def _facet_value(row, job, year, *, for_guide=False):
     # Removing only that row could incorrectly certify another source.
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if not has_public_evidence(row): return ""
+    # Explicit rights holds also apply when the user asks for a broad topic.
+    if row.get("rights_status") in ("PENDING", "REVIEW_REQUIRED", "DENIED", "REVOKED"):
+        return ""
     # The tourism database's item 16 covers Ngũ Hành Sơn alone. A city
     # tag on that site record cannot establish a Đà Nẵng overview.
     if (job["facet"] == "overview" and row["entity_id"] in {"dst:da-nang", "adm:48"}
@@ -1301,6 +1310,10 @@ def _facet_value(row, job, year, *, for_guide=False):
         return ""
     if job.get("history_field") and not historical_assertion(row, job):
         return ""
+    if job.get("local_detail"):
+        from local_detail_scope import supports_detail
+        if not supports_detail(row, job):
+            return ""
     if question := job.get("reviewed_detail_question"):
         reviewed = normalize(row.get("question"))
         question_key = normalize(question, fold=True)
@@ -2101,6 +2114,10 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         entity=job["entity"];facet=job["facet"];label=job["label"]
         year = job.get("year", plan.get("year"))
         rows = claim_index.get((entity["entity_id"], facet), ())
+        if job.get("local_detail"):
+            from local_detail_scope import unique_question
+            if not unique_question(rows, job):
+                rows = ()
         if plan.get("time_unresolved") or job.get("hold"):
             facts, conflicts = [], []
         elif job.get("history_field") == "unesco":
@@ -2153,6 +2170,8 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         if job.get("history_field") == "duration" and facts:
             calculations.append(elapsed_years(facts[0]["value"], entity))
         supported = bool(facts) and all(fact["source_urls"] and fact["claim_ids"] for fact in facts)
+        if supported and job.get("local_detail"):
+            label = BY_ID[facet][1]
         missing_roles = [name for name, pattern in job.get("required_roles", ())
                          if not any(re.search(pattern, normalize(fact["value"], fold=True)) for fact in facts)]
         detail_gaps.extend(missing_roles)

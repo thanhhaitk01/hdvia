@@ -43,13 +43,45 @@ def deep_facets():
 def _keyword_forms(keyword):
     return " "+normalize(keyword)+" "," "+normalize(keyword,fold=True)+" "
 
+
+def _food_chua_positions(text, matches):
+    """Mark only adjacent, accented food expressions, never a bare 'chua'."""
+    if "chua" not in text:
+        return set()
+    hits = set()
+    for i, word in enumerate(matches):
+        if not i or word[0] != "chua" or matches[i - 1][0] not in {"sữa", "đồ"}:
+            continue
+        if not re.fullmatch(r"[ \t\u00a0]+", text[matches[i - 1].end():word.start()]):
+            continue
+        # In "bản đồ chua ..." and "tín đồ chua ...", a site may follow.
+        if matches[i - 1][0] == "đồ" and i > 1:
+            before = matches[i - 2]
+            boundary = text[before.end():matches[i - 1].start()]
+            if (not re.search(r"[,;:.!?]", boundary)
+                    and before[0] not in {"món", "ăn", "kèm", "với", "thêm", "có", "phần", "làm", "khác"}):
+                continue
+        hits.add(i)
+    return hits
+
+
 def classify_topics(query):
-    q=" "+normalize(query)+" "
+    text = unicodedata.normalize("NFC", str(query or "")).casefold()
+    return _classify_topics(query, _food_chua_positions(text, list(_NAME_WORD.finditer(text))))
+
+
+def _classify_topics(query, food_chua):
+    words = normalize(query).split()
+    for pos in food_chua:
+        words[pos] = "zzfoodboundaryzz"
+    q = " " + " ".join(words) + " "
     # An unaccented keyword may match genuinely unaccented input, but
     # never fold an already accented word into a different Vietnamese word.
     topics = [t["id"] for t in taxonomy()
               if any(exact in q or folded in q
                      for exact,folded in map(_keyword_forms,t["keywords"]))]
+    if food_chua and "topic:26" not in topics:
+        topics.append("topic:26")
     if "topic:03" not in topics and is_seasonal_travel_query(query):
         topics.append("topic:03")
     return topics
@@ -488,7 +520,8 @@ def recognize(query):
         if span["entity_id"] in admin_ids or span["entity_id"] == "dst:ho-chi-minh-city":
             for pos in range(span["start"],span["end"]):
                 topic_words[pos]="__subject__"
-    topics=classify_topics(" ".join(topic_words))
+    food_chua = _food_chua_positions(text, word_matches)
+    topics = _classify_topics(" ".join(topic_words), food_chua)
     # Deep terms classify to their stable parents; use name-masked words.
     deep_words=words[:]
     for span in mention_spans:
@@ -551,6 +584,8 @@ def recognize(query):
     category_spans=[(j,j+len(category_words)) for j in range(len(folded_words))
                     if folded_words[j:j+len(category_words)]==category_words]
     for pos in range(len(folded_words)):
+        if pos in food_chua:
+            continue
         if any(a<=pos<b for a,b in spans) or any(a<=pos<b for a,b in category_spans): continue
         # A matched village already has a span. A generic fishing village is
         # a category, but do not answer for the city when a site is unknown.
