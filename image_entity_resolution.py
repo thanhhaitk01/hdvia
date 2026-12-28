@@ -59,11 +59,24 @@ def _compatible_subject(name, item):
     # mention other sites, e.g. directions to a monument from the airport.
     def subject(value):
         # Recognize "Ga Đà Nẵng" before stripping accents (gà means chicken).
+        # Apply the same classification to request, title and ObjectName.
+        # A standalone Vietnamese Ga is rail-specific; a nhà ga or a
+        # domestic/international terminal alone does not establish rail.
         raw = unicodedata.normalize("NFC", str(value or "").strip())
-        return normalize(_STATION_TOKEN.sub("station", raw))
+
+        def station_kind(match):
+            before = normalize(raw[:match.start()]).split()
+            after = normalize(raw[match.end():]).split()
+            if after[:2] in (["duong", "sat"], ["tau", "hoa"]):
+                return "railway station"
+            if before[-1:] == ["nha"] or after[:2] in (["quoc", "te"], ["noi", "dia"]):
+                return "station"
+            return "railway station"
+
+        return normalize(_STATION_TOKEN.sub(station_kind, raw))
 
     requested = subject(name)
-    if requested.startswith("station "):
+    if requested.startswith("station ") and not requested.startswith(("station quoc te", "station noi dia")):
         requested = "railway " + requested
     for label in (subject(item.get("title")), subject(item.get("caption"))):
         if any(pattern.search(label) and not pattern.search(requested)
