@@ -128,6 +128,53 @@ def edition_detail(question, *, today):
     return match
 
 
+_LY_SON = r"(?:o|tai) (?:dao )?ly son"
+_RITUAL_TITLE = r"le (?:hoi )?khao le the linh hoang sa"
+_COMMEMORATION = re.compile(
+    rf"(?:(?:khi dan doan )?{_LY_SON} (?:(?:toi nen |hay )?(?:giai thich|thuyet minh ve) )?"
+    rf"{_RITUAL_TITLE}|{_RITUAL_TITLE} {_LY_SON}) "
+    r"(?:(?:nham|de) )?tuong (?:nho|niem) (?:nhung )?ai"
+    r"(?: (?:hay |va )?neu (?:mot|1) (?:nghi thuc|nghi le))?"
+    r"(?: (?:va |kem )?(?:dan |ghi ro )?nguon(?: cu the)?)?"
+)
+
+
+def commemoration_request(question):
+    """Only the full title may mention the archipelago. Reject extra clauses."""
+    if not isinstance(question, str) or len(question) > 220:
+        return False
+    from knowledge_recognition import normalize
+    return bool(_COMMEMORATION.fullmatch(normalize(question, fold=True)))
+
+
+def reviewed_commemoration(entity, rows):
+    """Use one stable, directly cited profile, never an edition or a merged narrative."""
+    if (entity.get("entity_type") != "DESTINATION" or _text(entity.get("name")) != "lý sơn"
+            or entity.get("admin_code") != "51" or not entity.get("entity_id")
+            or entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return None
+    matches = []
+    for row in rows:
+        if (row.get("entity_id") != entity["entity_id"] or _text(row.get("entity")) != "lý sơn"
+                or row.get("domain") != "FESTIVAL" or row.get("topic_id") != "topic:19"
+                or row.get("festival_outcome") or row.get("related_entity_id")
+                or row.get("festival_evidence_kind") != "CULTURAL_PROFILE"):
+            continue
+        text = _text(row.get("value"))
+        if not re.search(r"\blễ (?:hội )?khao lề thế lính hoàng sa\b", text):
+            continue
+        if answer := _approved_answer(row):
+            matches.append((text, answer))
+    if len(matches) != 1:
+        return None
+    text, answer = matches[0]
+    if (_PLAN.search(text) or re.search(r"\b(?:không|chưa|chẳng|phủ nhận|có thể|\d{4})\b", text)
+            or not re.search(r"\btưởng (?:nhớ|niệm) (?:các |những )?(?:hùng binh|người lính|binh phu) hoàng sa\b", text)
+            or not re.search(r"\b(?:đọc văn tế|thả thuyền)\b", text)):
+        return None
+    return answer
+
+
 def ritual_title_only(question, *, today):
     """Only a closed edition and a venue/commemoration request qualify."""
     match = edition_detail(question, today=today)

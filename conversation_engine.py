@@ -1021,7 +1021,9 @@ class ConversationIntelligenceEngine:
 
         # An edition's programme and actual outcomes require different evidence
         # from an account of the recurring festival.
-        from festival_outcomes import edition_detail, festival_outcome_request
+        from festival_outcomes import commemoration_request, edition_detail, festival_outcome_request
+        if commemoration_request(query):
+            return "FESTIVAL"
         if edition_detail(query, today=datetime.now(LOCAL).date()):
             return "CURRENT_EVENTS"
         event = request_phrase(query, "sự kiện")
@@ -1111,6 +1113,10 @@ class ConversationIntelligenceEngine:
             detail = visitor_detail(query)
             if detail:
                 return "SERVICE" if detail == "PAYMENT" else "ACCESSIBILITY"
+        if ("làng chài" in q or "lang chai" in q) and len(q) <= 180:
+            from answer_recovery import coastal_community_target
+            if coastal_community_target(query, self.recognition(query)):
+                return "PEOPLE"
         if set(intents) <= {"GENERAL_QA", "DESTINATION", "PEOPLE", "FOOD", "ECONOMY"}:
             from answer_recovery import coastal_production_request
             if coastal_production_request(query):
@@ -1585,8 +1591,25 @@ class ConversationIntelligenceEngine:
                         return response(result=seating, subjects=entities)
                 return response(f"Chưa có nguồn phù hợp xác nhận chỗ ngồi hoặc ghế ngồi cho khách tại {target}.",
                                 subjects=entities)
-        from festival_outcomes import (detail_locality, edition_detail, festival_dialogue_scope,
-                                       festival_outcome, festival_outcome_request)
+        from festival_outcomes import (commemoration_request, detail_locality, edition_detail,
+                                       festival_dialogue_scope, festival_outcome, festival_outcome_request,
+                                       reviewed_commemoration)
+        if primary == "FESTIVAL" and commemoration_request(q):
+            from answer_recovery import _enabled
+            from knowledge_layer import load_typed_claims
+            from qa.frozen_answer_scope import stopped_review_enabled
+
+            if (len(entities) == 1 and not recognition.get("unresolved_specific")
+                    and _published_cognition_enabled() and shared_knowledge_authority()
+                    and (_enabled() or stopped_review_enabled())):
+                if result := reviewed_commemoration(entities[0], load_typed_claims()):
+                    return response(result=result, subjects=entities)
+            ritual = "nghi " in normalize_recognition(q, fold=True)
+            gap = ("Về Lễ Khao lề thế lính Hoàng Sa ở Lý Sơn, HDVIA chưa có nguồn đã kiểm chứng "
+                   "để xác nhận lễ tưởng nhớ ai" + (" và mô tả nghi thức." if ritual else "."))
+            answer = response(gap, subjects=entities)
+            answer["answer_scope_gaps"] = ["đối tượng tưởng niệm"] + (["nghi thức"] if ritual else [])
+            return answer
         today = datetime.now(LOCAL).date()
         detail = edition_detail(q, today=today) if primary == "CURRENT_EVENTS" else None
         if (primary == "CURRENT_EVENTS" and not compared and not operational_parts
@@ -2520,8 +2543,11 @@ class ConversationIntelligenceEngine:
         intents=self.detect_intents(q)
         sovereignty_subjects = _sovereignty_subjects(q)
         if sovereignty_subjects == ["Hoàng Sa"]:
-            from festival_outcomes import ritual_title_only
-            if ritual_title_only(q, today=datetime.now(LOCAL).date()):
+            from festival_outcomes import commemoration_request, ritual_title_only
+            if commemoration_request(q):
+                intents = ["FESTIVAL"]
+                sovereignty_subjects = []
+            elif ritual_title_only(q, today=datetime.now(LOCAL).date()):
                 sovereignty_subjects = []
         if sovereignty_subjects:
             subject_text = " và ".join(f"quần đảo {name}" for name in sovereignty_subjects)

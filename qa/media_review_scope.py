@@ -39,7 +39,11 @@ def media_review_scope(entries, *, allowed_sources, instant):
 
 
 def _valid_asset(asset, entity_id, allowed, instant):
+    # An inventory finding disputes the asset itself. Never fall back to an
+    # earlier display approval on a contradictory or malformed record. The
+    # inventory path separately checks the decision, binding and timestamp.
     if (not isinstance(asset, dict) or not asset.get('media_id') or asset.get('entity_id') != entity_id
+            or asset.get('inventory_review') is not None
             or type(asset.get('revision')) is not int or asset['revision'] < 1
             or asset.get('kind') not in {'image', 'video'} or asset.get('state') != 'APPROVED'
             or asset.get('rights') != 'DISPLAY_ALLOWED' or not asset.get('license') or not asset.get('locator')
@@ -79,10 +83,10 @@ def _receipt_result(question, receipt, allowed, instant):
         for asset in records:
             if asset['media_id'] in usable:
                 continue
-            review = asset.get('inventory_review') or {}
+            review = asset.get('inventory_review')
             snapshot = {key: asset.get(key) for key in ('media_id','entity_id','revision','media_url','source_url')}
-            if (review.get('binding_sha256') != _digest(snapshot)
-                    or review.get('decision') not in {'WRONG_SUBJECT', 'SOURCE_UNCONFIRMED', 'RIGHTS_WITHDRAWN'}
+            if (not isinstance(review, dict) or review.get('binding_sha256') != _digest(snapshot)
+                    or review.get('decision') not in ('WRONG_SUBJECT', 'SOURCE_UNCONFIRMED', 'RIGHTS_WITHDRAWN')
                     or not (reviewed := _instant(review.get('reviewed_at'))) or reviewed > instant):
                 return None
             findings.append({'media_id': asset['media_id'], 'decision': review['decision']})

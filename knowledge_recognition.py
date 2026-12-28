@@ -338,12 +338,44 @@ def _same_name_province(index, rows, prior_words):
     return provinces[0] if len(provinces) == 1 else None
 
 
+_VILLAGE_DESCRIPTION = (
+    r"(?:nổi (?:tiếng|bật)|tiêu biểu|được yêu thích|đẹp|lâu đời|truyền thống|"
+    r"(?:đáng|nên) (?:ghé(?: thăm)?|thăm|đi|đến|tham quan))"
+)
+_VILLAGE_DESCRIPTION_PLAIN = "".join(
+    c for c in unicodedata.normalize("NFD", _VILLAGE_DESCRIPTION.replace("đ", "d"))
+    if unicodedata.category(c) != "Mn"
+)
+
+
+def fishing_village_request(question, place):
+    """A closed category question. Preserve its own qualifiers for evidence lookup."""
+    if not place or len(question) > 180:
+        return None
+    text = normalize(question)
+    plain = text == normalize(text, fold=True)
+    locality = re.escape(normalize(place, fold=plain))
+    description = _VILLAGE_DESCRIPTION_PLAIN if plain else _VILLAGE_DESCRIPTION
+    prefix = r"(?:(?:xin |nho )?goi y )?" if plain else r"(?:(?:xin |nhờ )?gợi ý )?"
+    noun = (r"(?:(?:cac|nhung|mot so) )?lang chai(?: nao)?" if plain else
+            r"(?:(?:các|những|một số) )?làng chài(?: nào)?")
+    category = rf"{noun}(?: {description})?"
+    where = rf"(?:o|tai) {locality}" if plain else rf"(?:ở|tại) {locality}"
+    has = "co" if plain else "có"
+    if re.fullmatch(rf"(?:{prefix}{category} {where}|{where} {has} {category})", text):
+        return text
+    return None
+
+
 def _fishing_village_name_missing(words, end, spans):
     """Do not fold Cửa into của or Thọ into thờ in a possible site name."""
     if end >= len(words) or any(a == end for a, _ in spans):
         return False
     if words[end] == "cua":
         return not any(a == end + 1 for a, _ in spans)
+    suffix = " ".join(words[end:end+5])
+    if re.match(rf"(?:{_VILLAGE_DESCRIPTION}|{_VILLAGE_DESCRIPTION_PLAIN})(?:$| (?:ở|o|tại|tai|của|cua)\b)", suffix):
+        return False
     if words[end] in {"nào","nao","gì","gi","có","co","và","va","hay","ở","o","tại","tai",
                       "trong","của","ven","gần","gan","trên","tren","là","la","thuộc","thuoc",
                       "dưới","duoi","quanh","đẹp","dep","cổ","gắn"}:

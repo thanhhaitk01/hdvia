@@ -127,8 +127,19 @@ def test_never_borrow_a_point_for_an_area_another_id_or_partial_coordinates(monk
     assert _coordinates([hub]) is None
 
 
+def _grade_live_route(row, result):
+    from qa.operational_evidence import assess_operation
+
+    assert result["data_status"] == "LIVE"
+    assert result["operational_evidence"] == [row]
+    assert result["answer"] == row["fact"]
+    assert assess_operation(ROUTE, "ROUTE", result, WHEN) is None
+    return evaluate_case(ROUTE, "ROUTE", result, review_time=WHEN)
+
+
 def test_combined_route_receipt_through_answer_entrypoint_needs_exact_scope():
     coords = [list(CACHED_PLACES_BY_NAME[name][1:]) for name in ("quảng ngãi", "đà nẵng")]
+    anonymous = 0
     for points, fact, expected in (
         (coords, "Tuyến mẫu dài 100 km, mất 2 giờ.", "LIVE"),
         (coords, "Tuyến mẫu dài 100 km.", "UNKNOWN"),
@@ -153,8 +164,36 @@ def test_combined_route_receipt_through_answer_entrypoint_needs_exact_scope():
             result = answer(ROUTE)
             assert result["data_status"] == expected
             if expected == "LIVE":
-                assert result["operational_evidence"] == [row]
-                assert evaluate_case(ROUTE, "ROUTE", result, review_time=WHEN)["ok"]
+                verdict = _grade_live_route(row, result)
+                # Ordered coordinates establish the receipt scope, but riders
+                # also need to see the route in the delivered wording.
+                if "Quảng Ngãi" not in fact and "Đà Nẵng" not in fact:
+                    anonymous += 1
+                    assert not verdict["ok"]
+                    assert verdict["failures"] == ["place_context_missing"]
+                else:
+                    assert fact.index("Quảng Ngãi") < fact.index("Đà Nẵng")
+                    assert verdict["ok"], verdict
+    assert anonymous == 5
+
+
+@pytest.mark.parametrize("fact", [
+    "Tuyến mẫu từ Quảng Ngãi đến Đà Nẵng dài 100 km, mất 2 giờ.",
+    "Tuyến từ Quảng Ngãi đến Đà Nẵng dài 90,5 km; thời gian di chuyển: 2 giờ 15 phút.",
+    "Tuyến đường từ Quảng Ngãi đến Đà Nẵng dài 90 km, thời gian di chuyển 2 giờ.",
+    "Tuyến từ Quảng Ngãi đến Đà Nẵng dài 90 km và thời gian di chuyển 2 giờ.",
+    "Tuyến mẫu từ Quảng Ngãi đến Đà Nẵng dài 90 km, mất 2 giờ. Không thu phí.",
+])
+def test_named_combined_route_receipt_passes_delivery_review(fact):
+    # Each positive control starts with an independently worded fixture.
+    # The engine must not add a route label after admission.
+    coords = [list(CACHED_PLACES_BY_NAME[name][1:]) for name in ("quảng ngãi", "đà nẵng")]
+    row = receipt(ROUTE, "ROUTE", fact, coordinates=coords)
+    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+        result = answer(ROUTE)
+        verdict = _grade_live_route(row, result)
+        assert result["answer"].index("Quảng Ngãi") < result["answer"].index("Đà Nẵng")
+        assert verdict["ok"], verdict
 
 
 _ROUTE_COMPONENTS = (

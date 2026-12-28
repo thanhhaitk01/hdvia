@@ -715,12 +715,18 @@ def coastal_community_target(question, recognition):
 
 def _coastal_scope(question, place):
     """Match only the same place and kind of community, with optional polite framing."""
+    from knowledge_recognition import fishing_village_request
+
     text = _fact_text(question)
     if not place or len(text) > 180:
         return None
     match = re.fullmatch(r"(?:có thể tìm hiểu |nên tìm hiểu |tìm hiểu )?"
                          r"(cộng đồng (?:dân cư )?ven biển|làng chài) nào (?:ở|tại) " + re.escape(place), text)
-    return match[1].replace("dân cư ", "") if match else None
+    if match:
+        return match[1].replace("dân cư ", "")
+    # A recommendation or a superlative needs evidence for that exact request.
+    # A plain village identity, or a different recommendation, cannot supply it.
+    return fishing_village_request(text, place)
 
 
 def _archipelago_location_match(question, entity):
