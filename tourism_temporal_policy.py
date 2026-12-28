@@ -24,20 +24,30 @@ _TRIP_PREPARATION = re.compile(
 # Use the same time grammar for the requested event and a traveller's
 # arrival. An arrival qualifies the event unless the next clause asks
 # explicitly about cultural background.
+_DURATION = (
+    r"(?:\d{1,4} ?(?:h|giờ|tiếng|phút|ngày|tuần|tháng)|"
+    r"(?:một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|vài|mấy) (?:giờ|tiếng|phút|ngày|tuần|tháng))"
+    r"(?: đồng hồ)?")
 _RELATIVE_WINDOW = (
     r"(?:(?:tuần|tháng|năm) (?:này|tới|sau)|"
     r"(?:sáng|trưa|chiều|tối|đêm) (?:nay|mai|mốt|ngày mai)|"
     r"(?:thứ (?:hai|ba|tư|năm|sáu|bảy|bẩy|[2-7])|chủ nhật) (?:này|tới|sắp tới|sau)|"
-    r"(?:trong (?:vòng )?)?(?:\d{1,4}|một|hai|ba|bốn|năm|sáu|bảy|vài|mấy) "
-    r"(?:giờ|tiếng) (?:tới|tiếp theo|nữa))")
+    rf"(?:trong (?:vòng )?)?{_DURATION} (?:tới(?: đây)?|sắp tới|tiếp theo|nữa))")
 _EVENT_WINDOW = re.compile(rf"\b{_RELATIVE_WINDOW}\b")
+# A clock can be part of a ritual description. Treat it as a programme
+# constraint only for an event search, never for the date of a source.
+_CLOCK = r"(?:(?:lúc|vào) )?(?:[01]?\d|2[0-3])(?::[0-5]\d| ?(?:h|giờ)(?: ?[0-5]\d(?: phút)?)?)"
+_TIME_FOCUS = rf"(?:{_RELATIVE_WINDOW}|{_CLOCK}|trong (?:vòng )?{_DURATION})"
+_SEARCH_TIME = re.compile(rf"\b(?:{_CLOCK}|trong (?:vòng )?{_DURATION}|(?:vào )?tháng (?:0?[1-9]|1[0-2]))\b")
+_EVENT_SEARCH = re.compile(
+    r"\b(?:(?:lễ hội|sự kiện)(?: \w+){0,4} (?:nào|gì)|có (?:những |các )?(?:lễ hội|sự kiện))\b")
 _VISIT_FRAME = re.compile(
-    rf"^{_RELATIVE_WINDOW} (?:tôi|mình|đoàn) (?:đi|đến|tới) "
+    rf"^{_TIME_FOCUS} (?:tôi|mình|đoàn) (?:đi|đến|tới) "
     r"(?P<destination>[^,;.!?]{1,70})[,;.]\s*(?=\w)")
 _VISIT_BACKGROUND = re.compile(
     r"\b(?:nguồn gốc|ý nghĩa|lịch sử|giới thiệu (?:về )?lễ hội truyền thống)\b")
 _EXCLUDED_SCHEDULE = re.compile(
-    r"[,;]\s*không hỏi (?:về )?lịch (?:tuần|tháng|năm) (?:này|sau|tới)[.!?]*$")
+    rf"[,;]\s*không hỏi (?:về )?lịch {_TIME_FOCUS}[.!?]*$")
 _EXPLICIT_PROGRAMME = (
     "sắp tới", "sắp diễn ra", "hôm nay", "ngày mai", "năm nay", "năm sau",
     "ngày kia", "ngày mốt", "sẽ có", "cuối tuần", "cuối tháng", "cuối năm",
@@ -69,8 +79,7 @@ def festival_request(question, domain="FESTIVAL", *, explicit_programme_only=Fal
         return "ACTUAL_OUTCOME"
     if re.search(r"\b(?:đang diễn ra|đang tổ chức|đang thực hiện)\b",q):
         return "IN_PROGRESS"
-    if (re.search(r"\b(?:vào )?tháng (?:0?[1-9]|1[0-2])\b", q)
-            and re.search(r"\b(?:(?:lễ hội|sự kiện)(?: [\w]+){0,4} nào|có (?:những )?(?:lễ hội|sự kiện) gì)\b", q)):
+    if _SEARCH_TIME.search(q) and _EVENT_SEARCH.search(q):
         return "ANNOUNCED_PROGRAMME"
     if _EVENT_WINDOW.search(q) or request_phrase(q, *_EXPLICIT_PROGRAMME) or (
         re.search(r"\b(?:năm|nam) \d{4}\b", q)

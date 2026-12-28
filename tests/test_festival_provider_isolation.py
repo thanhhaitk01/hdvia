@@ -79,6 +79,22 @@ def test_upcoming_events_still_require_matching_observation(isolated, answer_fro
     "Ngày kia ở Huế có lễ hội nào?",
     "Ngày mốt ở Huế có lễ hội nào?",
     "Tối nay ở Huế có lễ hội nào?",
+    "Trong 24h tới ở Huế có lễ hội nào?",
+    "Trong 24 h tới ở Huế có lễ hội nào?",
+    "Trong 24H tới ở Huế có lễ hội nào?",
+    "Trong 48h tới ở Huế có lễ hội nào?",
+    "Trong 48 h tới ở Huế có lễ hội nào?",
+    "Trong 48H tới ở Huế có lễ hội nào?",
+    "Trong 2 ngày nữa ở Huế có lễ hội nào?",
+    "Trong 2 ngày tiếp theo ở Huế có lễ hội nào?",
+    "Trong 90 phút tới ở Huế có lễ hội nào?",
+    "Ba tuần nữa ở Huế có lễ hội nào?",
+    "Ở Huế có lễ hội nào lúc 19:30?",
+    "Lúc 19h30 ở Huế có lễ hội nào?",
+    "Lúc 19 giờ 30 ở Huế có lễ hội nào?",
+    "Tại Huế có lễ hội gì vào 18h?",
+    "Ở Huế có lễ hội nào trong 12 tiếng đồng hồ tới?",
+    "Trong vòng 36h ở Huế có lễ hội nào?",
     "Đêm nay ở Huế có lễ hội nào?",
     "Sáng mai ở Huế có lễ hội nào?",
     "Tối mai ở Huế có lễ hội nào?",
@@ -152,6 +168,10 @@ def test_activity_dates_do_not_override_the_requested_background():
     ("Tháng tới, nếu trời mưa thì nên đi đâu thay cho lễ hội ở Huế?", "PLAN_B"),
     ("Tuần sau tôi đến Huế, lễ hội có nguồn gốc từ đâu?", "FESTIVAL"),
     ("Tối nay tôi đến Huế, lễ hội có nguồn gốc từ đâu?", "FESTIVAL"),
+    ("Lúc 19h30 tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế.", "FESTIVAL"),
+    ("Trong 24h tới tôi đến Huế, lễ hội có nguồn gốc từ đâu?", "FESTIVAL"),
+    ("Hai ngày nữa tôi tới Huế, lễ hội có ý nghĩa gì?", "FESTIVAL"),
+    ("Huế có những lễ hội nào, không hỏi lịch 24h tới?", "FESTIVAL"),
     ("Thứ bảy tới tôi đi Huế, ý nghĩa của lễ hội là gì?", "FESTIVAL"),
     ("Sáng mai hãy lập lịch trình đi Huế xem lễ hội.", "ITINERARY"),
     ("Tuần sau tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế.", "FESTIVAL"),
@@ -242,3 +262,28 @@ def test_mixed_or_unresolved_visit_is_not_a_local_example(isolated, answer_froze
         result = answer_frozen(question, [row])
     assert result["data_status"] not in {"VERIFIED", "LIVE", "REFERENCE"}
     assert not result.get("operational_evidence")
+
+
+@pytest.mark.parametrize("question", [
+    "Huế có những lễ hội nào, không hỏi lịch 24h tới?",
+    "Lúc 19h30 tôi đến Huế, hãy giới thiệu lễ hội truyền thống ở Huế.",
+    "Trong 24 giờ tới tôi đi Huế, hãy giới thiệu lễ hội truyền thống ở Huế.",
+])
+def test_short_visit_and_explicit_exclusion_keep_only_cultural_evidence(isolated, answer_frozen, question):
+    row = profile(question)
+    with weather_scope():
+        result = answer_frozen(question, [row])
+    assert result["data_status"] == "VERIFIED" and row["value"] in result["answer"]
+    assert not result.get("operational_evidence")
+
+
+def test_recurring_duration_and_published_time_do_not_specify_an_edition():
+    from tourism_temporal_policy import festival_request
+    for question in (
+        "Theo bản tin lúc 19h30, lễ hội có nguồn gốc từ đâu?",
+        "Lễ hội truyền thống thường kéo dài trong 2 ngày có ý nghĩa gì?",
+        "Nghi lễ truyền thống lúc 19:30 có ý nghĩa gì?",
+    ):
+        assert festival_request(question) == "TRADITION_OR_BACKGROUND"
+    assert festival_request("Hai ngày nữa tôi đến Huế, có lễ hội nào?") == "ANNOUNCED_PROGRAMME"
+    assert festival_request("Lúc 19h30 tôi đến Huế, lễ hội nào đang diễn ra?") == "IN_PROGRESS"

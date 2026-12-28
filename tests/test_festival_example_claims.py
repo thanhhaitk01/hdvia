@@ -131,4 +131,3 @@ def test_annual_origins_use_reference_date(year, verb):
 def test_origin_never_hides_a_schedule_or_unsupported_claim(value):
     assert not festival_example_supported(value, today=date(2026, 12, 1))
     assert cultural_festival_profile(PLACE, [_profile("mixed", value)], today=date(2026, 12, 1)) is None
-
