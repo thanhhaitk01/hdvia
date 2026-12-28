@@ -139,3 +139,24 @@ def test_approved_craft_detail_stays_bound_to_its_place_and_revision(answer_froz
             assert not missing["knowledge_evidence"]
         monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "0")
         assert answer_frozen(question, [row])["data_status"] == "UNKNOWN"
+
+
+@pytest.mark.parametrize("city,place,site,other", [
+    ("dst:da-nang", "Đà Nẵng", "Mân Thái", "Cửa Vạn"),
+    ("dst:ha-long", "Hạ Long", "Cửa Vạn", "Mân Thái"),
+])
+def test_village_swap_is_not_validated_by_the_request_label(answer_frozen, city, place, site, other):
+    with offline():
+        for qualifier in ("nổi bật", "tiêu biểu", "nên ghé"):
+            q = f"Những làng chài {qualifier} ở {place}?"
+            text = f"Làng chài {site} là một làng chài {qualifier} ở {place}."
+            row = claim("qa:village", city, place, "topic:17", "PEOPLE", text) | {"question": q}
+            good = answer_frozen(q, [row])
+            assert good["data_status"] == "VERIFIED" and good["answer"] == text
+            assert good["sources"] == row["sources"]
+            wrong = row | {"knowledge_id": "qa:swapped", "value": text.replace(site, other)}
+            for rows in ([wrong], [row, wrong], [wrong, row]):
+                result = answer_frozen(q, rows)
+                assert result["data_status"] == "UNKNOWN"
+                assert not result["knowledge_evidence"] and not result["sources"]
+                assert wrong["value"] not in result["answer"]

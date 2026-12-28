@@ -9,6 +9,53 @@ def _title(q):
     return re.sub(r"^(?:giới thiệu (?:về )?|kể về |cho tôi biết về )", "", text)
 
 
+# Exclusion check only. These are search contexts, never parent IDs, public
+# evidence or permission to display a claim. The bay and destination remain
+# distinct IDs. Updating or removing a seed must not silently transfer its name.
+# https://ttvhda.danang.gov.vn/tin-tuc/chuong-trinh-nghe-thuat-sap-dat-chu-de-ky-uc.html
+# https://baoquangninh.vn/ngay-ve-nha-moi-cua-lang-co-giua-vinh-ha-long-2231567.html
+_VILLAGE_CONTEXTS = {
+    "poi:man-thai-fishing-village": ("làng chài mân thái", {"dst:da-nang"}),
+    "poi:cua-van-fishing-village": ("làng chài cửa vạn", {"dst:ha-long", "rec:6b47a29bc2d37589f2b7"}),
+}
+
+
+def village_context_matches(row, requested_ids=(), *, require_named=False):
+    """Reject a known village in a conflicting single-place answer."""
+    from knowledge_recognition import normalize, recognize
+
+    requested = set(requested_ids) | {row["entity_id"]}
+    target_sites = requested.intersection(_VILLAGE_CONTEXTS)
+    value = row.get("value")
+    if not isinstance(value, str) or not value.strip():
+        return False
+    words = normalize(value, fold=True)
+    if not target_sites and "lang chai" not in words:
+        return not require_named
+    mentions = {key for key, (name, _) in _VILLAGE_CONTEXTS.items()
+                if f" {normalize(name, fold=True)} " in f" {words} "}
+    if not mentions:
+        return not (target_sites or require_named)
+    if len(mentions) != 1 or (target_sites and target_sites != mentions):
+        return False
+    site, = mentions
+    name, contexts = _VILLAGE_CONTEXTS[site]
+    # Recognition is rechecked on the current inputs. A correct label cannot
+    # supply a missing name, change the subject, or suppress a different place.
+    found = recognize(value)
+    if found.get("ambiguities") or found.get("unresolved_specific"):
+        return False
+    actual = {e["entity_id"]: e for e in found["entities"] if e["is_geographic"]}
+    landmark = actual.get(site, {})
+    if (landmark.get("entity_type") != "LANDMARK" or normalize(landmark.get("name")) != name
+            or (requested | actual.keys()) - {site} - contexts):
+        return False
+    if target_sites:
+        return row["entity_id"] == site and normalize(row.get("entity")) == name
+    # A shared context never lets a bay-scoped answer stand in for a city.
+    return row["entity_id"] in contexts and set(actual) - {site} <= {row["entity_id"]}
+
+
 def introduction(q, recognition, rows):
     if (recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
             or recognition.get("unresolved_specific") or len(q) > 180):
@@ -30,7 +77,7 @@ def introduction(q, recognition, rows):
             continue
         if key == _title(row["question"]) and has_public_evidence(row):
             matches.append(row)
-    if len(matches) != 1:
+    if len(matches) != 1 or not village_context_matches(matches[0], ids):
         return None
     return reviewed_answer(matches[0])
 

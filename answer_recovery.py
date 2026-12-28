@@ -134,6 +134,9 @@ def select_landmark_title(question, recognition, rows):
             or not isinstance(x.get("value"), str) or not x["value"].strip()):
         return None
     try:
+        from learning_recheck import village_context_matches
+        if not village_context_matches(x):
+            return None
         result = reviewed_answer(x) if has_public_evidence(x) else None
         if result and traceable(result, x):
             return result
@@ -832,6 +835,39 @@ def _village_description_supported(scope, place, value):
     return shown == requested and (bool(shown) or "goi y" not in wording)
 
 
+def _village_request_supported(question, scope, entity, row):
+    from knowledge_recognition import normalize, recognize
+    from learning_recheck import village_context_matches
+
+    wording = normalize(question, fold=True)
+    specific = "lang chai" in wording
+    if not village_context_matches(row, require_named=specific):
+        return False
+    value = row["value"]
+    if specific and (value.rstrip().endswith("?") or re.search(
+            r"\b(?:khong|chua|chang|phu nhan)\b", normalize(value, fold=True))):
+        return False
+    if coastal_production_request(question):
+        # A simple positive statement cannot resolve a denial, a process or
+        # a duration. Keep unsupported clauses on the missing-evidence path.
+        place = re.escape(normalize(entity["name"], fold=True))
+        activity = r"(?:lam nuoc mam|san xuat nuoc mam|(?:co )?nghe lam mam)"
+        if not re.fullmatch(rf"lang chai nao (?:o|tai|cua) {place} {activity}", wording):
+            return False
+        required = r"(?:lam|san xuat) nuoc mam" if "nuoc mam" in wording else r"nghe lam mam"
+        # Bind the activity to the village itself, not to another sentence.
+        statement = normalize(value, fold=True)
+        named = [e for e in recognize(value)["entities"] if e["entity_type"] == "LANDMARK"]
+        if len(named) != 1:
+            return False
+        village = re.escape(normalize(named[0]["name"], fold=True)) + " "
+        locality = rf"(?:o|tai|cua) {place}"
+        action = rf"(?:(?:gan voi|co) )?{required}"
+        return bool(re.fullmatch(rf"{village}(?:{locality} {action}|{action} {locality})", statement)
+                    and len(_evidence_sentences(value)) == 1)
+    return _village_description_supported(scope, _fact_text(entity["name"]), value)
+
+
 def select_coastal_community(question, entity, load_rows, *, confirm=None):
     """Select reviewed community evidence for this place and exact question."""
     place = _fact_text(entity["name"])
@@ -850,7 +886,7 @@ def select_coastal_community(question, entity, load_rows, *, confirm=None):
                 or not isinstance(row.get("value"), str) or not row["value"].strip()
                 or not has_public_evidence(row)):
             continue
-        if not _village_description_supported(scope, place, row["value"]):
+        if not _village_request_supported(question, scope, entity, row):
             return None
         result = reviewed_answer(row)
         if result and traceable(result, row):
