@@ -4,6 +4,7 @@ from contextvars import ContextVar
 from hashlib import sha256
 from contextlib import contextmanager
 import re
+import json
 from datetime import date
 from zoneinfo import ZoneInfo
 
@@ -109,6 +110,12 @@ def diagnose_topics(query, topics):
     return result | set(topics)
 
 
+def scope_key(entity, topic, scope):
+    """Stable diagnostic identity, independent of display name and query wording."""
+    return sha256(json.dumps([entity, topic, scope], ensure_ascii=False,
+                             separators=(",", ":")).encode()).hexdigest()
+
+
 def _stage(query, topics, rows, instant):
     from knowledge_recognition import recognize
     links = {(row["entity_id"], row["claim_key"]) for row in rows}
@@ -156,6 +163,7 @@ def _stage(query, topics, rows, instant):
                 delivered = in_snapshot and (entity, topic) in links
             prompt = f"Có chứng cứ đã duyệt về {label.lower()} của {name} trong lời đáp không?"
             probes.append({"topic": topic, "question_sha256": sha256(prompt.encode()).hexdigest(),
+                           "scope_key": scope_key(entity, topic, scope),
                            "in_snapshot": in_snapshot, "delivered": delivered,
                            **({"scope": scope} if scope else {})})
     return dict(info, availability="OBSERVED", pairs_expected=len(probes),
@@ -202,3 +210,48 @@ def stage_counts(checks):
         if not row["ok"]:
             unmet[key] += 1
     return {"all": dict(sorted(counts.items())), "not_passed": dict(sorted(unmet.items()))}
+
+
+def repair_worklist(checks):
+    """Group failed *observations*, not claims or semantic passes, by exact probe scope.
+
+    Only use observed inventory records. With contradictory observations, defer the
+    scope instead of creating conflicting research and retrieval tasks. This report
+    is for human triage, not an authorized acquisition queue.
+    """
+    from knowledge_claims import explicit_topic_id
+
+    evidence = defaultdict(set)
+    todo = defaultdict(set)
+    for n, check in enumerate(checks, 1):
+        d = (check.get("independent_audit") or {}).get("retrieval", {})
+        if d.get("availability") != "OBSERVED":
+            continue
+        for p in d.get("probes", []):
+            k, topic, scope = p.get("scope_key"), p.get("topic"), p.get("scope")
+            present, delivered = p.get("in_snapshot"), p.get("delivered")
+            if (not isinstance(k, str) or not re.fullmatch(r"[0-9a-f]{64}", k)
+                    or not explicit_topic_id(topic) or scope not in (None, "NEARBY_POI_RELATION")
+                    or (scope and topic != "topic:01") or type(present) is not bool
+                    or type(delivered) is not bool or (delivered and not present)):
+                continue
+            evidence[k].add((topic, scope, present))
+            if (check.get("ok") is False and not delivered
+                    and d.get("stage") in ("NO_CANDIDATE", "CANDIDATE_NOT_SHOWN")):
+                todo[k].add(n)
+    conflicts = {k for k, observations in evidence.items() if len(observations) != 1}
+    groups = []
+    for k, rows in todo.items():
+        if k in conflicts:
+            continue
+        (topic, scope, present), = evidence[k]
+        groups.append({"scope_key": k, "topic": topic, **({"scope": scope} if scope else {}),
+                       "lane": "RETRIEVAL_REVIEW" if present else "RESEARCH_SCOPE",
+                       "case_rows": sorted(rows), "case_count": len(rows)})
+    groups.sort(key=lambda g: (-g["case_count"], g["lane"], g["scope_key"]))
+    return {"group_count": len(groups), "observed_scope_count": len(evidence),
+            "conflicting_scope_count": len(conflicts),
+            "observed_case_scope_links": sum(g["case_count"] for g in groups),
+            "covered_failed_rows": len({n for g in groups for n in g["case_rows"]}),
+            "groups": groups, "score_effect": False,
+            "publication_authorized": False, "execution_authorized": False}

@@ -84,3 +84,78 @@ class NearbyNameRecognitionTest(unittest.TestCase):
                                   for row in result["entities"]], [(eid, name, "NAME_REFERENCE")])
                 self.assertTrue(result["entities"][0]["is_geographic"])
                 self.assertNotIn("catalog", result["entities"][0])
+
+
+class EvidenceRepairWorklistTest(unittest.TestCase):
+    def test_deduplicate_same_scope_and_keep_retrieval_separate(self):
+        from qa.retrieval_diagnostics import repair_worklist, scope_key
+
+        def probe(entity, topic, present=False, delivered=False, scope=None):
+            return {"scope_key": scope_key(entity, topic, scope), "topic": topic,
+                    "in_snapshot": present, "delivered": delivered,
+                    **({"scope": scope} if scope else {})}
+
+        def check(*probes, stage="NO_CANDIDATE", availability="OBSERVED", ok=False):
+            return {"ok": ok, "independent_audit": {"retrieval": {
+                "availability": availability, "stage": stage, "probes": list(probes)}}}
+
+        a = probe("dst:hue", "topic:01")
+        b = probe("dst:hue", "topic:01", scope="NEARBY_POI_RELATION")
+        c = probe("dst:hue", "topic:18", present=True)
+        d = probe("dst:da-nang", "topic:01")
+        checks = [check(a, b), check(a, c, stage="CANDIDATE_NOT_SHOWN"),
+                  check(d), check(a, ok=True), check(a, availability="NO_SNAPSHOT"),
+                  check(a, stage="SOURCE_REVIEW"), check({**a, "scope_key": "legacy"}),
+                  check(probe("dst:hue", "topic:18", True, True), stage="TRACE_FOUND")]
+        result = repair_worklist(checks)
+        self.assertEqual(result["group_count"], 4)
+        self.assertEqual(result["observed_case_scope_links"], 5)
+        self.assertEqual(result["covered_failed_rows"], 3)
+        self.assertEqual(result["groups"][0]["case_rows"], [1, 2])
+        self.assertEqual(result["groups"][0]["lane"], "RESEARCH_SCOPE")
+        self.assertEqual([x["lane"] for x in result["groups"]].count("RETRIEVAL_REVIEW"), 1)
+        self.assertFalse(result["score_effect"])
+        self.assertFalse(result["publication_authorized"])
+        self.assertFalse(result["execution_authorized"])
+
+    def test_conflicting_inventory_observations_are_not_automatic_tasks(self):
+        from qa.retrieval_diagnostics import repair_worklist, scope_key
+        a = {"scope_key": scope_key("dst:hue", "topic:18", None), "topic": "topic:18",
+             "in_snapshot": False, "delivered": False}
+        def check(p, stage):
+            return {"ok": False, "independent_audit": {"retrieval": {
+                "availability": "OBSERVED", "stage": stage, "probes": [p]}}}
+        r = repair_worklist([check(a, "NO_CANDIDATE"),
+                             check(dict(a, in_snapshot=True), "CANDIDATE_NOT_SHOWN")])
+        self.assertEqual(r["group_count"], 0)
+        self.assertEqual(r["conflicting_scope_count"], 1)
+
+    def test_scope_key_not_derived_from_question_or_display_name(self):
+        from qa.retrieval_diagnostics import scope_key
+        self.assertNotEqual(scope_key("dst:hue", "topic:01", None),
+                            scope_key("dst:hue", "topic:01", "NEARBY_POI_RELATION"))
+        self.assertNotEqual(scope_key("adm:79", "topic:01", None),
+                            scope_key("dst:hcm", "topic:01", None))
+
+    def test_summary_exposes_worklist_only_for_new_observed_scope_keys(self):
+        from qa.independent_review import summary, VERSION, READER
+        from qa.retrieval_diagnostics import scope_key
+        probe = {"topic": "topic:18", "scope_key": scope_key(EID, "topic:18", None),
+                 "in_snapshot": False, "delivered": False}
+        audit = {"version": VERSION, "reader": READER, "state": "INCOMPLETE",
+                 "reasons": [], "retrieval": {"stage": "NO_CANDIDATE",
+                     "availability": "OBSERVED", "probes": [probe]}}
+        checks = [{"ok": False, "independent_audit": audit}] * 2
+        s = summary(checks)
+        self.assertEqual(s["repair_worklist"]["group_count"], 1)
+        self.assertEqual(s["repair_worklist"]["covered_failed_rows"], 2)
+        self.assertFalse(s["score_effect"])
+        self.assertFalse(s["publication_authorized"])
+        self.assertEqual(s["states"]["INCOMPLETE"], 2)
+        old = dict(audit, retrieval=dict(audit["retrieval"],
+                       probes=[{k: v for k, v in probe.items() if k != "scope_key"}]))
+        self.assertNotIn("repair_worklist", summary([{"ok": False, "independent_audit": old}]))
+        invalid = dict(audit, version="superseded")
+        mixed = summary([{"ok": False, "independent_audit": invalid}, checks[0]])
+        self.assertEqual(mixed["repair_worklist"]["groups"][0]["case_rows"], [2])
+        self.assertEqual(mixed["missing"], 1)

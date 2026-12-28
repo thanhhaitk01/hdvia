@@ -7,7 +7,7 @@ from collections import Counter
 
 from qa.independent_requirements_vi import VERSION as READER, active, fold
 from qa.claim_review import check_claims, field_names
-from qa.retrieval_diagnostics import diagnose, stage_counts
+from qa.retrieval_diagnostics import diagnose, stage_counts, repair_worklist
 
 VERSION = "hdvia-independent-2"
 # Explicit subtopics only. A general food record cannot stand in for serving or origin.
@@ -211,6 +211,7 @@ def summary(checks):
     counts, reasons, queue, skipped = Counter(), Counter(), [], 0
     generated, calibrated, probes = 0, 0, Counter()
     priority = []
+    scoped_checks = []
     topic_probes = 0
     topic_checks, traced = 0, 0
     for n, check in enumerate(checks, 1):
@@ -218,7 +219,9 @@ def summary(checks):
         if (not isinstance(audit, dict) or audit.get("version") != VERSION
                 or audit.get("reader") != READER or audit.get("state") not in STATES):
             skipped += 1
+            scoped_checks.append({})
             continue
+        scoped_checks.append(check)
         counts[audit["state"]] += 1
         topic_checks += int(audit.get("scope") == "QUESTION_AND_TRACE")
         traced += int(bool(audit.get("checked_records")))
@@ -233,7 +236,7 @@ def summary(checks):
             queue.append(n)
             reasons.update(k for k in audit["reasons"] if k in LABELS)
     disputed = [n for n in queue if checks[n - 1]["ok"] is True]
-    return dict(version=VERSION, reader=READER, total=len(checks), missing=skipped,
+    result = dict(version=VERSION, reader=READER, total=len(checks), missing=skipped,
                 in_scope=sum(counts.values()) - counts["OUT_OF_SCOPE"],
                 question_scope=topic_checks, with_checked_records=traced,
                 generated_questions=generated + topic_probes, topic_questions=topic_probes,
@@ -243,6 +246,11 @@ def summary(checks):
                 states={key: counts[key] for key in STATES},
                 reasons=dict(sorted(reasons.items())), review_rows=queue, passed_to_review=disputed,
                 score_effect=False, publication_authorized=False)
+    # Legacy decision-bound reports lack exact scope keys; keep their summary unchanged.
+    worklist = repair_worklist(scoped_checks)
+    if worklist["observed_scope_count"]:
+        result["repair_worklist"] = worklist
+    return result
 
 
 def note(audit):
