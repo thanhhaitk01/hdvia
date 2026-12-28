@@ -194,7 +194,9 @@ def test_guide_reconstructs_the_document_before_adding_year(measure, q):
 
 
 @pytest.mark.parametrize("q,domain", CASES)
-@pytest.mark.parametrize("opening", ["Trong năm 2023, ", "Năm: 2023. ", "Tháng 5 năm 2023, "])
+@pytest.mark.parametrize("opening", ["Trong năm 2023, ", "Năm: 2023. ", "Tháng 5 năm 2023, ",
+    "Đầu năm 2023, ", "Giữa năm 2023, ", "Cuối năm 2023, ",
+])
 def test_extended_date_disputes_do_not_hide_other_topics(measure, q, domain, opening):
     from knowledge_cognition import _typed_value
 
@@ -215,6 +217,9 @@ def test_extended_date_disputes_do_not_hide_other_topics(measure, q, domain, ope
 @pytest.mark.parametrize("opening", [
     "Trong năm 2024, ", "Năm: 2024. ", "Tháng 5 năm 2024, ", "Ngày 12 tháng 5 năm 2024, ",
     "Vào tháng 5/2024, ", "12/05/2024, ", "2024-05-12, ", "Quý II năm 2024, ",
+    "Đầu năm 2024, ", "Vào giữa năm 2024, ", "Cuối năm 2024, ",
+    "Trong nửa đầu năm 2024, ", "Vào cuối tháng 5 năm 2024, ", "Giữa quý II năm 2024, ",
+    unicodedata.normalize("NFD", "VÀO CUỐI NĂM 2024, "),
     unicodedata.normalize("NFD", "TRONG NĂM 2024, "),
 ])
 @pytest.mark.parametrize("matches", [True, False])
@@ -228,3 +233,22 @@ def test_calendar_headings(measure, q, domain, opening, matches):
     assert verdict["ok"] is matches
     assert result["answer"].count("2024") == int(matches)
     assert (target["value"] in result["answer"]) is matches
+
+    if not matches:
+        assert result["data_status"] == "PARTIAL"
+        assert all(target["sources"][0] not in r["source_urls"] for r in result["knowledge_evidence"])
+
+
+@pytest.mark.parametrize("q,domain", [CASES[0], CASES[8]])
+@pytest.mark.parametrize("context", [
+    "Theo tài liệu xuất bản cuối năm 2023, ", "Năm xuất bản: 2023. ",
+    "Giữa hai đợt khảo sát năm 2023, ", "Đầu sách xuất bản năm 2023. ",
+])
+def test_incidental_period_is_not_an_event_heading(measure, q, domain, context):
+    rows = records(q, domain)
+    target = rows[2]
+    target.update(event_year=2024, valid_from="2020-03-01", value=context + target["value"])
+    result, verdict = measure(q, domain, rows)
+    assert verdict["ok"]
+    assert "2024: " + target["value"] in result["answer"]
+    assert result["answer"].count("2020-03-01") == 1

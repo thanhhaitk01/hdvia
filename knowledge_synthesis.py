@@ -177,7 +177,9 @@ DATED_EVENT_FACETS = frozenset({"topic:12", "topic:20/ritual_practice"})
 # Restrict matching to a leading date. A publication year, comparison or
 # historical detail elsewhere in a sentence is not the event's time anchor.
 _DATE_HEADING = re.compile(
-    r"^(?:(?:vào|trong)\s+)?(?:"
+    # Qualify only a leading calendar period, never dates inside source notes.
+    r"^(?:(?:vào|trong)\s+)?"
+    r"(?:(?:đầu|giữa|cuối|nửa\s+(?:đầu|cuối))\s+(?=(?:năm|tháng|quý)\b))?(?:"
     r"(?:(?:ngày\s+[0-9]{1,2}\s+)?tháng\s+[0-9]{1,2}\s+|quý\s+(?:[1-4]|i{1,3}|iv)\s+)?"
     r"năm(?:\s*:\s*|\s+)(?P<year>[0-9]{1,4})\b"
     r"|(?:(?:ngày\s+)?[0-9]{1,2}[./-][0-9]{1,2}|tháng\s+[0-9]{1,2})[./-](?P<calendar>[0-9]{4})\b"
