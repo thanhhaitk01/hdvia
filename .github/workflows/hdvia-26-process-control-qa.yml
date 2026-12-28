@@ -23,7 +23,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: hdvia-26-process-control-qa
+  # Isolated QA uses only runner-local fixtures. Different PR merge refs must
+  # not evict pending evidence for one another; keep one queue per ref.
+  group: hdvia-26-process-control-qa-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   controls:
