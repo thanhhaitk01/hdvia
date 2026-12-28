@@ -190,13 +190,15 @@ def _legacy_route_fields(fact, entities):
     clock = (r"(?:[01]?\d|2[0-3])(?::[0-5]\d|\s*(?:giờ|h)(?:\s*[0-5]?\d(?:\s*phút)?)?)"
              r"(?:\s+(?:sáng|chiều|tối|trưa|đêm))?")
     time_intro = r"(?:\s+(?:vào )?lúc\s+|\s*:\s*|\s+)"
-    departure = (rf"(?:(?:xe |tàu |đoàn |giờ )?(?:khởi hành|xuất phát|khởi chạy|lăn bánh|rời bến)"
-                 rf"|xe chạy){time_intro}{clock}")
-    arrival = rf"(?:xe |tàu |đoàn |giờ )?(?:đến|tới)(?: nơi| bến| đích| trạm)?{time_intro}{clock}"
-    alternative = (r"(?:có )?(?:tuyến(?: đường| thử)?|lộ trình|đường đi|đường) (?:thay thế|khác|dự phòng|tránh)"
+    vehicle = r"(?:chuyến )?(?:xe|tàu|đoàn)"
+    departure = (rf"(?:giờ )?(?:(?:{vehicle} )?(?:khởi hành|xuất phát|khởi chạy|lăn bánh|rời bến|"
+                 rf"xuất bến|bắt đầu (?:đi|chạy))|{vehicle} chạy){time_intro}{clock}")
+    arrival = rf"(?:giờ )?(?:{vehicle} )?(?:đến|tới)(?: nơi| bến| đích| trạm)?{time_intro}{clock}"
+    alternative = (r"(?:có )?(?:tuyến(?: đường| thử)?|lộ trình|đường đi|đường) (?:thay thế|khác|dự phòng|tránh|vòng)"
                    r"(?:\s*:\s*|\s+(?:đi |chạy )?qua\s+|\s+(?:là|theo)\s+)"
-                   r"(?!.*\b(?:chưa|không|chẳng|hoặc|hay|có thể|xác nhận lại|dự kiến|từ|đến|tới)\b)"
-                   r"[\w][\w /–-]{1,110}")
+                   r"(?!.*\b(?:chưa|không|chẳng|hoặc|hay|có thể|xác nhận lại|dự kiến|từ|đến|tới|"
+                   r"cập nhật|chờ|xác minh|đang|tạm dừng|bị chặn|đóng|hết hiệu lực|km|phút|giờ|tiếng)\b)"
+                   r"(?P<via>[^\W\d_][\w /–-]{1,110})")
     covered = set()
     for clause in clauses:
         if re.fullmatch(distance, clause):
@@ -207,7 +209,12 @@ def _legacy_route_fields(fact, entities):
             field = "departure"
         elif re.fullmatch(arrival, clause):
             field = "arrival"
-        elif re.fullmatch(alternative, clause):
+        elif match := re.fullmatch(alternative, clause):
+            # Repeating either endpoint is not an intermediate route. This
+            # also rejects a bare, reversed pair masquerading as a detour.
+            if any(re.search(rf"\b{re.escape(normalize(e['name'], fold=True))}\b",
+                             normalize(match['via'], fold=True)) for e in entities if e.get("name")):
+                return set()
             field = "alternative"
         elif clause == "không thu phí":
             # An explicitly unrelated toll statement does not negate distance/time.
@@ -287,7 +294,7 @@ def assess_operation(query, domain, result, instant):
     if domain == "ROUTE" and len(entities) != 2:
         return "operational_route_mismatch"
     required = _required_fields(query, domain)
-    candidates = _eligible(query, domain, entities, instant)
+    candidates = _eligible(query, domain, entities, instant, coordinates=domain == "ROUTE")
     if _field_selection(candidates.values(), required) is None:
         return "operational_conflict"
     seen = set()

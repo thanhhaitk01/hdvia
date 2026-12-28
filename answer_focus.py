@@ -126,11 +126,13 @@ def route_measurement_fields(question):
 
 
 _ROUTE_CLOCK_QUESTION = r"(?:may gio|gio nao|khi nao|luc nao|bao gio)"
-_ROUTE_DEPARTURE = r"(?:(?:xe|tau|doan) )?(?:khoi hanh|xuat phat|khoi chay|lan banh|roi ben)|xe chay"
-_ROUTE_ARRIVAL = r"(?:(?:xe|tau|doan) )?(?:den|toi)(?: noi| ben| dich| tram)?"
+_ROUTE_VEHICLE = r"(?:chuyen )?(?:xe|tau|doan) (?:se |du kien )?"
+_ROUTE_DEPARTURE = (rf"(?:{_ROUTE_VEHICLE})?(?:khoi hanh|xuat phat|khoi chay|lan banh|"
+                    rf"roi ben|xuat ben|bat dau (?:di|chay))|{_ROUTE_VEHICLE}chay")
+_ROUTE_ARRIVAL = rf"(?:{_ROUTE_VEHICLE})?(?:den|toi)(?: (?:noi|ben|dich|tram)|(?! (?:noi|ben|dich|tram)\b))"
 _ROUTE_OTHER = re.compile(
-    r"\b(?:(?:tuyen(?: duong)?|lo trinh|duong di|duong) (?:thay the|khac|du phong)|"
-    r"(?:lo trinh|tuyen|duong) tranh)\b"
+    r"\b(?:tuyen(?: duong)?|lo trinh|duong(?: di)?|cach di) (?:nao )?"
+    r"(?:thay the|khac|du phong|tranh|vong)\b"
 )
 
 
@@ -140,11 +142,15 @@ def route_request_fields(question):
     text = _fold_word(normalized(question))
     # An elapsed-time request or a supplied clock value is context, not
     # another request for the departure or arrival clock.
-    text = re.sub(r"\b(?:mat|het|ton|can) (?:khoang |tam )?may gio\b|\b\d{1,2} gio\b", " ", text)
+    # Keep the number in place until we have distinguished a statement
+    # ("giờ xe xuất bến là 7 giờ") from a request ("giờ xe xuất bến?").
+    text = re.sub(r"\b(?:mat|het|ton|can) (?:khoang |tam )?may gio\b", " ", text)
+    text = re.sub(r"\b(\d{1,2}) gio\b", r"\1h", text)
     for role, event in (("departure", _ROUTE_DEPARTURE), ("arrival", _ROUTE_ARRIVAL)):
-        if re.search(rf"\b(?:{event}) (?:du kien )?(?:(?:vao )?luc |vao |la )?{_ROUTE_CLOCK_QUESTION}\b"
+        if re.search(rf"\b(?:{event}) (?:du kien )?(?:(?:vao )?luc |vao |la |tu )?{_ROUTE_CLOCK_QUESTION}\b"
                      rf"|\b{_ROUTE_CLOCK_QUESTION} (?:thi |se |du kien )?(?:{event})\b"
-                     rf"|\b(?:gio|thoi diem|thoi gian) (?:du kien )?(?:{event})\b", text):
+                     rf"|\b(?:gio|thoi diem|thoi gian) (?:du kien )?(?:{event})\b"
+                     rf"(?! (?:la )?(?:vao )?(?:luc |khoang |tu )?\d)", text):
             fields.add(role)
     if _ROUTE_OTHER.search(text):
         fields.add("alternative")

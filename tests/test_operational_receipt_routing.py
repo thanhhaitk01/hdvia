@@ -1,6 +1,8 @@
 """Synthetic provider replay through the engine, without opening any provider."""
 from datetime import datetime, timezone
 
+import unittest
+
 import pytest
 
 from conversation_engine import ConversationIntelligenceEngine
@@ -155,53 +157,6 @@ def test_combined_route_receipt_through_answer_entrypoint_needs_exact_scope():
                 assert evaluate_case(ROUTE, "ROUTE", result, review_time=WHEN)["ok"]
 
 
-@pytest.mark.parametrize("request_text", [
-    "bao xa và mất bao lâu", "bao nhiêu km và mất bao lâu",
-    "bao xa và mất bao nhiêu phút", "bao nhiêu km và mất bao nhiêu phút",
-])
-@pytest.mark.parametrize("fact,valid", [
-    ("Tuyến từ Huế đến Đà Nẵng dài 90 km, mất 2 giờ.", True),
-    ("Quãng đường 90 km.", False),
-    ("Mất 2 giờ.", False),
-    ("Tuyến từ Đà Nẵng đến Huế dài 90 km, mất 2 giờ.", False),
-    ("Khởi hành lúc 7 giờ.", False),
-])
-def test_route_units_through_engine_and_independent_assessment(request_text, fact, valid):
-    from qa.operational_evidence import assess_operation
-
-    q = f"Từ Huế đến Đà Nẵng {request_text}?"
-    entities = recognize(q)["entities"]
-    assert [e["entity_id"] for e in entities] == ["dst:hue", "dst:da-nang"]
-    coords = [list(CACHED_PLACES_BY_NAME[name][1:]) for name in ("huế", "đà nẵng")]
-    assert _coordinates(entities) == coords
-    row = receipt(q, "ROUTE", fact, coordinates=coords)
-    alleged = dict(data_status="LIVE", subjects=entities, sources=[URL],
-                   operational_evidence=[row], answer=fact, knowledge_evidence=[])
-    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
-        result = answer(q)
-        assert result["intent"] == "ROUTE"
-        assert result["data_status"] == ("LIVE" if valid else "UNKNOWN")
-        assert evaluate_case(q, "ROUTE", result, review_time=WHEN)["ok"] is valid
-        assert (assess_operation(q, "ROUTE", alleged, WHEN) is None) is valid
-
-
-@pytest.mark.parametrize("request_text,fact", [
-    ("bao nhiêu km", "Quãng đường 90 km."),
-    ("mất bao nhiêu phút", "Mất 2 giờ."),
-    ("mất mấy tiếng", "Thời gian di chuyển 2 giờ."),
-    ("bao nhiêu ki-lô-mét", "Chiều dài tuyến 90 km."),
-])
-def test_engine_keeps_a_single_route_quantity(request_text, fact):
-    q = f"Từ Huế đến Đà Nẵng {request_text}?"
-    coords = [list(CACHED_PLACES_BY_NAME[name][1:]) for name in ("huế", "đà nẵng")]
-    row = receipt(q, "ROUTE", fact, coordinates=coords)
-    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
-        result = answer(q)
-        assert result["intent"] == "ROUTE"
-        assert result["data_status"] == "LIVE"
-        assert result["operational_evidence"] == [row]
-
-
 _ROUTE_COMPONENTS = (
     ("bao xa", "Quãng đường 90 km."),
     ("mất bao lâu", "Mất 2 giờ."),
@@ -211,39 +166,126 @@ _ROUTE_COMPONENTS = (
 )
 
 
-def _schedule_checks():
+def _route_replays():
+    # Standalone legacy statements. The sixth receipt has reversed coordinates.
+    for fact, valid in (
+        ("Tuyến mẫu dài 90 km, mất 2 giờ.", True),
+        ("Tuyến mẫu dài 90 km.", False),
+        ("Tuyến mẫu dài 90 km, khởi hành lúc 7 giờ.", False),
+        ("Quãng đường 90 km. Cập nhật lúc 8 giờ 30 phút.", False),
+        ("Thời gian đi 2 giờ, tốc độ tối đa 80 km/h.", False),
+        ("Tuyến mẫu dài 90 km, mất 2 giờ.", False),
+        ("Quãng đường: 90,5 km; thời gian di chuyển: 2 giờ 15 phút.", True),
+        ("Tuyến mẫu dài 90 km. Làm thủ tục mất 2 giờ.", False),
+        ("Tuyến mẫu dài 90 km. Chờ phà mất 30 phút.", False),
+        ("Tuyến mẫu dài 90 km. Thời lượng tham quan 2 giờ.", False),
+        ("Chiều dài tuyến 90 km, thời gian di chuyển 2 giờ.", True),
+        ("Chiều dài 90 km và thời gian di chuyển 2 giờ.", True),
+        ("Chiều dài 90 km, thời gian di chuyển 2 giờ.", True),
+        ("Tuyến mẫu dài 90 km, mất 2 giờ. Không thu phí.", True),
+        ("Tuyến mẫu dài 90 km, thời gian di chuyển 2 giờ.", True),
+        ("Đường hầm dài 2 km. Thời gian di chuyển cả tuyến mất 2 giờ.", False),
+        ("Tuyến mẫu dài 90 km. Ăn trưa mất 30 phút.", False),
+        ("Tuyến mẫu dài 90 km. Đổi vé mất 30 phút.", False),
+    ):
+        yield "bao xa và mất bao lâu", fact, valid
+
+    for duration in ("mất bao lâu", "mất bao nhiêu phút"):
+        for distance in ("bao xa", "bao nhiêu km"):
+            # Yield the four unit combinations in the audit's column order.
+            for fact, valid in (
+                ("Tuyến từ Huế đến Đà Nẵng dài 90 km, mất 2 giờ.", True),
+                ("Quãng đường 90 km.", False),
+                ("Mất 2 giờ.", False),
+                ("Tuyến từ Đà Nẵng đến Huế dài 90 km, mất 2 giờ.", False),
+                ("Khởi hành lúc 7 giờ.", False),
+            ):
+                yield distance + " và " + duration, fact, valid
+
     for question, _ in _ROUTE_COMPONENTS:
         for role, fact in _ROUTE_COMPONENTS:
             yield question, fact, role == question
-    for question, complete in (
-            ("bao xa và khởi hành lúc mấy giờ", "Quãng đường 90 km, khởi hành lúc 7 giờ."),
-            ("mất bao lâu và đến nơi lúc mấy giờ", "Mất 2 giờ, đến nơi lúc 9 giờ."),
-            ("bao nhiêu km và có tuyến thay thế nào", "Quãng đường 90 km. Có tuyến thay thế qua điểm trung chuyển.")):
+    for question in ("bao xa và khởi hành lúc mấy giờ", "mất bao lâu và đến nơi lúc mấy giờ",
+                     "bao nhiêu km và có tuyến thay thế nào"):
         for partial in ("Quãng đường 90 km.", "Mất 2 giờ.", "Quãng đường 90 km, mất 2 giờ."):
             yield question, partial, False
-        yield question, complete, True
-    yield "mấy giờ xe xuất phát và mấy giờ tới nơi", "Xe xuất phát lúc 7 giờ. Tới nơi lúc 9 giờ.", True
-    yield "khi nào đến bến", "Xuất phát lúc 7 giờ.", False
-    yield "có đường đi khác nào", "Đường đi khác qua bến trung chuyển.", True
+
+    # Each compound question gets full, distance-only and second-field-only proof.
+    variants = (
+        ("khởi hành lúc mấy giờ", "mấy giờ xe chạy", "xe xuất phát khi nào",
+         "xe rời bến lúc nào", "chuyến xe xuất bến lúc mấy giờ", "giờ xe khởi hành",
+         "thời điểm xuất phát", "xe bắt đầu đi lúc mấy giờ"),
+        ("đến nơi lúc mấy giờ", "khi nào tới đích", "xe sẽ đến nơi lúc mấy giờ",
+         "dự kiến tới nơi lúc nào", "xe đến bến vào mấy giờ", "mấy giờ thì đến nơi"),
+        ("có tuyến thay thế nào", "có đường nào khác", "có lộ trình khác không",
+         "có tuyến nào thay thế", "có phương án đi đường khác không", "có đường vòng nào không"),
+    )
+    for second_only in (False, True):
+        for phrases, (_, fact) in zip(variants, _ROUTE_COMPONENTS[2:], strict=True):
+            for phrase in phrases:
+                question = "bao xa và " + phrase
+                if second_only:
+                    yield question, fact, False
+                else:
+                    yield question, "Quãng đường 90 km, " + fact.lower(), True
+                    yield question, "Quãng đường 90 km.", False
 
 
-@pytest.mark.parametrize("request_text,fact,valid", list(_schedule_checks()))
-def test_route_schedule_and_alternative_answer_each_requested_role(request_text, fact, valid):
-    from qa.operational_evidence import assess_operation
+class RouteEngineRegression(unittest.TestCase):
+    """Run under the data job's unittest selection, using the isolated module fixture."""
 
-    q = f"Từ Huế đến Đà Nẵng {request_text}?"
-    entities = recognize(q)["entities"]
-    assert [e["entity_id"] for e in entities] == ["dst:hue", "dst:da-nang"]
-    row = receipt(q, "ROUTE", fact, coordinates=_coordinates(entities))
-    assert row["coordinates"] is not None
-    alleged = dict(data_status="LIVE", subjects=entities, sources=[URL],
-                   operational_evidence=[row], answer=fact, knowledge_evidence=[])
-    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
-        result = answer(q)
-        assert result["intent"] == "ROUTE"
-        assert result["data_status"] == ("LIVE" if valid else "UNKNOWN")
-        assert (assess_operation(q, "ROUTE", alleged, WHEN) is None) is valid
-        if valid:
-            assert result["operational_evidence"] == [row]
-        else:
-            assert not result.get("operational_evidence") and not result.get("sources")
+    def check_route(self, request_text, fact, valid, *, reverse=False, grade=False):
+        from qa.operational_evidence import assess_operation
+
+        q = f"Từ Huế đến Đà Nẵng {request_text}?"
+        entities = recognize(q)["entities"]
+        self.assertEqual([e["entity_id"] for e in entities], ["dst:hue", "dst:da-nang"])
+        coords = [list(CACHED_PLACES_BY_NAME[name][1:]) for name in ("huế", "đà nẵng")]
+        self.assertEqual(_coordinates(entities), coords)
+        row = receipt(q, "ROUTE", fact, coordinates=coords[::-1] if reverse else coords)
+        alleged = dict(data_status="LIVE", subjects=entities, sources=[URL],
+                       operational_evidence=[row], answer=fact, knowledge_evidence=[])
+        with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+            result = answer(q)
+            self.assertEqual(result["intent"], "ROUTE")
+            self.assertEqual(result["data_status"], "LIVE" if valid else "UNKNOWN")
+            self.assertEqual(assess_operation(q, "ROUTE", alleged, WHEN) is None, valid)
+            self.assertEqual(assess_operation(q, "ROUTE", result, WHEN) is None, valid)
+            if valid:
+                self.assertEqual(result["operational_evidence"], [row])
+            else:
+                self.assertFalse(result.get("operational_evidence") or result.get("sources"))
+            if grade or not valid:
+                verdict = evaluate_case(q, "ROUTE", result, review_time=WHEN)
+                self.assertEqual(verdict["ok"], valid, verdict)
+
+    def test_route_replay_through_answer_entrypoint(self):
+        cases = list(_route_replays())
+        self.assertEqual(len(cases), 132)
+        for index, (question, fact, valid) in enumerate(cases, 1):
+            with self.subTest(index=index, question=question, fact=fact):
+                self.check_route(question, fact, valid, reverse=index == 6, grade=19 <= index <= 38)
+
+    def test_single_quantity_and_context(self):
+        for question, fact, valid in (
+            ("bao nhiêu km", "Quãng đường 90 km.", True),
+            ("mất bao nhiêu phút", "Mất 2 giờ.", True),
+            ("mất mấy tiếng", "Thời gian di chuyển 2 giờ.", True),
+            ("bao nhiêu ki-lô-mét", "Chiều dài tuyến 90 km.", True),
+            ("bao xa và khởi hành lúc mấy giờ", "Quãng đường 90 km, khởi hành lúc 7 giờ.", True),
+            ("mất bao lâu và đến nơi lúc mấy giờ", "Mất 2 giờ, đến nơi lúc 9 giờ.", True),
+            ("bao nhiêu km và có tuyến thay thế nào", "Quãng đường 90 km. Có tuyến thay thế qua điểm trung chuyển.", True),
+            ("mấy giờ xe xuất phát và mấy giờ tới nơi", "Xe xuất phát lúc 7 giờ. Tới nơi lúc 9 giờ.", True),
+            ("khi nào đến bến", "Xuất phát lúc 7 giờ.", False),
+            ("có đường đi khác nào", "Đường đi khác qua bến trung chuyển.", True),
+            ("giờ xe khởi hành là 7 giờ, quãng đường dài bao xa", "Quãng đường 90 km.", True),
+            ("bao xa nếu giờ xuất phát là 07:30", "Quãng đường 90 km.", True),
+            ("bao xa nếu giờ dự kiến tới bến 09h30", "Quãng đường 90 km.", True),
+            ("xuất bến lúc 7 giờ và đi mất bao lâu", "Mất 2 giờ.", True),
+            ("bao xa và khởi hành lúc 7 giờ thì mấy giờ đến nơi", "Quãng đường 90 km, đến nơi lúc 9 giờ.", True),
+            ("bao xa và mấy giờ xe sẽ tới nơi", "Quãng đường 90 km.", False),
+            ("bao xa và xe chạy từ mấy giờ", "Quãng đường 90 km.", False),
+            ("bao xa và mấy giờ xe bắt đầu chạy", "Quãng đường 90 km.", False),
+        ):
+            with self.subTest(question=question, fact=fact):
+                self.check_route(question, fact, valid)

@@ -189,6 +189,10 @@ class CombinedRouteReceiptReplayTests(unittest.TestCase):
                     row.pop("coordinates")
                 with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
                     self.assertEqual(self.answer([row])["data_status"], "UNKNOWN")
+                    alleged = dict(data_status="LIVE", subjects=recognize(QUESTION)["entities"],
+                                   sources=[URL], operational_evidence=[row], answer=row["fact"])
+                    self.assertEqual(assess_operation(QUESTION, "ROUTE", alleged, WHEN),
+                                     "operational_snapshot_mismatch")
 
     def test_no_conflicting_or_mixed_partial_receipts(self):
         complete = self.receipt()
@@ -280,6 +284,15 @@ class CombinedRouteReceiptReplayTests(unittest.TestCase):
             ("giờ khởi hành và giờ đến", "Khởi hành lúc 7 giờ, khởi hành lúc 9 giờ.", False),
             ("mấy giờ xe chạy và có tuyến khác nào", "Xe chạy lúc 7 giờ.", False),
             ("mấy giờ khởi hành", "Chưa xác nhận khởi hành lúc 7 giờ.", False),
+            ("mấy giờ thì xe xuất bến", "Chuyến xe xuất bến lúc 7 giờ.", True),
+            ("lúc nào xe bắt đầu đi", "Xe bắt đầu đi lúc 7 giờ.", True),
+            ("có đường đi vòng nào", "Có đường vòng qua điểm trung chuyển.", True),
+            ("có lộ trình nào khác", "Tuyến khác là 2 giờ.", False),
+            ("có đường nào khác", "Tuyến khác là 90 km.", False),
+            ("có đường nào khác", "Tuyến khác là đang cập nhật.", False),
+            ("có đường nào khác", "Tuyến khác qua Đà Nẵng – Huế.", False),
+            ("có đường nào khác", "Tuyến khác qua điểm chờ xác minh.", False),
+            ("còn tuyến đường nào thay thế không", "Tuyến khác qua quốc lộ thử.", True),
         )
         for request, fact, valid in cases:
             with self.subTest(request=request, fact=fact):
