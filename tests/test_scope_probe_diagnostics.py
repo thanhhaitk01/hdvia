@@ -159,3 +159,15 @@ class EvidenceRepairWorklistTest(unittest.TestCase):
         mixed = summary([{"ok": False, "independent_audit": invalid}, checks[0]])
         self.assertEqual(mixed["repair_worklist"]["groups"][0]["case_rows"], [2])
         self.assertEqual(mixed["missing"], 1)
+
+    def test_alternative_landscape_never_generates_mandatory_architecture_work(self):
+        from qa.retrieval_diagnostics import repair_worklist, scope_key
+        probe = {"topic": "topic:27", "scope_key": scope_key(EID, "topic:27", None),
+                 "in_snapshot": False, "delivered": False}
+        base = {"stage": "NO_CANDIDATE", "availability": "OBSERVED", "probes": [probe]}
+        alt = dict(base, alternative_scope_hint="ARCHITECTURE_OR_LANDSCAPE_REVIEW")
+        rows = [{"ok": False, "independent_audit": {"retrieval": d}} for d in (alt, base)]
+        w = repair_worklist(rows)
+        self.assertEqual(w["alternative_review_rows"], [1])
+        self.assertEqual(w["group_count"], 1)
+        self.assertEqual(w["groups"][0]["case_rows"], [2])

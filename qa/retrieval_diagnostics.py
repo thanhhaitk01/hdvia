@@ -223,6 +223,7 @@ def repair_worklist(checks):
 
     evidence = defaultdict(set)
     todo = defaultdict(set)
+    alternatives = set()
     for n, check in enumerate(checks, 1):
         d = (check.get("independent_audit") or {}).get("retrieval", {})
         if d.get("availability") != "OBSERVED":
@@ -236,6 +237,13 @@ def repair_worklist(checks):
                     or type(delivered) is not bool or (delivered and not present)):
                 continue
             evidence[k].add((topic, scope, present))
+            if (topic == "topic:27" and check.get("ok") is False
+                    and d.get("alternative_scope_hint") == "ARCHITECTURE_OR_LANDSCAPE_REVIEW"):
+                # The independent topic scanner can identify architecture even
+                # in an either/or request. Do not turn that into compulsory
+                # architecture work: specialist review may choose landscape.
+                alternatives.add(n)
+                continue
             if (check.get("ok") is False and not delivered
                     and d.get("stage") in ("NO_CANDIDATE", "CANDIDATE_NOT_SHOWN")):
                 todo[k].add(n)
@@ -251,6 +259,7 @@ def repair_worklist(checks):
     groups.sort(key=lambda g: (-g["case_count"], g["lane"], g["scope_key"]))
     return {"group_count": len(groups), "observed_scope_count": len(evidence),
             "conflicting_scope_count": len(conflicts),
+            "alternative_review_rows": sorted(alternatives),
             "observed_case_scope_links": sum(g["case_count"] for g in groups),
             "covered_failed_rows": len({n for g in groups for n in g["case_rows"]}),
             "groups": groups, "score_effect": False,
