@@ -662,6 +662,22 @@
         "https://camthanh.quangngai.gov.vn/gioi-thieu/danh-lam-thang-canh"
       ],
       "identity_review": "Source identifies the named attraction. Search-only exact name; no administrative assignment, proximity, distance, opening hours, publication or other factual claim authorized."
+    },
+    {
+      "id": "poi:thien-an-pagoda-quang-ngai",
+      "name": "Chùa Thiên Ấn",
+      "type": "LANDMARK",
+      "aliases": [],
+      "topics": [
+        "topic:21"
+      ],
+      "status": "RECOGNITION_ONLY",
+      "origin": "SOURCE_REVIEWED_LANDMARK_IDENTITY",
+      "source_urls": [
+        "https://truongquangtrong.quangngai.gov.vn/tin-tuc/phuong-truong-quang-trong-trien-khai-cong-tac-bao-dam-an-ninh-trat-tu-tap-trung-nguoi-lang-thang-xin-an-dip-ram-thang-gi2.html",
+        "https://thuvientinh.quangngai.gov.vn/muoi-hai-thang-canh-quang-ngai-thien-an-niem-ha/"
+      ],
+      "identity_review": "Official local references explicitly name the pagoda independently of Núi Thiên Ấn. Search-only exact name; no administrative assignment, proximity, distance, opening hours, publication or other factual claim authorized."
     }
   ]
 }
