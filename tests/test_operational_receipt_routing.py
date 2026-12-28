@@ -153,3 +153,50 @@ def test_combined_route_receipt_through_answer_entrypoint_needs_exact_scope():
             if expected == "LIVE":
                 assert result["operational_evidence"] == [row]
                 assert evaluate_case(ROUTE, "ROUTE", result, review_time=WHEN)["ok"]
+
+
+@pytest.mark.parametrize("request_text", [
+    "bao xa và mất bao lâu", "bao nhiêu km và mất bao lâu",
+    "bao xa và mất bao nhiêu phút", "bao nhiêu km và mất bao nhiêu phút",
+])
+@pytest.mark.parametrize("fact,valid", [
+    ("Tuyến từ Huế đến Đà Nẵng dài 90 km, mất 2 giờ.", True),
+    ("Quãng đường 90 km.", False),
+    ("Mất 2 giờ.", False),
+    ("Tuyến từ Đà Nẵng đến Huế dài 90 km, mất 2 giờ.", False),
+    ("Khởi hành lúc 7 giờ.", False),
+])
+def test_route_units_through_engine_and_independent_assessment(request_text, fact, valid):
+    from qa.operational_evidence import assess_operation
+
+    q = f"Từ Huế đến Đà Nẵng {request_text}?"
+    entities = recognize(q)["entities"]
+    assert [e["entity_id"] for e in entities] == ["dst:hue", "dst:da-nang"]
+    coords = [list(CACHED_PLACES_BY_NAME[name][1:]) for name in ("huế", "đà nẵng")]
+    assert _coordinates(entities) == coords
+    row = receipt(q, "ROUTE", fact, coordinates=coords)
+    alleged = dict(data_status="LIVE", subjects=entities, sources=[URL],
+                   operational_evidence=[row], answer=fact, knowledge_evidence=[])
+    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+        result = answer(q)
+        assert result["intent"] == "ROUTE"
+        assert result["data_status"] == ("LIVE" if valid else "UNKNOWN")
+        assert evaluate_case(q, "ROUTE", result, review_time=WHEN)["ok"] is valid
+        assert (assess_operation(q, "ROUTE", alleged, WHEN) is None) is valid
+
+
+@pytest.mark.parametrize("request_text,fact", [
+    ("bao nhiêu km", "Quãng đường 90 km."),
+    ("mất bao nhiêu phút", "Mất 2 giờ."),
+    ("mất mấy tiếng", "Thời gian di chuyển 2 giờ."),
+    ("bao nhiêu ki-lô-mét", "Chiều dài tuyến 90 km."),
+])
+def test_engine_keeps_a_single_route_quantity(request_text, fact):
+    q = f"Từ Huế đến Đà Nẵng {request_text}?"
+    coords = [list(CACHED_PLACES_BY_NAME[name][1:]) for name in ("huế", "đà nẵng")]
+    row = receipt(q, "ROUTE", fact, coordinates=coords)
+    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+        result = answer(q)
+        assert result["intent"] == "ROUTE"
+        assert result["data_status"] == "LIVE"
+        assert result["operational_evidence"] == [row]

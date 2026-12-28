@@ -7,7 +7,7 @@ import re
 import unicodedata
 from copy import deepcopy
 
-from answer_focus import request_phrase
+from answer_focus import request_phrase, route_measurement_fields
 from knowledge_claims import public_source_url
 from knowledge_recognition import normalize, recognize
 from selfqa_catalog import fingerprint
@@ -86,12 +86,12 @@ def _scope(query):
 
 
 def _required_fields(query, domain):
+    if domain == "ROUTE":
+        return route_measurement_fields(query)
     text = normalize(query, fold=True)
     if domain == "WEATHER":
         checks = {"temperature": r"nhiet do|bao nhieu do", "humidity": r"do am",
                   "rain": r"luong mua|xac suat mua", "wind": r"toc do gio|suc gio"}
-    elif domain == "ROUTE":
-        checks = {"distance": r"bao xa|khoang cach|quang duong", "duration": r"bao lau|may gio|thoi gian di chuyen"}
     else:
         return set()
     return {key for key, pattern in checks.items() if re.search(rf"\b(?:{pattern})\b", text)}
@@ -183,7 +183,7 @@ def _legacy_route_quantities(fact, entities):
         route += rf"(?:\s+(?:từ\s+)?{names[0]}\s+đến\s+{names[1]})?"
     distance = (rf"(?:(?:quãng đường|khoảng cách|cự ly|độ dài|chiều dài){whole}"
                 rf"|{route}\s+dài)\s*(?::\s*)?{qualifier}{number}\s*km")
-    elapsed = rf"(?:{number}\s*(?:giờ|h)(?:\s*\d+\s*phút)?|{number}\s*phút)"
+    elapsed = rf"(?:{number}\s*(?:giờ|h|tiếng)(?:\s*\d+\s*phút)?|{number}\s*phút)"
     duration = (rf"(?:(?:thời gian di chuyển|thời gian đi|thời gian hành trình"
                 rf"|thời lượng di chuyển|thời lượng hành trình){whole}(?:\s+mất)?"
                 rf"|(?:{route}\s+)?mất)\s*(?::\s*)?{qualifier}{elapsed}")
@@ -202,6 +202,47 @@ def _legacy_route_quantities(fact, entities):
             return set()
         quantities.add(field)
     return quantities
+
+
+def _typed_route_contradiction(row, entities):
+    """Reject visible contradictions even if an adapter labelled the split field."""
+    field = row["field"]
+    if field not in {"distance", "duration"}:
+        return False
+    fact = " ".join(unicodedata.normalize("NFC", row["fact"]).casefold().split())
+    unit = str(row.get("unit") or "").strip().casefold()
+    distance_units = {"km", "m", "mét", "kilometre", "kilometer", "meters", "metres"}
+    duration_units = {"s", "giây", "seconds", "phút", "min", "minutes", "h", "giờ", "tiếng", "hours"}
+    if unit and unit not in (distance_units if field == "distance" else duration_units):
+        return True
+    if _legacy_route_quantities(fact, entities) == {field}:
+        return False
+    # A typed adapter may emit just a value and unit, without a label.
+    # Do not accept free-form clocks, speeds, subsegments or reversed routes.
+    bare = (r"\d+(?:[.,]\d+)?\s*(?:km|m|mét|kilômét)" if field == "distance" else
+            r"\d+(?:[.,]\d+)?\s*(?:(?:giờ|h|tiếng)(?:\s*\d+\s*phút)?|phút|min|giây|s)")
+    return not re.fullmatch(bare + r"\.?", fact)
+
+
+def _route_scope_mismatch(query, required, rows, entities):
+    """Never let an empty requirement set silently validate a measurement.
+
+    Keep operational questions about alternatives, restrictions and timetables
+    eligible for non-measurement evidence. Unknown quantity requests need review.
+    """
+    text = normalize(query, fold=True)
+    if re.search(r"\b(?:bao nhieu|may|bn) (?:dam|hai ly|miles?|m|giay|min|hours?|hrs?)\b", text):
+        return True
+    if required:
+        return any(_typed_route_contradiction(row, entities) for row in rows)
+    for row in rows:
+        if row["field"] in {"distance", "duration"}:
+            return True
+        if row["field"] == "scope" and (
+                _legacy_route_quantities(row["fact"], entities)
+                or re.search(r"\b(?:dài|quãng đường|khoảng cách|mất)\s+\d", row["fact"], re.I)):
+            return True
+    return False
 
 
 def _covered_fields(fields, required, entities=()):
@@ -239,6 +280,8 @@ def assess_operation(query, domain, result, instant):
         if candidates.get(key) != row or key in seen:
             return "operational_snapshot_mismatch"
         seen.add(key)
+    if domain == "ROUTE" and _route_scope_mismatch(query, required, rows, entities):
+        return "operational_coverage_incomplete"
     if domain == "ROUTE" and required and any(row["field"] == "scope" for row in rows):
         # Apply the same standalone, conflict-free scope admission as replay.
         if (len(rows) != 1 or any(row["field"] != "scope" for row in candidates.values())
@@ -295,7 +338,8 @@ def scoped_provider_answer(query, intent):
         if combined and required <= _covered_fields(combined, required, entities):
             fields = combined
             combined_complete = True
-    if not fields or not (required <= fields.keys() or combined_complete) or len(fields) > 12:
+    if (not fields or not (required <= fields.keys() or combined_complete) or len(fields) > 12
+            or domain == "ROUTE" and _route_scope_mismatch(query, required, fields.values(), entities)):
         return {"ok": True, "data_status": "UNKNOWN", "intent": intent, "sources": [],
                 "answer": "Chưa có đủ dữ kiện vận hành độc lập và còn hiệu lực cho yêu cầu này."}
     # A caller must never be able to mutate the independent receipt used for comparison.

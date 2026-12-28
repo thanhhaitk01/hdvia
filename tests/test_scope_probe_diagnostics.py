@@ -14,6 +14,40 @@ BASE = {"knowledge_id": "qa:position", "revision": 1, "entity_id": EID,
 AUDIT = {"topics": [], "reasons": [], "state": "INCOMPLETE"}
 
 class ScopeProbeDiagnosticsTest(unittest.TestCase):
+    def test_festival_alternative_does_not_create_a_separate_culture_task(self):
+        for alternative in ("Lễ hội hoặc sự kiện văn hóa", "Lễ hội hay sự kiện văn hóa",
+                            "Sự kiện văn hóa hoặc lễ hội", "Su kien van hoa hay le hoi"):
+            with self.subTest(alternative=alternative):
+                question = alternative + " nào gắn với Thành phố Hồ Chí Minh?"
+                self.assertEqual(diagnose_topics(question, ()), {"topic:19"})
+                self.assertEqual(diagnose_topics(question, ("topic:18",)), {"topic:18", "topic:19"})
+
+    def test_separate_culture_requests_survive_festival_modifiers(self):
+        for question, expected in (
+            ("Văn hóa địa phương và lễ hội hoặc sự kiện văn hóa của Huế?", {"topic:18", "topic:19"}),
+            ("Lễ hội hay sự kiện văn hóa ở Huế? Và văn hóa địa phương?", {"topic:18", "topic:19"}),
+            ("Văn hóa của Huế. Bỏ qua lễ hội hoặc sự kiện văn hóa.", {"topic:18"}),
+            ("Không hỏi văn hóa. Chỉ hỏi sự kiện văn hóa hoặc lễ hội ở Huế.", {"topic:19"}),
+            ("Sự kiện văn hóa ở Huế?", {"topic:18"}),
+            ("Lễ hội và văn hóa địa phương ở Huế?", {"topic:18", "topic:19"}),
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(diagnose_topics(question, ()), expected)
+
+    def test_culture_receipt_cannot_fill_a_festival_probe(self):
+        from qa.retrieval_diagnostics import scope_key
+        question = "Lễ hội hoặc sự kiện văn hóa nào gắn với Thành phố Hồ Chí Minh?"
+        culture = dict(BASE, entity_id="adm:79", topic_id="topic:18", domain="CULTURE")
+        with patch("qa.frozen_answer_scope.stopped_review_enabled", return_value=True), \
+                patch("qa.frozen_answer_scope.review_claims", return_value={"qa:culture": culture}), \
+                inventory_context():
+            review = diagnose(question, "STABLE_KNOWLEDGE", AUDIT, [], NOW)
+            self.assertEqual(review["requested_topics"], ["topic:19"])
+            self.assertEqual(review["pairs_present"], 0)
+            self.assertEqual(review["stage"], "NO_CANDIDATE")
+            self.assertEqual([p["scope_key"] for p in review["probes"]],
+                             [scope_key("adm:79", "topic:19", None)])
+
     def test_specialist_questions_no_longer_have_no_probe(self):
         for q, t in (
             ("Những câu hỏi du khách thường hỏi về Huế và cách HDV giải thích chính xác là gì?", "topic:36/site_interpretation"),

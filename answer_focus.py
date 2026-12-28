@@ -102,6 +102,37 @@ def _fold_word(value):
                    if unicodedata.category(c)!="Mn").replace("đ","d")
 
 
+_ROUTE_DISTANCE_ASK = re.compile(
+    r"\b(?:bao xa|khoang cach|quang duong|cu ly|chieu dai (?:ca |toan )?tuyen|"
+    r"(?:bao nhieu|may|bao|bn) (?:km|ki ?lo ?met|kilometers?|kilometres?|cay so|met)"
+    r"(?! (?:moi |tren )?(?:gio|h|phut|min)\b))\b"
+)
+_ROUTE_DURATION_ASK = re.compile(
+    r"\b(?:bao lau|thoi gian (?:di chuyen|di duong|hanh trinh)|thoi luong (?:di chuyen|hanh trinh)|"
+    r"(?:bao nhieu|may|bn) (?:phut|tieng|thoi gian)|(?:bao nhieu|bn) gio|"
+    r"(?:mat|het|ton|can) (?:khoang |tam )?may gio|may gio (?:dong ho|thi (?:den|toi)))\b"
+)
+
+
+def route_measurement_fields(question):
+    """Keep distance and elapsed time independent. Clock questions need other evidence."""
+    text = _fold_word(normalized(question))
+    fields = set()
+    if _ROUTE_DISTANCE_ASK.search(text):
+        fields.add("distance")
+    if _ROUTE_DURATION_ASK.search(text):
+        fields.add("duration")
+    return fields
+
+
+def route_measurement_cue(question):
+    """Only offer the additional unit signal in the context of a route."""
+    text = _fold_word(normalized(question))
+    return bool(re.search(r"\b(?:den|toi|cach)\b", text)
+                and not re.search(r"\b(?:tham quan|thuyet minh|che bien|cho xe|cho pha|lam thu tuc)\b", text)
+                and route_measurement_fields(question))
+
+
 def _food_terms(*terms):
     """Accept plain tokens alongside exact Vietnamese tokens, as in request_phrase."""
     return "(?:" + "|".join(

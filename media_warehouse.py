@@ -192,6 +192,10 @@ def _pixel_proof_passes(visual, record):
         if "source_url" in scope and (not _media_https_url(scope["source_url"])
                                       or scope["source_url"] != record.get("source_url")):
             return False
+        # The live resolver handles its own aliases. A retained scoped proof
+        # must still corroborate its canonical subject when read back.
+        if "entity_name" in record and not observed_image_subject_matches(visual, [record["entity_name"]]):
+            return False
     observed = visual.get("observed_subjects")
     return (85 <= score <= 100 and str(visual.get("verdict") or "").upper() == "MATCH"
             and isinstance(observed, list)
@@ -224,7 +228,7 @@ def _publication_held(record):
     binding = record.get("identity_binding")
     if isinstance(binding, dict) and binding.get("state") == "HOLD_CANONICAL_IMAGE_SUBJECT_REVIEW":
         return True
-    reviews = (record, record.get("manual_source_review"), record.get("identity_binding"),
+    reviews = (record, record.get("provenance"), record.get("manual_source_review"), record.get("identity_binding"),
                record.get("qa_visual_review"), *_visual_evidence(record))
     return any(isinstance(review, dict) and review.get("publication_authorized") is False
                for review in reviews)
@@ -318,6 +322,13 @@ def build_media_record(*, entity_id: str, entity_name: str, candidate: Dict[str,
         record["provider_entity_id"] = provider_entity_id
     if identity_binding is not None:
         record["identity_binding"] = identity_binding
+    # Keep explicit restrictions across normalization. Never promote a
+    # source's positive flag into an independent publication decision.
+    if _is_blocked_record(candidate):
+        record["publication_authorized"] = False
+    provenance = candidate.get("provenance")
+    if record["license"] and isinstance(provenance, dict) and provenance.get("license"):
+        record["provenance"] = {"license": clean_license(provenance["license"])}
     if not media_is_publishable(record):
         record.update(verified=False, status="CANDIDATE")
     return record

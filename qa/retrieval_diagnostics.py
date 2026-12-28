@@ -14,6 +14,9 @@ _INDEX = ContextVar("qa_evidence_diagnostic_index", default=None)
 _NEARBY = r"(?:dia danh(?: poi)?|poi|diem tham quan) (?:quan trong )?lan can"
 _POSITION = r"vi tri|dia ly|ranh gioi|nam (?:chinh xac )?o dau"
 _ARCH_LANDSCAPE = r"dac diem kien truc (?:hoac )?canh quan"
+_FESTIVAL_ALTERNATIVE = re.compile(
+    r"\b(?:le hoi (?:hoac|hay) su kien van hoa|su kien van hoa (?:hoac|hay) le hoi)\b"
+)
 
 # These are additional diagnostic probes; no answer, grade or plan is used to form them.
 PATTERNS = {
@@ -102,6 +105,9 @@ def diagnose_topics(query, topics):
     result = set()
     for sentence in re.split(r"[;.!?]+", fold(query)):
         for enabled, span in active(sentence):
+            # In this alternative, "cultural" qualifies the event. Keep
+            # separate culture requests, exclusions and caller-supplied topics.
+            span = _FESTIVAL_ALTERNATIVE.sub("le hoi", span)
             for key, pattern in PATTERNS.items():
                 if re.search(r"\b(?:" + pattern + r")\b", span):
                     (result.add if enabled else result.discard)(key)

@@ -199,6 +199,97 @@ class CombinedRouteReceiptReplayTests(unittest.TestCase):
                 with provider_review_scope(rows, approved_sources={URL}, serving_at=WHEN):
                     self.assertEqual(self.answer(rows)["data_status"], "UNKNOWN")
 
+    def test_unit_requests_cover_exactly_the_requested_quantities(self):
+        from qa.operational_evidence import _required_fields
+
+        facts = (
+            ("Quãng đường 90 km.", {"distance"}),
+            ("Mất 2 giờ.", {"duration"}),
+            ("Tuyến từ Huế đến Đà Nẵng dài 90 km, mất 2 giờ.", {"distance", "duration"}),
+            ("Tuyến từ Đà Nẵng đến Huế dài 90 km, mất 2 giờ.", set()),
+            ("Khởi hành lúc 7 giờ.", set()),
+        )
+        for request, fields in (
+                ("bao nhiêu km", {"distance"}), ("mấy cây số", {"distance"}),
+                ("khoảng bao nhiêu ki-lô-mét", {"distance"}),
+                ("mất bao nhiêu phút", {"duration"}), ("đi mấy tiếng", {"duration"}),
+                ("mất bao nhiêu giờ", {"duration"}), ("mất mấy giờ", {"duration"}),
+                ("bao xa và mất bao lâu", {"distance", "duration"}),
+                ("bao xa và mất bao nhiêu phút", {"distance", "duration"}),
+                ("bao nhiêu km và mất bao lâu", {"distance", "duration"}),
+                ("bao nhiêu km và mất bao nhiêu phút", {"distance", "duration"}),
+                ("may km va mat may tieng", {"distance", "duration"}),
+                ("mất mấy tiếng và dài bao nhiêu cây số", {"distance", "duration"})):
+            q = f"Từ Huế đến Đà Nẵng {request}?"
+            for fact, available in facts:
+                with self.subTest(request=request, fact=fact):
+                    self.assertEqual(_required_fields(q, "ROUTE"), fields)
+                    row = self.receipt(request_sha256=fingerprint(q), fact=fact)
+                    alleged = dict(data_status="LIVE", subjects=recognize(q)["entities"],
+                                   sources=[URL], operational_evidence=[row], answer=fact,
+                                   knowledge_evidence=[])
+                    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+                        result = scoped_provider_answer(q, "ROUTE")
+                        valid = fields <= available
+                        self.assertEqual(result["data_status"], "LIVE" if valid else "UNKNOWN")
+                        self.assertEqual(assess_operation(q, "ROUTE", alleged, WHEN) is None, valid)
+
+    def test_route_questions_without_travel_quantities_keep_their_scope(self):
+        from qa.operational_evidence import _required_fields
+
+        for request, fact in (("có tuyến thay thế nào", "Có tuyến thử thay thế qua điểm trung chuyển."),
+                              ("khởi hành lúc mấy giờ", "Khởi hành lúc 7 giờ."),
+                              ("mấy giờ xuất phát", "Xuất phát lúc 7 giờ.")):
+            with self.subTest(request=request):
+                q = f"Từ Huế đến Đà Nẵng {request}?"
+                self.assertEqual(_required_fields(q, "ROUTE"), set())
+                row = self.receipt(request_sha256=fingerprint(q), fact=fact)
+                with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+                    result = scoped_provider_answer(q, "ROUTE")
+                    self.assertEqual(result["data_status"], "LIVE")
+                    self.assertIsNone(assess_operation(q, "ROUTE", result, WHEN))
+
+    def test_non_quantity_or_unsupported_request_cannot_consume_measurement_only_receipt(self):
+        from qa.operational_evidence import _required_fields
+
+        for request in ("có tuyến thay thế nào", "mấy giờ xe khởi hành", "mấy giờ sẽ tới nơi",
+                        "tốc độ bao nhiêu km/h", "đi hết mấy dặm", "có bao nhiêu cây cầu"):
+            q = f"Từ Huế đến Đà Nẵng {request}?"
+            for field, fact in (("scope", "Tuyến từ Huế đến Đà Nẵng dài 90 km, mất 2 giờ."),
+                                ("distance", "Quãng đường 90 km.")):
+                with self.subTest(request=request, field=field):
+                    self.assertEqual(_required_fields(q, "ROUTE"), set())
+                    row = self.receipt(request_sha256=fingerprint(q), field=field, fact=fact)
+                    alleged = dict(data_status="LIVE", subjects=recognize(q)["entities"],
+                                   sources=[URL], operational_evidence=[row], answer=fact,
+                                   knowledge_evidence=[])
+                    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+                        self.assertEqual(scoped_provider_answer(q, "ROUTE")["data_status"], "UNKNOWN")
+                        self.assertEqual(assess_operation(q, "ROUTE", alleged, WHEN),
+                                         "operational_coverage_incomplete")
+
+    def test_typed_field_names_cannot_override_contradictory_measurements(self):
+        distance = self.receipt(receipt_id="distance", field="distance", fact="Quãng đường 90 km.")
+        duration = self.receipt(receipt_id="duration", field="duration", fact="Mất 2 giờ.")
+        for invalid in (
+                dict(distance, fact="Tốc độ 90 km/h."),
+                dict(distance, fact="Tuyến từ Đà Nẵng đến Huế dài 90 km."),
+                dict(distance, fact="Mất 2 giờ."),
+                dict(distance, unit="km/h"),
+                dict(duration, unit="km"),
+                dict(duration, fact="Khởi hành lúc 7 giờ."),
+                dict(duration, fact="Chờ phà mất 2 giờ."),
+                dict(duration, fact="Quãng đường 90 km.")):
+            rows = [invalid, duration] if invalid["field"] == "distance" else [distance, invalid]
+            with self.subTest(invalid=invalid["fact"], unit=invalid.get("unit")):
+                alleged = dict(data_status="LIVE", subjects=recognize(QUESTION)["entities"],
+                               sources=[URL], operational_evidence=rows,
+                               answer="\n".join(r["fact"] for r in rows), knowledge_evidence=[])
+                with provider_review_scope(rows, approved_sources={URL}, serving_at=WHEN):
+                    self.assertEqual(self.answer(rows)["data_status"], "UNKNOWN")
+                    self.assertEqual(assess_operation(QUESTION, "ROUTE", alleged, WHEN),
+                                     "operational_coverage_incomplete")
+
     def test_existing_split_fields_still_replay(self):
         rows = [self.receipt(receipt_id="distance", field="distance", fact="Tuyến mẫu dài 90 km."),
                 self.receipt(receipt_id="duration", field="duration", fact="Tuyến mẫu mất 2 giờ.")]
