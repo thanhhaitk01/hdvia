@@ -7,6 +7,7 @@ claim keys to bypass conflicts. No causal relationships are inferred.
 from __future__ import annotations
 from collections import defaultdict
 import re
+import unicodedata
 from knowledge_claims import claim_source_urls, has_public_evidence, claim_revision
 from knowledge_recognition import normalize
 
@@ -170,6 +171,31 @@ def _reviewed_architecture_variants(items):
             for group in equivalents.values()]
 
 
+DATED_EVENT_FACETS = frozenset({"topic:12", "topic:20/ritual_practice"})
+
+
+def _opening_year(text):
+    """Read explicit year headings, never incidental dates in the narrative."""
+    if not isinstance(text, str):
+        return None
+    match = re.match(r"^(?:(?:vào\s+)?năm\s+([0-9]{1,4})\b|([0-9]{4})(?=\s*[:,–—]|\s+-\s))",
+                     unicodedata.normalize("NFC", text.strip()), re.I)
+    return int(match.group(1) or match.group(2)) if match else None
+
+
+def _disputed_event_year(row):
+    year = row.get("event_year")
+    return (type(year) is int and 1 <= year <= 9999
+            and _opening_year(row.get("value")) not in (None, year))
+
+
+def dated_event_text(value, year):
+    if (type(year) is int and 1 <= year <= 9999 and _opening_year(value) != year
+            and not re.match(rf"^{year}\b", value)):
+        return f"{year}: {value}"
+    return value
+
+
 def collect_facet(rows, value_for_row, facet):
     slots=defaultdict(list)
     architecture_incomplete = False
@@ -193,6 +219,9 @@ def collect_facet(rows, value_for_row, facet):
         event_year = row.get("event_year")
         year_key = event_year if type(event_year) is int and 1 <= event_year <= 9999 else None
         key = (" ".join(value.split()), year_key)
+        if year_key and facet in DATED_EVENT_FACETS and isinstance(row.get("value"), str):
+            # A display prefix must never resolve differing source text.
+            key = (key, " ".join(row["value"].split()))
         if facet == "topic:31/population_total" and type(row.get("value")) is int:
             key = (key, row["value"])  # rounded presentation must not hide numeric conflicts
         slots[slot].append((value, row, key))
@@ -221,7 +250,8 @@ def collect_facet(rows, value_for_row, facet):
         unique=defaultdict(list)
         for value,row,key in items:
             unique[key].append((value,row))
-        if len(unique)!=1:
+        if len(unique)!=1 or (facet in DATED_EVENT_FACETS and any(
+                _disputed_event_year(row) for _, row, _ in items)):
             conflicts.append(slot)
             continue
         key, matches = next(iter(unique.items()))
@@ -235,7 +265,9 @@ def collect_facet(rows, value_for_row, facet):
             years={r.get("event_year") for r in records if type(r.get("event_year")) is int and 1<=r["event_year"]<=9999}
             event_year=next(iter(years)) if len(years)==1 else None
             roles=reviewed_guide_aspects(records,value,facet)
+            start = records[0].get("valid_from")
             facts.append({"slot":slot,"value":value,"event_year":event_year,
+                          **({"valid_from": start} if start and all(r.get("valid_from") == start for r in records) else {}),
                           **({"reviewed_aspects":roles} if roles else {}),
                           **({"display_covered_by":shadows} if shadows else {}),
                           "claim_ids":list(dict.fromkeys(r["knowledge_id"] for r in records if r.get("knowledge_id"))),
@@ -293,6 +325,9 @@ def render_sections(plan, sections):
                 year=fact.get("event_year")
                 # A reviewed sentence that already opens with its date does
                 # not need another copy of the year in front of it.
+                if sec.get("facet") in DATED_EVENT_FACETS:
+                    values.append(dated_event_text(fact["value"], year))
+                    continue
                 prefix=(str(year)+": " if year is not None and not re.match(
                     r"^(?:năm\s+)?"+re.escape(str(year))+r"\b", fact["value"], re.I) else "")
                 values.append(prefix+fact["value"])

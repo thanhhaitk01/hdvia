@@ -1,0 +1,193 @@
+"""Exercise dated claims in an in-memory, stopped QA fixture only."""
+from types import SimpleNamespace
+import json
+import unicodedata
+import pytest
+
+import knowledge_layer
+from conversation_engine import ConversationIntelligenceEngine
+from knowledge_recognition import recognize
+from qa.frozen_answer_scope import stopped_review_scope
+from self_qa_loop import evaluate_case
+from selfqa_catalog import catalog
+from selfqa_feedback_loop import offline
+from test_reviewed_answer_scopes import claim
+
+CASES = [(q, "RELATIONSHIPS") for q in catalog() if "liên hệ với những địa điểm" in q]
+CASES += [(q, "RELIGION") for q in catalog() if "cơ sở thờ tự và nghi lễ" in q]
+RITE = "topic:20/ritual_practice"
+FIELDS = {
+    "RELATIONSHIPS": {
+        "topic:36": "Bảo tàng Mẫu nằm ở {place} trong mô phỏng.",
+        "topic:15": "Nhân vật hư cấu Mẫu sống tại {place} trong mô phỏng.",
+        "topic:12": "Triển lãm Mẫu diễn ra tại {place} trong mô phỏng.",
+        "topic:16": "Di tích Mẫu thuộc {place} trong mô phỏng.",
+    },
+    "RELIGION": {
+        "topic:20": "Hồ sơ giả lập ở {place} ghi nhận tôn giáo và tín ngưỡng của cộng đồng Mẫu.",
+        "topic:21": "Miếu Mẫu ở {place} là cơ sở thờ tự của cộng đồng giả lập.",
+        RITE: "Cộng đồng giả lập tại {place} tổ chức nghi lễ dâng hương ở Miếu Mẫu.",
+    },
+}
+
+
+def records(question, domain):
+    entity, = recognize(question)["entities"]
+    return [claim(f"mock:{i}", entity["entity_id"], entity["name"], topic, domain,
+                  text.format(place=entity["name"]), f"https://fixture-{i}.invalid/fact")
+            for i,(topic,text) in enumerate(FIELDS[domain].items())]
+
+
+@pytest.fixture
+def measure(monkeypatch):
+    def run(question, domain, rows, alter=None):
+        ledger = SimpleNamespace(snapshot=lambda:tuple(json.dumps(r).encode() for r in rows))
+        dispatch = SimpleNamespace(current_many=lambda keys:{})
+        monkeypatch.setenv("VERCEL_ENV", "qa")
+        monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+        monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+        monkeypatch.setenv("HDVIA_PUBLISHED_COGNITION", "1")
+        monkeypatch.setattr(knowledge_layer,"configured_postgres",lambda:ledger)
+        monkeypatch.setattr(knowledge_layer,"postgres_enabled",lambda:True)
+        with offline(), stopped_review_scope(ledger, dispatch):
+            result = ConversationIntelligenceEngine().answer(question, allow_inline_research=False)
+            if alter:
+                alter(result)
+            verdict = evaluate_case(question,domain,result)
+            return result, verdict
+    return run
+
+
+@pytest.mark.parametrize("q,domain", CASES)
+@pytest.mark.parametrize("scenario", ["plain", "start", "year", "both", "year_in_text"])
+def test_dated_facets(measure,q,domain,scenario):
+    assert len(CASES) == 16
+    rows = records(q,domain)
+    target = rows[2]
+    if scenario in {"start","both"}:
+        target["valid_from"] = "2020-03-01"
+    if scenario in {"year","both","year_in_text"}:
+        target["event_year"] = 2024
+    if scenario == "year_in_text":
+        target["value"] = "Năm 2024, " + target["value"]
+    result, verdict = measure(q,domain,rows)
+    assert result["data_status"] == "VERIFIED", result["answer"]
+    assert verdict["ok"], (verdict["failures"],result["answer"])
+    delivered, = [r for r in result["knowledge_evidence"] if r["claim_key"]==target["topic_id"]]
+    assert delivered.get("valid_from") == target.get("valid_from")
+    assert delivered.get("event_year") == target.get("event_year")
+    assert delivered["fact"] in result["answer"]
+    assert result["answer"].count("2024") == int("event_year" in target)
+    assert result["answer"].count("2020-03-01") == int("valid_from" in target)
+
+
+@pytest.mark.parametrize("q,domain", [CASES[0],CASES[8]])
+@pytest.mark.parametrize("fault", ["future", "invalid", "withdrawn", "conflict", "other_site", "removed"])
+def test_date_does_not_replace_authority(measure,q,domain,fault):
+    rows = records(q,domain)
+    target = rows[2]
+    target.update(event_year=2024, valid_from="2020-03-01")
+    if fault == "future":
+        target.update(valid_from="2999-01-01")
+    elif fault == "invalid":
+        target.update(valid_from="2020-02-31")
+    elif fault == "withdrawn":
+        target.update(status="REVOKED", publication_authorized=False)
+    elif fault == "conflict":
+        rows.append(dict(target,knowledge_id="mock:other",value="2024: " + target["value"]))
+    elif fault == "other_site":
+        target.update(entity_id="dst:qa-other",entity="Thành phố mô phỏng")
+    else:
+        rows.remove(target)
+    result, verdict = measure(q,domain,rows)
+    assert not verdict["ok"] and result["data_status"] != "VERIFIED"
+    assert target["value"] not in result["answer"]
+
+
+@pytest.mark.parametrize("q,domain", [CASES[0],CASES[8]])
+@pytest.mark.parametrize("fault", ["substitute_start", "remove_start", "change_display_year", "change_revision"])
+def test_mismatched_answer_is_still_blocked(measure,q,domain,fault):
+    rows = records(q,domain)
+    rows[2].update(event_year=2024, valid_from="2020-03-01")
+    def alter(result):
+        delivered, = [r for r in result["knowledge_evidence"] if r["claim_key"] == rows[2]["topic_id"]]
+        if fault == "substitute_start":
+            delivered["valid_from"] = "2019-03-01"
+        elif fault == "remove_start":
+            delivered.pop("valid_from",None)
+        elif fault == "change_display_year":
+            result["answer"] = result["answer"].replace("2024:", "2023:")
+        else:
+            delivered["claim_revisions"][0]["revision"] += 1
+    _, verdict = measure(q,domain,rows,alter)
+    assert not verdict["ok"]
+
+
+
+@pytest.mark.parametrize("q,domain", [CASES[0], CASES[8]])
+@pytest.mark.parametrize("prefix", [
+    "Năm 2023, ", "2023: ", "NĂM 2023 — ", "Vào năm 2023, ", "2023 - ",
+    unicodedata.normalize("NFD", "Năm 2023, "),
+])
+@pytest.mark.parametrize("with_peer", [False, True])
+def test_disputed_year_withholds_entire_slot(measure, q, domain, prefix, with_peer):
+    rows = records(q, domain)
+    target = rows[2]
+    target.update(event_year=2024)
+    if with_peer:
+        rows.append(dict(target, knowledge_id="mock:peer"))
+    original = target["value"]
+    target["value"] = prefix + original
+    result, verdict = measure(q, domain, rows)
+    assert not verdict["ok"] and result["data_status"] != "VERIFIED"
+    assert original not in result["answer"]
+    assert not any(r["claim_key"] == target["topic_id"] for r in result["knowledge_evidence"])
+    assert result["cognition"]["synthesis"]["conflicts"] >= 1
+
+
+@pytest.mark.parametrize("q,domain", [CASES[0], CASES[8]])
+@pytest.mark.parametrize("same_start", [False, True])
+def test_dated_sources_must_agree(measure, q, domain, same_start):
+    rows = records(q, domain)
+    target = rows[2]
+    target.update(event_year=2024, valid_from="2020-03-01")
+    target["value"] += " Bối cảnh trước đó được ghi vào năm 2023."
+    url = "https://another.invalid/fact"
+    rows.append(dict(target, knowledge_id="mock:peer", sources=[url],
+                     provenance=[dict(target["provenance"][0], url=url)],
+                     valid_from=target["valid_from"] if same_start else "2019-03-01"))
+    result, verdict = measure(q, domain, rows)
+    assert verdict["ok"] is same_start
+    assert (target["value"] in result["answer"]) is same_start
+    if same_start:
+        fact, = [r for r in result["knowledge_evidence"] if r["claim_key"] == target["topic_id"]]
+        assert fact["valid_from"] == target["valid_from"]
+        assert len(fact["claim_revisions"]) == 2
+    else:
+        assert result["cognition"]["synthesis"]["conflicts"] >= 1
+
+
+@pytest.mark.parametrize("q,domain", [CASES[0], CASES[8]])
+@pytest.mark.parametrize("prefix", ["Vào năm 2024, ", unicodedata.normalize("NFD", "Năm 2024, "), "2024 - "])
+def test_matching_year_needs_no_extra_prefix(measure, q, domain, prefix):
+    rows = records(q, domain)
+    target = rows[2]
+    target.update(event_year=2024, value=prefix + target["value"])
+    result, verdict = measure(q, domain, rows)
+    assert verdict["ok"]
+    assert result["answer"].count("2024") == 1
+
+
+@pytest.mark.parametrize("q", [
+    "Viết bài thuyết minh về sự kiện lịch sử ở Đà Nẵng.",
+    "Hãy thuyết minh về sự kiện lịch sử tại Đà Nẵng trên xe.",
+])
+def test_guide_reconstructs_the_document_before_adding_year(measure, q):
+    target = claim("mock:guide", "dst:da-nang", "Đà Nẵng", "topic:12", "RELATIONSHIPS",
+                   "Hồ sơ ghi rằng dân làng dựng cổng vào mùa xuân.")
+    target["event_year"] = 2024
+    result, verdict = measure(q, "GUIDE_SCRIPT", [target])
+    assert result["cognition"]["guide_quality"]["synthesis_state"] == "CONTROLLED_NARRATIVE"
+    assert result["answer"].count("2024") == 1
+    assert "Theo hồ sơ, vào mùa xuân, dân làng dựng cổng." in result["answer"]
+    assert "guide_draft_review_required" in verdict["failures"]

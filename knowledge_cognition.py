@@ -22,7 +22,8 @@ from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_fo
     guide_chronology_prefix, guide_content_class, guide_mode_request, LEGEND_LABEL)
 from knowledge_recognition import facet_terms, normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
-from knowledge_synthesis import (ARCHITECTURE_SCOPE_INCOMPLETE, collect_facet, render_sections,
+from knowledge_synthesis import (ARCHITECTURE_SCOPE_INCOMPLETE, DATED_EVENT_FACETS, dated_event_text,
+    collect_facet, render_sections,
     reviewed_pair_links, reviewed_two_hop_paths, compare_approved_population, explanation_request,
     requested_explanation_aspect, collect_explanation, scoped_excerpt_text, VERSION as SYNTHESIS_VERSION)
 
@@ -1254,7 +1255,7 @@ def _selected_food_roles(rows, facts, question, answer):
     return dict(roles) if len(roles) == 2 else {}
 
 
-def _typed_value(row, job, year):
+def _typed_value(row, job, year, *, for_guide=False):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if not has_public_evidence(row): return ""
     # The tourism database's item 16 covers Ngũ Hành Sơn alone. A city
@@ -1350,7 +1351,11 @@ def _typed_value(row, job, year):
             if not isinstance(part,str) or not part.strip():
                 return ""
             qualifiers.append(f"{label}: {part.strip()}")
-    return value.strip() + (" (" + "; ".join(qualifiers) + ")." if qualifiers else "")
+    value = value.strip()
+    # Guide clauses are parsed from canonical prose before adding chronology.
+    if not for_guide and job["facet"] in DATED_EVENT_FACETS:
+        value = dated_event_text(value, row.get("event_year"))
+    return value + (" (" + "; ".join(qualifiers) + ")." if qualifiers else "")
 
 GUIDE_RUBRIC={"accuracy":25,"depth":15,"storytelling":15,"language":15,"logic":10,"audience":10,"duration":5,"highlights":5}
 # Linguistic estimates count whitespace-separated Vietnamese units, not
@@ -2093,7 +2098,8 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
             fact = inscription_fact(job, rows)
             facts, conflicts = ([fact] if fact else []), []
         else:
-            facts, conflicts = collect_facet(rows, lambda row: _typed_value(row, job, year), facet)
+            facts, conflicts = collect_facet(
+                rows, lambda row: _typed_value(row, job, year, for_guide=plan["action"] == "GUIDE_SCRIPT"), facet)
             # Different claim slots cannot break a tie about a single field.
             if job.get("history_field") and len(facts) > 1:
                 facts, conflicts = [], [job["history_field"]]
@@ -2174,6 +2180,7 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
                              **({"reviewed_aspects":fact["reviewed_aspects"]}
                                 if plan["action"]=="GUIDE_SCRIPT" and fact.get("reviewed_aspects") else {}),
                              "source_urls":fact["source_urls"],"event_year":fact["event_year"],
+                             **({"valid_from": fact["valid_from"]} if "valid_from" in fact else {}),
                              "status":"VERIFIED" if fact["source_urls"] and fact["claim_ids"] else "REFERENCE"})
         if not supported or conflicts or rejected_count or incomplete_scope or missing_roles:
             reason=(" (dữ liệu chưa thống nhất)" if conflicts else "")
