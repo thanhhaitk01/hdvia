@@ -1,0 +1,125 @@
+"""Synthetic provider replay through the engine, without opening any provider."""
+from datetime import datetime, timezone
+
+import pytest
+
+from conversation_engine import ConversationIntelligenceEngine
+from journey_engine.engine import CACHED_PLACES_BY_NAME
+from knowledge_recognition import recognize
+from qa.operational_evidence import _coordinates, provider_review_scope, scoped_provider_answer
+from self_qa_loop import evaluate_case
+from selfqa_catalog import fingerprint
+from selfqa_feedback_loop import offline
+
+
+WHEN = datetime(2026, 12, 26, 16, tzinfo=timezone.utc)
+URL = "https://example.invalid/reviewed-operational-source"
+EVENTS = "Ở Huế có lịch sự kiện sắp tới nào?"
+VISITS = "Ở Huế, các hạn chế tham quan trước chuyến đi là gì?"
+ROUTE = "Từ Quảng Ngãi tới Đà Nẵng bao xa và mất bao lâu?"
+WEATHER = "Thời tiết tại Quảng Ngãi hôm nay thế nào?"
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch):
+    for key in ("VERCEL", "DATABASE_URL", "POSTGRES_URL", "HDVIA_PRODUCTION_KNOWLEDGE_READ_URL"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    with offline():
+        yield
+
+
+def receipt(q, domain, fact, field="scope", **changes):
+    entities = recognize(q)["entities"]
+    return dict(receipt_id=domain + "-" + field, domain=domain, provider_revision="test-revision",
+                request_sha256=fingerprint(q), subject_ids=[e["entity_id"] for e in entities],
+                source_url=URL, field=field, status="AUTHORIZED", transport_status=200,
+                observed_at="2026-12-26T15:50:00+00:00", valid_from="2026-12-26T15:00:00+00:00",
+                valid_to="2026-12-26T18:00:00+00:00", fact=fact, **changes)
+
+
+def answer(q):
+    return ConversationIntelligenceEngine().answer(q, allow_inline_research=False)
+
+
+@pytest.mark.parametrize("domain,q,intent,fact", [
+    ("EVENT", EVENTS, "CURRENT_EVENTS", "Sự kiện thử tại Huế diễn ra lúc 23 giờ ở sân khấu mẫu."),
+    ("FESTIVAL", EVENTS, "CURRENT_EVENTS", "Lễ hội thử tại Huế diễn ra lúc 23 giờ ở sân khấu mẫu."),
+    ("SAFETY", VISITS, "TOURISM_MANAGEMENT", "Hạn chế tham quan thử tại Huế áp dụng từ 23 giờ."),
+])
+def test_only_the_exact_receipt_domain_is_served(domain, q, intent, fact):
+    row = receipt(q, domain, fact)
+    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+        result = answer(q)
+        assert result["intent"] == intent and result["operational_evidence"] == [row]
+        assert evaluate_case(q, domain, result, review_time=WHEN)["ok"]
+        if domain in {"EVENT", "FESTIVAL"}:
+            other = "EVENT" if domain == "FESTIVAL" else "FESTIVAL"
+            assert not evaluate_case(q, other, result, review_time=WHEN)["ok"]
+    assert scoped_provider_answer(q, intent) is None
+
+
+@pytest.mark.parametrize("q,domain,mutation", [
+    (EVENTS, "FESTIVAL", {"transport_status": 429}),
+    (EVENTS, "FESTIVAL", {"subject_ids": ["dst:da-nang"]}),
+    (VISITS, "SAFETY", {"request_sha256": fingerprint(EVENTS)}),
+    (VISITS, "SAFETY", {"valid_to": WHEN.isoformat()}),
+    (VISITS, "SAFETY", {"status": "REVOKED"}),
+])
+def test_replay_rejects_invalid_receipts(q, domain, mutation):
+    row = receipt(q, domain, "Mẫu bị chặn.")
+    row.update(mutation)
+    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+        assert answer(q)["data_status"] == "UNKNOWN"
+
+
+def test_no_merging_across_domains_and_no_general_licensing_fallback():
+    permits = "Quy định cấp giấy phép du lịch ở Huế?"
+    rows = [receipt(EVENTS, "EVENT", "Sự kiện thử."), receipt(EVENTS, "FESTIVAL", "Lễ hội thử."),
+            receipt(permits, "SAFETY", "Cảnh báo thử.")]
+    with provider_review_scope(rows, approved_sources={URL}, serving_at=WHEN):
+        assert answer(EVENTS)["data_status"] == "UNKNOWN"
+        assert scoped_provider_answer(permits, "TOURISM_MANAGEMENT") is None
+
+
+def test_mutating_returned_evidence_cannot_change_the_snapshot():
+    row = receipt(EVENTS, "FESTIVAL", "Lễ hội thử tại Huế diễn ra lúc 23 giờ ở sân khấu mẫu.")
+    with provider_review_scope([row], approved_sources={URL}, serving_at=WHEN):
+        result = answer(EVENTS)
+        changed = result["operational_evidence"][0]
+        changed["fact"] = result["answer"] = "Lễ hội thử tại Huế diễn ra lúc 22 giờ ở sân khấu mẫu."
+        assert not evaluate_case(EVENTS, "FESTIVAL", result, review_time=WHEN)["ok"]
+        changed["subject_ids"].clear()
+        assert answer(EVENTS)["operational_evidence"] == [row]
+
+
+@pytest.mark.parametrize("q,domain", [(ROUTE, "ROUTE"), (WEATHER, "WEATHER")])
+def test_local_journey_point_still_requires_exact_ordered_provider_coordinates(q, domain):
+    coords = [list(CACHED_PLACES_BY_NAME["quảng ngãi"][1:])]
+    if domain == "ROUTE":
+        coords.append(list(CACHED_PLACES_BY_NAME["đà nẵng"][1:]))
+        rows = [receipt(q, domain, "Tuyến thử từ Quảng Ngãi đến Đà Nẵng dài 100 km.", "distance"),
+                receipt(q, domain, "Tuyến thử mất 2 giờ.", "duration")]
+    else:
+        rows = [receipt(q, domain, "Thời tiết thử tại Quảng Ngãi có mưa nhẹ từ 23 giờ.")]
+    for points in [None, coords[::-1] if domain == "ROUTE" else [[0, 0]], coords]:
+        records = [dict(row, coordinates=points) for row in rows] if points is not None else rows
+        with provider_review_scope(records, approved_sources={URL}, serving_at=WHEN):
+            result = answer(q)
+            if points == coords:
+                assert result["operational_evidence"] == records
+                assert evaluate_case(q, domain, result, review_time=WHEN)["ok"]
+            else:
+                assert result["data_status"] == "UNKNOWN"
+
+
+def test_never_borrow_a_point_for_an_area_another_id_or_partial_coordinates(monkeypatch):
+    [hub] = recognize("Quảng Ngãi")["entities"]
+    assert _coordinates(recognize("Tỉnh Quảng Ngãi")["entities"]) is None
+    for changes in ({"entity_id": "dst:other"}, {"lat": 15.0}, {"route_ready": False},
+                    {"display_only": True}, {"coordinate_scope": "AREA_ONLY"}):
+        assert _coordinates([{**hub, **changes}]) is None
+    monkeypatch.delitem(CACHED_PLACES_BY_NAME, "quảng ngãi")
+    assert _coordinates([hub]) is None

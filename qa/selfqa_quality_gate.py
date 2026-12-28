@@ -110,7 +110,7 @@ def verify(raw, signed_manifest, signature, *, trusted_key, expected_sha, expect
             or report.get("target_sha256") != expected_target_sha256):
         raise ValueError("Unapproved QA target")
     score = report.get("selfqa")
-    if (not isinstance(score, dict) or score.get("formal_acceptance") != "LOCKED"
+    if (not isinstance(score, dict) or "detached_inputs" in score or score.get("formal_acceptance") != "LOCKED"
             or score.get("evaluation") != expected_evaluation
             or expected_evaluation != evaluation_identity()):
         raise ValueError("Unexpected evaluator identity")

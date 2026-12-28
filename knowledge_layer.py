@@ -67,16 +67,21 @@ _stopped_qa_snapshot = ContextVar("knowledge_stopped_qa_snapshot", default=None)
 
 
 @contextmanager
-def stopped_qa_snapshot(ledger):
+def stopped_qa_snapshot(ledger, *, supplement=None, target_sha=None, target_tree=None, instant=None):
     """Reuse one QA snapshot for a stopped-worker diagnostic in this context."""
     if (os.environ.get("VERCEL_ENV") != "qa" or os.environ.get("HDVIA_AUTOMATION_STOP") != "1"
             or _request_ledger.get() is not None or _stopped_qa_snapshot.get() is not None
             or ledger is not configured_postgres()):
         raise LedgerUnavailable("A stopped isolated QA ledger is required")
     snapshot = ledger.snapshot()
+    summary = None
+    if supplement is not None:
+        from qa.reviewed_snapshot import extend_snapshot
+        snapshot, summary = extend_snapshot(snapshot, supplement, target_sha=target_sha,
+                                            target_tree=target_tree, instant=instant)
     token = _stopped_qa_snapshot.set(snapshot)
     try:
-        yield snapshot
+        yield snapshot, summary
     finally:
         _stopped_qa_snapshot.reset(token)
 

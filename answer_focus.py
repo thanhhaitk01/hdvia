@@ -6,7 +6,7 @@ import unicodedata
 from collections import defaultdict, Counter
 from hashlib import sha256
 
-FOOD_MENU_CUES = ("ăn gì", "ăn món gì", "ăn món ngon", "món nào nên thử")
+FOOD_MENU_CUES = ("ăn gì", "ăn món gì", "món ngon", "món nào nên thử")
 TOPIC_EXCLUSION = re.compile(
     r"\b(?:không cần|không đề cập|không so sánh|không hỏi|không tư vấn|đừng nói|đừng tư vấn|bỏ qua)\b(.+)$",
     re.I,
@@ -82,12 +82,6 @@ _BEFORE_SERVING = r"trước(?: khi)? (?:ăn|dùng|thưởng thức)"
 _SERVING_BEFORE = re.compile(rf"\b(?:{_BEFORE_SERVING}|{_SERVING_OPERATION}(?: đều)? trước(?: hay không| không|$))\b")
 _SERVING_UNCERTAIN = re.compile(r"\b(?:chưa rõ|chưa biết|chưa xác nhận|không rõ|không biết|nếu|có thể)\b")
 FOOD_ALLERGY_GAP = "thành phần và nguy cơ tiếp xúc chéo với chất gây dị ứng"
-_PRODUCE_AND_DISH = tuple(
-    first + " và " + second
-    for dish in ("món ăn", "đặc sản", "món ngon")
-    for produce in ("nông sản", "sản vật")
-    for first, second in ((dish, produce), (produce, dish))
-)
 FOOD_REQUIREMENTS = {
     "local_produce": ("sản vật riêng của địa phương ngoài các món ăn",
                       "Cần đối chiếu thêm nguồn về sản vật của đúng địa bàn."),
@@ -106,6 +100,28 @@ def normalized(text):
 def _fold_word(value):
     return "".join(c for c in unicodedata.normalize("NFD",value)
                    if unicodedata.category(c)!="Mn").replace("đ","d")
+
+
+def _food_terms(*terms):
+    """Accept plain tokens alongside exact Vietnamese tokens, as in request_phrase."""
+    return "(?:" + "|".join(
+        " ".join(f"(?:{word}|{_fold_word(word)})" if word != _fold_word(word) else word
+                 for word in term.split())
+        for term in terms
+    ) + ")"
+
+
+_DISH = _food_terms("món ăn", "đặc sản", "món ngon")
+_PRODUCE = _food_terms("nông sản", "sản vật")
+_COORDINATION = (
+    rf"(?: {_food_terms('đặc trưng', 'tiêu biểu', 'nổi tiếng')})?"
+    rf" {_food_terms('và', 'cùng với')} "
+    rf"(?:{_food_terms('những', 'các')} )?(?:{_food_terms('loại')} )?"
+)
+_PRODUCE_AND_DISH = re.compile(
+    rf"\b(?:{_DISH}{_COORDINATION}{_PRODUCE}|{_PRODUCE}{_COORDINATION}{_DISH})\b"
+)
+_PLAIN_FOOD_WAIVER = re.compile(_fold_word(TOPIC_EXCLUSION.pattern) + "|" + _fold_word(_FOOD_WAIVER.pattern))
 
 
 def request_phrase(question, *phrases):
@@ -203,7 +219,8 @@ def required_food_checks(text):
         asks = prepared_phrase_matcher(clause)
         # Only independent coordinated nouns. A dish example is not
         # evidence of local production. Alternatives keep their original scope.
-        if asks(*_PRODUCE_AND_DISH):
+        pair = _PRODUCE_AND_DISH.search(clause)
+        if pair and not _PLAIN_FOOD_WAIVER.search(_fold_word(clause[:pair.start()])):
             required.add("local_produce")
         composition = serving and asks("nguyên liệu gồm", "thành phần gồm", "thành phần chính là",
                                       "thành phần món gồm", "làm từ những gì")

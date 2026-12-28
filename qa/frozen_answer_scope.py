@@ -52,7 +52,7 @@ def manual_review_enabled():
 
 
 @contextmanager
-def stopped_review_scope(ledger, store):
+def stopped_review_scope(ledger, store, *, supplement=None, target_sha=None, target_tree=None, instant=None):
     """Read-only answer selection for the reviewed Self-QA score while stopped."""
     import json
     from knowledge_claims import validate_ledger_record
@@ -60,7 +60,8 @@ def stopped_review_scope(ledger, store):
 
     if any(scope.get() is not None for scope in (_scope, _clean_scope, _stopped_scope)):
         raise RuntimeError("Nested answer review scope")
-    with stopped_qa_snapshot(ledger) as raw:
+    with stopped_qa_snapshot(ledger, supplement=supplement, target_sha=target_sha,
+                             target_tree=target_tree, instant=instant) as (raw, summary):
         if not isinstance(raw, tuple) or len(raw) > 10000 or sum(map(len, raw)) > 32_000_000:
             raise RuntimeError("Invalid stopped QA snapshot")
         claims = {}
@@ -70,12 +71,15 @@ def stopped_review_scope(ledger, store):
             if key in claims:
                 raise RuntimeError("Duplicate stopped QA claim")
             claims[key] = record
+        if instant is not None and supplement is None:
+            from qa.reviewed_snapshot import check_clock
+            check_clock(claims.values(), instant)
         dispatches = dispatch_snapshot(store, claims)
         from qa.retrieval_diagnostics import inventory_context
         token = _stopped_scope.set((claims, dispatches))
         try:
             with inventory_context():
-                yield
+                yield summary
         finally:
             _stopped_scope.reset(token)
         if dispatch_snapshot(store, claims) != dispatches:

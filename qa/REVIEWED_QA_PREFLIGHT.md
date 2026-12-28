@@ -188,3 +188,41 @@ Dùng `python -m qa.curated_knowledge --review-id MÃ_PHIẾU` để mở đúng
 phiếu trong phiên riêng. Khi tìm theo địa điểm và chủ đề, có thể thêm
 `--slot` để chọn đúng mục đã duyệt hoặc `--subject` để lọc địa danh cụ thể.
 Nếu không tìm được duy nhất một kết quả, hai bộ lọc này trả về danh sách rỗng.
+
+### Thử riêng dữ liệu đã duyệt trước khi hợp nhất
+
+Chỉ dùng trong phiên QA cách ly, ngoài CI, với `--selfqa`, STOP bằng 1 và
+`HDVIA_PRODUCTION_LEDGER_READ=0`. Giữ nguyên các bước kiểm tra kho gốc,
+bản ghi đã thu hồi, quyền và bàn giao ở trên. Không đặt các tệp riêng trong
+kho mã. Mỗi tệp JSON UTF-8 có giới hạn 8 MiB. Cần nhận dấu SHA-256 của
+đúng chuỗi byte từ bên duyệt độc lập. Tự tính dấu chỉ giúp thử kỹ thuật.
+
+| Dữ liệu | Đường dẫn tuyệt đối | Dấu kiểm tra độc lập |
+| --- | --- | --- |
+| Dữ kiện tĩnh | `HDVIA_QA_SUPPLEMENT_PATH` | `HDVIA_QA_SUPPLEMENT_SHA256` |
+| Biên nhận vận hành và hình ảnh | `HDVIA_QA_RECEIPTS_PATH` | `HDVIA_QA_RECEIPTS_SHA256` |
+
+Có thể cung cấp một hoặc cả hai cặp. Thiếu một nửa của bất kỳ cặp nào,
+hay tệp thay đổi khi đối chiếu cuối phiên, đều trả HOLD. Hai loại tệp
+cùng yêu cầu `target_sha`, `target_tree`, `purpose=INTERNAL_QA_ONLY`,
+`publication_authorized=false` và `execution_authorized=false`.
+
+- Hồ sơ tĩnh dùng `schema=hdvia-approved-snapshot-v1`, `baseline_sha256`
+  và `claims`. Dùng `qa.reviewed_snapshot.baseline_digest` trên toàn bộ
+  bản ghi gốc đã giải mã, bao gồm hồ sơ thu hồi. Trước khi duyệt, dùng
+  `partition_candidates` trên toàn bộ lô để tách các nhóm theo mã thực thể
+  và chủ đề. Giữ riêng nhóm trùng kho gốc và toàn bộ nhóm có nhiều bản ghi
+  cùng phạm vi để đối chiếu từng mệnh đề. Mỗi dòng bổ sung phải có phê duyệt
+  công bố từ trước, phiên bản, câu hỏi, dữ kiện và căn cứ còn hiệu lực.
+  Hệ thống từ chối cả tệp nếu phát hiện trùng hoặc thiếu căn cứ.
+- Biên nhận dùng `schema=hdvia-reviewed-inputs-v1`, `review_time` dạng
+  ISO 8601 có múi giờ, các mảng `provider_sources`, `media_sources`,
+  `provider_receipts` và `media_receipts`. Dùng mảng rỗng cho kênh chưa có.
+  Kiểm tra nguồn, mã câu, chủ thể, hạn dùng và tọa độ khi cần. Ảnh cần
+  biên nhận kiểm tra nội dung và quyền hiển thị. Thời điểm cũ chỉ phục vụ
+  phát lại tại thời điểm đó. Dừng khi thời điểm làm đổi hiệu lực dữ kiện tĩnh.
+
+Kết quả `QA_REPLAY_ONLY` chỉ dùng so sánh. Cổng chất lượng từ chối kết quả
+có `detached_inputs` kể cả khi đổi nhãn. Không cộng số hồ sơ vào số câu
+đạt. Muốn nghiệm thu chính thức, cần hoàn tất quy trình duyệt kho thực,
+đối chiếu lại bản kiểm kê và chạy trên đúng phiên bản đã duyệt.

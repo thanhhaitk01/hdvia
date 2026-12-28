@@ -6,6 +6,7 @@ import os
 import re
 from copy import deepcopy
 
+from answer_focus import request_phrase
 from knowledge_claims import public_source_url
 from knowledge_recognition import normalize, recognize
 from selfqa_catalog import fingerprint
@@ -95,11 +96,38 @@ def _required_fields(query, domain):
     return {key for key, pattern in checks.items() if re.search(rf"\b(?:{pattern})\b", text)}
 
 
+def _destination_point(entity):
+    """Only use a local journey point if its canonical label resolves to this exact destination."""
+    if (entity.get("entity_type") != "DESTINATION" or entity.get("kind") != "tourism-hub"
+            or entity.get("is_geographic") is not True or not _text(entity.get("name"))):
+        return None
+    from journey_engine.engine import CACHED_PLACES_BY_NAME
+
+    point = CACHED_PLACES_BY_NAME.get(entity["name"].casefold())
+    if not point or point[0] != entity["name"]:
+        return None
+    matches = _scope(point[0])
+    if len(matches) != 1 or matches[0]["entity_id"] != entity.get("entity_id"):
+        return None
+    return point[1:]
+
+
 def _coordinates(entities):
-    coords = [[e.get("lat") or (e.get("catalog") or {}).get("lat"),
-               e.get("lon") or (e.get("catalog") or {}).get("lon")] for e in entities]
-    return coords if all(type(lat) in (float, int) and -90 <= lat <= 90
-                         and type(lon) in (float, int) and -180 <= lon <= 180 for lat, lon in coords) else None
+    from journey_operations import _coord
+
+    coords = []
+    for entity in entities:
+        lat, lon = entity.get("lat"), entity.get("lon")
+        if lat is None and lon is None:
+            catalog = entity.get("catalog") or {}
+            lat, lon = catalog.get("lat"), catalog.get("lon")
+        if lat is None and lon is None:
+            lat, lon = _destination_point(entity) or (None, None)
+        # Never assemble a pair from partial observations or route to an area centroid.
+        if _coord(dict(entity, lat=lat, lon=lon)) is None:
+            return None
+        coords.append([lat, lon])
+    return coords
 
 
 def _eligible(query, domain, entities, instant, *, coordinates=False):
@@ -190,6 +218,11 @@ def scoped_provider_answer(query, intent):
         return None
     domains = {"CURRENT_STATUS": "CURRENT", "CURRENT_EVENTS": "EVENT", "RISK": "SAFETY"}
     domain = domains.get(intent, intent)
+    if intent == "TOURISM_MANAGEMENT":
+        # General licensing and tourism policy are not live visitor advisories.
+        if not request_phrase(query, "hạn chế tham quan", "hạn chế đi lại", "thay đổi vận hành"):
+            return None
+        domain = "SAFETY"
     if domain not in _limits:
         return None
     entities = _scope(query)
@@ -197,11 +230,17 @@ def scoped_provider_answer(query, intent):
         return None
     required = _required_fields(query, domain)
     candidates = _eligible(query, domain, entities, instant, coordinates=domain in {"ROUTE", "WEATHER"})
+    if intent == "CURRENT_EVENTS":
+        # Require one unambiguous receipt domain. Never combine or relabel the two.
+        festival = _eligible(query, "FESTIVAL", entities, instant)
+        if festival:
+            candidates = {} if candidates else festival
     fields = _field_selection(candidates.values(), required)
     if not fields or not required <= fields.keys() or len(fields) > 12:
         return {"ok": True, "data_status": "UNKNOWN", "intent": intent, "sources": [],
                 "answer": "Chưa có đủ dữ kiện vận hành độc lập và còn hiệu lực cho yêu cầu này."}
-    rows = list(fields.values())
+    # A caller must never be able to mutate the independent receipt used for comparison.
+    rows = deepcopy(list(fields.values()))
     return {"ok": True, "data_status": "LIVE", "intent": intent, "subjects": entities,
             "sources": sorted({row["source_url"] for row in rows}), "operational_evidence": rows,
             "answer": "\n".join(row["fact"].strip() for row in rows), "knowledge_evidence": []}

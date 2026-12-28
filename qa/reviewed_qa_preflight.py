@@ -1,7 +1,8 @@
 """Read-only diagnostics for a stopped QA worker. Never authorizes dispatch."""
 import argparse
 from collections import Counter
-from datetime import datetime
+from contextlib import ExitStack
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ from uuid import UUID
 from knowledge_ledger import configured_postgres
 from qa.preview_unified_preflight import CarryoverRequired, inspect_worker, require_worker_permissions
 from task_checkpoint_store import PostgresTaskCheckpoints
+from qa.reviewed_snapshot import ENV_KEYS, read_inputs
 
 DIAGNOSTIC_SHA = "HDVIA_QA_DIAGNOSTIC_SHA"
 CARRYOVER_DIGEST = "HDVIA_QA_CARRYOVER_INVENTORY_SHA256"
@@ -119,6 +121,7 @@ def target_fingerprint(env, version):
     from qa.selfqa_technical import observation_digest
     return observation_digest({
         "scope": "hdvia-stopped-qa-postgres-v1",
+        **{name: env[name] for name in ENV_KEYS if name.endswith("_SHA256") and name in env},
         "host": env["HDVIA_QA_EXPECTED_HOST"].lower(), "port": 5432,
         "database": env["HDVIA_QA_EXPECTED_DATABASE"], "role": env["HDVIA_QA_EXPECTED_WORKER_ROLE"],
         "epoch": str(version[0]), "generation": version[1],
@@ -129,15 +132,43 @@ def target_fingerprint(env, version):
     })
 
 
-def score_stopped_qa(ledger, store, sha, tree):
+def score_stopped_qa(ledger, store, sha, tree, *, supplement=None, receipts=None):
+    from qa.frozen_answer_scope import stopped_review_scope
+    from selfqa_feedback_loop import offline
+
+    instant = None
+    if receipts is not None:
+        from qa.reviewed_inputs import MAX_BYTES, reviewed_inputs
+        from hashlib import sha256
+        raw, digest = receipts
+        if not (type(raw) is bytes and 0 < len(raw) <= MAX_BYTES and sha256(raw).hexdigest() == digest):
+            raise ValueError("Invalid input pin")
+        instant = datetime.fromisoformat(json.loads(raw)["review_time"])
+        if instant.utcoffset() is None or instant > datetime.now(timezone.utc):
+            raise ValueError("Invalid replay time")
+    # Read dispatches before closing sockets and check them after restoring
+    # sockets. Keep detached providers bound through independent verification.
+    with stopped_review_scope(ledger, store, supplement=supplement, target_sha=sha,
+                              target_tree=tree, instant=instant) as inventory, offline(), ExitStack() as scopes:
+        replay = {}
+        if inventory is not None:
+            replay["supplement"] = inventory
+        if receipts is not None:
+            replay["receipts"] = scopes.enter_context(reviewed_inputs(
+                raw, expected_sha256=digest, target_sha=sha, target_tree=tree, review_time=instant))
+        result = _evaluate(sha, tree, instant)
+        if replay:
+            result["detached_inputs"] = replay
+        return result
+
+
+def _evaluate(sha, tree, instant):
     from unittest.mock import patch
 
-    from qa.frozen_answer_scope import stopped_review_scope
     from qa.scorecard import build
     from qa.selfqa_technical import execution_receipt, observe_execution, web_review_index
     from self_qa_loop import SelfQALoop
     from selfqa_catalog import PLACES
-    from selfqa_feedback_loop import offline
 
     loop = SelfQALoop()
     original = loop.engine.answer
@@ -157,12 +188,9 @@ def score_stopped_qa(ledger, store, sha, tree):
         return result
 
     entities = [{"name": name, "entity_id": f"selfqa-{slug}"} for name, slug in PLACES]
-    # Connect to the preflight-checked ledger before closing Python provider
-    # sockets. Reuse those rows; each answer keeps its own diagnostic scope.
-    with stopped_review_scope(ledger, store), offline():
-        with patch.object(loop.engine, "answer", new=observed):
-            report = loop.run_many(entities, save_report=False)
-        report["reference_checks"] = loop.run_reference_checks(review_time=datetime.fromisoformat(report["assessed_at"]))
+    with patch.object(loop.engine, "answer", new=observed):
+        report = loop.run_many(entities, save_report=False, review_time=instant)
+    report["reference_checks"] = loop.run_reference_checks(review_time=datetime.fromisoformat(report["assessed_at"]))
     report["target_sha"] = sha
     report["target_tree"] = tree
     observations = {"target_sha": sha, "target_tree": tree, "count": len(answers), "answers": answers}
@@ -236,10 +264,10 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
             or env.get("HDVIA_PRODUCTION_LEDGER_READ", "0") != "0"):
         return report
     # Retain only in memory. The report contains no credentials or connection details.
-    watched = (*required, *configured, *other_connections, "HDVIA_PRODUCTION_LEDGER_READ",
+    watched = (*required, *configured, *ENV_KEYS, *other_connections, "HDVIA_PRODUCTION_LEDGER_READ",
                "HDVIA_UNIFIED_PREVIEW_SHA", DIAGNOSTIC_SHA, CARRYOVER_DIGEST,
                "HDVIA_QA_EXPECTED_REVOKED_INVENTORY_SHA256",
-               "HDVIA_QA_EXPECTED_EPOCH", "GITHUB_ACTIONS", "GITHUB_SHA",
+               "HDVIA_QA_EXPECTED_EPOCH", "CI", "GITHUB_ACTIONS", "GITHUB_SHA",
                "PGHOSTADDR", "PGSERVICE", "PGOPTIONS", "PGPORT")
     frozen = {name: env.get(name) for name in watched}
 
@@ -255,6 +283,11 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
             if not _descendant(root, anchor, sha):
                 return report
             report.update(carryover_sha=anchor, diagnostic_descendant=True)
+        if any(key in env for key in ENV_KEYS):
+            report["stage"] = "detached_inputs"
+            if not selfqa or env.get("CI") or env.get("GITHUB_ACTIONS"):
+                return report
+        inputs = read_inputs(env)
         report["stage"] = "reader"
         ledger = configured_postgres()
         report["stage"] = "target"
@@ -294,7 +327,7 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
             report["stage"] = "selfqa"
             target = target_fingerprint(env, version)
             tree = checkout_tree(root)
-            score = score_stopped_qa(ledger, store, sha, tree)
+            score = score_stopped_qa(ledger, store, sha, tree, **inputs)
             if review_notes and "content" in score:
                 from qa.curated_gap_review import review_queue
                 report["stage"] = "curated_review"
@@ -309,14 +342,14 @@ def inspect_stopped(root, *, selfqa=False, review_notes=False):
                 or not target_matches(ledger, os.environ)):
             return report
         if selfqa:
-            if target_fingerprint(os.environ, version) != target:
+            if target_fingerprint(os.environ, version) != target or read_inputs(os.environ) != inputs:
                 return report
             report.update(selfqa=score, generation=version[1], target_sha256=target, stage="selfqa")
             if "content" not in score:
                 return report
             if review_notes:
                 report["curated_review"] = queue
-            report.update(state="QA_DIAGNOSTIC_ONLY", stage="complete")
+            report.update(state="QA_REPLAY_ONLY" if inputs else "QA_DIAGNOSTIC_ONLY", stage="complete")
             return report
         report.update(state="INVENTORY_MATCH_ONLY", stage="complete", generation=version[1])
     except Exception as exc:
@@ -337,7 +370,7 @@ def main():
     if "curated_review" in report and not args.private_queue:
         del report["curated_review"]["items"]
     print(json.dumps(report, sort_keys=True))
-    return 0 if report["state"] in {"INVENTORY_MATCH_ONLY", "QA_DIAGNOSTIC_ONLY"} else 1
+    return 0 if report["state"] in {"INVENTORY_MATCH_ONLY", "QA_DIAGNOSTIC_ONLY", "QA_REPLAY_ONLY"} else 1
 
 
 if __name__ == "__main__":
