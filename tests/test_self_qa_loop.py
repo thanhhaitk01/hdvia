@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from self_qa_loop import SelfQALoop, evaluate_case
+from test_dated_local_facets import measure, records
 
 
 def test_self_qa_evaluator_accepts_clean_answer(reviewed_answer):
@@ -95,13 +96,25 @@ def test_self_qa_evaluator_rejects_operational_answer_that_is_too_short():
     assert "too_short" in result["failures"]
 
 
-def test_religion_question_is_not_mislabeled_as_general_culture(reviewed_answer):
+def test_religion_question_is_not_mislabeled_as_general_culture(measure):
     from question_brain import QuestionBrain
     rows = QuestionBrain().generate({"name": "Hội An"}, limit=100)
     religion = [row for row in rows if "cơ sở thờ tự và nghi lễ" in row["question"]]
     assert len(religion) == 1
     assert religion[0]["domain"] == "RELIGION"
-    assert evaluate_case(religion[0]["question"], "RELIGION", reviewed_answer("Hội An", "topic:20", "RELIGION", "Hội An có chùa và nhà thờ tự dòng họ."))["ok"]
+    question = religion[0]["question"]
+    partial = records(question, "RELIGION")[:1]
+    partial[0]["value"] = "Hội An có chùa và nhà thờ tự dòng họ."
+    assert not measure(question, "RELIGION", partial)[1]["ok"]
+    # Require support for the belief, place of worship and ritual separately.
+    rows = records(question, "RELIGION")
+    result, verdict = measure(question, "RELIGION", rows)
+    assert verdict["ok"], verdict["failures"]
+    assert {item["claim_key"] for item in result["knowledge_evidence"]} == {
+        "topic:20", "topic:21", "topic:20/ritual_practice"}
+    for i in range(len(rows)):
+        incomplete, verdict = measure(question, "RELIGION", rows[:i] + rows[i + 1:])
+        assert incomplete["data_status"] == "PARTIAL" and not verdict["ok"]
     assert not evaluate_case(religion[0]["question"], "RELIGION", {"intent": "RELIGION", "answer": "Hội An chưa có đủ dữ liệu về tôn giáo."})["ok"]
     assert not evaluate_case(religion[0]["question"], "RELIGION", {"intent": "CULTURE", "answer": "Hội An có chùa."})["ok"]
 

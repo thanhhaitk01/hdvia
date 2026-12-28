@@ -2,6 +2,7 @@
 from api_adapters import OpenAPIAdapter
 from media_warehouse import media_is_publishable
 from conversation_engine import ConversationIntelligenceEngine
+from test_reviewed_answer_scopes import answer_frozen, claim
 
 
 def test_zero_cache_ttl_never_reuses_old_data(monkeypatch):
@@ -47,11 +48,44 @@ def test_media_metadata_without_pixel_evidence_is_not_publishable():
 
 
 def test_quang_ngai_poi_answer_contains_source_backed_geography():
-    result = ConversationIntelligenceEngine().answer("Các địa danh/POI quan trọng lân cận Quảng Ngãi là gì?")
-    assert result["intent"] == "GEOGRAPHY"
-    assert "Thiên Ấn" in result["answer"] and "Sơn Mỹ" in result["answer"]
+    from knowledge_layer import exact_place_claims
+
+    # Keep the real historical catalog and URL checks. A regional listing
+    # alone does not establish proximity or a travel recommendation.
+    rows = exact_place_claims(["Quảng Ngãi"])
+    record, = [row for row in rows if row.get("id") == "quangngai-geo-poi-official"]
+    assert record["domain"] == "GEOGRAPHY"
+    assert "Thiên Ấn" in record["content"] and "Sơn Mỹ" in record["content"]
+    assert "https://hoinghiketnoi.quangngai.gov.vn/news/201/20/danh-sach-cac-diem-du-lich-tinh-quang-ngai" in record["source_urls"]
+    result = ConversationIntelligenceEngine().answer(
+        "Các địa danh/POI quan trọng lân cận Quảng Ngãi là gì?", allow_inline_research=False)
+    assert result["intent"] == "GEOGRAPHY" and result["data_status"] == "UNKNOWN"
+    assert "Thiên Ấn" not in result["answer"] and "Sơn Mỹ" not in result["answer"]
+    assert not result["knowledge_evidence"] and not result["sources"]
+
+
+def test_quang_ngai_nearby_needs_a_dated_pair(answer_frozen):
+    question = "Các địa danh/POI quan trọng lân cận Quảng Ngãi là gì?"
+    row = claim("qa:quang-ngai", "rec:447e8be38c9a259a1644", "Quảng Ngãi", "topic:01",
+                "GEOGRAPHY", "Danh mục mô phỏng gồm Núi Thiên Ấn và Sơn Mỹ.")
+    for records in ([], [row]):
+        result = answer_frozen(question, records)
+        assert result["intent"] == "GEOGRAPHY"
+        assert result["data_status"] == "UNKNOWN" and result["scope_incomplete"]
+        assert "Thiên Ấn" not in result["answer"] and "Sơn Mỹ" not in result["answer"]
+        assert not result["knowledge_evidence"] and not result["sources"]
+
+    row.update(claim_scope="NEARBY_POI_RELATION", as_of="2025-01-17",
+               related_entity_id="poi:thien-an-mountain-quang-ngai", related_entity_name="Núi Thiên Ấn",
+               value="Trong mô phỏng, Núi Thiên Ấn nằm gần Quảng Ngãi.")
+    row["provenance"][0]["related_entity_id"] = row["related_entity_id"]
+    result = answer_frozen(question, [row])
+    assert result["intent"] == "GEOGRAPHY" and result["data_status"] == "REFERENCE"
+    assert "Thiên Ấn" in result["answer"] and "Sơn Mỹ" not in result["answer"]
     assert "chưa có danh sách POI" not in result["answer"]
-    assert any("hoinghiketnoi.quangngai.gov.vn" in url for row in result.get("knowledge_evidence", []) for url in row.get("source_urls", []))
+    evidence, = result["knowledge_evidence"]
+    assert evidence["source_urls"] == row["sources"]
+    assert evidence["related_entity_id"] == row["related_entity_id"]
 
 
 def test_media_review_reasons_do_not_claim_visual_mismatch():

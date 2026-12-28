@@ -1580,14 +1580,17 @@ def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=
             fact = _fact_text(row["value"])
             by_subject[subject].add(fact)
             by_slot[slot].add((subject, fact))
-            candidates.append((subject, slot, fact, row["knowledge_id"], result))
+            # The frozen ledger compares the published label and time scope
+            # exactly, even if two records have identical visible content.
+            scope = tuple(row.get(k) for k in ("entity", "valid_from", "valid_to", "event_year", "event_date",
+                                              "rights_verified", "claim_subject"))
+            candidates.append((subject, slot, fact, row["knowledge_id"], result, scope))
     # First reserve space for a traceable example of every requested
     # topic. A long person list must not crowd out community evidence.
     eligible = [item for item in sorted(candidates, key=lambda item: item[:4])
                 if len(by_subject[item[0]]) == 1 and len(by_slot[item[1]]) == 1]
     caps, required, limit, choice, quantified = _local_people_limits(question, entity, topics)
-    # Count distinct subjects, not records, IDs or paraphrases. Preserve one
-    # deterministic evidence receipt per displayed example.
+    # Count distinct subjects. Collect the supporting revisions separately.
     by_topic = defaultdict(list)
     seen_subjects = set()
     for item in eligible:
@@ -1607,12 +1610,13 @@ def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=
 
     chosen = {}
     chosen_counts = defaultdict(int)
-    selected = {}
+    selected_scope = {}
+
     def reserve(item):
         topic, _ = item[0]
         if item[0] not in chosen and chosen_counts[topic] < caps[topic] and len(chosen) < limit:
             chosen[item[0]] = item[4]["answer"]
-            selected[item[0]] = item[4]
+            selected_scope[item[0]] = item[5]
             chosen_counts[topic] += 1
 
     # Allocate requested minima round-robin before adding optional examples.
@@ -1627,10 +1631,23 @@ def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=
     if not chosen:
         return None
 
+    # A fact is printed once. Keep every independently checked revision
+    # supporting that exact wording, never a merely normalized near-match.
+    support = defaultdict(list)
+    for subject, _, _, _, result, scope in eligible:
+        if result["answer"] == chosen.get(subject) and scope == selected_scope[subject]:
+            support[subject].extend(result["knowledge_evidence"])
     evidence, sources = [], []
-    for result in selected.values():
-        evidence.extend(result["knowledge_evidence"])
-        sources.extend(result["sources"])
+    for subject in chosen:
+        items = support[subject]
+        refs = {}
+        for item in items:
+            for ref in item["claim_revisions"]:
+                if refs.setdefault(ref["knowledge_id"], ref) != ref:
+                    return None
+        urls = list(dict.fromkeys(url for item in items for url in item["source_urls"]))
+        evidence.append(dict(items[0], claim_ids=list(refs), claim_revisions=list(refs.values()), source_urls=urls))
+        sources.extend(urls)
     covered = {topic for topic, _ in chosen}
     labels = {"topic:15": "nhân vật", "topic:17": "cộng đồng cụ thể"}
     missing = [labels[topic] if chosen_counts[topic] == 0 else

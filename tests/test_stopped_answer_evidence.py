@@ -42,15 +42,18 @@ def test_only_reviewed_seasonal_preparation_reads_a_scoped_safety_claim(answer_f
 
 def test_nearby_needs_exact_anchor_dated_relationship_and_scoped_source(answer_frozen):
     name = "Quảng Ngãi"
-    other = "Hội An"
+    other = "Núi Thiên Ấn"
     anchor, = recognize(name)["entities"]
     site, = recognize(other)["entities"]
     row = claim("qa:nearby", anchor["entity_id"], name, "topic:01", "GEOGRAPHY",
-                "Hồ sơ thử ghi quan hệ lân cận giữa hai điểm.")
+                f"Trong mô phỏng, {other} nằm gần {name}.")
     row.update(claim_scope="NEARBY_POI_RELATION", related_entity_id=site["entity_id"],
                related_entity_name=other, as_of="2025-01-01")
     row["provenance"][0]["related_entity_id"] = site["entity_id"]
     question = "Có địa danh nào lân cận Quảng Ngãi?"
+    generic = dict(row, value="Hồ sơ thử ghi quan hệ lân cận giữa hai điểm.")
+    held = answer_frozen(question, [generic])
+    assert held["data_status"] == "UNKNOWN" and not held["knowledge_evidence"]
     result = answer_frozen(question, [row])
     assert result["data_status"] == "REFERENCE"
     assert "2025-01-01" in result["answer"] and other in result["answer"]

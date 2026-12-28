@@ -133,7 +133,15 @@ def test_multiple_independent_people_examples_and_duplicates(answer_frozen):
     assert result["answer"] == reverse["answer"] and result["knowledge_evidence"] == reverse["knowledge_evidence"]
     assert result["answer"].count(first["value"]) == 1
     assert person["value"] in result["answer"] and second["value"] in result["answer"]
-    assert {e["claim_revisions"][0]["knowledge_id"] for e in result["knowledge_evidence"]} == {r["knowledge_id"] for r in rows}
+    evidence = result["knowledge_evidence"]
+    assert len(evidence) == 3 and {e["fact"] for e in evidence} == {r["value"] for r in rows}
+    for item in evidence:
+        support = [r for r in rows if r["value"] == item["fact"]]
+        assert support and len(item["claim_revisions"]) == len(support)
+        assert {ref["knowledge_id"]: ref["revision"] for ref in item["claim_revisions"]} == {
+            r["knowledge_id"]: r["revision"] for r in support}
+        assert set(item["claim_ids"]) == {r["knowledge_id"] for r in support}
+        assert set(item["source_urls"]) == {r["sources"][0] for r in support}
     assert set(result["sources"]) == {r["sources"][0] for r in rows}
     selected = answer_frozen(ONE_COMMUNITY, rows)
     assert selected["data_status"] == "VERIFIED"
@@ -151,3 +159,18 @@ def test_people_conflict_with_same_subject_stays_held(answer_frozen):
     for unavailable in ({**conflict, "status": "REVOKED"}, {**conflict, "status": "CANDIDATE"},
                         {**conflict, "entity_id": "dst:hanoi"}, {**conflict, "domain": "ARCHITECTURE"}):
         assert answer_frozen(ONE_COMMUNITY, [first, unavailable])["answer"] == first["value"]
+
+
+@pytest.mark.parametrize("change", [
+    {"entity": "huế"}, {"valid_from": "2020-01-01"}, {"event_year": 2008},
+    {"rights_verified": True}, {"claim_subject": "xóm mẫu"},
+    {"value": "Xóm Mẫu duy trì nghề đan tại Huế!"}, {"publication_authorized": False},
+])
+def test_local_example_revisions_require_matching_text_and_scope(answer_frozen, change):
+    first = _example("first", "Xóm Mẫu", "community", "duy trì nghề đan")
+    other = _example("other", "Xóm Mẫu", "community", "duy trì nghề đan", revision=3)
+    result = answer_frozen(ONE_COMMUNITY, [{**other, **change}, first])
+    assert result["data_status"] == "VERIFIED" and result["answer"] == first["value"]
+    item, = result["knowledge_evidence"]
+    assert item["claim_revisions"] == [{"knowledge_id": first["knowledge_id"], "revision": first["revision"]}]
+    assert item["source_urls"] == result["sources"] == first["sources"]

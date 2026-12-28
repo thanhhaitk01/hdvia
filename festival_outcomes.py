@@ -673,7 +673,7 @@ _ATTENDANCE_COUNT = re.compile(
     r"\b(?:thu hút|đón(?: tiếp)?|quy tụ|tập hợp|có|với|ghi nhận) "
     r"(?:(?:hơn|gần|khoảng|trên|dưới|(?:lên )?(?:tới|đến)|xấp xỉ) )?"
     r"(?P<count>[1-9]\d{3}) (?:lượt )?"
-    r"(?:du khách|khách|người|nghệ nhân|nghệ sĩ|diễn viên|vận động viên|đại biểu|tình nguyện viên)\b")
+    r"(?:du khách|khách|khán giả|người|nghệ nhân|nghệ sĩ|diễn viên|vận động viên|đại biểu|tình nguyện viên)\b")
 _OCCURRENCE = re.compile(r"\b(?:diễn ra|tổ chức|khai mạc|bế mạc)\b")
 
 

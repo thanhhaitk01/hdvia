@@ -181,6 +181,9 @@ def test_source_year_and_attendance_are_not_edition_years(value):
 
 @pytest.mark.parametrize("phrase", [
     "thu hút tới 3000 du khách mỗi năm",
+    "thu hút tới 3000 khán giả mỗi năm",
+    "ghi nhận 3100 lượt khán giả",
+    "đón tiếp 2031 khán giả",
     "thu hút đến 2031 lượt khách",
     "đón xấp xỉ 3200 người",
     "đón tiếp lên tới 3200 khách",
@@ -201,6 +204,9 @@ def test_attendance_keeps_the_original_text_and_source(phrase):
 
 @pytest.mark.parametrize("value", [
     "Lễ hội Mẫu kỳ 2031 ở Huế thu hút tới 2031 người.",
+    "Lễ hội Mẫu kỳ 2031 ở Huế thu hút tới 2031 khán giả.",
+    "Lễ hội Mẫu tại Huế thu hút 3000 khán giả vào tháng 12/2031.",
+    "Lễ hội Mẫu ở Huế không thu hút tới 3000 khán giả.",
     "Lễ hội Mẫu tại Huế thu hút đến 3000 người. Kỳ tiếp theo tháng 12/2031.",
     "Lễ hội Mẫu ở Huế đón xấp xỉ 2031 du khách, kỳ 2026.",
     "Đến 2031 người dân Huế tổ chức lễ hội Mẫu ở Huế.",

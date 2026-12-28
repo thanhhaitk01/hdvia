@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from journey_engine.engine import CACHED_PLACES_BY_NAME
 from knowledge_recognition import recognize
 from qa import selfqa_technical as technical
 from qa.operational_evidence import provider_review_scope
@@ -27,6 +28,8 @@ def measured(domain, query, fact):
                    source_url=URL, field='scope', status='AUTHORIZED', transport_status=200,
                    observed_at='2026-12-26T15:50:00+00:00', valid_from='2026-12-26T15:00:00+00:00',
                    valid_to='2026-12-26T18:00:00+00:00', fact=fact)
+    if domain == 'ROUTE':
+        receipt['coordinates'] = [list(CACHED_PLACES_BY_NAME[k][1:]) for k in ('huế', 'đà nẵng')]
     answer = dict(ok=True, data_status='LIVE', intent='CURRENT_EVENTS' if domain == 'EVENT' else domain,
                   subjects=subjects, sources=[URL], operational_evidence=[deepcopy(receipt)], answer=fact)
     return receipt, answer
@@ -65,6 +68,20 @@ def test_operational_confidence_requires_current_source(mutation):
     answer['operational_evidence'] = [deepcopy(record)]
     with provider_review_scope([record], approved_sources={URL}):
         assert not evaluate_case(question, 'WEATHER', answer, review_time=INSTANT)['ok']
+
+
+@pytest.mark.parametrize('change', ['missing', 'reversed'])
+def test_operational_route_requires_ordered_coordinates(change):
+    question = 'Từ Huế đến Đà Nẵng bao xa và mất bao lâu?'
+    record, answer = measured('ROUTE', question, 'Tuyến thử Huế đến Đà Nẵng dài 90 km, mất 2 giờ.')
+    if change == 'missing':
+        del record['coordinates']
+    else:
+        record['coordinates'].reverse()
+    answer['operational_evidence'] = [deepcopy(record)]
+    with provider_review_scope([record], approved_sources={URL}):
+        decision = evaluate_case(question, 'ROUTE', answer, review_time=INSTANT)
+        assert not decision['ok'] and 'operational_snapshot_mismatch' in decision['failures']
 
 
 def test_operational_route_cannot_swap_endpoints_or_admit_conflicting_revisions():
