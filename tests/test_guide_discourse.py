@@ -2,7 +2,7 @@
 import unittest
 from copy import deepcopy
 from hashlib import sha256
-from guide_discourse import render_vivid_clause
+from guide_discourse import render_vivid_clause, explicit_century_anchor, order_explicit_centuries
 from guide_structure import guide_delivery_review
 from test_phase2_narration import answer, subject, claim
 
@@ -76,6 +76,35 @@ class GuideDiscourseTests(unittest.TestCase):
         tampered=deepcopy(result)
         tampered["cognition"]["guide_quality"]["discourse_profile"]["explicit_reconstructions"]=999
         self.assertIn("DISCOURSE_PROFILE_MISMATCH",guide_delivery_review(q,["script"],tampered)["gaps"])
+
+    def test_century_order_preserves_unanchored_slots_and_scope(self):
+        def row(text,facet="topic:09",year=None):
+            return facet,"Lịch sử",{"value":text,"event_year":year},None
+        late=row("Vai trò bến suy giảm cuối thế kỷ XIX.")
+        early=row("Bến hoạt động từ thế kỷ XV đến XIX.")
+        middle=row("Bến phát triển cuối thế kỷ XVI.")
+        unknown=row("Tư liệu mẫu mô tả hoạt động giao thương.")
+        different=row("Nhà gỗ được mô tả từ thế kỷ XVII.","topic:27")
+        dated=row("Mốc năm 1899.",year=1899)
+        self.assertEqual(order_explicit_centuries([dated,late,unknown,middle,early,different]),
+                         [dated,early,unknown,middle,late,different])
+        self.assertIsNone(explicit_century_anchor("Tương truyền bến hình thành thế kỷ XV."))
+        self.assertIsNone(explicit_century_anchor("Thế kỷ II trước Công nguyên."))
+        self.assertIsNone(explicit_century_anchor("Dưới thời các chúa Nguyễn."))
+        self.assertEqual(explicit_century_anchor("Cuối thế kỷ XVI."),(16,2))
+
+    def test_vivid_runtime_historical_order(self):
+        place=subject("century","Bến Mẫu")
+        rows=[claim(place,"late","topic:09","Vai trò bến suy giảm cuối thế kỷ XIX.",claim_slot="a"),
+              claim(place,"unknown","topic:09","Tư liệu mẫu mô tả hoạt động giao thương.",claim_slot="b"),
+              claim(place,"peak","topic:09","Bến phát triển cuối thế kỷ XVI.",claim_slot="c"),
+              claim(place,"start","topic:09","Bến hoạt động từ thế kỷ XV đến XIX.",claim_slot="d")]
+        q="Soạn lời thuyết minh sinh động về lịch sử Bến Mẫu"
+        r,p=answer(q,[place],rows,via_conversation=True)
+        text=r["answer"]
+        self.assertLess(text.index(rows[3]["value"]),text.index(rows[2]["value"]))
+        self.assertLess(text.index(rows[2]["value"]),text.index(rows[0]["value"]))
+        self.assertFalse(any("MISMATCH" in gap for gap in guide_delivery_review(q,["script"],r)["gaps"]))
 
     def test_default_style_and_unreviewed_roles_not_enriched(self):
         place=subject("ordinary","Bến Mẫu")

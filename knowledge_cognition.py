@@ -11,7 +11,7 @@ from knowledge_claims import has_public_evidence
 from heritage_scope import elapsed_years, heritage_plan, historical_assertion, inscription_fact
 from response_structure import build_response_structure, editorial_review
 from guide_composition import render_guide_clause
-from guide_discourse import render_vivid_clause, discourse_profile
+from guide_discourse import render_vivid_clause, discourse_profile, order_explicit_centuries
 from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, TOPIC_EXCLUSION,
                           explicit_causal_request, explicit_focus_gap, focus_gap_notice,
                           direct_food_pair_request, food_serving_request, mark_food_requirements, required_food_checks,
@@ -1614,6 +1614,8 @@ def build_guide_narrative(plan, sections):
             facet_order.setdefault((subject,facet),len(facet_order))
         ordered=sorted(items,key=lambda x:(guide_topic_rank(x[0],topic_order),
             facet_order[subject,x[0]],x[2].get("event_year") is None,x[2].get("event_year") or 0))
+        if style=="VIVID":
+            ordered=order_explicit_centuries(ordered)
         for facet,label,fact,clause in ordered:
             value=" ".join(fact["value"].split())
             year=fact.get("event_year")
@@ -1827,6 +1829,7 @@ def build_guide_narrative(plan, sections):
             used-=len(transition.split())
             transition=""
             report["redundant_lead_transition_omitted"]=True
+        bridge_applied=False
         if transition:
             bridge=guide_context_bridge(last_facet,facet,audience=audience,style=style,
                                         output_format=output_format)
@@ -1836,6 +1839,7 @@ def build_guide_narrative(plan, sections):
                     transition=bridge
                     used+=extra
                     report["context_bridge_count"]+=1
+                    bridge_applied=True
         # A reviewed role can guide the listener from facts toward their
         # interpretation. Preserve the original paragraph text and budget.
         roles=row["trace"].get("reviewed_aspects",[])
@@ -1848,6 +1852,12 @@ def build_guide_narrative(plan, sections):
             used+=len(cue.split())
             used_cues.add(cue_key)
             report["interpretive_cue_count"]+=1
+            if (style=="VIVID" and transition and output_format=="SPOKEN"
+                    and row["trace"]["content_class"]!="FOLKLORE"):
+                used-=len(transition.split())
+                transition=""
+                if bridge_applied:
+                    report["context_bridge_count"]-=1
         sentence=row["sentence"]
         chronological_from=None
         year=row["trace"].get("event_year")

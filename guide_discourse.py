@@ -108,3 +108,54 @@ def discourse_profile(traces):
             "operations":operations,"reviewed_role_counts":roles,
             "unrepresented_reviewed_roles":[role for role,count in roles.items() if not count],
             "semantic_quality_verified":False,"human_review_required":True}
+
+_CENTURIES = {rom:i for i,rom in enumerate(
+    ("I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI",
+     "XVII","XVIII","XIX","XX","XXI"),1)}
+_CENTURY_ANCHOR=re.compile(r"\b(?:(đầu|giữa|cuối)\s+)?thế kỷ\s+([IVXLCDM]+|[0-9]{1,2})\b", re.I)
+_UNSUPPORTED_ERA=re.compile(r"\b(?:TCN|trước công nguyên|trước Tây lịch)\b",re.I)
+
+
+def explicit_century_anchor(text):
+    """Editorial sort key only, not a new event date.
+
+    Use the first explicit century in the source, including its stated
+    beginning/middle/end. Do not guess eras, convert centuries to exact years,
+    infer dates from dynasties, or use uncertain historical descriptions.
+    """
+    if (not isinstance(text,str) or _UNCERTAIN.search(text) or _UNSUPPORTED_ERA.search(text)
+            or _BLOCK.search(text)):
+        return None
+    match=_CENTURY_ANCHOR.search(text)
+    if not match:
+        return None
+    phase,token=match.groups()
+    century=int(token) if token.isascii() and token.isdecimal() else _CENTURIES.get(token.upper())
+    if century is None or not 1<=century<=21:
+        return None
+    return century,{"đầu":0,"giữa":1,"cuối":2}.get((phase or "").casefold(),0)
+
+
+def order_explicit_centuries(items):
+    """Reorder only undated claims of a single history facet.
+
+    Non-anchored statements retain their exact slots. Event-year rows,
+    different facets and different entities are never mixed. The caller has
+    already selected the exact subject and topic and sorted confirmed dates.
+    This only improves exposition, not chronology verification.
+    """
+    ordered=list(items)
+    for facet in dict.fromkeys(row[0] for row in ordered):
+        if facet not in {"topic:09","topic:11","topic:12"}:
+            continue
+        slots=[]
+        for i,row in enumerate(ordered):
+            if row[0]!=facet or row[2].get("event_year") is not None:
+                continue
+            anchor=explicit_century_anchor(row[2].get("value"))
+            if anchor is not None:
+                slots.append((i,anchor,row))
+        sorted_rows=sorted(slots,key=lambda slot:(slot[1],slot[0]))
+        for (i,_,_),(_,_,row) in zip(slots,sorted_rows):
+            ordered[i]=row
+    return ordered
