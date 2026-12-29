@@ -1689,16 +1689,40 @@ def build_guide_narrative(plan, sections):
                 if facet in active_facets:
                     break
                 admit(i)
-        # Add details in rounds across facets so that one long topic does not
-        # monopolize all remaining time merely because it appears first.
-        from itertools import zip_longest
-        remaining=[sorted((i for i in indices if i not in selected),
-                          key=lambda i:(not bool(candidates[i]["trace"].get("reviewed_aspects")),i))
-                   for indices in by_facet.values()]
-        for batch in zip_longest(*remaining):
-            for i in batch:
-                if i is not None:
-                    admit(i)
+        # Preserve the compact coverage anchors. In an explicitly vivid draft,
+        # allocate remaining time by reviewed explanatory role and lexical
+        # novelty, within each facet. Other modes retain the existing policy.
+        if style=="VIVID":
+            from guide_editorial_selection import ranked_details, POLICY, MAX_CANDIDATES_PER_FACET
+            from collections import deque
+            remaining={facet:[i for i in indices if i not in selected]
+                       for facet,indices in by_facet.items()}
+            large={facet:deque(sorted(remaining.pop(facet),
+                        key=lambda i:(not bool(candidates[i]["trace"].get("reviewed_aspects")),i)))
+                   for facet,indices in by_facet.items() if len(indices)>MAX_CANDIDATES_PER_FACET}
+            while any(remaining.values()) or any(large.values()):
+                for facet in by_facet:
+                    if facet in large:
+                        if large[facet]:
+                            admit(large[facet].popleft())
+                        continue
+                    indices=remaining[facet]
+                    if indices:
+                        index=ranked_details(indices,candidates,selected,audience=audience)[0]
+                        indices.remove(index)
+                        admit(index)
+            detail_policy=POLICY
+            report["editorial_rank_fallback_facets"]=len(large)
+        else:
+            from itertools import zip_longest
+            remaining=[sorted((i for i in indices if i not in selected),
+                              key=lambda i:(not bool(candidates[i]["trace"].get("reviewed_aspects")),i))
+                       for indices in by_facet.values()]
+            for batch in zip_longest(*remaining):
+                for i in batch:
+                    if i is not None:
+                        admit(i)
+            detail_policy="FACET_ROUND_ROBIN"
         if short_spoken and len(by_facet) == 1 and used < 0.8 * budget:
             # A compact claim can leave room too small for a second one. In
             # a short, single-facet script, prefer a complete excerpt that
@@ -1718,7 +1742,7 @@ def build_guide_narrative(plan, sections):
             admit(i)
     report["duration_selection_policy"]="FACET_COVERAGE_FIRST" if budget is not None else "ALL_DISTINCT_FACTS"
     report["coverage_anchor_policy"] = coverage_anchor_policy
-    report["detail_allocation_policy"]="FACET_ROUND_ROBIN" if budget is not None else "ALL_DISTINCT_FACTS"
+    report["detail_allocation_policy"]=detail_policy if budget is not None else "ALL_DISTINCT_FACTS"
     # The theme comes from the *selected* facts in delivery order.
     # Use exact subject/facet identities so identical labels from different
     # destinations cannot silently merge. The preview is optional and

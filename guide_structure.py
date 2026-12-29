@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.12-structure"
+VERSION = "1.13-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -61,6 +61,44 @@ def guide_output_format(query):
         "bài viết thuyết minh", "bài thuyết minh dạng bài viết",
         "thuyết minh theo văn phong viết") else "SPOKEN"
 
+def guide_style_cues(query, terms):
+    """Separate local explicit inclusion/exclusion, not full grammar analysis.
+
+    Match within punctuation-delimited spans and keep accent-aware matching.
+    A nearby negative must be part of a bounded, known directive; "không chỉ"
+    is deliberately not interpreted as an exclusion. Contradictory requests
+    are flagged by the caller, rather than silently choosing one.
+    """
+    import re
+    from answer_focus import normalized, _fold_word
+    negatives=("không", "đừng", "chớ", "tránh", "bỏ", "không cần",
+               "không muốn", "không nên", "không thích", "không yêu cầu")
+    modifiers=("", "quá", "viết", "viết quá", "kể", "kể quá", "dùng",
+               "phong cách", "văn phong", "theo phong cách", "theo văn phong",
+               "viết theo phong cách", "viết theo văn phong")
+    def pattern(text):
+        return tuple((word,_fold_word(word)) for word in normalized(text).split())
+    def matches(actual, expected):
+        return len(actual)==len(expected) and all(token in alternatives
+                                                  for token,alternatives in zip(actual,expected))
+    prefixes=[pattern(n+" "+m) for n in negatives for m in modifiers]
+    patterns=[pattern(term) for term in terms]
+    positive=negative=False
+    for clause in re.split(r"[,;.!?\n:]+", query):
+        tokens=normalized(clause).split()
+        for expected in patterns:
+            size=len(expected)
+            for i in range(len(tokens)-size+1):
+                if not matches(tokens[i:i+size],expected):
+                    continue
+                if any(len(prefix)<=i and matches(tokens[i-len(prefix):i],prefix)
+                       for prefix in prefixes):
+                    negative=True
+                else:
+                    positive=True
+    return positive,negative
+
+
 def guide_request_profile(query):
     """Shared bounded delivery cues, separate from entity or language identity.
 
@@ -102,21 +140,24 @@ def guide_request_profile(query):
         ("INTERNATIONAL",("khách quốc tế","khách nước ngoài")),
         ("SENIOR",("người cao tuổi","khách lớn tuổi")))
         if request_phrase(q,*terms)]
-    styles=[key for key,terms in (
+    style_groups=(
         ("ACADEMIC",("học thuật","chuyên đề")),
         ("DISCOVERY",("khám phá","tương tác")),
         ("HUMOR",("hài hước",)),
         ("INSPIRATION",("truyền cảm hứng",)),
         ("VIVID",("sinh động","giàu cảm xúc","kể chuyện tự nhiên","bớt máy móc")))
-        if request_phrase(q,*terms)]
+    cues={key:guide_style_cues(q,terms) for key,terms in style_groups}
+    styles=[key for key,(positive,negative) in cues.items() if positive]
+    excluded=[key for key,(positive,negative) in cues.items() if negative]
+    conflict=bool(set(styles)&set(excluded)) or len(styles)>1
     return {"audience_candidates":audiences,
             "audience_state":"REVIEW_REQUIRED" if len(audiences)>1 else
                 "EXPLICIT" if audiences else "NOT_SPECIFIED",
             "guide_audience":audiences[0] if len(audiences)==1 else "GENERAL",
-            "style_candidates":styles,
-            "style_state":"REVIEW_REQUIRED" if len(styles)>1 else
-                "EXPLICIT" if styles else "NOT_SPECIFIED",
-            "guide_style":styles[0] if len(styles)==1 else "STORY",
+            "style_candidates":styles,"style_exclusions":excluded,
+            "style_state":"REVIEW_REQUIRED" if conflict else
+                "EXPLICIT" if styles or excluded else "NOT_SPECIFIED",
+            "guide_style":styles[0] if len(styles)==1 and not conflict else "STORY",
             "duration_state":duration_state,
             "duration_minutes":next(iter(minutes), None) if duration_state=="EXPLICIT" else None,
             "duration_seconds":next(iter(seconds), None) if duration_state=="EXPLICIT" else None,
