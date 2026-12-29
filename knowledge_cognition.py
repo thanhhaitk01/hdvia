@@ -1284,9 +1284,14 @@ def _facet_value(row, job, year, *, for_guide=False):
     # A relation-specific assertion needs an explicit pair request. Ordinary
     # facet jobs have no second identity, even if their primary entity matches.
     if row.get("related_entity_id"): return ""
+    field_projection = None
     if job.get("site_detail"):
-        from site_event_detail import supports_site_detail
-        if not supports_site_detail(row, job):
+        from site_event_detail import supports_site_detail, site_field_projection
+        if job["site_detail"]["kind"] == "FIELD_BUNDLE":
+            field_projection = site_field_projection(row, job)
+            if not field_projection:
+                return ""
+        elif not supports_site_detail(row, job):
             return ""
     if job["facet"] == "topic:27":
         # A location ID does not resolve a conflicting printed subject or domain.
@@ -1342,7 +1347,7 @@ def _facet_value(row, job, year, *, for_guide=False):
         else:
             as_of=str(row.get("as_of") or "")
             if not re.fullmatch(r"\d{4}(?:-\d{2}-\d{2})?",as_of) or as_of[:4]!=year: return ""
-    value=row.get("value")
+    value=field_projection if field_projection is not None else row.get("value")
     if job["facet"].startswith(NUMERIC_PREFIX):
         as_of=str(row.get("as_of") or "")
         scope=str(row.get("scope") or "").strip()

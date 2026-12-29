@@ -98,6 +98,18 @@ def site_detail_plan(query, recognition):
             or not entity.get("entity_id") or spans[0]["entity_id"] != entity["entity_id"]):
         return None
     question = normalize(query)
+    # Decompose only independently parsed field contracts; never search
+    # arbitrary nearby prose or relax an unresolved entity.
+    from reviewed_field_decomposition import parse_field
+    if field := parse_field(query):
+        if field["local"] != normalize(entity["name"]):
+            return None
+        job = {"entity": entity, "facet": field["facet"], "label": field["label"], "strict": True,
+               "site_detail": {"kind": "FIELD_BUNDLE", "question": question, "parts": field}, "year": None}
+        return {"action": "LOOKUP", "scope_mode": "EXACT_DETAIL", "duration_minutes": None,
+                "topics": [field["facet"]], "excluded_topics": [], "jobs": [job],
+                "site_detail_intent": field["intent"], "specialist_detail_scope": True,
+                "shared_qualified_gap_scope": True, "year": None}
     # The one explicit either/both use contract asks for both roles; it is
     # not permission to treat other alternatives as definite factual claims.
     if _NEGATION.search(question) and not (_CRAFT_DUAL_USE.fullmatch(question)
@@ -169,9 +181,15 @@ def site_detail_plan(query, recognition):
 
 def _eligible(row, job):
     entity = job["entity"]
+    detail = job["site_detail"]
+    if detail["kind"] == "FIELD_BUNDLE":
+        from reviewed_field_decomposition import cross_field_lineage
+        question_matches = cross_field_lineage(row, detail["parts"])
+    else:
+        question_matches = normalize(row.get("question")) == detail["question"]
     if (row.get("entity_id") != entity["entity_id"] or row.get("entity") != entity["name"]
             or row.get("topic_id") != job["facet"] or row.get("related_entity_id")
-            or normalize(row.get("question")) != job["site_detail"]["question"]
+            or not question_matches
             or row.get("publication_authorized") is not True
             or row.get("curator_approved_for_publication") is not True
             or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
@@ -208,10 +226,26 @@ def _eligible(row, job):
 
 
 def unique_site_question(rows, job):
-    return sum(normalize(row.get("question")) == job["site_detail"]["question"] for row in rows) == 1
+    detail = job["site_detail"]
+    if detail["kind"] == "FIELD_BUNDLE":
+        from reviewed_field_decomposition import compatible_source_question, competing_field_assertion
+        return sum(compatible_source_question(row, detail["parts"])
+                   or competing_field_assertion(row, detail["parts"]) for row in rows) == 1
+    return sum(normalize(row.get("question")) == detail["question"] for row in rows) == 1
+
+
+def site_field_projection(row, job):
+    """Exact excerpt only from a fully eligible approved record."""
+    if job["site_detail"]["kind"] != "FIELD_BUNDLE" or not _eligible(row, job):
+        return None
+    from reviewed_field_decomposition import project_field
+    return project_field(row, job["site_detail"]["parts"])
+
 
 
 def supports_site_detail(row, job):
+    if job["site_detail"]["kind"] == "FIELD_BUNDLE":
+        return bool(site_field_projection(row, job))
     if not _eligible(row, job):
         return False
     detail = job["site_detail"]
