@@ -292,6 +292,29 @@ def commemoration_request(question):
     return bool(_COMMEMORATION.fullmatch(normalize(question, fold=True)))
 
 
+def ritual_profile_request(question):
+    """Recognize a closed meaning-and-rites request, not a sovereignty query."""
+    if not isinstance(question, str) or len(question) > 220:
+        return False
+    from knowledge_recognition import normalize
+
+    text = normalize(question)
+    patterns = (
+        r"lễ (?:hội )?khao lề thế lính hoàng sa (?:ở|tại) "
+        r"(?:tỉnh quảng ngãi|(?:đảo |đặc khu )?lý sơn(?: tỉnh quảng ngãi)?) "
+        r"(?:có )?ý nghĩa(?: gì)? và (?:những |các )?nghi (?:thức|lễ) (?:gì|nào)",
+        r"ý nghĩa và (?:những |các )?nghi (?:thức|lễ) của "
+        r"lễ (?:hội )?khao lề thế lính hoàng sa (?:ở|tại) "
+        r"(?:tỉnh quảng ngãi|(?:đảo |đặc khu )?lý sơn(?: tỉnh quảng ngãi)?)(?: là gì)?",
+    )
+    if question.isascii():
+        # Fold the regex literals without removing regex metacharacters.
+        patterns = tuple("".join(c for c in unicodedata.normalize("NFD", p)
+                                 if unicodedata.category(c) != "Mn").replace("đ", "d")
+                         for p in patterns)
+    return any(re.fullmatch(pattern, text) for pattern in patterns)
+
+
 def reviewed_commemoration(entity, rows):
     """Use one stable, directly cited profile, never an edition or a merged narrative."""
     if (entity.get("entity_type") != "DESTINATION" or _text(entity.get("name")) != "lý sơn"

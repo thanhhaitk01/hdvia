@@ -1028,8 +1028,9 @@ class ConversationIntelligenceEngine:
 
         # An edition's programme and actual outcomes require different evidence
         # from an account of the recurring festival.
-        from festival_outcomes import an_vinh_reading_request, commemoration_request, edition_detail, festival_outcome_request
-        if commemoration_request(query) or an_vinh_reading_request(query):
+        from festival_outcomes import (an_vinh_reading_request, commemoration_request, edition_detail,
+                                       festival_outcome_request, ritual_profile_request)
+        if commemoration_request(query) or an_vinh_reading_request(query) or ritual_profile_request(query):
             return "FESTIVAL"
         if edition_detail(query, today=datetime.now(LOCAL).date()):
             return "CURRENT_EVENTS"
@@ -1674,7 +1675,7 @@ class ConversationIntelligenceEngine:
                                 subjects=entities)
         from festival_outcomes import (commemoration_request, detail_locality, edition_detail,
                                        festival_dialogue_scope, festival_outcome, festival_outcome_request,
-                                       reviewed_commemoration)
+                                       reviewed_commemoration, ritual_profile_request)
         from festival_outcomes import an_vinh_context, an_vinh_reading_request, reviewed_an_vinh_reading
         if primary == "FESTIVAL" and an_vinh_reading_request(q) and an_vinh_context(recognition):
             from answer_recovery import _enabled
@@ -1692,7 +1693,8 @@ class ConversationIntelligenceEngine:
                               subjects=entities)
             answer["answer_scope_gaps"] = ["người đọc văn tế", "ý nghĩa của nghi thức đọc văn tế"]
             return answer
-        if primary == "FESTIVAL" and commemoration_request(q):
+        if primary == "FESTIVAL" and (commemoration_request(q) or ritual_profile_request(q)):
+            profile_request = ritual_profile_request(q)
             from answer_recovery import _enabled
             from knowledge_layer import load_typed_claims
             from qa.frozen_answer_scope import stopped_review_enabled
@@ -1701,7 +1703,19 @@ class ConversationIntelligenceEngine:
                     and _published_cognition_enabled() and shared_knowledge_authority()
                     and (_enabled() or stopped_review_enabled())):
                 if result := reviewed_commemoration(entities[0], load_typed_claims()):
+                    # A reviewed example of a rite does not establish a complete
+                    # list of ceremonies. Preserve that distinction.
+                    if profile_request:
+                        result = {**result, "data_status": "PARTIAL",
+                                  "answer_scope_gaps": ["danh mục đầy đủ các nghi thức"],
+                                  "answer": result["answer"] + " HDVIA chưa xác nhận được danh mục đầy đủ các nghi thức."}
                     return response(result=result, subjects=entities)
+            if profile_request:
+                answer = response("HDVIA chưa có nguồn đã kiểm chứng đủ để giải thích ý nghĩa "
+                                  "và các nghi thức của Lễ Khao lề thế lính Hoàng Sa tại địa phương được hỏi.",
+                                  subjects=entities)
+                answer["answer_scope_gaps"] = ["ý nghĩa", "nghi thức"]
+                return answer
             ritual = "nghi " in normalize_recognition(q, fold=True)
             gap = ("Về Lễ Khao lề thế lính Hoàng Sa ở Lý Sơn, HDVIA chưa có nguồn đã kiểm chứng "
                    "để xác nhận lễ tưởng nhớ ai" + (" và mô tả nghi thức." if ritual else "."))
@@ -2636,8 +2650,9 @@ class ConversationIntelligenceEngine:
         intents=self.detect_intents(q)
         sovereignty_subjects = _sovereignty_subjects(q)
         if sovereignty_subjects == ["Hoàng Sa"]:
-            from festival_outcomes import an_vinh_reading_request, commemoration_request, ritual_title_only
-            if commemoration_request(q) or an_vinh_reading_request(q):
+            from festival_outcomes import (an_vinh_reading_request, commemoration_request,
+                                           ritual_profile_request, ritual_title_only)
+            if commemoration_request(q) or an_vinh_reading_request(q) or ritual_profile_request(q):
                 intents = ["FESTIVAL"]
                 sovereignty_subjects = []
             elif ritual_title_only(q, today=datetime.now(LOCAL).date()):

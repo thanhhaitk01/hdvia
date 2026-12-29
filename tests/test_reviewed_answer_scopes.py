@@ -302,3 +302,43 @@ def test_inscription_cites_only_the_inscription_sentence(answer_frozen):
                      "overview", "DESTINATION", "Thanh Hóa có di tích thành cổ.")
     missing = answer_frozen(f"{title} ở Thanh Hóa được UNESCO ghi danh năm nào?", [overview])
     assert missing["data_status"] == "UNKNOWN" and not missing["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("question", [
+    "Lễ Khao lề thế lính Hoàng Sa ở tỉnh Quảng Ngãi có ý nghĩa và những nghi thức gì?",
+    "Ý nghĩa và các nghi lễ của lễ Khao lề thế lính Hoàng Sa tại Lý Sơn là gì?",
+    "Le Khao le the linh Hoang Sa o tinh Quang Ngai co y nghia va nhung nghi thuc gi?",
+])
+def test_named_ritual_profile_is_not_sovereignty(answer_frozen, question):
+    result = answer_frozen(question, [])
+    assert result["intent"] == "FESTIVAL"
+    assert result["data_status"] == "UNKNOWN"
+    assert set(result["answer_scope_gaps"]) == {"ý nghĩa", "nghi thức"}
+    assert not result["knowledge_evidence"]
+
+
+@pytest.mark.parametrize("question", [
+    "Hoàng Sa thuộc nước nào?",
+    "Hoàng Sa và Trường Sa thuộc chủ quyền nước nào?",
+    "Lễ Khao lề thế lính Hoàng Sa ở tỉnh Quảng Ngãi có ý nghĩa và những nghi thức gì? Hoàng Sa thuộc nước nào?",
+])
+def test_named_ritual_profile_does_not_override_sovereignty(answer_frozen, question):
+    from festival_outcomes import ritual_profile_request
+    assert not ritual_profile_request(question)
+    assert answer_frozen(question, [])["intent"] == "SOVEREIGNTY"
+
+
+def test_named_ritual_profile_keeps_locality_and_partial_evidence(answer_frozen):
+    island = "Lễ Khao lề thế lính Hoàng Sa tại Lý Sơn có ý nghĩa và các nghi thức gì?"
+    province = "Lễ Khao lề thế lính Hoàng Sa ở tỉnh Quảng Ngãi có ý nghĩa và những nghi thức gì?"
+    entity = recognize(island)["entities"][0]
+    row = claim("local:ceremony", entity["entity_id"], "Lý Sơn", "topic:19", "FESTIVAL",
+                "Lễ Khao lề thế lính Hoàng Sa tại Lý Sơn nhằm tưởng nhớ các hùng binh Hoàng Sa. "
+                "Một nghi thức tiêu biểu là đọc văn tế.") | {"festival_evidence_kind": "CULTURAL_PROFILE"}
+    result = answer_frozen(island, [row])
+    assert result["intent"] == "FESTIVAL"
+    assert result["data_status"] == "PARTIAL"
+    assert result["knowledge_evidence"]
+    assert "danh mục đầy đủ các nghi thức" in result["answer_scope_gaps"]
+    assert answer_frozen(province, [row])["data_status"] == "UNKNOWN"
+    assert answer_frozen(island, [row | {"publication_authorized": False}])["data_status"] == "UNKNOWN"
