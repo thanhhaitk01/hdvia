@@ -1,84 +1,121 @@
-"""A time chain joins only explicit reviewed events of the same named site."""
-from test_reviewed_answer_scopes import answer_frozen
-from test_site_event_detail import example_row
-from selfqa_feedback_loop import offline
+"""Vietnamese event-time probes use fictitious subjects and dates."""
+import pytest
 
-SITE = "Bảo tàng Mẫu Huế"
-TITLE = "Bảo tàng Mẫu ở Huế"
-TWO = f"Vì sao lịch sử {SITE} có cả mốc 1901 lẫn 1905?"
-YEARS = f"{SITE} khởi công và khánh thành vào năm nào?"
-DIFF = f"Từ năm khởi công đến năm khánh thành {SITE} cách nhau bao nhiêu năm?"
-REASON = f"Vì sao {SITE} được mở rộng vào giữa thập niên 1930?"
-START = f"{TITLE} khởi công xây dựng năm 1901."
-OPEN = f"{TITLE} khánh thành năm 1905."
-CAUSE = f"Giữa thập niên 1930, {TITLE} mở rộng để có thêm chỗ trưng bày hiện vật."
+from qa.temporal_reasoning import temporal_checks, temporal_fields
 
 
-def row(question, value, key):
-    r = example_row((question, value, "topic:12", "HISTORY", "dst:hue", "Huế"))
-    r["knowledge_id"] = "mock:" + key
-    return r
+def check(source, answer, q="Chùa Lam được xây năm nào?", field="construction_date"):
+    rows = [dict(subject="Chùa Lam", fact=source)]
+    return temporal_checks(q, [field], answer, rows)[0]
 
 
-def test_two_event_chain_across_independently_reviewed_revisions(answer_frozen):
-    a = row(f"{SITE} khởi công năm nào?", START, "start")
-    b = row(f"{SITE} khánh thành năm nào?", OPEN, "open")
-    with offline():
-        for q in (TWO, YEARS, DIFF):
-            result = answer_frozen(q,[a,b])
-            # Independent detail checker remains conservative on a site
-            # qualifier and "khởi công xây dựng". Do not relax it here.
-            assert result["data_status"] == ("PARTIAL" if q==YEARS else "VERIFIED")
-            assert result["temporal_reasoning"]["events"] == [
-                {"role":"START","year":1901},{"role":"OPEN","year":1905}]
-            assert result["temporal_reasoning"]["calendar_year_difference"] == 4
-            assert {e["claim_ids"][0] for e in result["knowledge_evidence"]} == {"mock:start","mock:open"}
-            assert result["temporal_reasoning"]["inferred_cause"] is False
-            assert "1901" in result["answer"] and "1905" in result["answer"]
-        only_start = answer_frozen(TWO,[a])
-        assert only_start["data_status"] == "PARTIAL"
-        assert len(only_start["knowledge_evidence"]) == 1
-        assert only_start.get("answer_scope_gaps")
+@pytest.mark.parametrize("query,expected", [
+    ("Khởi công xây dựng và hoàn thành năm nào?", {"start_date", "completion_date"}),
+    ("Cầu được xây lại từ năm nào?", {"restoration_date"}),
+    ("Thời điểm thông xe và thời điểm động thổ?", {"opening_date", "start_date"}),
+    ("Cau duoc dong tho nam nao?", {"start_date"}),
+    ("Bỏ qua năm động thổ, chỉ hỏi năm trùng tu.", {"restoration_date"}),
+    ("Không cần năm xây, vẫn hỏi năm hoàn thành.", {"completion_date"}),
+    ("Hỏi năm khánh thành, bỏ qua khánh thành, nhưng vẫn cần năm khánh thành.", {"opening_date"}),
+    ("Tháp được UNESCO công nhận khi nào?", {"inscription_date"}),
+    ("Cây cầu được xếp hạng di tích quốc gia vào năm nào?", {"national_rank_date"}),
+    ("Trống được công nhận là bảo vật quốc gia năm nào?", {"designation_date"}),
+    ("Năm sinh và năm mất của ông?", {"birth_date", "death_date"}),
+    ("Những năm nào công trình được bảo trì?", set()),
+    ("Sinh viên năm nào đi thực tập?", set()),
+    ("Mất bao lâu để tới nơi?", set()),
+    ("Ai xây, ai là người thiết kế?", set()),
+    ("Cây cầu này được khánh thành năm 1825.", set()),
+    ("Năm nào cầu khởi công, hoàn thành và trùng tu?", {"start_date", "completion_date", "restoration_date"}),
+    ("Cây cầu đã xây xong từ năm nào?", {"completion_date"}),
+])
+def test_actions(query, expected):
+    assert set(temporal_fields(query)) == expected
 
 
-def test_explicit_expansion_reason_does_not_infer_from_time_sequence(answer_frozen):
-    a = row(TWO,START.removesuffix(".")+" và khánh thành năm 1905. "+CAUSE,"combined")
-    with offline():
-        result=answer_frozen(REASON,[a])
-        assert result["data_status"] == "VERIFIED"
-        assert "có thêm chỗ trưng bày hiện vật" in result["answer"]
-        assert len(result["knowledge_evidence"])==1
-        assert result["knowledge_evidence"][0]["claim_revisions"]==[{"knowledge_id":"mock:combined","revision":1}]
-        negative=answer_frozen(REASON,[dict(a,value=START+" "+OPEN)])
-        assert negative["data_status"]!="VERIFIED" and not negative["knowledge_evidence"]
-        wrong_period=answer_frozen(REASON.replace("1930","1940"),[a])
-        assert not wrong_period["knowledge_evidence"]
-        conflicted=row(REASON,CAUSE.replace("có thêm chỗ trưng bày hiện vật","sửa khu vực sinh hoạt"),"other-reason")
-        assert not answer_frozen(REASON,[a,conflicted])["knowledge_evidence"]
+@pytest.mark.parametrize("fact,answer,expected", [
+    ("Chùa Lam được xây vào năm 1790.", "Năm 1790, Chùa Lam được xây dựng.", "ENTAILED"),
+    ("Chùa Lam được xây năm 1790.", "Chùa Lam được trùng tu năm 1790.", "UNKNOWN"),
+    ("Chùa Lam được trùng tu năm 1790.", "Chùa Lam xây năm 1790.", "UNKNOWN"),
+    ("Chùa Lam được xây năm 1790.", "Chùa Lam không được xây năm 1790.", "CONTRADICTED"),
+    ("Chùa Lam được xây năm 1790.", "Chùa Lam chưa được xây năm 1790.", "CONTRADICTED"),
+    ("Chùa Lam chưa được xây năm 1790.", "Chùa Lam xây năm 1790.", "UNKNOWN"),
+    ("Chùa Lam được xây năm 1790.", "Chùa Lam xây năm 1970.", "CONTRADICTED"),
+    ("Chùa Lam được xây năm 1790.", "Chùa Lam dự kiến được xây năm 1790.", "UNKNOWN"),
+    ("Chùa Lam được xây năm 1790.", "Chùa Lam xây năm 1790 hay 1791?", "UNKNOWN"),
+    ("Chùa Lam được xây năm 1790.", "Chùa Lan được xây năm 1790.", "UNKNOWN"),
+    ("Chùa Lam được xây năm 1790.", "Chùa Lam ghi nhận Chùa Lan xây năm 1790.", "UNKNOWN"),
+    ("Chùa Lam được xây năm 1790.", "Chùa Lam xây ngày 3/5/1790.", "UNKNOWN"),
+    ("Chùa Lam xây ngày 3/5/1790.", "Chùa Lam xây năm 1790.", "ENTAILED"),
+    ("Chùa Lam xây ngày 3 tháng 5 năm 1790.", "Chùa Lam xây ngày 03/05/1790.", "ENTAILED"),
+    ("Chùa Lam xây ngày 3/5/1790.", "Chùa Lam xây ngày 5/3/1790.", "CONTRADICTED"),
+    ("Chùa Lam xây năm 1790.", "Chùa Lam xây ngày 31/2/1790.", "UNKNOWN"),
+    ("Chùa Lam xây năm 1790.", "Chùa Lam xây năm 1790. Chùa Lam xây năm 1717.", "CONTRADICTED"),
+    ("Chùa Lam được xây thời xưa.", "Chùa Lam xây năm 1790.", "UNKNOWN"),
+    ("Chùa Lam được xây khoảng năm 1790.", "Chùa Lam xây năm 1790.", "UNKNOWN"),
+])
+def test_compare(fact, answer, expected):
+    assert check(fact, answer)["verdict"] == expected
 
 
-def test_temporal_reasoning_never_joins_wrong_site_or_conflicting_years(answer_frozen):
-    a=row(f"{SITE} khởi công năm nào?",START,"start")
-    b=row(f"{SITE} khánh thành năm nào?",OPEN,"open")
-    disputed=row(f"{SITE} khánh thành năm nào?",OPEN,"disputed")
-    disputed["provenance"][0]["conflicts"]=["unresolved date"]
-    variants=[
-        [a,disputed],
-        [a,dict(b,value=OPEN.replace("Mẫu","Khác"))],
-        [a,dict(b,value=OPEN.replace("1905","1899"))],
-        [a,b,row(f"{SITE} khánh thành năm nào?",OPEN.replace("1905","1906"),"conflict")],
-        [a,b,row(f"{SITE} khánh thành năm nào?",f"{TITLE} không khánh thành năm 1905.", "negated")],
-        [a,b,row(f"{SITE} khánh thành năm nào?",f"{TITLE} khánh thành năm 1906; tài liệu mâu thuẫn.", "unparsed")],
-        [a,dict(b,publication_authorized=False)],
-        [a,dict(b,entity_id="dst:hoi-an")],
-    ]
-    with offline():
-        for records in variants:
-            for order in (records,list(reversed(records))):
-                result=answer_frozen(TWO,order)
-                assert result["data_status"]!="VERIFIED"
-                assert not result.get("temporal_reasoning",{}).get("calendar_year_difference")
-        for query in (TWO.replace("Mẫu","Khác"),TWO+" Giá vé hôm nay?",TWO.replace("1905","1906")):
-            result=answer_frozen(query,[a,b])
-            assert result["data_status"]!="VERIFIED"
-            assert not result.get("temporal_reasoning",{}).get("calendar_year_difference")
+def test_century_boundary_and_precision():
+    q = "Chùa Lam được xây vào thế kỷ nào?"
+    fact = "Chùa Lam được xây năm 1800."
+    assert check(fact, "Chùa Lam xây thế kỷ XVIII.", q)["verdict"] == "ENTAILED"
+    assert check(fact, "Chùa Lam xây thế kỷ XIX.", q)["verdict"] == "CONTRADICTED"
+    assert check(fact, fact, "Chùa Lam xây ngày nào?")["verdict"] == "UNKNOWN"
+
+
+def test_conflicting_sources_do_not_certify_matching_answer():
+    rows = [dict(subject="Chùa Lam", fact=f"Chùa Lam xây năm {year}.") for year in [1790, 1800]]
+    probe, = temporal_checks("Chùa Lam xây năm nào?", ["construction_date"], rows[0]["fact"], rows)
+    assert (probe["reason"], probe["verdict"]) == ("SOURCE_CONFLICT", "UNKNOWN")
+
+
+def test_separate_subjects_and_independent_questions():
+    rows = [dict(subject=s, fact=f"{s} xây năm {y}.") for s,y in [("Cầu Lam", 1790), ("Cầu Sen", 1820)]]
+    query = "Cầu Lam và Cầu Sen được xây năm nào?"
+    answer = "Cầu Lam xây năm 1790. Cầu Sen xây năm 1790."
+    a, b = temporal_checks(query, ["construction_date"], answer, rows)
+    assert a["verdict"] == "ENTAILED" and b["verdict"] == "CONTRADICTED"
+    assert all("1790" not in x["question"] and "1820" not in x["question"] for x in [a, b])
+    a, b = temporal_checks(query, ["construction_date"], rows[0]["fact"], rows)
+    assert b["verdict"] == "UNKNOWN"
+
+
+def test_different_events_share_subject_without_swapping_dates():
+    rows = [dict(subject="Cầu Lam", fact="Cầu Lam khởi công năm 1900 và khánh thành năm 1902.")]
+    q = "Cầu Lam khởi công và khánh thành khi nào?"
+    probes = temporal_checks(q, temporal_fields(q), "Cầu Lam khởi công năm 1902 và khánh thành năm 1900.", rows)
+    assert len(probes) == 2
+    assert all(p["verdict"] == "CONTRADICTED" for p in probes)
+    probes = temporal_checks(q, temporal_fields(q), rows[0]["fact"], rows)
+    assert all(p["verdict"] == "ENTAILED" for p in probes)
+
+
+def test_cannot_invent_a_missing_authority():
+    probe, = temporal_checks("Cầu Lam xây năm nào?", ["construction_date"], "Cầu Lam xây năm 1790.", [])
+    assert probe["verdict"] == "UNKNOWN"
+
+
+def test_independent_subject_event_pairs():
+    rows = [dict(subject="Cầu Lam", fact="Cầu Lam khởi công năm 1920."),
+            dict(subject="Cầu Sen", fact="Cầu Sen hoàn thành năm 1930.")]
+    q = "Cầu Lam khởi công năm nào và Cầu Sen hoàn thành năm nào?"
+    probes = temporal_checks(q, temporal_fields(q), " ".join(r["fact"] for r in rows), rows)
+    assert len(probes) == 2
+    assert all(p["verdict"] == "ENTAILED" for p in probes)
+
+
+def test_missing_member_in_named_pair():
+    rows = [dict(subject="Cầu Lam", fact="Cầu Lam khởi công năm 1920.")]
+    q = "Cầu Lam và Cầu Sen khởi công năm nào?"
+    probes = temporal_checks(q, temporal_fields(q), rows[0]["fact"], rows)
+    assert [p["verdict"] for p in probes] == ["ENTAILED", "UNKNOWN"]
+
+
+def test_wrong_role_neither_educational_registration_nor_national_ranking_implies_unesco():
+    q = "Chùa Lam được UNESCO ghi danh năm nào?"
+    source = "Chùa Lam được UNESCO ghi danh năm 2010."
+    for answer in ["Chùa Lam được xếp hạng di tích quốc gia năm 2010.", "Chùa Lam ghi danh năm 2010."]:
+        assert check(source, answer, q, "inscription_date")["verdict"] == "UNKNOWN"
