@@ -2001,6 +2001,18 @@ def build_guide_narrative(plan, sections):
                 report["vivid_compiled_bridge_count"]+=1
                 report["context_bridge_count"]+=1
         sentence=arc_payoff if is_payoff else chained[1] if chained else row["sentence"]
+        editorial_variant=None
+        if longform and not foreign and not is_payoff and not chained and not row["trace"].get("valid_from"):
+            from guide_voice_editor import refine_scene, VARIANT
+            recent=[spoken[t["answer_line_index"]//2-1] for t in report["rendered_claims"][-2:]]
+            refined=refine_scene(row["key"][1],facet,audience,
+                                  (row["trace"].get("composition_operation"),sentence),recent,
+                                  longform=longform,output_format=output_format)
+            if refined:
+                delta=len(refined[1].split())-len(sentence.split())
+                if budget is None or used+delta<=budget:
+                    sentence=refined[1];used+=delta;editorial_variant=VARIANT
+
         chronological_from=None
         year=row["trace"].get("event_year")
         prefix=guide_chronology_prefix(facet,last_year,year,output_format=output_format)
@@ -2023,6 +2035,7 @@ def build_guide_narrative(plan, sections):
                **({"interpretive_cue":cue} if cue else {}),
                **({"vivid_context_bridge":vivid_bridge} if vivid_bridge else {}),
                **({"historical_object_bridge":historical_bridge} if historical_bridge else {}),
+               **({"voice_editorial_variant":editorial_variant} if editorial_variant else {}),
                **({"chronology_link_from":chronological_from} if chronological_from is not None else {}),
                "paragraph_sha256":sha256(paragraph.encode("utf-8")).hexdigest()}
         spoken.append(paragraph)
@@ -2074,6 +2087,17 @@ def build_guide_narrative(plan, sections):
         report["narrative"] = spoken
         report["quick_notes"] = [spoken[row["answer_line_index"] // 2 - 1]
                                  for row in report["rendered_claims"]]
+    if longform and not foreign:
+        from guide_voice_editor import voice_plan
+        try:
+            voice=voice_plan(spoken,audience=audience,include_segments=True)
+            segments=voice.pop("segments")
+            voice["segment_count"]=len(segments)
+            voice["refined_claim_count"]=sum(bool(t.get("voice_editorial_variant")) for t in report["rendered_claims"])
+            # Expose only metrics and digest until a provider is approved.
+            report["voice_editorial_review"]=voice
+        except ValueError:
+            report["voice_editorial_review"]={"state":"EDITORIAL_REVIEW_REQUIRED","audio_generated":False,"playback_authorized":False}
     report["discourse_profile"]=discourse_profile(report["rendered_claims"])
     report["spoken_facets"]=len(spoken_facets)
     report["coverage_ratio"]=round(len(spoken_facets)/max(1,len(requested)),4)

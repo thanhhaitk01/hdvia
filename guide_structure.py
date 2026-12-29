@@ -612,10 +612,28 @@ def guide_render_review(answer, report, evidence):
                                 return None
                             return ARC_OPERATION,pair[1]
                         if isinstance(operation,str) and operation.startswith("VIVID_"):
-                            return (render_vivid_clause(raw,k[1],k[4],output_format=report.get("format"),
+                            baseline=(render_vivid_clause(raw,k[1],k[4],output_format=report.get("format"),
                                                        reviewed_aspects=source_roles[k][0],audience=report.get("audience"))
                                     if report.get("style")=="VIVID" and source_roles.get(k)
                                     and all(roles==source_roles[k][0] for roles in source_roles[k]) else None)
+                            variant=trace.get("voice_editorial_variant")
+                            if variant is not None:
+                                from guide_voice_editor import refine_scene, VARIANT
+                                from guide_longform import longform_enabled
+                                target=report.get("duration_target")
+                                delivery=report.get("delivery_request")
+                                foreign=bool(isinstance(delivery,dict) and any(code!="vi" for code in delivery.get("output_languages",[])))
+                                recent=[]
+                                for t in traces[max(0,trace_index-2):trace_index]:
+                                    j=t.get("answer_line_index") if isinstance(t,dict) else None
+                                    if type(j) is not int or not 0<=j<index: return None
+                                    recent.append(lines[j])
+                                if variant!=VARIANT or any(row.get("valid_from") for row in source_records[k]): return None
+                                eligible=longform_enabled(target.get("target_seconds") if isinstance(target,dict) else None,
+                                    report.get("mode"),report.get("format"),report.get("style"),
+                                    len({t.get("entity_id") for t in traces if isinstance(t,dict)}),foreign)
+                                return refine_scene(raw,k[1],report.get("audience"),baseline,recent,longform=eligible,output_format=report.get("format"))
+                            return baseline
                         return render_guide_clause(raw,k[1],k[4])
                     historical=trace.get("historical_object_bridge")
                     historical_valid=historical is None
@@ -657,10 +675,13 @@ def guide_render_review(answer, report, evidence):
                     valid = historical_valid and valid_bridge and bool(excerpts) and all(
                         sha256(" ".join(raw.split()).encode("utf-8")).hexdigest() == k[3]
                         and reconstruct(raw) == (operation, display) for raw in excerpts)
+                    if trace.get("voice_editorial_variant") is not None:
+                        from guide_voice_editor import OPERATIONS
+                        valid=valid and operation in OPERATIONS
                     if not valid and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
                         gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
                 else:
-                    if (trace.get("vivid_context_bridge") is not None or trace.get("causal_chain_from") is not None or trace.get("historical_object_bridge") is not None) and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
+                    if (trace.get("vivid_context_bridge") is not None or trace.get("causal_chain_from") is not None or trace.get("historical_object_bridge") is not None or trace.get("voice_editorial_variant") is not None) and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
                         gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
                     valid=bool(excerpts) and all(
                         " ".join(raw.split()) in " ".join(lines[index].split())
@@ -846,6 +867,20 @@ def guide_render_review(answer, report, evidence):
                                     requested_facets=requested_facets,target_seconds=target_seconds)
         if not rebuilt or rebuilt!=report.get("historical_chapters"):
             gaps.append("HISTORICAL_CHAPTER_TRACE_MISMATCH")
+    if enabled or "voice_editorial_review" in report:
+        from guide_voice_editor import voice_plan
+        editorial=report.get("body_editorial")
+        n=editorial.get("paragraph_count") if isinstance(editorial,dict) else None
+        expected=None
+        if enabled and type(n) is int and 1<=n and 2*n+1<len(lines):
+            try:
+                expected=voice_plan([lines[2+2*i] for i in range(n)],audience=report.get("audience"),include_segments=True)
+                expected["segment_count"]=len(expected.pop("segments"))
+                expected["refined_claim_count"]=sum(bool(t.get("voice_editorial_variant")) for t in traces if isinstance(t,dict))
+            except ValueError:
+                expected={"state":"EDITORIAL_REVIEW_REQUIRED","audio_generated":False,"playback_authorized":False}
+        if expected is None or expected!=report.get("voice_editorial_review"):
+            gaps.append("VOICE_EDITORIAL_TRACE_MISMATCH")
     if report.get("theme_policy")=="SELECTED_TOPIC_SEQUENCE_V1":
         expected=list(dict.fromkeys((r.get("entity_id"),r.get("facet"))
                      for r in traces if isinstance(r,dict)
