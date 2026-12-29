@@ -1782,6 +1782,14 @@ def build_guide_narrative(plan, sections):
         for slot,i in zip(sorted(selected),planned):
             delivery_order[slot]=i
         report["causal_ordering"]=ordering
+    if five_minute_spoken and style=="VIVID" and not foreign:
+        from guide_story_arc import order_time_mentions, choose_arc, connect_arc_consequence
+        before=delivery_order
+        delivery_order=order_time_mentions(candidates,delivery_order,selected)
+        report["time_mention_reordered_claims"]=sum(a!=b for a,b in zip(before,delivery_order))
+        prospective=choose_arc(candidates,delivery_order,selected,audience)
+        if prospective and len(grouped)==1:
+            delivery_order=connect_arc_consequence(candidates,delivery_order,selected,prospective[0])
     if five_minute_spoken:
         # Admission is deliberately conservative; use the actual selected
         # order to recompute mandatory text before spending on optional cues.
@@ -1823,7 +1831,20 @@ def build_guide_narrative(plan, sections):
     report["story_lens_included"]=False
     report["focused_opening_applied"]=False
     report["redundant_lead_transition_omitted"]=False
-    if not short_spoken and len({row["entity_id"] for row in selected_sequence})==1:
+    arc = None
+    if five_minute_spoken and style=="VIVID" and not foreign and len(grouped)==1 and closing:
+        from guide_story_arc import choose_arc, OPERATION as ARC_OPERATION
+        arc = choose_arc(candidates,delivery_order,selected,audience)
+        if arc:
+            arc_index,(arc_opener,arc_payoff)=arc
+            delta = (len(arc_opener.split())-len(spoken[0].split())
+                     +len(arc_payoff.split())-len(candidates[arc_index]["sentence"].split()))
+            if used+delta<=budget:
+                spoken[0]=arc_opener
+                used+=delta
+            else:
+                arc=None
+    if arc is None and not short_spoken and len({row["entity_id"] for row in selected_sequence})==1:
         # Name and rhetorical theme come from a selected claim, not a guessed
         # attraction, route, or unsupported facet. Do not displace facts.
         selected_name=next(row["subject"][1] for i,row in enumerate(candidates) if i in selected)
@@ -1923,7 +1944,8 @@ def build_guide_narrative(plan, sections):
         # guessed about the site. It has its own duration and trace.
         vivid_bridge=None
         chained=None
-        if (style=="VIVID" and last_rendered_row is not None and not transition and not cue
+        is_payoff=arc is not None and i==arc_index
+        if (not is_payoff and style=="VIVID" and last_rendered_row is not None and not transition and not cue
                 and row["trace"].get("composition_operation") in {"VIVID_REVIEWED_CAUSE_QA","VIVID_REVIEWED_CAUSE_ARTICLE"}):
             chained=render_linked_cause(last_rendered_row["key"][1],row["key"][1],
                     previous_trace=last_rendered_row["trace"],current_trace=row["trace"],output_format=output_format)
@@ -1933,7 +1955,7 @@ def build_guide_narrative(plan, sections):
                     used+=delta
                 else:
                     chained=None
-        if (not chained and style=="VIVID" and not short_spoken and not transition and not cue
+        if (not is_payoff and not chained and style=="VIVID" and not short_spoken and not transition and not cue
                 and row["trace"].get("composition_operation","").startswith("VIVID_")
                 and facet!=last_facet):
             candidate_bridge=guide_context_bridge(last_facet,facet,audience=audience,
@@ -1944,7 +1966,7 @@ def build_guide_narrative(plan, sections):
                 used+=len(vivid_bridge.split())
                 report["vivid_compiled_bridge_count"]+=1
                 report["context_bridge_count"]+=1
-        sentence=chained[1] if chained else row["sentence"]
+        sentence=arc_payoff if is_payoff else chained[1] if chained else row["sentence"]
         chronological_from=None
         year=row["trace"].get("event_year")
         prefix=guide_chronology_prefix(facet,last_year,year,output_format=output_format)
@@ -1962,6 +1984,7 @@ def build_guide_narrative(plan, sections):
         # The generated answer starts with its title and a blank line,
         # followed by one paragraph and a blank line per spoken element.
         trace={**row["trace"],"answer_line_index":2+2*len(spoken),
+               **({"composition_operation":ARC_OPERATION} if is_payoff else {}),
                **({"composition_operation":chained[0],"causal_chain_from":last_rendered_row["trace"]["value_sha256"]} if chained else {}),
                **({"interpretive_cue":cue} if cue else {}),
                **({"vivid_context_bridge":vivid_bridge} if vivid_bridge else {}),
@@ -1988,12 +2011,15 @@ def build_guide_narrative(plan, sections):
         synthesis_state=("SOURCE_EXCERPT" if not n else
                          "CONTROLLED_NARRATIVE" if n==report["fact_count"] else "MIXED_EVIDENCE_DRAFT")
         report["synthesis_state"]=synthesis_state
-    prompt=guide_reflection_prompt(last_label,audience=audience,style=style,output_format=output_format) if last_label and not short_spoken else None
+    prompt=guide_reflection_prompt(last_label,audience=audience,style=style,output_format=output_format) if last_label and not short_spoken and arc is None else None
     if prompt and (budget is None or used+len(prompt.split())<=budget):
         spoken.append(prompt)
         report["reflection_prompt_included"]=True
     if closing:
         spoken.append(closing)
+    if arc is not None:
+        from guide_story_arc import arc_profile
+        report["story_arc"]=arc_profile(spoken,report["rendered_claims"])
     # Connect the existing reviewed narrative with speech preparation.
     # Store aggregate readiness only, never duplicate the generated text
     # or expose SSML as if audio had actually been generated.

@@ -596,6 +596,18 @@ def guide_render_review(answer, report, evidence):
                                 output_format=report.get("format"))
                         if trace.get("causal_chain_from") is not None:
                             return None
+                        from guide_story_arc import OPERATION as ARC_OPERATION, render_arc_pair
+                        if operation==ARC_OPERATION:
+                            trusted=trusted_chain_trace(k)
+                            pair=render_arc_pair(raw,trusted,report.get("audience"))
+                            if (not pair or report.get("format")!="SPOKEN" or report.get("style")!="VIVID"
+                                    or not isinstance(report.get("duration_target"),dict)
+                                    or report["duration_target"].get("target_seconds")!=300
+                                    or not isinstance(report.get("story_arc"),dict)
+                                    or trace.get("vivid_context_bridge") is not None
+                                    or len(lines)<3 or lines[2]!=pair[0]):
+                                return None
+                            return ARC_OPERATION,pair[1]
                         if isinstance(operation,str) and operation.startswith("VIVID_"):
                             return (render_vivid_clause(raw,k[1],k[4],output_format=report.get("format"),
                                                        reviewed_aspects=source_roles[k][0],audience=report.get("audience"))
@@ -644,6 +656,22 @@ def guide_render_review(answer, report, evidence):
     if ("vivid_compiled_bridge_count" in report or any(isinstance(t,dict) and "vivid_context_bridge" in t for t in traces)):
         if report.get("vivid_compiled_bridge_count")!=vivid_bridge_count:
             gaps.append("VIVID_BRIDGE_COUNT_MISMATCH")
+    from guide_story_arc import OPERATION as ARC_OPERATION, arc_profile
+    arc_marker=(len(lines)>2 and (lines[2].startswith(("Thưa quý khách, vì sao ","Cả gia đình thử nghĩ xem, vì sao ",
+                         "Các em thử nghĩ xem, vì sao ","Xin bắt đầu bằng một câu hỏi: Vì sao "))))
+    if ("story_arc" in report or arc_marker or any(isinstance(t,dict) and t.get("composition_operation")==ARC_OPERATION for t in traces)):
+        editorial=report.get("body_editorial")
+        n=editorial.get("paragraph_count") if isinstance(editorial,dict) else None
+        if (type(n) is not int or n<1 or 2*n>=len(lines)
+                or any(not isinstance(t,dict) for t in traces)):
+            gaps.append("STORY_ARC_MISMATCH")
+        else:
+            try:
+                rebuilt=arc_profile([lines[2+2*i] for i in range(n)],traces)
+                if not rebuilt or rebuilt!=report.get("story_arc"):
+                    gaps.append("STORY_ARC_MISMATCH")
+            except (TypeError,KeyError,ValueError):
+                gaps.append("STORY_ARC_MISMATCH")
     if "discourse_profile" in report:
         from guide_discourse import discourse_profile
         if (any(not isinstance(t,dict) for t in traces)
