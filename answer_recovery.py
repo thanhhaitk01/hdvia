@@ -304,6 +304,96 @@ def reviewed_feature_example(question, recognition, rows, confirm):
     return result
 
 
+# A genuine person OR community question can be addressed with one
+# explicitly identified community. A trade, a building, a decision or a
+# mere mention of a place does not by itself identify a community.
+_COMMUNITY_ALTERNATIVE = re.compile(
+    r"(?:những )?nhân vật hoặc cộng đồng(?: quan trọng| tiêu biểu)? nào (?:gắn với|ở|tại) @")
+# The proper name is case-sensitive, unlike the Vietnamese occupational
+# prefix. The same named group must occur in both reviewed question and fact.
+_UPPER_VI = "A-ZÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ"
+_PROPER_TOKEN = rf"[{_UPPER_VI}][\w-]*"
+_COMMUNITY_NAME = re.compile(
+    r"(?i:\b(người dân làng biển|ngư dân|thợ tranh(?: làng)?|thợ dệt|"
+    r"người trồng (?:rau|hoa)(?: ở)?|nghệ nhân(?: phường Xoan)?|người)) "
+    rf"({_PROPER_TOKEN}(?: {_PROPER_TOKEN}){{0,3}})")
+_COMMUNITY_ACTIVITY = re.compile(
+    r"\b(?:làm nghề|nghề dệt|đánh bắt|chế biến|in nét|tô màu|tạo các hoa văn|"
+    r"trồng rau|bón cho rau|ghép giống|hướng dẫn học viên|chèo đò)\b", re.I)
+
+
+def reviewed_community_example(question, recognition, rows, confirm):
+    """Recover one reviewed named community, without ranking or extrapolation."""
+    from knowledge_claims import validate_ledger_record
+    if (recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific") or recognition.get("unresolved_geographic_mentions")
+            or len(recognition.get("entities", [])) != 1 or len(question) > 160 or "@" in question):
+        return None
+    entity = recognition["entities"][0]
+    name, eid = entity.get("name"), entity.get("entity_id")
+    if (not isinstance(name, str) or not name or not eid
+            or entity.get("recognition_status") not in {"CATALOG", "NAME_REFERENCE", "ADMIN_REFERENCE"}
+            or entity.get("is_geographic") is not True):
+        return None
+    q = " ".join(unicodedata.normalize("NFC", question).casefold().split()).rstrip("?.!")
+    if q.count(name.casefold()) != 1 or not _COMMUNITY_ALTERNATIVE.fullmatch(q.replace(name.casefold(), "@")):
+        return None
+    by_topic = {}
+    for row in rows:
+        if row.get("entity_id") == eid:
+            by_topic.setdefault(row.get("topic_id"), []).append(row)
+    for key in sorted(by_topic, key=str):
+        same = by_topic[key]
+        if len(same) != 1:
+            continue
+        row = same[0]
+        try:
+            validate_ledger_record(row)
+            title, fact = row.get("question"), row.get("value")
+            if (row.get("entity") != name or row.get("domain") != "PEOPLE"
+                    or row.get("related_entity_id") or row.get("publication_authorized") is not True
+                    or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+                    or type(row.get("revision")) is not int or row["revision"] <= 0
+                    or not row.get("origin_candidate_ids") or not has_public_evidence(row)
+                    or not isinstance(title, str) or not isinstance(fact, str)):
+                continue
+            def describes_group(sentence):
+                if (not re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", sentence, re.I)
+                        or not _COMMUNITY_ACTIVITY.search(sentence)):
+                    return False
+                for prefix, group in _COMMUNITY_NAME.findall(sentence):
+                    if (group.casefold() == name.casefold()
+                            or not re.search(r"(?<!\w)" + re.escape(group) + r"(?!\w)", title, re.I)):
+                        continue
+                    # Bare 'người [name]' can describe a person rather than
+                    # a community. Require a reviewed explicit group scope.
+                    if prefix.casefold() == "người" and not re.search(
+                            r"\bcộng đồng người " + re.escape(group) + r"(?!\w)",
+                            str(row.get("scope") or ""), re.I):
+                        continue
+                    return True
+                return False
+            if not any(describes_group(sentence) for sentence in re.split(r"(?<=[.!?;])\s+", fact)):
+                continue
+            result = reviewed_answer(row)
+            if not result or not traceable(result, row):
+                continue
+            ev, = result["knowledge_evidence"]
+            if not confirm(eid, key, ev):
+                continue
+        except (KeyError, TypeError, ValueError, AttributeError, RuntimeError, OSError):
+            continue
+        result.update(answer="Một ví dụ cộng đồng địa phương đã đối chiếu nguồn: " + fact
+                             + "\n\nChưa đủ dữ liệu để tổng hợp hoặc xếp hạng các nhân vật và cộng đồng của " + name + ".",
+                      data_status="PARTIAL", scope_incomplete=True,
+                      answer_scope_gaps=["Tổng quan các nhân vật và cộng đồng địa phương"],
+                      scope_resolution={"state":"REVIEWED_NAMED_COMMUNITY_EXAMPLE","new_identity_created":False},
+                      adaptive_route={"strategy":"NAMED_COMMUNITY_ALTERNATIVE","previous_status":"UNKNOWN",
+                                      "jobs":1,"additional_plans":1,"new_identity_created":False})
+        return result
+    return None
+
+
 # Specific World Heritage property names, not city-wide aliases. Vietnamese
 # names are corroborated by Cục Di sản văn hóa's official World Heritage list
 # (https://dsvh.gov.vn/di-san-van-hoa-va-thien-nhien-the-gioi-1754).

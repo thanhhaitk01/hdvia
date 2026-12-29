@@ -314,16 +314,17 @@ def recover_empty(query, base, recognize):
         result["cognition"]["synthesis"]["version"]=SYNTHESIS_VERSION
         return result
     if not (plan:=select_plan(query,recognize)):
-        if base.get("intent") == "ARCHITECTURE" and not base.get("scope_incomplete"):
-            from answer_recovery import reviewed_feature_example
+        if base.get("intent") in {"ARCHITECTURE", "PEOPLE"} and not base.get("scope_incomplete"):
+            from answer_recovery import reviewed_feature_example, reviewed_community_example
             from knowledge_layer import load_typed_claims
+            intent = base["intent"]
+            selector = reviewed_feature_example if intent == "ARCHITECTURE" else reviewed_community_example
             try:
-                selected = reviewed_feature_example(query, recognize(query), load_typed_claims(),
-                                                    confirm_cognition_selection)
+                selected = selector(query, recognize(query), load_typed_claims(), confirm_cognition_selection)
             except (LedgerUnavailable, ValueError, OSError, RuntimeError, TypeError):
                 return None
             if selected:
-                selected["intent"] = "ARCHITECTURE"
+                selected["intent"] = intent
                 return selected
         return None
     # An unresolved title marker or embedded title year is not permission

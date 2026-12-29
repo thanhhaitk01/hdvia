@@ -171,3 +171,56 @@ def test_named_feature_selector_requires_revision_confirmation():
                        "overview","DESTINATION","rec:6b47a29bc2d37589f2b7","Vịnh Hạ Long"))
     assert reviewed_feature_example(q,recognize(q),[row],lambda *args: False) is None
     assert reviewed_feature_example(q,recognize(q),[row],lambda *args: True)["data_status"] == "PARTIAL"
+
+
+@pytest.mark.parametrize("place,eid,title,fact", [
+    ("Đà Nẵng", "dst:da-nang", "Ngư dân Nam Ô làm nghề nào?",
+     "Người dân làng biển Nam Ô ở Đà Nẵng làm nghề đánh bắt hải sản."),
+    ("Huế", "dst:hue", "Thợ tranh làng Sình thực hiện bước nào?",
+     "Thợ tranh làng Sình ở Huế in nét trên giấy."),
+    ("Hà Nội", "dst:ha-noi", "Hoa văn lụa Vạn Phúc nhìn như thế nào?",
+     "Thợ dệt Vạn Phúc ở Hà Nội tạo các hoa văn chìm trên lụa."),
+    ("Hội An", "dst:hoi-an", "Người trồng rau Trà Quế dùng vật liệu nào?",
+     "Người trồng rau ở Trà Quế, Hội An dùng rong để bón cho rau."),
+])
+def test_explicit_community_alternative_is_partial(answer_frozen, place, eid, title, fact):
+    query = "Những nhân vật hoặc cộng đồng quan trọng nào gắn với " + place + "?"
+    row = example_row((title, fact, "topic:17", "PEOPLE", eid, place))
+    with offline():
+        result = answer_frozen(query, [row])
+        assert result["data_status"] == "PARTIAL" and result["scope_incomplete"]
+        assert fact in result["answer"] and result["answer_scope_gaps"]
+        assert result["adaptive_route"]["strategy"] == "NAMED_COMMUNITY_ALTERNATIVE"
+        ev, = result["knowledge_evidence"]
+        assert ev["entity_id"] == eid and ev["source_urls"] == row["sources"]
+        assert ev["claim_revisions"] == [{"knowledge_id": row["knowledge_id"], "revision": 1}]
+
+
+def test_community_selector_rejects_altered_scope_and_stale_revision(answer_frozen):
+    from answer_recovery import reviewed_community_example
+    from knowledge_recognition import recognize
+    q = "Những nhân vật hoặc cộng đồng quan trọng nào gắn với Huế?"
+    row = example_row(("Thợ tranh làng Sình thực hiện bước nào?",
+                       "Thợ tranh làng Sình ở Huế in nét trên giấy.",
+                       "topic:17", "PEOPLE", "dst:hue", "Huế"))
+    assert reviewed_community_example(q, recognize(q), [row], lambda *a: False) is None
+    mutations = [
+        dict(row, status="REVOKED"), dict(row, publication_authorized=False),
+        dict(row, domain="CULTURE"), dict(row, entity="Hội An"),
+        dict(row, related_entity_id="dst:hoi-an"), dict(row, origin_candidate_ids=[]),
+        dict(row, value="Thợ tranh làng Sình ở Hội An in nét trên giấy."),
+        dict(row, value="Thợ tranh làng Sình in nét trên giấy. Huế có nhiều di tích."),
+        dict(row, value="Ở Huế, người dân in nét trên giấy."),
+        dict(row, question="Thợ tranh làng khác thực hiện bước nào?"),
+        dict(row, question="Người Minh làm nghề gì?", value="Người Minh ở Huế làm nghề dệt."),
+    ]
+    for bad in mutations:
+        assert reviewed_community_example(q, recognize(q), [bad], lambda *a: True) is None
+    rival = dict(row, knowledge_id="mock:other", value=row["value"].replace("giấy", "vải"))
+    assert reviewed_community_example(q, recognize(q), [row, rival], lambda *a: True) is None
+    for bad in (q.replace("hoặc", "và"), q.replace(" hoặc cộng đồng", ""),
+                q.replace("Huế", "Hội An"), q.replace("?", " và giá vé hôm nay?"),
+                q.replace("Huế", "Huế và Hội An")):
+        assert reviewed_community_example(bad, recognize(bad), [row], lambda *a: True) is None
+    with offline():
+        assert answer_frozen(q,[row]).get("adaptive_route",{}).get("strategy") == "NAMED_COMMUNITY_ALTERNATIVE"
