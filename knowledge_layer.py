@@ -93,6 +93,7 @@ def knowledge_read_scope():
         yield
         return
     clock = _request_instant.set(source_freshness.datetime.now(timezone.utc))
+    evidence_clock = source_freshness.evidence_request_instant.set(_request_instant.get())
     token = _request_ledger.set([])
     observation = _request_knowledge.set({})
     try:
@@ -100,6 +101,7 @@ def knowledge_read_scope():
     finally:
         _request_knowledge.reset(observation)
         _request_ledger.reset(token)
+        source_freshness.evidence_request_instant.reset(evidence_clock)
         _request_instant.reset(clock)
 
 
@@ -213,12 +215,7 @@ def load_typed_claims():
             and os.environ.get("HDVIA_PREVIEW_TYPED_SEED") == "1"):
         seed = os.path.join(BASE, "data", "staging", "beta3", "typed_knowledge_seed_v3.json")
     revisions = _file_revision(seed), _ledger_revision()
-    boundaries = _effective_boundaries(*revisions)
-    # Evidence is constant between starts. A warm cache must change at the
-    # exact instant, even when neither file nor SQL generation has changed.
-    now = _request_instant.get() or source_freshness.datetime.now(timezone.utc)
-    index = bisect_right(boundaries, now)
-    effective_at = boundaries[index - 1] if index else datetime.min.replace(tzinfo=timezone.utc)
+    effective_at = _effective_at(revisions)
     rows = _load_typed_claims_revision(*revisions, effective_at)
     trace = _request_knowledge.get()
     if trace is not None:
@@ -254,13 +251,25 @@ def _effective_boundaries(seed_revision, ledger_revision):
     # Parse starts once per revision with the same Vietnam/ISO rules as evidence.
     starts = set()
     for row, _ in _folded_claims(seed_revision, ledger_revision):
-        if not row.get("valid_from") or row.get("valid_to"):
+        if row.get("valid_to"):
             continue
-        try:
-            starts.add(source_freshness._bound(row["valid_from"]))
-        except (ValueError, TypeError, OverflowError):
-            continue  # has_public_evidence rejects malformed validity.
+        provenance = row.get("provenance")
+        for item in chain((row,), provenance if isinstance(provenance, list) else ()):
+            if not isinstance(item, dict) or not item.get("valid_from") or item.get("valid_to"):
+                continue
+            try:
+                starts.add(source_freshness._bound(item["valid_from"]))
+            except (ValueError, TypeError, OverflowError):
+                continue  # has_public_evidence rejects malformed validity.
     return tuple(sorted(starts))
+
+
+def _effective_at(revisions):
+    boundaries = _effective_boundaries(*revisions)
+    # A warm index must change at each record OR source effective start.
+    now = _request_instant.get() or source_freshness.evidence_instant()
+    index = bisect_right(boundaries, now)
+    return boundaries[index - 1] if index else datetime.min.replace(tzinfo=timezone.utc)
 
 
 @lru_cache(maxsize=1)
@@ -330,7 +339,8 @@ load_knowledge.cache_info = _load_knowledge_revision.cache_info
 
 def load_verified_knowledge():
     """Load publishable current ledger claims for legacy search."""
-    return _load_verified_knowledge_revision(_public_revisions())
+    revisions = _public_revisions()
+    return _load_verified_knowledge_revision(revisions, _effective_at(revisions))
 
 
 def _public_revisions():
@@ -353,15 +363,16 @@ def _retrieval_revisions():
     shared=shared_knowledge_authority()
     # Bind cache entries to the selected knowledge authority. A warm legacy
     # file cache cannot become a fallback for the shared ledger.
-    return (*_public_revisions(), _file_revision(KNOWLEDGE_FILE),
-            _file_revision(WAREHOUSE_KPD_FILE),
+    public = _public_revisions()
+    return (*public, _file_revision(KNOWLEDGE_FILE),
+            _file_revision(WAREHOUSE_KPD_FILE), _effective_at(public),
             "SHARED_LEDGER_ONLY" if shared else "LEGACY_FILE_MODE")
 
 
 @lru_cache(maxsize=1)
-def _load_verified_knowledge_revision(revisions):
+def _load_verified_knowledge_revision(revisions, effective_at=None):
     rows = []
-    for record, from_ledger in _current_public_claims(*revisions):
+    for record, from_ledger in _current_public_claims(*revisions, effective_at):
         if not from_ledger:
             continue
         value = record.get("value")
@@ -378,7 +389,7 @@ def _load_verified_knowledge_revision(revisions):
             continue
         question = str(record.get("question") or "").strip()
         domain = str(record.get("domain") or "").strip()
-        citations = claim_citations(record)
+        citations = claim_citations(record, now=effective_at)
         urls = [item.get("url") or item["source_url"] for item in citations]
         rows.append({
             "id": record["knowledge_id"],
@@ -544,7 +555,7 @@ def _knowledge_index(revisions):
     rows=[]
     legacy=() if revisions[-1]=="SHARED_LEDGER_ONLY" else chain(
         load_knowledge().get("entries", []), load_reference_warehouse())
-    for item in chain(legacy,_load_verified_knowledge_revision(revisions[:2])):
+    for item in chain(legacy,_load_verified_knowledge_revision(revisions[:2], revisions[-2])):
         hay = " ".join([
             item.get("title", ""), item.get("destination", ""),
             item.get("category", ""), item.get("summary", ""),

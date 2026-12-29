@@ -1,9 +1,18 @@
 """Evidence freshness and temporal guardrails for HDVIA 1.30.1."""
 from __future__ import annotations
 from datetime import datetime, timedelta, timezone
+from contextvars import ContextVar
 import re
 from zoneinfo import ZoneInfo
 from typing import Any, Dict, Iterable, List
+
+# A request reuses one evaluation instant across planning, retrieval and citations.
+evidence_request_instant = ContextVar("evidence_request_instant", default=None)
+
+
+def evidence_instant(now=None):
+    return now or evidence_request_instant.get() or datetime.now(timezone.utc)
+
 
 def normalize_evidence(items: Iterable[Dict[str, Any]] | None) -> List[Dict[str, Any]]:
     out=[]

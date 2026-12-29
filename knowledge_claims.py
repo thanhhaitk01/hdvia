@@ -141,7 +141,8 @@ def _rights_compatible(item):
              item["rights_status"] == "ORIGINAL_FACT_SUMMARY_WITH_ATTRIBUTION"))
 
 
-def citation_url(evidence, *, reviewed_official_excerpt=False):
+def citation_url(evidence, *, reviewed_official_excerpt=False, now=None):
+    from source_freshness import temporal_status, evidence_instant
     if not isinstance(evidence, dict) or requires_curator_review(evidence):
         return None
     has_locator = evidence.get("source") and evidence.get("locator")
@@ -152,6 +153,8 @@ def citation_url(evidence, *, reviewed_official_excerpt=False):
         return None
     if evidence.get("status") not in (None, "VERIFIED") or evidence.get("valid_to"):
         return None
+    if temporal_status(evidence, now=evidence_instant(now)) != "CURRENT_OR_UNDATED":
+        return None
     if evidence.get("publication_status") not in (None, "APPROVED_FOR_PUBLICATION"):
         return None
     if "revision" in evidence and (type(evidence["revision"]) is not int or evidence["revision"] < 1):
@@ -160,8 +163,10 @@ def citation_url(evidence, *, reviewed_official_excerpt=False):
     return url if public_source_url(url) else None
 
 
-def claim_citations(row, *, reviewed_official_excerpt=False):
+def claim_citations(row, *, reviewed_official_excerpt=False, now=None):
     """Expose only listed URLs with a claim-level provenance locator."""
+    from source_freshness import evidence_instant
+    instant = evidence_instant(now)
     sources = row.get("sources")
     provenance = row.get("provenance")
     if not isinstance(sources, list) or not isinstance(provenance, list):
@@ -185,18 +190,18 @@ def claim_citations(row, *, reviewed_official_excerpt=False):
         previous = latest.get(url)
         if (previous is None or claim_revision(item) > claim_revision(previous)
                 or (claim_revision(item) == claim_revision(previous)
-                    and not citation_url(item, reviewed_official_excerpt=reviewed_official_excerpt))
+                    and not citation_url(item, reviewed_official_excerpt=reviewed_official_excerpt, now=instant))
                 or (item.get("status") == "REVOKED" and "revision" not in item)):
             latest[url] = item
     cited = {url: item for url, item in latest.items()
-             if citation_url(item, reviewed_official_excerpt=reviewed_official_excerpt)}
+             if citation_url(item, reviewed_official_excerpt=reviewed_official_excerpt, now=instant)}
     return [cited[url] for url in dict.fromkeys(
         url for url in sources if isinstance(url, str) and url in cited)]
 
 
-def claim_source_urls(row, *, reviewed_official_excerpt=False):
+def claim_source_urls(row, *, reviewed_official_excerpt=False, now=None):
     return [item.get("url") or item["source_url"] for item in
-            claim_citations(row, reviewed_official_excerpt=reviewed_official_excerpt)]
+            claim_citations(row, reviewed_official_excerpt=reviewed_official_excerpt, now=now)]
 
 
 def explicit_topic_id(value):
@@ -233,9 +238,10 @@ def requires_curator_review(task):
 def has_public_evidence(row, *, now=None):
     # Keep the existing withdrawal boundary; an approved future or malformed
     # effective date is also not evidence of a currently effective fact.
-    from source_freshness import temporal_status
+    from source_freshness import temporal_status, evidence_instant
+    instant = evidence_instant(now)
     return (row.get("status") == "VERIFIED" and not row.get("valid_to")
             and not requires_curator_review(row)
-            and temporal_status(row, now=now) == "CURRENT_OR_UNDATED"
+            and temporal_status(row, now=instant) == "CURRENT_OR_UNDATED"
             and row.get("publication_status") in (None, "APPROVED_FOR_PUBLICATION")
-            and has_claim_scope(row) and bool(claim_source_urls(row)))
+            and has_claim_scope(row) and bool(claim_source_urls(row, now=instant)))
