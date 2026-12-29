@@ -4030,10 +4030,12 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert after["data_status"]!="VERIFIED" and not after["cognition"]["complete"]
 
 
-    # Positive delivery control: no prescribed duration or translation,
-    # so the source-backed Vietnamese draft should satisfy its structure
-    # contract. This is not a human quality score or a production rehearsal.
-    guide_query="Thuyết minh tại điểm Mỹ Sơn về lịch sử và văn hóa"
+    # Positive delivery control: explicitly concise Vietnamese draft, no
+    # prescribed duration or translation. A full spoken guide without a
+    # duration now has a five-minute target; this small fixture cannot fill
+    # it and must still report the duration gap.
+    guide_full_query="Thuyết minh tại điểm Mỹ Sơn về lịch sử và văn hóa"
+    guide_query=guide_full_query+" ngắn gọn"
     interpretive_value="Ý nghĩa QA giả lập về di sản, không phải nhận định thực tế."
     url="https://example.invalid/qa/guide_significance"
     claim=reviewed_claim(knowledge_id="qa:scenario:guide_significance",entity_id=myson[0],
@@ -4047,11 +4049,26 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     bus.publish("KNOWLEDGE_VERIFIED",ledger.current(claim["knowledge_id"]))
     assert sync.sync()["processed"]==1
 
-    def retest_guide(row,consumer,*,lookup):
-        return consumer.answer(guide_query,allow_inline_research=False)
-    def guide_snapshot():
+    def guide_snapshot(query=guide_query):
+        def retest_guide(row,consumer,*,lookup):
+            return consumer.answer(query,allow_inline_research=False)
         return clean_snapshot_retest({},engine,ledger=ledger,store=configured_task_checkpoints(),
                                      expected_epoch=epoch,retest=retest_guide)
+
+    def assert_default_duration_gap(result, keys):
+        report=result["cognition"]["guide_quality"]
+        audit=guide_delivery_review(guide_full_query,["script"],result)
+        assert selected_keys(result)==keys
+        assert report["delivery_request"]["duration_state"]=="DEFAULT"
+        assert report["delivery_request"]["duration_minutes"]==5
+        assert report["duration_target"]["target_seconds"]==300
+        assert report["duration_target"]["state"]=="BELOW_TARGET"
+        assert report["duration_target"]["missing_units"]>0 and not report["duration_fit"]
+        assert audit["state"]=="DELIVERY_REVIEW_REQUIRED"
+        assert audit["gaps"]==["DURATION_NOT_CONFIRMED"],audit["gaps"]
+        assert not report["accepted"] and not audit["publication_authorized"]
+    assert_default_duration_gap(guide_snapshot(guide_full_query),
+                                {"ms_other_year","ms_culture","guide_significance"})
     result=guide_snapshot()
     report=result["cognition"]["guide_quality"]
     audit=guide_delivery_review(guide_query,["script"],result)
@@ -4081,6 +4098,7 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert after_report["spoken_facets"]==2 and after_report["fact_count"]==2
     assert after_audit["state"]=="DRAFT_STRUCTURE_PRESENT",after_audit["gaps"]
     assert not after_report["accepted"]
+    assert_default_duration_gap(guide_snapshot(guide_full_query),{"ms_other_year","ms_culture"})
     print("HDVIA_GUIDE_DEPTH_RECEIPT "+json.dumps({
         "target_sha":sha,"scope":"DISPOSABLE_SYNTHETIC_GUIDE_POSITIVE_AND_WITHDRAWAL",
         "with_interpretive_evidence":{"state":audit["state"],"facts":report["fact_count"],
