@@ -7,7 +7,7 @@ from collections import Counter
 
 from qa.independent_requirements_vi import VERSION as READER, active, fold
 from qa.claim_review import check_claims, field_names
-from qa.retrieval_diagnostics import diagnose, stage_counts, repair_worklist
+from qa.retrieval_diagnostics import diagnose, stage_counts, repair_worklist, ranked_review_worklist
 
 VERSION = "hdvia-independent-2"
 # Explicit subtopics only. A general food record cannot stand in for serving or origin.
@@ -250,6 +250,9 @@ def summary(checks):
     worklist = repair_worklist(scoped_checks)
     if worklist["observed_scope_count"]:
         result["repair_worklist"] = worklist
+    ranking = ranked_review_worklist(scoped_checks)
+    if ranking["covered_failed_rows"]:
+        result["ranked_review_worklist"] = ranking
     return result
 
 

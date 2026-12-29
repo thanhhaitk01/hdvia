@@ -381,3 +381,68 @@ def repair_worklist(checks):
             "covered_failed_rows": len({n for g in groups for n in g["case_rows"]}),
             "groups": groups, "score_effect": False,
             "publication_authorized": False, "execution_authorized": False}
+
+
+
+def ranked_review_worklist(checks):
+    """Prioritize repeated unresolved questions using review pointers only.
+
+    This is active-review scheduling, not automatic learning or a research
+    authorization. An apparent same ID/topic is still only a review lead.
+    """
+    from knowledge_claims import explicit_topic_id
+
+    lanes = ("SAME_SCOPE_EVIDENCE_REVIEW", "SUBJECT_ONLY_REVIEW", "IDENTITY_REVIEW")
+    allowed_stages = {"NO_CANDIDATE", "CANDIDATE_NOT_SHOWN", "MISSING_CONTEXT",
+                      "DETAIL_GAP", "ANSWER_REVIEW"}
+    groups = {}
+    for number, check in enumerate(checks, 1):
+        if not isinstance(check, dict) or check.get("ok") is not False:
+            continue
+        audit = check.get("independent_audit")
+        d = audit.get("retrieval") if isinstance(audit, dict) else None
+        if not isinstance(d, dict) or d.get("stage") not in allowed_stages:
+            continue
+        leads = d.get("review_leads")
+        if (not isinstance(leads, dict) or leads.get("availability") != "REVIEW_ONLY"
+                or leads.get("method") != "BM25_PRIMARY_RRF_SHADOW"
+                or leads.get("review_only") is not True
+                or any(leads.get(k) is not False for k in ("score_effect", "publication_authorized", "execution_authorized"))):
+            continue
+        candidates = leads.get("candidates")
+        requested = d.get("requested_topics")
+        if (not isinstance(candidates, list) or not 1 <= len(candidates) <= 5
+                or leads.get("count") != len(candidates) or not isinstance(requested, list)):
+            continue
+        topics = {t for t in requested if explicit_topic_id(t)}
+        choices = []
+        for item in candidates:
+            if not isinstance(item, dict):
+                continue
+            rank, topic = item.get("rank"), item.get("topic")
+            scope, revision = item.get("scope_key"), item.get("claim_revision_key")
+            relation = item.get("identity_scope")
+            if (type(rank) is not int or not 1 <= rank <= 5 or not explicit_topic_id(topic)
+                    or not all(isinstance(k, str) and re.fullmatch("[0-9a-f]{64}", k)
+                               for k in (scope, revision))
+                    or relation not in {"SAME_ID", "OTHER_ID_REVIEW", "UNRESOLVED"}):
+                continue
+            priority = 0 if relation == "SAME_ID" and topic in topics else 1 if relation == "SAME_ID" else 2
+            choices.append((priority, rank, scope, revision, topic))
+        if not choices:
+            continue
+        priority, rank, scope, revision, topic = min(choices)
+        key = (priority, scope, revision, topic)
+        entry = groups.setdefault(key, {"lane": lanes[priority], "scope_key": scope,
+            "claim_revision_key": revision, "topic": topic, "case_rows": []})
+        entry["case_rows"].append(number)
+    ordered = list(groups.values())
+    for group in ordered:
+        group["case_count"] = len(group["case_rows"])
+    ordered.sort(key=lambda g: (lanes.index(g["lane"]), -g["case_count"],
+                                g["scope_key"], g["claim_revision_key"], g["topic"]))
+    return {"group_count": len(ordered),
+            "covered_failed_rows": sum(g["case_count"] for g in ordered),
+            "lane_counts": {lane: sum(g["case_count"] for g in ordered if g["lane"] == lane) for lane in lanes},
+            "groups": ordered, "score_effect": False, "publication_authorized": False,
+            "execution_authorized": False}

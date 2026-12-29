@@ -85,7 +85,7 @@ def _contains(text, name):
 def site_detail_plan(query, recognition):
     if (not isinstance(query, str) or not 0 < len(query) <= 280
             or recognition.get("purpose") != "LOOKUP"
-            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or recognition.get("ambiguities")
             or recognition.get("unresolved_geographic_mentions")):
         return None
     entities = recognition.get("entities") or []
@@ -101,7 +101,8 @@ def site_detail_plan(query, recognition):
     # Decompose only independently parsed field contracts; never search
     # arbitrary nearby prose or relax an unresolved entity.
     from reviewed_field_decomposition import parse_field
-    if field := parse_field(query):
+    unresolved = recognition.get("unresolved_specific") or []
+    if not unresolved and (field := parse_field(query)):
         if field["local"] != normalize(entity["name"]):
             return None
         job = {"entity": entity, "facet": field["facet"], "label": field["label"], "strict": True,
@@ -110,6 +111,19 @@ def site_detail_plan(query, recognition):
                 "topics": [field["facet"]], "excluded_topics": [], "jobs": [job],
                 "site_detail_intent": field["intent"], "specialist_detail_scope": True,
                 "shared_qualified_gap_scope": True, "year": None}
+    from ranked_local_fields import parse_request, can_bind_unindexed
+    if field := parse_request(query, entity["name"]):
+        if unresolved and not can_bind_unindexed(field, unresolved):
+            return None
+        job = {"entity": entity, "facet": field["facet"], "label": field["label"], "strict": True,
+               "site_detail": {"kind": "RANKED_LOCAL_FIELD", "question": question, "parts": field},
+               "year": None}
+        return {"action": "LOOKUP", "scope_mode": "EXACT_DETAIL", "duration_minutes": None,
+                "topics": [field["facet"]], "excluded_topics": [], "jobs": [job],
+                "site_detail_intent": field["intent"], "specialist_detail_scope": True,
+                "shared_qualified_gap_scope": True, "year": None}
+    if unresolved:
+        return None
     # The one explicit either/both use contract asks for both roles; it is
     # not permission to treat other alternatives as definite factual claims.
     if _NEGATION.search(question) and not (_CRAFT_DUAL_USE.fullmatch(question)
@@ -185,6 +199,9 @@ def _eligible(row, job):
     if detail["kind"] == "FIELD_BUNDLE":
         from reviewed_field_decomposition import cross_field_lineage
         question_matches = cross_field_lineage(row, detail["parts"])
+    elif detail["kind"] == "RANKED_LOCAL_FIELD":
+        from ranked_local_fields import same_request
+        question_matches = same_request(row, detail["parts"])
     else:
         question_matches = normalize(row.get("question")) == detail["question"]
     if (row.get("entity_id") != entity["entity_id"] or row.get("entity") != entity["name"]
@@ -231,13 +248,19 @@ def unique_site_question(rows, job):
         from reviewed_field_decomposition import compatible_source_question, competing_field_assertion
         return sum(compatible_source_question(row, detail["parts"])
                    or competing_field_assertion(row, detail["parts"]) for row in rows) == 1
+    if detail["kind"] == "RANKED_LOCAL_FIELD":
+        from ranked_local_fields import competing
+        return sum(competing(row, detail["parts"]) for row in rows) == 1
     return sum(normalize(row.get("question")) == detail["question"] for row in rows) == 1
 
 
 def site_field_projection(row, job):
     """Exact excerpt only from a fully eligible approved record."""
-    if job["site_detail"]["kind"] != "FIELD_BUNDLE" or not _eligible(row, job):
+    if job["site_detail"]["kind"] not in {"FIELD_BUNDLE", "RANKED_LOCAL_FIELD"} or not _eligible(row, job):
         return None
+    if job["site_detail"]["kind"] == "RANKED_LOCAL_FIELD":
+        from ranked_local_fields import project
+        return project(row, job["site_detail"]["parts"])
     from reviewed_field_decomposition import project_field
     return project_field(row, job["site_detail"]["parts"])
 

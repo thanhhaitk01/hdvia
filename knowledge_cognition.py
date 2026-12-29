@@ -1287,7 +1287,7 @@ def _facet_value(row, job, year, *, for_guide=False):
     field_projection = None
     if job.get("site_detail"):
         from site_event_detail import supports_site_detail, site_field_projection
-        if job["site_detail"]["kind"] == "FIELD_BUNDLE":
+        if job["site_detail"]["kind"] in {"FIELD_BUNDLE", "RANKED_LOCAL_FIELD"}:
             field_projection = site_field_projection(row, job)
             if not field_projection:
                 return ""
@@ -2136,6 +2136,9 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
             from site_event_detail import unique_site_question
             if not unique_site_question(rows, job):
                 rows = ()
+            elif job["site_detail"]["kind"] == "RANKED_LOCAL_FIELD":
+                from ranked_local_fields import ranked_candidates
+                rows = ranked_candidates(rows, job)
         if plan.get("time_unresolved") or job.get("hold"):
             facts, conflicts = [], []
         elif job.get("history_field") == "unesco":
