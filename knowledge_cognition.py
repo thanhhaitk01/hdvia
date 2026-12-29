@@ -1285,6 +1285,11 @@ def _facet_value(row, job, year, *, for_guide=False):
     # facet jobs have no second identity, even if their primary entity matches.
     if row.get("related_entity_id"): return ""
     field_projection = None
+    if job.get("adaptive_rank"):
+        from adaptive_cognition import rank_projection
+        field_projection = rank_projection(row, job)
+        if not field_projection:
+            return ""
     if job.get("site_detail"):
         from site_event_detail import supports_site_detail, site_field_projection
         if job["site_detail"]["kind"] in {"FIELD_BUNDLE", "RANKED_LOCAL_FIELD"}:
@@ -2128,6 +2133,9 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         entity=job["entity"];facet=job["facet"];label=job["label"]
         year = job.get("year", plan.get("year"))
         rows = claim_index.get((entity["entity_id"], facet), ())
+        if job.get("adaptive_rank"):
+            from adaptive_cognition import ranked_official_rows
+            rows = ranked_official_rows(rows, job)
         if job.get("local_detail"):
             from local_detail_scope import unique_question
             if not unique_question(rows, job):

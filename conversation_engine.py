@@ -2587,6 +2587,18 @@ class ConversationIntelligenceEngine:
 
         requirements = requested_details(query)
         result = self._answer_once(query, journey=journey, allow_inline_research=allow_inline_research)
+        if (not journey and result.get("data_status") == "UNKNOWN"
+                and not result.get("knowledge_evidence")
+                and _published_cognition_enabled() and shared_knowledge_authority()):
+            from qa.frozen_answer_scope import stopped_review_enabled
+            if os.getenv("HDVIA_AUTOMATION_STOP") == "0" or stopped_review_enabled():
+                from adaptive_cognition import recover_empty
+                if recovered := recover_empty(query, result, self.recognition):
+                    result = {**result, **recovered}
+                    result["intents"] = [result["intent"], *(v for v in result.get("intents", [])
+                                         if v != result["intent"])]
+                    result["query_contract"] = self._query_contract(query, result["intent"], result.get("places", []))
+                    result["routing"] = self._answer_scope(result["intent"], result.get("places", []), query)
         if not journey and result.get("intent") == "ROUTE" and not result.get("operational_evidence"):
             result = _route_schedule_gap(result, route_request_fields(query))
         result = apply_detail_gaps(result, requirements)
