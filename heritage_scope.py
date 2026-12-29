@@ -120,6 +120,25 @@ def heritage_plan(query, masked, recognition):
             "specialist_detail_scope": True, "shared_qualified_gap_scope": True, "jobs": jobs}
 
 
+def historical_safety_name_rank_request(query, recognition):
+    """An exact historical designation of an An toàn khu is not a safety ask.
+
+    Keep compound questions, actual safety requests and unresolved places on
+    their existing routes.  Admission depends on an exact, single rank field
+    recognized independently of the warehouse.
+    """
+    if not re.search(r"\ban toan khu\b", _fold(query)):
+        return False
+    plan = heritage_plan(query, "", recognition)
+    if not plan or len(plan["jobs"]) != 1:
+        return False
+    job = plan["jobs"][0]
+    return (job.get("active_rank_query") is True and not job.get("hold")
+            and job.get("history_field") in {"rank", "decision"}
+            and _fold(job["history_subject"]).startswith("an toan khu ")
+            and _fold(job["entity"].get("name")).startswith(("atk ", "an toan khu ")))
+
+
 def _reviewed_period(value, dynasty):
     # Preserve parentheses and dash while reading dates. A number in a
     # biography, secondary sentence or competing date range is not a reign.
@@ -145,8 +164,7 @@ def _active_rank_decision(row, job):
     """Admit a single dated domestic decision with the issuer before the site."""
     from datetime import date
     from unicodedata import normalize as unicode_normalize
-    from knowledge_claims import claim_citations, has_public_evidence
-    from source_freshness import temporal_status
+    from knowledge_claims import has_public_evidence
 
     entity = job["entity"]
     name = entity.get("name")
@@ -175,13 +193,21 @@ def _active_rank_decision(row, job):
         issued = date(int(match[3]), int(match[2]), int(match[1]))
     except ValueError:
         return False
+    return _dated_decision_provenance(row, issued, match[5])
+
+
+def _dated_decision_provenance(row, issued, decision):
+    from datetime import date
+    from knowledge_claims import claim_citations
+    from source_freshness import temporal_status
+
     if issued > date.today() or row["event_year"] != issued.year or row.get("event_date") != issued.isoformat():
         return False
 
     def consistent(record):
         return (not record.get("conflicts") and not record.get("conflict_count")
                 and record.get("decision_date", issued.isoformat()) == issued.isoformat()
-                and record.get("decision_number", match[5]) == match[5]
+                and record.get("decision_number", decision) == decision
                 and temporal_status(record) == "CURRENT_OR_UNDATED")
 
     if not consistent(row):
@@ -216,6 +242,43 @@ def _active_rank_decision(row, job):
     return dated
 
 
+def _passive_rank_decision(row, job):
+    """A dated passive decision must be bound to the full requested site."""
+    from datetime import date
+    from unicodedata import normalize as unicode_normalize
+    from knowledge_claims import has_public_evidence
+
+    entity = job["entity"]
+    name = entity.get("name")
+    if (job.get("hold") or job.get("active_rank_query") is not True
+            or job.get("facet") != "topic:16" or row.get("topic_id") != "topic:16"
+            or entity.get("is_geographic") is not True or row.get("domain") != "HERITAGE"
+            or row.get("entity_id") != entity.get("entity_id") or row.get("related_entity_id")
+            or not isinstance(name, str) or not name or row.get("entity") != name
+            or type(row.get("revision")) is not int or row["revision"] < 1
+            or type(row.get("event_year")) is not int or not has_public_evidence(row)):
+        return False
+    match = re.fullmatch(
+        r"([^.,;!?\n]+) được xếp hạng di tích quốc gia đặc biệt theo Quyết định "
+        r"([1-9][0-9]{0,5}/QĐ-TTg) ngày ([0-9]{2})/([0-9]{2})/([1-9][0-9]{3})\.",
+        unicode_normalize("NFC", row["value"]))
+    if not match:
+        return False
+    site, decision = match[1], match[2]
+    title = normalize(site)
+    requested = job["history_subject"]
+    if (requested not in (title, _fold(title)) or not re.search(r"(?<!\w)" + re.escape(normalize(name)) + r"(?!\w)", title)
+            or re.search(r"\b(?:va|hoac)\b", _fold(site))
+            or any(normalize(row.get(key, site)) not in (title, normalize(name))
+                   for key in ("claim_subject", "heritage_subject"))):
+        return False
+    try:
+        issued = date(int(match[5]), int(match[4]), int(match[3]))
+    except ValueError:
+        return False
+    return _dated_decision_provenance(row, issued, decision)
+
+
 def historical_assertion(row, job):
     """Check an affirmative source sentence, not a nearby bare number."""
     value = row.get("value")
@@ -237,6 +300,9 @@ def historical_assertion(row, job):
             return False
         if "thu tuong chinh phu xep hang" in _fold(value):
             return _active_rank_decision(row, job)
+        if (job.get("active_rank_query") is True and re.search(
+                r"\btheo quyet dinh\b.*\bngay \d{1,2} \d{1,2} \d{4}\b", _fold(value))):
+            return _passive_rank_decision(row, job)
     if job["entity"].get("entity_type") == "DYNASTY":
         # A named artefact stored under its dynasty must still agree with
         # the owner. The reverse holds for period and capital questions.

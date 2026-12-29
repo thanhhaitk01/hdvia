@@ -932,6 +932,8 @@ class ConversationIntelligenceEngine:
     def detect_intents(self, query: str) -> List[str]:
         """Detect intents by evidence and rank the user's actual request first."""
         q = _norm(query)
+        if self._historic_safety_name_rank(query):
+            return ["HISTORY"]
         from festival_outcomes import an_vinh_reading_request
         if an_vinh_reading_request(query):
             return ["FESTIVAL"]
@@ -1021,6 +1023,8 @@ class ConversationIntelligenceEngine:
     def _primary_intent(self, query: str, intents: List[str]) -> str:
         """Choose the user's requested action, not incidental context words."""
         q=_norm(query)
+        if self._historic_safety_name_rank(query):
+            return "HISTORY"
 
         # An edition's programme and actual outcomes require different evidence
         # from an account of the recurring festival.
@@ -1302,6 +1306,13 @@ class ConversationIntelligenceEngine:
         except Exception:
             return []
 
+    def _historic_safety_name_rank(self, query: str) -> bool:
+        from knowledge_recognition import normalize
+        if " an toan khu " not in f" {normalize(query, fold=True)} ":
+            return False
+        from heritage_scope import historical_safety_name_rank_request
+        return historical_safety_name_rank_request(query, self.recognition(query))
+
     def _query_contract(self, query: str, primary: str, places: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Convert a natural-language request into a small executable contract.
 
@@ -1333,6 +1344,10 @@ class ConversationIntelligenceEngine:
             matches = phrase_matches(*vals) if accent_variants else any(_has_term(q, v) for v in vals)
             if matches:
                 requested.append(key)
+        if primary == "HISTORY" and self._historic_safety_name_rank(query):
+            requested = [key for key in requested if key != "risk"]
+            if "history" not in requested:
+                requested.append("history")
         day_refs = sorted(set(int(x) for x in re.findall(r"ngày\s*(\d{1,2})", q)))
         duration = re.search(r"\b(\d{1,2})\s*(?:ngày|days?)\b", q)
         from knowledge_lifecycle_policy import for_query

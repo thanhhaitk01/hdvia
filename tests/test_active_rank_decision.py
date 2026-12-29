@@ -164,3 +164,75 @@ def test_untied_secondary_source_cannot_corroborate(job):
     assert historical_assertion(row, job)
     secondary["publication_authorized"] = False
     assert not historical_assertion(row, job)
+
+
+# Synthetic decision metadata for an existing recognized historical-place name.
+ATK = 'An toàn khu (ATK) Định Hóa'
+ATK_CANONICAL = 'ATK Định Hóa'
+ATK_ID = 'rec:14d3ad09ee26eac6c58e'
+ATK_VALUE = (f'{ATK} được xếp hạng di tích quốc gia đặc biệt '
+             'theo Quyết định 123/QĐ-TTg ngày 29/02/2024.')
+
+
+def atk_example():
+    row = example()
+    row.update(entity_id=ATK_ID, entity=ATK_CANONICAL, value=ATK_VALUE,
+               knowledge_id='mock:atk-rank')
+    row['provenance'][0]['entity_id'] = ATK_ID
+    return row
+
+
+@pytest.mark.parametrize('question', [
+    f'{ATK} được xếp hạng di tích quốc gia đặc biệt vào năm nào?',
+    f'{ATK} được xếp hạng di tích quốc gia đặc biệt theo quyết định nào?',
+    'An toan khu (ATK) Dinh Hoa duoc xep hang di tich quoc gia dac biet vao nam nao?',
+])
+def test_historic_rank_does_not_mean_current_safety(question, answer_frozen):
+    row = atk_example()
+    with offline():
+        result = answer_frozen(question, [row])
+    assert result['intent'] == 'HISTORY'
+    assert result['data_status'] == 'VERIFIED'
+    assert 'risk' not in result['query_contract']['requested_dimensions']
+    assert not result.get('answer_scope_gaps')
+    evidence, = result['knowledge_evidence']
+    assert evidence['entity_id'] == ATK_ID and evidence['claim_key'] == 'topic:16'
+    assert evidence['claim_revisions'] == [{'knowledge_id': row['knowledge_id'], 'revision': 2}]
+    assert evidence['source_urls'] == [URL]
+
+
+@pytest.mark.parametrize('question', [
+    f'{ATK} hôm nay có an toàn không?',
+    f'{ATK} có rủi ro gì khi tham quan?',
+    f'{ATK} được xếp hạng di tích quốc gia đặc biệt khi nào và hiện nay có an toàn không?',
+])
+def test_real_safety_request_is_not_reclassified(question, answer_frozen):
+    with offline():
+        result = answer_frozen(question, [atk_example()])
+    assert result['intent'] in {'RISK', 'SAFETY', 'PLAN_B', 'CURRENT_STATUS'}
+    assert result['data_status'] != 'VERIFIED'
+    assert not result['knowledge_evidence']
+
+
+@pytest.mark.parametrize('change', [
+    {'event_date': '2024-02-28'}, {'event_year': 2023}, {'status': 'REVOKED'},
+    {'publication_authorized': False}, {'value': ATK_VALUE.replace('29/02', '30/02')},
+    {'value': ATK_VALUE.replace('123/QĐ-TTg', '123/QĐ-UBND')},
+    {'value': ATK_VALUE.replace(ATK, ATK + ' và địa điểm khác')},
+    {'value': ATK_VALUE + ' Quyết định đã bị thu hồi.'},
+])
+def test_passive_rank_requires_consistent_exact_decision(change, answer_frozen):
+    with offline():
+        result = answer_frozen(f'{ATK} được xếp hạng di tích quốc gia đặc biệt vào năm nào?',
+                               [dict(atk_example(), **change)])
+    assert result['data_status'] != 'VERIFIED'
+    assert not result['knowledge_evidence']
+
+
+def test_passive_rank_missing_dated_provenance_stays_unknown(answer_frozen):
+    row = atk_example()
+    row['provenance'][0]['date_issued'] = None
+    with offline():
+        result = answer_frozen(f'{ATK} được xếp hạng di tích quốc gia đặc biệt theo quyết định nào?', [row])
+    assert result['data_status'] != 'VERIFIED'
+    assert not result['knowledge_evidence']

@@ -72,13 +72,32 @@ def _domestic_decision_year(row, request):
             or not subject or not row.get('source_urls') or not row.get('claim_revisions')
             or type(row.get('event_year')) is not int):
         return False
-    title = re.escape(normalize(subject, fold=True))
-    if not re.fullmatch(
-            rf'{title} duoc xep hang di tich quoc gia dac biet (?:vao )?(?:nam nao|nam may|khi nao)',
-            request):
+    title = normalize(subject, fold=True)
+    asked = re.fullmatch(
+        r'(.+) duoc xep hang di tich quoc gia dac biet (?:vao )?(?:nam nao|nam may|khi nao)', request)
+    if not asked:
         return False
     site = unicode_normalize('NFC', subject).replace('–', '-')
     fact = unicode_normalize('NFC', row['fact'])
+    # A passive dated decision uses the full property name. The selected
+    # canonical entity may be a shorter alias, but the requested name must
+    # still match the complete assertion, and not an adjacent property.
+    passive = re.fullmatch(
+        r'([^.,;!?\n]+) được xếp hạng di tích quốc gia đặc biệt theo Quyết định '
+        r'[1-9][0-9]{0,5}/QĐ-TTg ngày ([0-9]{2})/([0-9]{2})/([1-9][0-9]{3})\.'
+        r'(?: \((?:mốc|phạm vi|hiệu lực từ|đơn vị): [^()\n.!?]+\)\.)?', fact)
+    if passive:
+        full_site = normalize(passive[1], fold=True)
+        if (asked[1] != full_site or not re.search(r'(?<!\w)' + re.escape(title) + r'(?!\w)', full_site)
+                or re.search(r'\b(?:va|hoac)\b', full_site)):
+            return False
+        try:
+            issued = date(int(passive[4]), int(passive[3]), int(passive[2]))
+        except ValueError:
+            return False
+        return issued.year if issued <= date.today() and issued.year == row['event_year'] else False
+    if asked[1] != title:
+        return False
     match = re.fullmatch(
         r'Ngày ([0-9]{2})/([0-9]{2})/([1-9][0-9]{3}), Thủ tướng Chính phủ xếp hạng '
         r'([^.,;!?\n]+) là di tích quốc gia đặc biệt theo Quyết định [1-9][0-9]{0,5}/QĐ-TTg\.'
