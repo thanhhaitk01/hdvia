@@ -338,12 +338,17 @@ def _weather_once(lat: float, lon: float, days: int) -> Dict[str, Any]:
                 "retry_after_seconds": left,
                 "attribution": PROVIDERS["open_meteo"].attribution,
                 "latency_ms": 0.0, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
-    result = PROVIDERS["open_meteo"].get("/v1/forecast", {
+    params = {
         "latitude": lat, "longitude": lon, "forecast_days": min(max(int(days), 1), 16),
         "timezone": WEATHER_TIMEZONE.key,
         "temperature_unit": "celsius", "wind_speed_unit": "kmh", "precipitation_unit": "mm",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,precipitation_sum"
-    }, timeout=6, max_attempts=1)
+    }
+    # Opt-in only, same existing provider, same request/limiter. Do not increase
+    # default traffic or provider variable budget without an explicit release review.
+    if os.getenv("HDVIA_HOURLY_FORECAST_ENABLED","").lower() in {"1","true","yes"}:
+        params["hourly"]="precipitation_probability,wind_speed_10m,temperature_2m,weather_code"
+    result = PROVIDERS["open_meteo"].get("/v1/forecast", params, timeout=6, max_attempts=1)
     if result.get("ok") is False and result.get("status_code") == 429:
         delay = result.get("retry_after_seconds")
         # Without a reliable header, wait at least 60 seconds. Never shorten

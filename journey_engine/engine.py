@@ -633,12 +633,15 @@ class JourneyIntelligenceEngine:
         state=str(freshness.get("state") or "LIVE").upper()
         fetched_at = live.get("fetched_at")
         if rows and state in {"LIVE","CACHE"}:
+            from journey_hourly_weather import hourly_packets
+            hourly=hourly_packets(live,float(p["lat"]),float(p["lon"]),today,now=datetime.now(timezone.utc))
             out=[]
             for row in rows:
                 code=row.get("code",-1)
                 out.append({**row,"provider":live.get("provider"),**({"source_url":live["source_url"]} if live.get("provider")=="visual_crossing" else {}),"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
                             "rain_mm":row.get("rain_mm"),"tmin":row.get("tmin"),"tmax":row.get("tmax"),
                             "rain":row.get("rain"),"wind":row.get("wind"),"provider_state":state,
+                            **({"hourly_forecast":hourly[row["date"]]} if row["date"] in hourly else {}),
                             **({"fetched_at": fetched_at} if isinstance(fetched_at, str) else {})})
             return align_forecast_slots(out,today)
         return align_forecast_slots([],today)
@@ -1393,6 +1396,7 @@ class JourneyIntelligenceEngine:
         geocode_provider_status={}
         route_provider_status={}
         supplied_segments = {day["day"]: day["transfer_segments"] for day in operations.get("days", [])}
+        operation_days={day["day"]:day for day in operations.get("days",[])}
         # Weather is an external call. Run independent locations concurrently so a multi-stop
         # itinerary does not exceed a serverless request timeout merely because calls are serial.
         def fetch_weather(p):
@@ -1619,6 +1623,16 @@ class JourneyIntelligenceEngine:
                         "incomplete":point_evidence["incomplete"],"signals":point_evidence["signals"],
                         "missing":point_evidence["missing"],"official_bulletin_ids":bulletin_ids,
                         "safety_clearance":False})
+                from journey_hourly_weather import activity_hourly_review
+                hourly_reviews=activity_hourly_review(operation_days.get(d["day"]),day_places,day_forecasts,alert_date,now=alert_now)
+                hourly_affected=[r["name"] for r in hourly_reviews if r["level"] in {"MEDIUM","HIGH"}]
+                if hourly_affected and not official:
+                    # Hourly positives may escalate a day but never downgrade daily or official signals.
+                    new_level=max([impact,*[r["level"] for r in hourly_reviews]],key=("LOW","UNKNOWN","MEDIUM","HIGH").index)
+                    if new_level!=impact:
+                        impact=new_level
+                        action="Chỉ báo theo giờ làm tăng mức cần lưu ý; kiểm tra điều kiện thực tế. Nhận định riêng theo ngày: "+action
+                    affected=list(dict.fromkeys([*affected,*hourly_affected]))
                 transfer_review=transfer_endpoint_review(supplied_segments.get(d["day"],[]),point_risk_evidence,alert_date,official_alerts=official)
                 weather_impact.append({"day":d["day"],"level":impact,"max_rain_probability":maxima["rain"],"max_wind_kmh":maxima["wind"],
                     "max_temperature_c": maxima["tmax"], "forecast_status": forecast_status,
@@ -1627,7 +1641,8 @@ class JourneyIntelligenceEngine:
                     "incomplete_metric_places":incomplete_metric_places,
                     "forecast_basis":"calendar_date" if calendar_weather else "forecast_slot","action":action,
                     "official_alerts":official,"official_messages":official_messages,
-                    "point_risk_evidence":point_risk_evidence,"transfer_weather_review":transfer_review})
+                    "point_risk_evidence":point_risk_evidence,"transfer_weather_review":transfer_review,
+                    **({"hourly_activity_reviews":hourly_reviews} if hourly_reviews else {})})
                 briefing.append({"day":d["day"],"title":f"Ngày {d['day']} — {day_places[0]['name']}",
                     "talking_points":[f"Giới thiệu bối cảnh và điểm nổi bật của {p['name']}." for p in day_places[:3]],
                     "hdv_check":"Kiểm tra thời tiết, thời gian di chuyển và nhu cầu khách trước khi khởi hành."})
@@ -1643,6 +1658,10 @@ class JourneyIntelligenceEngine:
                         "plan_c":"Nếu điều kiện xấu kéo dài, xác nhận dịch vụ và tuyến trước khi chuyển sang phương án thay thế."})
                     if supplied and forecast_status == "AVAILABLE":
                         _scheduled_weather_backup(operations, plan_b[-1], affected)
+                    if hourly_affected:
+                        plan_b[-1]["action"] += (" Đối chiếu lại dự báo theo giờ tại " + ", ".join(dict.fromkeys(hourly_affected))
+                            + " trước khi thực hiện khung giờ dự kiến; chỉ đổi hoạt động sau khi điều hành xác nhận dịch vụ và tuyến.")
+
                 elif impact=="UNKNOWN":
                     plan_b.append(incomplete_forecast_plan(d["day"]))
                 else:

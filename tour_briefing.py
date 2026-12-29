@@ -81,8 +81,10 @@ def day_operational_guidance(result, day):
     actions = _texts(x.get("action") for x in exact if complete or x.get("level") in {"HIGH", "MEDIUM"}) if not official_present else []
     if valid_date and not official_present:
         from journey_risk_evidence import risk_evidence_messages
+        from journey_hourly_weather import hourly_review_messages
         actions = _texts([*actions, *(message for forecast in forecasts
-                                      for message in risk_evidence_messages(forecast, target))])
+                                      for message in risk_evidence_messages(forecast, target)),
+                          *(message for forecast in forecasts for message in hourly_review_messages(forecast,target))])
     corridor_unconfirmed=bool(corridor_reviews and any(not r.get("official_coverage_complete") for r in corridor_reviews))
     if corridor_unconfirmed and not official_present:
         actions = _texts([*actions,"Chưa xác nhận đầy đủ phạm vi bản tin chính thức dọc tuyến; không coi đây là xác nhận an toàn."])
