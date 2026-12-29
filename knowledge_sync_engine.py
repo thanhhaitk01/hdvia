@@ -303,24 +303,68 @@ class KnowledgeSyncEngine:
                 raise LedgerUnavailable("Could not confirm dispatch receipt")
         return "ALREADY_DISPATCHED"
 
-    def _sync_shared(self):
-        """Scan beyond a blocked prefix without acknowledging deferred events.
+    # This checkpoint is scheduling metadata only. Dispatch receipts remain
+    # the sole acknowledgement, and the cursor never grants publication.
+    REPLAY_CURSOR_KEY = "knowledge-replay-cursor:v1"
+    REPLAY_CURSOR_SCHEMA = "HDVIA_SHARED_REPLAY_CURSOR_V1"
 
-        Up to four pages / 400 events examined, and at most 100 dispatch
-        attempts per call. Revisit the head on every call: cursor is not an
-        acknowledgement, so a repaired dependency becomes eligible again.
-        This reduces bounded head-of-line blocking; it does not guarantee
-        fairness when more than 400 earlier keys remain deferred.
+    def _read_replay_cursor(self):
+        import re
+        from knowledge_ledger import LedgerUnavailable
+        row = self._shared.current(self.REPLAY_CURSOR_KEY)
+        if row is None:
+            return 0, None
+        revision, payload = row.get("revision"), row.get("payload")
+        if (type(revision) is not int or not 1 <= revision < 2147483647
+                or not isinstance(payload, dict)
+                or set(payload) != {"schema", "after_key"}
+                or payload["schema"] != self.REPLAY_CURSOR_SCHEMA):
+            raise LedgerUnavailable("Invalid shared replay cursor checkpoint")
+        key = payload["after_key"]
+        if key is not None and (not isinstance(key, str) or not re.fullmatch(
+                r"knowledge-event:evt:[0-9a-f]{24}", key)):
+            raise LedgerUnavailable("Invalid shared replay cursor key")
+        return revision, key
+
+    def _write_replay_cursor(self, revision, previous, next_key):
+        from knowledge_ledger import LedgerUnavailable
+        if next_key == previous:
+            return "UNCHANGED"
+        result = self._shared.append(self.REPLAY_CURSOR_KEY,
+            {"schema": self.REPLAY_CURSOR_SCHEMA, "after_key": next_key},
+            expected_revision=revision)
+        if result == "COMMITTED":
+            return "ADVANCED" if next_key is not None else "WRAPPED"
+        if result in {"STALE_REVISION", "ALREADY_CURRENT"}:
+            # Another worker advanced the hint. Do not overwrite its
+            # revision or retry the metadata write in this replay.
+            return "CONCURRENT"
+        raise LedgerUnavailable("Could not confirm shared replay cursor")
+
+    def _sync_shared(self):
+        """Revisit the head and rotate a durable tail scan across replays.
+
+        At most four pages / 400 examined events, 100 dispatch attempts,
+        and one cursor CAS. The head page is always revisited, then a
+        retained tail cursor advances through a finite blocked prefix.
+        A cursor is a scheduling hint, NOT an acknowledgement: the
+        pending query always excludes events only by dispatch receipt.
         """
         processed = attempted = deferred = scanned = pages = 0
         cursor = None
-        for _ in range(4):
+        previous = None
+        cursor_revision = None
+        cursor_status = "NOT_NEEDED"
+        exhausted = False
+        for page in range(4):
             pending = (self._shared.pending_knowledge_events() if cursor is None
                        else self._shared.pending_knowledge_events(after_key=cursor))
             pages += 1
+            examined = 0
             for item in pending:
                 outcome = self._dispatch_shared_event(item)
                 scanned += 1
+                examined += 1
                 cursor = item["task_key"]
                 if outcome == "DEFERRED":
                     deferred += 1
@@ -330,12 +374,28 @@ class KnowledgeSyncEngine:
                         processed += 1
                 if attempted == 100:
                     break
-            if attempted == 100 or len(pending) < 100:
+            # A short page is exhausted only if we examined it in full.
+            # If the dispatch budget stopped midway, resume after the
+            # last examined key rather than skipping the unexamined tail.
+            exhausted = len(pending) < 100 and examined == len(pending)
+            if attempted == 100 or exhausted:
                 break
+            if page == 0:
+                # Only read the metadata when the head is full and still
+                # has deferred work. Normal short replays cost no cursor I/O.
+                cursor_revision, previous = self._read_replay_cursor()
+                if previous is not None and previous > cursor:
+                    cursor = previous
+        if cursor_revision is not None:
+            # Wrap at end of queue. An uncommitted or concurrently changed
+            # cursor only risks re-scanning; it cannot lose an event.
+            next_key = None if exhausted else cursor
+            cursor_status = self._write_replay_cursor(cursor_revision, previous, next_key)
         return {"ok":True,"version":self.VERSION,"processed":processed,
                 "pending_scanned":scanned,"pending_deferred":deferred,
                 "dispatch_attempts":attempted,"pages_scanned":pages,
                 "scan_budget_reached":pages == 4 and len(pending) == 100 and attempted < 100,
+                "replay_cursor_status":cursor_status,
                 "shared":True,"consumer_confirmed":False}
 
     def confirm_research_consumption(self, task, promotion, sync):

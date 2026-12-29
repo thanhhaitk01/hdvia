@@ -27,6 +27,10 @@ class FakeShared:
         self.pages = []
         self.attempts = 0
         self.concurrent = False
+        self.cursor = None
+        self.cursor_writes = 0
+        self.cursor_conflict = False
+        self.cursor_failure = False
 
     def pending_knowledge_events(self, limit=100, *, after_key=None):
         self.pages.append(after_key)
@@ -34,6 +38,14 @@ class FakeShared:
                 and "knowledge-dispatch:" + r["payload"]["event_id"] not in self.receipts][:limit]
 
     def append(self, key, payload, *, expected_revision):
+        if key == KnowledgeSyncEngine.REPLAY_CURSOR_KEY:
+            self.cursor_writes += 1
+            if self.cursor_failure:
+                raise LedgerUnavailable("simulated cursor write failure")
+            if self.cursor_conflict or expected_revision != (self.cursor or {}).get("revision", 0):
+                return "STALE_REVISION"
+            self.cursor = {"revision": expected_revision + 1, "payload": dict(payload)}
+            return "COMMITTED"
         assert expected_revision == 0
         self.attempts += 1
         assert key not in self.receipts
@@ -41,6 +53,8 @@ class FakeShared:
         return "ALREADY_CURRENT" if self.concurrent else "COMMITTED"
 
     def current(self, key):
+        if key == KnowledgeSyncEngine.REPLAY_CURSOR_KEY:
+            return self.cursor
         return self.receipts.get(key)
 
 
@@ -128,6 +142,96 @@ class SharedDispatchPagingTests(unittest.TestCase):
         with self.assertRaisesRegex(LedgerUnavailable, "Invalid shared event identity"):
             self.engine.sync()
         self.assertEqual(store.receipts, {})
+
+
+    def restart(self, store):
+        self.engine = KnowledgeSyncEngine(self.temp.name)
+        self.engine._shared = store
+
+    def test_rotates_past_800_deferred_after_worker_restart(self):
+        rows = events(850)
+        store = self.set_queue(rows, rows[800:])
+        first = self.engine.sync()
+        self.assertEqual((first["pending_scanned"], first["processed"]), (400, 0))
+        self.assertEqual(first["replay_cursor_status"], "ADVANCED")
+        self.assertEqual(store.cursor["payload"]["after_key"], rows[399]["task_key"])
+        self.restart(store)
+        second = self.engine.sync()
+        self.assertEqual((second["pending_scanned"], second["processed"]), (400, 0))
+        self.assertEqual(store.cursor["payload"]["after_key"], rows[699]["task_key"])
+        self.restart(store)
+        third = self.engine.sync()
+        self.assertEqual(third["processed"], 50)
+        self.assertEqual(third["replay_cursor_status"], "WRAPPED")
+        self.assertIsNone(store.cursor["payload"]["after_key"])
+        self.assertEqual(len(store.receipts), 50)
+        self.assertEqual(len(store.pending_knowledge_events()), 100)
+        # Previously deferred head can become eligible at any time.
+        self.ready(rows[:100])
+        self.assertEqual(self.engine.sync()["processed"], 100)
+        self.assertEqual(len(store.receipts), 150)
+
+    def test_wrap_revisits_middle_after_dependencies_recover(self):
+        rows = events(620)
+        store = self.set_queue(rows)
+        self.engine.sync()
+        self.ready(rows[150:160])
+        self.engine.sync()  # tail reached, wraps without falsely acknowledging middle
+        self.assertIsNone(store.cursor["payload"]["after_key"])
+        self.assertEqual(len(store.receipts), 0)
+        self.assertEqual(self.engine.sync()["processed"], 10)
+        self.assertEqual(len(store.receipts), 10)
+
+    def test_cas_conflict_does_not_retry_or_claim_success(self):
+        rows = events(600)
+        store = self.set_queue(rows)
+        store.cursor_conflict = True
+        result = self.engine.sync()
+        self.assertEqual(result["replay_cursor_status"], "CONCURRENT")
+        self.assertEqual(store.cursor_writes, 1)
+        self.assertIsNone(store.cursor)
+        self.assertFalse(store.receipts)
+
+    def test_failed_cursor_write_preserves_dispatch_receipts(self):
+        rows = events(500)
+        store = self.set_queue(rows, rows[200:210])
+        store.cursor_failure = True
+        with self.assertRaisesRegex(LedgerUnavailable, "simulated cursor write failure"):
+            self.engine.sync()
+        self.assertEqual(len(store.receipts), 10)
+        self.assertIsNone(store.cursor)
+        store.cursor_failure = False
+        self.restart(store)
+        self.assertEqual(self.engine.sync()["processed"], 0)
+        self.assertEqual(len(store.receipts), 10)
+        self.assertEqual(store.cursor_writes, 2)
+
+    def test_corrupt_cursor_fails_closed(self):
+        rows = events(500)
+        store = self.set_queue(rows)
+        store.cursor = {"revision": 1, "payload": {
+            "schema": KnowledgeSyncEngine.REPLAY_CURSOR_SCHEMA, "after_key": "wrong-key"}}
+        with self.assertRaisesRegex(LedgerUnavailable, "Invalid shared replay cursor key"):
+            self.engine.sync()
+        self.assertEqual(store.cursor_writes, 0)
+        self.assertFalse(store.receipts)
+
+    def test_partial_page_does_not_advance_past_unexamined_items(self):
+        rows = events(250)
+        store = self.set_queue(rows, rows[65:])
+        result = self.engine.sync()
+        self.assertEqual(result["processed"], 100)
+        self.assertEqual(store.cursor["payload"]["after_key"], rows[164]["task_key"])
+        self.assertEqual(self.engine.sync()["processed"], 85)
+        self.assertEqual(len(store.receipts), 185)
+
+    def test_short_replay_does_not_write_metadata(self):
+        rows = events(30)
+        store = self.set_queue(rows, rows)
+        result = self.engine.sync()
+        self.assertEqual(result["replay_cursor_status"], "NOT_NEEDED")
+        self.assertEqual(store.cursor_writes, 0)
+        self.assertEqual(store.attempts, 30)
 
 
 class PostgresPageQueryTests(unittest.TestCase):
