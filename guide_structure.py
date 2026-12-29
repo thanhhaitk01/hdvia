@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.15-structure"
+VERSION = "1.16-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -527,9 +527,17 @@ def guide_render_review(answer, report, evidence):
                 operation = trace.get("composition_operation")
                 if operation is not None:
                     from guide_composition import render_guide_clause
+                    from guide_discourse import render_vivid_clause
+                    def reconstruct(raw):
+                        if isinstance(operation,str) and operation.startswith("VIVID_"):
+                            return (render_vivid_clause(raw,k[1],k[4],output_format=report.get("format"),
+                                                       reviewed_aspects=source_roles[k][0])
+                                    if report.get("style")=="VIVID" and source_roles.get(k)
+                                    and all(roles==source_roles[k][0] for roles in source_roles[k]) else None)
+                        return render_guide_clause(raw,k[1],k[4])
                     valid = bool(excerpts) and all(
                         sha256(" ".join(raw.split()).encode("utf-8")).hexdigest() == k[3]
-                        and render_guide_clause(raw, k[1], k[4]) == (operation, lines[index]) for raw in excerpts)
+                        and reconstruct(raw) == (operation, lines[index]) for raw in excerpts)
                     if not valid and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
                         gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
                 else:
@@ -550,6 +558,11 @@ def guide_render_review(answer, report, evidence):
                                                           for raw in excerpts)):
                         if "FOLKLORE_LABEL_MISMATCH" not in gaps:
                             gaps.append("FOLKLORE_LABEL_MISMATCH")
+    if "discourse_profile" in report:
+        from guide_discourse import discourse_profile
+        if (any(not isinstance(t,dict) for t in traces)
+                or report["discourse_profile"]!=discourse_profile(traces)):
+            gaps.append("DISCOURSE_PROFILE_MISMATCH")
     if report.get("synthesis_policy") == "VERIFIED_CLAUSE_RECONSTRUCTION_V1":
         state = report.get("synthesis_state")
         synthesized = sum(bool(r.get("composition_operation")) for r in traces if isinstance(r, dict))

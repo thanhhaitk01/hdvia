@@ -11,6 +11,7 @@ from knowledge_claims import has_public_evidence
 from heritage_scope import elapsed_years, heritage_plan, historical_assertion, inscription_fact
 from response_structure import build_response_structure, editorial_review
 from guide_composition import render_guide_clause
+from guide_discourse import render_vivid_clause, discourse_profile
 from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, TOPIC_EXCLUSION,
                           explicit_causal_request, explicit_focus_gap, focus_gap_notice,
                           direct_food_pair_request, food_serving_request, mark_food_requirements, required_food_checks,
@@ -1444,6 +1445,10 @@ def build_guide_narrative(plan, sections):
                 subject = section["entity_id"], section["subject"]
                 facet = section["facet"]
                 compiled = render_guide_clause(fact["value"], facet, fact.get("event_year"))
+                if not compiled and style=="VIVID":
+                    compiled=render_vivid_clause(fact["value"],facet,fact.get("event_year"),
+                                                  output_format=output_format,
+                                                  reviewed_aspects=fact.get("reviewed_aspects") or [])
                 entry = (facet, section["label"], fact, compiled)
                 grouped[subject].append(entry)
                 covered.add((section["entity_id"],section["facet"]))
@@ -1907,6 +1912,7 @@ def build_guide_narrative(plan, sections):
         report["narrative"] = spoken
         report["quick_notes"] = [spoken[row["answer_line_index"] // 2 - 1]
                                  for row in report["rendered_claims"]]
+    report["discourse_profile"]=discourse_profile(report["rendered_claims"])
     report["spoken_facets"]=len(spoken_facets)
     report["coverage_ratio"]=round(len(spoken_facets)/max(1,len(requested)),4)
     from language_core import guide_editorial_profile
