@@ -195,11 +195,11 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
                        {% if matches|length <= 1 %}{{ image_attributes(place_name, ns.place_info or {}) }}{% endif %}>
                     <div class="journey-place-icon">📍</div>
                     <img class="journey-place-image" alt="Ảnh {{place_name}}" loading="lazy" hidden>
-                    <span>{{place_name}}</span>
                     <small class="journey-image-source" hidden></small>
                   </div>
 
                   <div class="journey-place-main">
+                    <strong class="journey-place-name">{{place_name}}</strong>
                     {% if ns.place_info %}
                       {% if ns.place_info.get('region') %}<span class="ai-knowledge-region">{{ns.place_info.get('region')}}</span>{% endif %}
                       {% if ns.place_info.get('overview') %}<p class="journey-place-overview">{{ns.place_info.get('overview')}}</p>{% endif %}
@@ -396,5 +396,5 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 <script src="{{url_for('static',filename='hdvia-journey-map.js')}}?v=maplibre-5.24.2-compat" defer></script>
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=maplibre-5.24.2-compat" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=image-only-credits-1" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=image-only-credits-2" defer></script>
 {% endblock %}

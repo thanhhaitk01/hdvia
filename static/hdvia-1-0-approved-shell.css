@@ -771,3 +771,8 @@ body .journey-page .guide-welcome #workspace-title { color: white !important; te
   color: var(--hdvia-muted);
   padding-block-start: 8px;
 }
+
+/* Keep destination names in the itinerary content, never over the photo. */
+body .journey-page .journey-place-name {
+  display: block; color: var(--hdvia-ink); margin-bottom: 6px;
+}

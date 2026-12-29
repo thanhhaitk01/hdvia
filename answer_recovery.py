@@ -217,6 +217,93 @@ def broad_visit(question, recognition, primary, rows):
     return result if _enabled() else None
 
 
+# Only a genuine alternative ("architecture OR landscape") permits a
+# reviewed example from either category. Never relax a pure architecture,
+# conjunctive, comparison, safety, price, or site-specific request.
+_ALTERNATIVE_FEATURE = re.compile(
+    r"(?:những )?(?:đặc điểm )?kiến trúc(?:/| hoặc )cảnh quan"
+    r"(?: đáng chú ý| nổi bật)? (?:ở |của |tại )?@(?: là gì| có gì nổi bật)?")
+_STRUCTURAL_FEATURE = re.compile(
+    r"\b(?:kiến trúc|mặt kính|mặt ngoài|vì kèo|thanh gỗ|đỉnh tháp|cầu thang|"
+    r"trục thần đạo|công trình phòng thủ|nóc nhà|trang trí trên nóc)\b", re.I)
+_NAMED_FEATURE = re.compile(r"\b(?:bảo tàng|nhà cổ|nhà thờ|công trình|đền|tháp|lăng|chùa)\b", re.I)
+
+
+def reviewed_feature_example(question, recognition, rows, confirm):
+    """Return a sourced, explicitly incomplete example, not a city-wide claim."""
+    from knowledge_claims import validate_ledger_record
+    if (recognition.get("purpose") != "LOOKUP" or recognition.get("ambiguities")
+            or recognition.get("unresolved_specific") or recognition.get("unresolved_geographic_mentions")
+            or len(recognition.get("entities", [])) != 1 or len(question) > 160 or "@" in question):
+        return None
+    entity = recognition["entities"][0]
+    name, eid = entity.get("name"), entity.get("entity_id")
+    if (not isinstance(name, str) or not name or not eid
+            or entity.get("recognition_status") not in {"CATALOG", "NAME_REFERENCE", "ADMIN_REFERENCE"}
+            or entity.get("is_geographic") is not True):
+        return None
+    q = " ".join(unicodedata.normalize("NFC", question).casefold().split()).rstrip("?.!")
+    if q.count(name.casefold()) != 1 or not _ALTERNATIVE_FEATURE.fullmatch(q.replace(name.casefold(), "@")):
+        return None
+
+    def approved(row, expected_id, subject):
+        try:
+            validate_ledger_record(row)
+            return (row.get("entity_id") == expected_id and row.get("entity") == subject
+                    and not row.get("related_entity_id") and row.get("publication_authorized") is True
+                    and row.get("publication_status") == "APPROVED_FOR_PUBLICATION"
+                    and type(row.get("revision")) is int and row.get("revision") > 0
+                    and isinstance(row.get("value"), str) and bool(row["value"].strip())
+                    and has_public_evidence(row))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return False
+
+    # A registered attraction is a named example, NOT an alias for its city.
+    # Only the already reviewed exact attraction overview is eligible.
+    target, subject, focus = _SIGHTS.get(eid, (eid, name, name))
+    linked = [r for r in rows if r.get("entity_id") == target and r.get("topic_id") == "overview"]
+    chosen = None
+    if eid != target and len(linked) == 1:
+        row = linked[0]
+        if (approved(row, target, subject) and row.get("domain") == "DESTINATION"
+                and focus.casefold() in row["value"].casefold()
+                and re.search(r"\b(?:kiến trúc|cảnh quan|đá vôi|đá cẩm thạch)\b", row["value"], re.I)):
+            chosen = row
+    if chosen is None:
+        # An older DESTINATION label is not proof of architecture in general.
+        # Admit only one exact locality's explicitly named structural example
+        # from topic:27, where the reviewed question AND answer name a site.
+        direct = [r for r in rows if r.get("entity_id") == eid and r.get("topic_id") == "topic:27"]
+        if len(direct) != 1:
+            return None
+        row = direct[0]
+        title = row.get("question")
+        if (not approved(row, eid, name) or row.get("domain") not in {"ARCHITECTURE", "DESTINATION"}
+                or not isinstance(title, str) or not row.get("origin_candidate_ids")
+                or name.casefold() not in title.casefold() or name.casefold() not in row["value"].casefold()
+                or not _NAMED_FEATURE.search(title) or not _NAMED_FEATURE.search(row["value"])
+                or not _STRUCTURAL_FEATURE.search(row["value"])):
+            return None
+        chosen = row
+    try:
+        result = reviewed_answer(chosen)
+        if not result or not traceable(result, chosen):
+            return None
+        ev, = result["knowledge_evidence"]
+        if not confirm(chosen["entity_id"], chosen["topic_id"], ev):
+            return None
+    except (KeyError, TypeError, ValueError, AttributeError, RuntimeError, OSError):
+        return None
+    result.update(answer="Một ví dụ đã đối chiếu nguồn: " + chosen["value"]
+                         + "\n\nĐây là ví dụ cụ thể, chưa đủ để khái quát toàn bộ kiến trúc hoặc cảnh quan của " + name + ".",
+                  data_status="PARTIAL", scope_incomplete=True,
+                  answer_scope_gaps=["Tổng quan kiến trúc hoặc cảnh quan của toàn địa điểm"],
+                  scope_resolution={"state":"REVIEWED_NAMED_FEATURE_EXAMPLE","new_identity_created":False},
+                  adaptive_route={"strategy":"NAMED_FEATURE_ALTERNATIVE","previous_status":"UNKNOWN",
+                                  "jobs":1,"additional_plans":1,"new_identity_created":False})
+    return result
+
+
 # Specific World Heritage property names, not city-wide aliases. Vietnamese
 # names are corroborated by Cục Di sản văn hóa's official World Heritage list
 # (https://dsvh.gov.vn/di-san-van-hoa-va-thien-nhien-the-gioi-1754).

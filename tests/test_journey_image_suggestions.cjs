@@ -14,6 +14,7 @@ class Element {
   get childElementCount() {return this.children.filter(c => c instanceof Element).length;}
   get childNodes() {return this.children;}
   constructor(tag='div') {this.tag=tag;this.dataset={};this.children=[];this.hidden=false;this.isConnected=true;this.listeners={};}
+  prepend(c){c.remove();c.parent=this;this.children.unshift(c);}
   append(...children) {for(const c of children)this.appendChild(c);}
   appendChild(c){if(typeof c==='object'){c.remove();c.parent=this;}this.children.push(c);return c;}
   insertBefore(c,anchor){c.remove();const i=this.children.indexOf(anchor);assert.ok(i>=0);this.children.splice(i,0,c);c.parent=this;return c;}
@@ -88,7 +89,7 @@ test('temporarily detached queued card can be re-enqueued',async()=>{const h=har
 
 // Run the actual timeline renderer, keeping each day's DOM separate so that
 // a correct forecast attached to the wrong date cannot satisfy the test.
-function renderDays(extra={}) {
+function renderDays(extra={},inspect=null) {
   const root=new Element();
   const context=vm.createContext({window:{},document:{createElement:t=>new Element(t)}});
   vm.runInContext(section('  function make(', '  function norm(')+
@@ -106,6 +107,7 @@ function renderDays(extra={}) {
     {date:'2026-12-31',condition:'Nắng cuối năm'},
   ]};
   context.renderItinerary({start_date:'2026-12-31',places:[{name:place}],days,weather,...extra},root);
+  if(inspect)inspect(root);
   const timeline=root.querySelector('.journey-overview-card').querySelector('.journey-timeline');
   return timeline.querySelectorAll('.journey-day-intel').map(article=>{
     const marker=article.querySelector('.journey-day-marker').querySelector('small');
@@ -272,4 +274,19 @@ test('workspace, other places, linked answers, brief and incomplete matches pres
     assert.equal(profileCard(text).querySelector('p').textContent, baNaIntro);
   }
   assert.equal(profileCard('Độ cao 1500 m.', {overview:'Độ cao 150'}).querySelector('p').textContent, 'Độ cao 150');
+});
+
+test('itinerary photo contains no visible place label; title remains outside',()=>{
+  renderDays({},root=>{
+    const row=root.querySelector('.journey-place-intel');
+    const visual=row.children[0], main=row.children[1];
+    assert.equal(visual.querySelector('span'),null);
+    assert.equal(main.children[0].className,'journey-place-name');
+    assert.equal(main.children[0].textContent,'Hội An');
+  });
+});
+test('supplied name-only programme still skips empty profile cards',()=>{
+  renderDays({operations:{kind:'SUPPLIED_TOUR',days:[{day:1,date:'2027-01-01',source_heading:'Hội An'}]}},root=>{
+    assert.equal(root.querySelector('.journey-place-intel'),null);
+  });
 });

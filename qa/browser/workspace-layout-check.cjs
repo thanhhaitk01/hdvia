@@ -173,6 +173,8 @@ const fs=require("node:fs");
     const photoLink=card.locator(".journey-image-link");
     const credit=card.locator(".journey-image-source");
     assert.ok(await photoLink.isVisible());
+    assert.equal((await card.innerText()).trim(),"");
+    assert.equal(await card.locator("xpath=..").locator(".journey-place-name").innerText(),point);
     assert.equal(await photoLink.locator("img").count(),1);
     assert.equal(await photoLink.getAttribute("href"),imageHost+"/"+source);
     assert.equal(await photoLink.getAttribute("target"),"_blank");

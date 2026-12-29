@@ -119,3 +119,55 @@ def test_explicit_independent_clauses_do_not_merge_two_places(answer_frozen):
         assert partial["data_status"]=="PARTIAL"
         assert [e["entity_id"] for e in partial["knowledge_evidence"]]==["dst:hue"]
         assert partial["answer_scope_gaps"]
+
+
+def test_alternative_feature_uses_named_link_not_city_alias(answer_frozen):
+    query = "Đặc điểm kiến trúc hoặc cảnh quan nổi bật của Hạ Long là gì?"
+    row = example_row(("Giới thiệu về Vịnh Hạ Long",
+                       "Vịnh Hạ Long có những trụ đá vôi nhô lên khỏi mặt biển.",
+                       "overview", "DESTINATION", "rec:6b47a29bc2d37589f2b7", "Vịnh Hạ Long"))
+    with offline():
+        output = answer_frozen(query, [row])
+        assert output["data_status"] == "PARTIAL"
+        assert output["adaptive_route"]["strategy"] == "NAMED_FEATURE_ALTERNATIVE"
+        assert row["value"] in output["answer"]
+        assert "chưa đủ để khái quát" in output["answer"]
+        ev, = output["knowledge_evidence"]
+        assert ev["entity_id"] == row["entity_id"]
+        assert ev["claim_revisions"] == [{"knowledge_id":row["knowledge_id"], "revision":row["revision"]}]
+        for q in (query.replace(" hoặc cảnh quan", ""),
+                  query.replace("hoặc", "và"), query.replace("Hạ Long", "Đà Nẵng"),
+                  query.replace("?", " và giá vé hôm nay?"),
+                  query.replace("Hạ Long", "Hạ Long và Hội An")):
+            assert answer_frozen(q, [row]).get("adaptive_route",{}).get("strategy") != "NAMED_FEATURE_ALTERNATIVE"
+
+
+def test_exact_structural_example_preserves_legacy_topic_and_scope(answer_frozen):
+    query = "Đặc điểm kiến trúc hoặc cảnh quan nổi bật của Đà Nẵng là gì?"
+    row = example_row(("Bảo tàng mẫu ở Đà Nẵng có đặc điểm kiến trúc nào?",
+                       "Bảo tàng mẫu ở Đà Nẵng có mặt kính màu xanh.",
+                       "topic:27","DESTINATION","dst:da-nang","Đà Nẵng"))
+    with offline():
+        result = answer_frozen(query, [row])
+        assert result["data_status"] == "PARTIAL"
+        assert result["adaptive_route"]["strategy"] == "NAMED_FEATURE_ALTERNATIVE"
+        assert result["knowledge_evidence"][0]["claim_key"] == "topic:27"
+        assert result["knowledge_evidence"][0]["source_urls"] == row["sources"]
+        for r in (dict(row, status="REVOKED"), dict(row, publication_authorized=False),
+                  dict(row, entity="Hội An"), dict(row, related_entity_id="dst:hoi-an"),
+                  dict(row, origin_candidate_ids=[]), dict(row, value="Bảo tàng mẫu ở Hội An có mặt kính màu xanh."),
+                  dict(row, value="Bảo tàng mẫu ở Đà Nẵng phục vụ khách tham quan."),
+                  dict(row, question="Địa điểm nào có mặt kính màu xanh?")):
+            assert answer_frozen(query, [r]).get("adaptive_route",{}).get("strategy") != "NAMED_FEATURE_ALTERNATIVE"
+        other = dict(row, knowledge_id="mock:competing", value=row["value"].replace("xanh","đỏ"))
+        assert answer_frozen(query,[row,other]).get("adaptive_route",{}).get("strategy") != "NAMED_FEATURE_ALTERNATIVE"
+
+
+def test_named_feature_selector_requires_revision_confirmation():
+    from answer_recovery import reviewed_feature_example
+    from knowledge_recognition import recognize
+    q = "Kiến trúc/cảnh quan nổi bật ở Hạ Long là gì?"
+    row = example_row(("Giới thiệu Vịnh Hạ Long","Vịnh Hạ Long nổi bật với các cột đá vôi.",
+                       "overview","DESTINATION","rec:6b47a29bc2d37589f2b7","Vịnh Hạ Long"))
+    assert reviewed_feature_example(q,recognize(q),[row],lambda *args: False) is None
+    assert reviewed_feature_example(q,recognize(q),[row],lambda *args: True)["data_status"] == "PARTIAL"

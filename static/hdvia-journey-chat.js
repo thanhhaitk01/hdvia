@@ -434,10 +434,9 @@
         img.alt = "Ảnh " + placeName;
         img.loading = "lazy";
         img.hidden = true;
-        const label = make("span", "", placeName);
         const source = make("small", "journey-image-source");
         source.hidden = true;
-        visual.append(icon, img, label, source);
+        visual.append(icon, img, source);
         const content = make("div", "journey-place-main");
         if (info.region) content.appendChild(make("span", "ai-knowledge-region", info.region));
         if (info.overview) content.appendChild(make("p", "journey-place-overview", info.overview));
@@ -461,6 +460,7 @@
         // A name-only record is already listed in the day heading. Retain
         // forecast and risk rendering even if there is no useful profile.
         if (!supplied || content.childElementCount || info.image_url) {
+          content.prepend(make("strong", "journey-place-name", placeName));
           row.append(visual, content);
           body.appendChild(row);
         } else if (!opsDay?.source_heading?.includes(placeName)) {
