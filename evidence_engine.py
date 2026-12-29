@@ -1,7 +1,6 @@
 """HDVIA evidence fusion with source-family independence and comparable claims."""
 from __future__ import annotations
 from collections import defaultdict
-from datetime import datetime, timezone
 import math
 from typing import Any, Dict, Iterable
 from knowledge_integrity import record_bytes
@@ -89,10 +88,10 @@ class EvidenceEngine:
         return (claim, name, cls._norm(row.get("domain") or ""), *values)
 
     @classmethod
-    def partition_task_observations(cls, task, observations, *, requires_live=False):
+    def partition_task_observations(cls, task, observations, *, requires_live=False, now=None):
         """Keep an explicit mismatch outside the task's verification verdict."""
         from research_brain import requested_claim_scopes
-        from source_freshness import temporal_status, live_access_status
+        from source_freshness import temporal_status, live_access_status, evidence_instant
         from internet_acquisition_pipeline import freshness_policy
 
         ttl_minutes = freshness_policy(task.get("domain"))["ttl_minutes"] if requires_live else None
@@ -100,7 +99,7 @@ class EvidenceEngine:
         topics = {scope["topic_id"] for scope in requested_claim_scopes(task)}
         scope_fields = ("domain", "topic_id", "related_entity_id", "question", "time_scope", "as_of",
                         "scope", "unit", "claim_slot", "event_year")
-        now = datetime.now(timezone.utc)
+        now = evidence_instant(now)
         eligible, rejected = [], []
         for row in observations:
             if not isinstance(row, dict):
@@ -122,11 +121,13 @@ class EvidenceEngine:
             elif any(task.get(key) not in (None,"") and cls._norm(task[key])!=cls._norm(row.get(key) or "")
                      for key in ("valid_from","valid_to")):
                 reason = "WRONG_SCOPE"
-            elif requires_live:
+            else:
                 validity = temporal_status(row, now)
+                # Future, malformed or expired assertions are retained for
+                # review, not counted as currently verified knowledge.
                 if validity != "CURRENT_OR_UNDATED":
                     reason = validity
-                else:
+                elif requires_live:
                     freshness = live_access_status(row, ttl_minutes=ttl_minutes, now=now)
                     if freshness != "RECENT_ACCESS":
                         reason = freshness
@@ -136,12 +137,16 @@ class EvidenceEngine:
                 eligible.append(row)
         return eligible, rejected
 
-    def assess(self, observations: Iterable[Dict[str, Any]], domain: str = "GENERAL") -> Dict[str, Any]:
+    def assess(self, observations: Iterable[Dict[str, Any]], domain: str = "GENERAL", *, now=None) -> Dict[str, Any]:
+        from source_freshness import temporal_status, evidence_instant
+        instant = evidence_instant(now)
         rows = [r for r in observations if self.usable_observation(r)]
         if not rows:
             return {
                 "status": "UNVERIFIED", "confidence": 0.0, "evidence_grade": "NONE",
                 "independent_sources": 0, "source_families": 0, "conflicts": 0,
+                "registered_source_family_count": 0, "correlated_family_count": 0,
+                "temporal_rejected_observation_count": 0,
                 "selected": None, "evidence": [], "comparable_observation_count": 0,
                 "uncomparable_observation_count": 0, "ineligible_source_observation_count": 0,
                 "excluded_evidence": [], "out_of_scope_evidence": [],
@@ -155,8 +160,10 @@ class EvidenceEngine:
                 groups[scope].append(row)
 
         scoped = [r for r in rows if self._claim_scope(r) is not None]
+        validity = {id(r): temporal_status(r, instant) for r in rows}
         eligible = [r for r in scoped if self.independence.automatic_family(r.get("source"))
-                    and not self.held_for_review(r)]
+                    and not self.held_for_review(r)
+                    and validity[id(r)] == "CURRENT_OR_UNDATED"]
         best_raw = max(eligible or scoped or rows, key=self._confidence)
         key = self._claim_scope(best_raw)
         peers = groups[key] if key is not None else []
@@ -172,7 +179,8 @@ class EvidenceEngine:
         excluded = []
         for row in peers:
             if (not self.independence.automatic_family(row.get("source"))
-                    or self.held_for_review(row)):
+                    or self.held_for_review(row)
+                    or validity[id(row)] != "CURRENT_OR_UNDATED"):
                 excluded.append(row)
                 continue
             normalized = self._comparable_value(row)
@@ -216,6 +224,10 @@ class EvidenceEngine:
             "independent_sources": source_stats["source_count"],
             "source_families": families,
             "source_family_names": source_stats["families"],
+            "registered_source_family_count": source_stats["registered_source_family_count"],
+            "correlated_family_count": source_stats["correlated_family_count"],
+            "temporal_rejected_observation_count": sum(
+                validity[id(row)] != "CURRENT_OR_UNDATED" for row in rows),
             "conflicts": conflicts,
             "selected": best,
             "observation_count": len(rows),

@@ -13,7 +13,10 @@ class RecognitionInventorySnapshotTests(unittest.TestCase):
             "b": {"name": "B", "province": "P", "kind": "destination"},
             "c": {"name": "C", "province": "P", "kind": "landmark"},
         }
-        snapshots = [("first",), ("second",)]
+        # Snapshot payloads are real JSON bytes, not opaque revision tokens:
+        # time-aware cache indexing now reads the frozen snapshot up front.
+        snapshots = [(b'{"knowledge_id":"qa:first","status":"REVOKED"}',),
+                     (b'{"knowledge_id":"qa:second","status":"REVOKED"}',)]
         with patch.object(audit, "RECOGNIZED_PLACES", places), \
                 patch.object(audit, "DESTINATIONS", []), \
                 patch("production_knowledge_reader.production_read_enabled", return_value=False), \

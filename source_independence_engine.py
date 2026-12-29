@@ -1,6 +1,17 @@
 """HDVIA 2.2 source-lineage and independence guard."""
 from __future__ import annotations
 from typing import Any, Dict, Iterable
+from urllib.parse import urlsplit
+
+
+def _document_key(value):
+    """Conservative URL identity: fragments and default HTTPS port are not documents."""
+    from knowledge_claims import public_source_url
+    if not public_source_url(value):
+        return None
+    url = urlsplit(value)
+    # Preserve path case, query order and content: no speculative alias merging.
+    return (url.hostname.casefold(), url.path or "/", url.query)
 
 class SourceIndependenceEngine:
     VERSION = "2.4.2.4"
@@ -38,12 +49,37 @@ class SourceIndependenceEngine:
         return self.family(key)
 
     def assess(self, observations: Iterable[Dict[str,Any]]) -> Dict[str,Any]:
-        observed = {str(r["source"]).strip().lower() for r in (observations or [])
-                    if isinstance(r, dict) and r.get("source")}
+        rows = [r for r in (observations or []) if isinstance(r, dict) and r.get("source")]
+        observed = {str(r["source"]).strip().lower() for r in rows}
         eligible = {source: self.automatic_family(source) for source in observed}
         families = {family for family in eligible.values() if family}
         sources = {source for source, family in eligible.items() if family}
+        # Correlated evidence cannot supply a second independent vote. Merge
+        # registered families that point to the very same document (including
+        # transitive aliases). Missing locators do not imply equivalence.
+        parent = {family: family for family in families}
+        def root(family):
+            while parent[family] != family:
+                parent[family] = parent[parent[family]]
+                family = parent[family]
+            return family
+        documents = {}
+        for row in rows:
+            family = eligible.get(str(row["source"]).strip().lower())
+            if not family:
+                continue
+            for field in ("url", "source_url"):
+                key = _document_key(row.get(field))
+                if key is None:
+                    continue
+                previous = documents.setdefault(key, family)
+                a, b = root(previous), root(family)
+                if a != b:
+                    parent[max(a, b)] = min(a, b)
+        independent = len({root(family) for family in families})
         return {"source_count":len(sources), "observed_source_count":len(observed),
                 "ignored_source_count":len(observed - sources),
-                "independent_source_families":len(families),"families":sorted(families),
-                "independent_sources":len(families)>=2}
+                "independent_source_families":independent, "families":sorted(families),
+                "registered_source_family_count":len(families),
+                "correlated_family_count":len(families)-independent,
+                "independent_sources":independent>=2}
