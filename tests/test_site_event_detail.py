@@ -21,6 +21,39 @@ EXAMPLES = (
 )
 
 
+# Deliberately invented site labels and fact values, not public guide content.
+STABLE_EXAMPLES = (
+    ("Vườn Mẫu ở Hội An nằm giữa hai dòng sông nào?",
+     "Vườn Mẫu ở Hội An nằm giữa hai con sông là sông A và sông B.",
+     "topic:01", "GEOGRAPHY", "dst:hoi-an", "Hội An"),
+    ("Vườn Mẫu Huế nằm trên ngọn đồi nào?",
+     "Vườn Mẫu Huế nằm trên đồi Mẫu.",
+     "topic:01", "GEOGRAPHY", "dst:hue", "Huế"),
+    ("Dòng sông dưới cầu Mẫu ở Đà Nẵng bắt nguồn từ đâu và ra biển ở đâu?",
+     "Sông Mẫu ở Đà Nẵng bắt nguồn từ núi A, chảy dưới cầu Mẫu rồi đổ ra biển tại cửa B.",
+     "topic:01", "GEOGRAPHY", "dst:da-nang", "Đà Nẵng"),
+    ("Khu di sản Vườn Mẫu Huế có những bộ phận nào?",
+     "Phạm vi di sản Vườn Mẫu Huế gồm sân A, vườn B và nhà C.",
+     "topic:27", "DESTINATION", "dst:hue", "Huế"),
+    ("Tên hang Mẫu ở Hội An nghĩa là gì trong tiếng Nùng?",
+     "Trong tiếng Nùng, tên hang Mẫu ở Hội An có nghĩa là tên mẫu.",
+     "topic:10", "HERITAGE", "dst:hoi-an", "Hội An"),
+    ("Mẫu tự ở Huế là chùa nào, nằm ven sông nào?",
+     "Mẫu tự là tên gọi khác của chùa A ở Huế, bên bờ nam sông B.",
+     "topic:01", "GEOGRAPHY", "dst:hue", "Huế"),
+    ("Lên núi Mẫu ở Đà Nẵng, khách lần lượt gặp những đền nào trên đường lên đỉnh?",
+     "Ở khu Đền Mẫu tại Đà Nẵng, ba ngôi đền trên núi Mẫu lần lượt từ thấp lên cao là đền A, đền B và đền C.",
+     "topic:01", "GEOGRAPHY", "dst:da-nang", "Đà Nẵng"),
+    ("Cây cầu đá cong trên trục đường vào chính điện Mẫu Huế tên là gì?",
+     "Cây cầu đá cong ở lối vào chính điện Mẫu Huế tên là cầu A, còn gọi là cầu B.",
+     "topic:27", "DESTINATION", "dst:hue", "Huế"),
+    ("Từ sân nhà cổ Mẫu ở Hội An, lối thang chính dẫn lên nhà có hình gì?",
+     "Trước nhà cổ Mẫu ở Hội An, hai cầu thang hình vòng cung dẫn từ sân lên gian giữa.",
+     "topic:27", "DESTINATION", "dst:hoi-an", "Hội An"),
+)
+EXAMPLES = EXAMPLES + STABLE_EXAMPLES
+
+
 def example_row(case):
     q, value, topic, domain, eid, name = case
     url = "https://example.invalid/reviewed-source"
@@ -40,7 +73,7 @@ def example_row(case):
 
 
 class SiteEventDetailTests(unittest.TestCase):
-    def test_three_exact_requests(self):
+    def test_exact_requests(self):
         for case in EXAMPLES:
             q = case[0]
             for query in (q, q.rstrip("?"), q.upper(), "  " + q + "  "):
@@ -58,7 +91,7 @@ class SiteEventDetailTests(unittest.TestCase):
             job, = plan["jobs"]
             row = example_row(case)
             for change in (
-                {"topic_id": "topic:16"}, {"domain": "HERITAGE"},
+                {"topic_id": "topic:16"}, {"domain": "UNRELATED"},
                 {"entity_id": "mock:other"}, {"entity": "Nơi khác"},
                 {"question": "Địa danh được xếp hạng vào năm nào?"},
                 {"value": f"{case[-1]} được công nhận là di tích quốc gia năm 2001."},
@@ -102,6 +135,31 @@ class SiteEventDetailTests(unittest.TestCase):
             row = example_row(case)
             prefix = ("Khu di tích Bến Mẫu", "Dãy nhà giam chính tại Nhà lao Huế", "Lúc 9 giờ 20 phút")[index]
             self.assertFalse(supports_site_detail(dict(row, value=row["value"].replace(prefix, replacement)), job))
+
+    def test_stable_fact_fields_do_not_accept_unrelated_or_incomplete_values(self):
+        row = example_row(STABLE_EXAMPLES[0])
+        job, = site_detail_plan(row["question"], recognize(row["question"]))["jobs"]
+        self.assertFalse(supports_site_detail(dict(row, value=row["value"].replace(
+            "Vườn Mẫu ở Hội An", "Vườn Mẫu ở Hội An tại Huế")), job))
+        alterations = (
+            ("sông A và sông B", "sông A và sông A"),
+            ("đồi Mẫu", "thành phố Mẫu"),
+            ("rồi đổ ra biển tại cửa B", ""),
+            ("sân A, vườn B và nhà C", "sân A"),
+            ("tiếng Nùng", "tiếng Tày"),
+            ("bên bờ nam sông B", ""),
+            ("đền A, đền B và đền C", "đền A, đền A và đền C"),
+            ("cầu đá cong ở lối vào chính điện Mẫu Huế", "cầu gỗ ở nơi khác"),
+            ("hình vòng cung", ""),
+        )
+        for case, (old, new) in zip(STABLE_EXAMPLES, alterations):
+            row = example_row(case)
+            job, = site_detail_plan(case[0], recognize(case[0]))["jobs"]
+            self.assertIn(old, row["value"])
+            with self.subTest(query=case[0]):
+                self.assertFalse(supports_site_detail(dict(row, value=row["value"].replace(old, new)), job))
+                self.assertFalse(supports_site_detail(dict(row, event_year=2026), job))
+                self.assertFalse(supports_site_detail(dict(row, value=row["value"] + " Có thể."), job))
 
     def test_real_planner_and_synthesizer_without_warehouse(self):
         from knowledge_cognition import plan_query, _synthesize_facets

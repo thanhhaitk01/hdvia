@@ -29,6 +29,31 @@ _CEREMONY = re.compile(
     r"diễn ra lúc nào và ở đâu")
 
 
+# Stable factual field contracts; these are not entity aliases or a new source
+# of knowledge. Each pattern still needs a unique reviewed question and the
+# corresponding affirmative answer shape below.
+_RIVER_PAIR = re.compile(rf"(?P<site>{_NAME}) nằm giữa hai (?:dòng|con) sông nào")
+_HILL = re.compile(rf"(?P<site>{_NAME}) nằm trên ngọn đồi nào")
+_RIVER_ENDPOINTS = re.compile(
+    rf"dòng sông dưới (?P<site>cầu {_NAME}) (?:ở|tại) (?P<local>{_NAME}) "
+    r"bắt nguồn từ đâu và ra biển ở đâu")
+_HERITAGE_COMPONENTS = re.compile(rf"khu di sản (?P<site>{_NAME}) có những bộ phận nào")
+_NAME_MEANING = re.compile(
+    rf"tên (?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) "
+    rf"nghĩa là gì trong tiếng (?P<language>{_WORD})")
+
+_TEMPLE_RIVER = re.compile(
+    rf"(?P<site>{_NAME} tự) (?:ở|tại) (?P<local>{_NAME}) là chùa nào nằm ven sông nào")
+_ASCENDING_TEMPLES = re.compile(
+    rf"lên (?P<site>núi {_NAME}) (?:ở|tại) (?P<local>{_NAME}) "
+    r"khách lần lượt gặp những đền nào trên đường lên đỉnh")
+_ENTRANCE_BRIDGE = re.compile(
+    rf"cây cầu đá cong trên trục đường vào chính điện (?P<site>{_NAME}) tên là gì")
+_STAIR_SHAPE = re.compile(
+    rf"từ sân (?P<site>nhà cổ {_NAME}) (?:ở|tại) (?P<local>{_NAME}) "
+    r"lối thang chính dẫn lên nhà có hình gì")
+
+
 def _contains(text, name):
     return bool(name and re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text))
 
@@ -55,7 +80,16 @@ def site_detail_plan(query, recognition):
     for kind, pattern, facet, intent, label in (
             ("BATTLE_ASSOCIATION", _BATTLE, "topic:12", "HISTORY", "trận đánh gắn với di tích"),
             ("ROOM_LAYOUT", _LAYOUT, "topic:27", "ARCHITECTURE", "số phòng và bố trí phòng cuối"),
-            ("DATED_CEREMONY", _CEREMONY, "topic:12", "HISTORY", "giờ và địa điểm nghi lễ")):
+            ("DATED_CEREMONY", _CEREMONY, "topic:12", "HISTORY", "giờ và địa điểm nghi lễ"),
+            ("RIVER_PAIR", _RIVER_PAIR, "topic:01", "GEOGRAPHY", "hai dòng sông"),
+            ("HILL", _HILL, "topic:01", "GEOGRAPHY", "tên ngọn đồi"),
+            ("RIVER_ENDPOINTS", _RIVER_ENDPOINTS, "topic:01", "GEOGRAPHY", "nguồn và cửa sông"),
+            ("HERITAGE_COMPONENTS", _HERITAGE_COMPONENTS, "topic:27", "ARCHITECTURE", "các bộ phận di sản"),
+            ("NAME_MEANING", _NAME_MEANING, "topic:10", "CULTURE", "nghĩa tên gọi"),
+            ("TEMPLE_RIVER", _TEMPLE_RIVER, "topic:01", "GEOGRAPHY", "tên chùa và dòng sông"),
+            ("ASCENDING_TEMPLES", _ASCENDING_TEMPLES, "topic:01", "GEOGRAPHY", "thứ tự các đền"),
+            ("ENTRANCE_BRIDGE", _ENTRANCE_BRIDGE, "topic:27", "ARCHITECTURE", "tên cầu dẫn vào chính điện"),
+            ("STAIR_SHAPE", _STAIR_SHAPE, "topic:27", "ARCHITECTURE", "hình dáng cầu thang")):
         if match := pattern.fullmatch(question):
             matched = (kind, match.groupdict(), facet, intent, label)
             break
@@ -150,6 +184,78 @@ def supports_site_detail(row, job):
     sentences = re.split(r"\.\s+", raw.removesuffix("."))
     if (len(sentences) != (2 if kind == "ROOM_LAYOUT" else 1)
             or any(re.search(r"[.!?;\n]", sentence) for sentence in sentences)):
+        return False
+    if kind in {"RIVER_PAIR", "HILL", "RIVER_ENDPOINTS", "HERITAGE_COMPONENTS", "NAME_MEANING",
+                "TEMPLE_RIVER", "ASCENDING_TEMPLES", "ENTRANCE_BRIDGE", "STAIR_SHAPE"}:
+        if row.get("event_year") is not None or row.get("event_date") is not None:
+            return False
+        site = re.escape(parts["site"])
+        local = re.escape(parts.get("local", ""))
+        # A location qualifier not present in the question is permissible only
+        # for a named catalog site with the matching registered province.
+        entity = job["entity"]
+        province = normalize(entity.get("province", ""))
+        province_suffix = (
+            rf"(?: (?:ở|tại) {re.escape(province)})?"
+            if province and parts["site"] == normalize(entity["name"]) else ""
+        )
+        if kind == "RIVER_PAIR":
+            if row.get("domain") != "GEOGRAPHY":
+                return False
+            match = re.fullmatch(
+                rf"(?:vùng đồng bằng nơi xây )?{site}{province_suffix} "
+                rf"nằm giữa hai (?:con|dòng) sông (?:là )?sông (?P<a>{_NAME}) và sông (?P<b>{_NAME})", value)
+            return bool(match and match["a"] != match["b"]
+                        and not any(re.search(r"\b(?:và|hay|hoặc)\b", match[k]) for k in ("a", "b")))
+        if kind == "HILL":
+            return row.get("domain") == "GEOGRAPHY" and bool(re.fullmatch(
+                rf"{site} nằm trên (?:ngọn )?đồi {_NAME}", value))
+        if kind == "RIVER_ENDPOINTS":
+            return row.get("domain") == "GEOGRAPHY" and bool(re.fullmatch(
+                rf"sông {_NAME} (?:ở|tại) {local} bắt nguồn từ {_NAME} "
+                rf"chảy dưới {site} rồi đổ ra biển (?:tại|ở) {_NAME}", value))
+        if kind == "HERITAGE_COMPONENTS":
+            if row.get("domain") not in {"DESTINATION", "ARCHITECTURE"} or "architecture_annotations" in row:
+                return False
+            # Punctuation is significant: require at least two distinct
+            # named components, not a free-form explanation.
+            prefix = re.compile(
+                rf"phạm vi di sản {site}{province_suffix} gồm ")
+            match = prefix.match(value)
+            if not match or " và " not in value[match.end():]:
+                return False
+            # Extract the original list to preserve comma boundaries.
+            raw_list = re.split(r"\bgồm\b", raw.removesuffix("."), flags=re.IGNORECASE)
+            if len(raw_list) != 2:
+                return False
+            components = [normalize(c) for c in re.split(r",|\bvà\b", raw_list[1], flags=re.IGNORECASE)]
+            return (len(components) >= 2 and len(set(components)) == len(components)
+                    and all(re.fullmatch(_NAME, c) for c in components))
+        if kind == "NAME_MEANING":
+            return row.get("domain") == "HERITAGE" and bool(re.fullmatch(
+                rf"trong tiếng {re.escape(parts['language'])} tên {site} (?:ở|tại) {local} "
+                rf"có nghĩa là {_NAME}", value))
+        if kind == "TEMPLE_RIVER":
+            return row.get("domain") == "GEOGRAPHY" and bool(re.fullmatch(
+                rf"{site} là tên gọi khác của chùa {_NAME} (?:ở|tại) {local} "
+                rf"bên bờ (?:nam|bắc|đông|tây) sông {_NAME}", value))
+        if kind == "ASCENDING_TEMPLES":
+            if row.get("domain") != "GEOGRAPHY":
+                return False
+            match = re.fullmatch(
+                rf"ở khu đền {_NAME} (?:tại|ở) {local} ba ngôi đền trên {site} "
+                rf"lần lượt từ thấp lên cao là đền (?P<a>{_NAME}) đền (?P<b>{_NAME}) và đền (?P<c>{_NAME})", value)
+            return bool(match and len({match[k] for k in ("a", "b", "c")}) == 3
+                        and all(not re.search(r"\b(?:đền|và)\b", match[k]) for k in ("a", "b", "c")))
+        if kind in {"ENTRANCE_BRIDGE", "STAIR_SHAPE"}:
+            if row.get("domain") not in {"DESTINATION", "ARCHITECTURE"} or "architecture_annotations" in row:
+                return False
+            if kind == "ENTRANCE_BRIDGE":
+                return bool(re.fullmatch(
+                    rf"cây cầu đá cong ở lối vào chính điện {site} tên là {_NAME}(?: còn gọi là cầu {_NAME})?", value))
+            return bool(re.fullmatch(
+                rf"trước {site} (?:ở|tại) {local} {_COUNT} cầu thang hình {_NAME} "
+                rf"dẫn từ sân lên (?:gian giữa|nhà|hiên)", value))
         return False
     if kind == "BATTLE_ASSOCIATION":
         if row.get("domain") != "HISTORY":
