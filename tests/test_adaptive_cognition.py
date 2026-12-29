@@ -101,3 +101,21 @@ def test_full_title_embedded_year_and_secondary_source(answer_frozen):
         row["provenance"][1]["source"] = "Không rõ cơ quan"
         unknown = answer_frozen(query,[row])
         assert unknown["data_status"] != "VERIFIED" and not unknown["knowledge_evidence"]
+
+
+def test_explicit_independent_clauses_do_not_merge_two_places(answer_frozen):
+    c1=CASES[3]
+    c2=tuple(x.replace("Huế","Hội An").replace("dst:hue","dst:hoi-an") for x in c1)
+    a,b=example_row(c1),example_row(c2)
+    b["knowledge_id"]="mock:other-location"
+    q=c1[0].rstrip("?")+"; "+c2[0]
+    with offline():
+        result=answer_frozen(q,[a,b])
+        assert result["data_status"]=="VERIFIED"
+        assert result["adaptive_route"]["strategy"]=="INDEPENDENT_CLAUSES"
+        assert {e["entity_id"] for e in result["knowledge_evidence"]}=={"dst:hue","dst:hoi-an"}
+        assert {s["entity_id"] for s in result["subjects"]}=={"dst:hue","dst:hoi-an"}
+        partial=answer_frozen(q,[a])
+        assert partial["data_status"]=="PARTIAL"
+        assert [e["entity_id"] for e in partial["knowledge_evidence"]]==["dst:hue"]
+        assert partial["answer_scope_gaps"]

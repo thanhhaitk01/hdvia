@@ -240,13 +240,12 @@ def select_plan(query, recognize):
             return None
         plans.append(plan)
     jobs=[plan["jobs"][0] for plan in plans]
-    if (len({job["entity"]["entity_id"] for job in jobs})!=1
-            or len({job["facet"] for job in jobs})!=len(jobs)):
-        # Independent same-subject fields only, not alternative or same-facet
-        # comparisons for which a conflict-aware specialist is needed.
+    if len({(job["entity"]["entity_id"],job["facet"]) for job in jobs})!=len(jobs):
+        # Explicit conjunction of independently scoped subject/facet jobs.
+        # Repeated pairs and implicit comparisons need a separate contract.
         return None
     return {"action":"LOOKUP","scope_mode":"CLAUSE","duration_minutes":None,
-            "topics":[job["facet"] for job in jobs],"excluded_topics":[],"jobs":jobs,
+            "topics":list(dict.fromkeys(job["facet"] for job in jobs)),"excluded_topics":[],"jobs":jobs,
             "year":None,"strategy":"INDEPENDENT_CLAUSES","output_intent":"GENERAL_QA",
             "specialist_detail_scope":True}
 
@@ -257,6 +256,28 @@ def recover_empty(query, base, recognize):
             or base.get("operational_evidence")
             or (base.get("cognition") or {}).get("synthesis",{}).get("conflicts")):
         return None
+    from temporal_reasoning import temporal_plan, synthesize_temporal
+    from knowledge_cognition import _typed_index, VERSION, SYNTHESIS_VERSION
+    from knowledge_ledger import LedgerUnavailable
+    from knowledge_sync_engine import confirm_cognition_selection
+    if temporal := temporal_plan(query,recognize):
+        try:
+            _,index=_typed_index()
+            rows=index.get((temporal["entity"]["entity_id"],"topic:12"),())
+            result=synthesize_temporal(temporal, rows, confirm_cognition_selection)
+        except (LedgerUnavailable,ValueError,OSError,RuntimeError,TypeError):
+            return None
+        if not result:
+            return None
+        entity=temporal["entity"]
+        result["subjects"]=[{k:entity[k] for k in ("entity_id","entity_type","name")}]
+        result["intent"]="HISTORY"
+        result["adaptive_route"]={"strategy":"TEMPORAL_EVENT_GRAPH","previous_status":"UNKNOWN",
+            "jobs":result["cognition"]["total"],"additional_plans":1,"new_identity_created":False}
+        result["scope_resolution"]={"state":"REVIEWED_TEMPORAL_EVENTS_ONLY","new_identity_created":False}
+        result["cognition"]["version"]=VERSION
+        result["cognition"]["synthesis"]["version"]=SYNTHESIS_VERSION
+        return result
     if not (plan:=select_plan(query,recognize)):
         return None
     # An unresolved title marker or embedded title year is not permission
@@ -264,8 +285,7 @@ def recover_empty(query, base, recognize):
     # re-evaluate the failed base scope, with a separately approved assertion.
     if base.get("scope_incomplete") and plan["strategy"] != "OFFICIAL_TITLE":
         return None
-    from knowledge_cognition import synthesize,VERSION
-    from knowledge_ledger import LedgerUnavailable
+    from knowledge_cognition import synthesize
     plan["version"]=VERSION
     try:
         result=synthesize(plan)
@@ -273,8 +293,8 @@ def recover_empty(query, base, recognize):
         return None
     if result.get("data_status") not in {"PARTIAL","VERIFIED"} or not result.get("knowledge_evidence"):
         return None
-    entity=plan["jobs"][0]["entity"]
-    result["subjects"]=[{k:entity[k] for k in ("entity_id","entity_type","name")}]
+    entities={job["entity"]["entity_id"]:job["entity"] for job in plan["jobs"]}
+    result["subjects"]=[{k:entity[k] for k in ("entity_id","entity_type","name")} for entity in entities.values()]
     result["intent"]=plan["output_intent"]
     result["adaptive_route"]={"strategy":plan["strategy"],"previous_status":"UNKNOWN",
                               "jobs":len(plan["jobs"]),"additional_plans":1,
