@@ -1291,13 +1291,15 @@ def _facet_value(row, job, year, *, for_guide=False):
         if not field_projection:
             return ""
     if job.get("site_detail"):
-        from site_event_detail import supports_site_detail, site_field_projection
+        from site_event_detail import supports_site_detail, site_field_projection, site_partial_craft_projection
         if job["site_detail"]["kind"] in {"FIELD_BUNDLE", "RANKED_LOCAL_FIELD"}:
             field_projection = site_field_projection(row, job)
             if not field_projection:
                 return ""
         elif not supports_site_detail(row, job):
-            return ""
+            field_projection = site_partial_craft_projection(row, job)
+            if not field_projection:
+                return ""
     if job["facet"] == "topic:27":
         # A location ID does not resolve a conflicting printed subject or domain.
         # An annotated excerpt needs both. Legacy background may omit a label.

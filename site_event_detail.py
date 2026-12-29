@@ -95,7 +95,7 @@ def site_detail_plan(query, recognition):
     entity = entities[0]
     if (entity.get("is_geographic") is not True
             or entity.get("recognition_status") not in {"CATALOG", "NAME_REFERENCE", "ADMIN_REFERENCE"}
-            or not entity.get("entity_id") or spans[0]["entity_id"] != entity["entity_id"]):
+            or not entity.get("entity_id") or spans[0].get("entity_id") != entity["entity_id"]):
         return None
     question = normalize(query)
     # Decompose only independently parsed field contracts; never search
@@ -186,6 +186,9 @@ def site_detail_plan(query, recognition):
            # A dated ceremony is checked against its explicit day, not a
            # separate event_year metadata field that older reviewed rows omit.
            "year": None}
+    if kind == "CRAFT_DUAL_USE":
+        job["required_roles"] = (("công dụng thờ cúng", r"\btho cung\b"),
+                                 ("công dụng trang trí", r"\btrang tri\b"))
     return {"action": "LOOKUP", "scope_mode": "EXACT_DETAIL", "duration_minutes": None,
             "topics": [facet], "excluded_topics": [], "jobs": [job],
             "site_detail_intent": intent, "specialist_detail_scope": True,
@@ -264,6 +267,29 @@ def site_field_projection(row, job):
     from reviewed_field_decomposition import project_field
     return project_field(row, job["site_detail"]["parts"])
 
+
+
+def site_partial_craft_projection(row, job):
+    """An independently reviewed single use is evidence, not a full answer.
+
+    Retain only the exact affirmative role and let synthesis hold the other.
+    The full-field support predicate remains unchanged.
+    """
+    detail = job.get("site_detail", {})
+    if detail.get("kind") != "CRAFT_DUAL_USE" or not _eligible(row, job):
+        return None
+    if (row.get("domain") != "CULTURE" or row.get("event_year") is not None
+            or row.get("event_date") is not None):
+        return None
+    raw = row["value"].strip()
+    value = normalize(raw)
+    if (_NEGATION.search(value) or _UNRESOLVED_VALUE.search(value)
+            or re.search(r"[!?;\n]", raw) or "." in raw.removesuffix(".")):
+        return None
+    site, local = (re.escape(detail["parts"][key]) for key in ("site", "local"))
+    if re.fullmatch(rf"(?:ở|tại) {local} {site} có loại dùng (?:trong|để) (?:thờ cúng|trang trí)", value):
+        return raw
+    return None
 
 
 def supports_site_detail(row, job):

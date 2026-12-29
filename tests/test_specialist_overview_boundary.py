@@ -6,24 +6,24 @@ from test_reviewed_answer_scopes import answer_frozen, claim
 
 
 CASES = (
-    ("Đà Nẵng", "dst:da-nang", "topic:26/ingredients", "FOOD",
+    ("Đà Nẵng", "dst:da-nang", "topic:17", "PEOPLE",
      "Người làm nước mắm Nam Ô ở Đà Nẵng thường dùng loại cá nào?",
-     "Mẫu nước mắm Nam Ô được làm từ cá Liệt Mẫu."),
-    ("Huế", "dst:hue", "topic:25/craft_products", "CRAFT",
+     "Người dân làng biển Nam Ô ở Đà Nẵng làm nghề đánh bắt hải sản và chế biến nước mắm. Loại cá thường được chọn để làm mắm ở đây là cá Liệt Mẫu."),
+    ("Huế", "dst:hue", "topic:18", "CULTURE",
      "Tranh làng Sình ở Huế chỉ dùng để thờ cúng hay còn dùng để trang trí?",
-     "Mẫu tranh làng Sình có loại dùng để thờ cúng và loại dùng để trang trí."),
-    ("Phú Thọ", "rec:073521106b76957a5fd3", "topic:22/folk_performance", "CULTURE",
+     "Ở Huế, tranh làng Sình có cả loại dùng để thờ cúng và loại dùng để trang trí."),
+    ("Phú Thọ", "rec:073521106b76957a5fd3", "topic:22", "CULTURE",
      "Một cuộc hát Xoan ở Phú Thọ thường có những chặng nào?",
-     "Buổi hát Xoan mẫu có chặng Mở Mẫu rồi đến chặng Kết Mẫu."),
+     "Một cuộc hát Xoan truyền thống ở Phú Thọ có ba chặng. Mở đầu là Mở Mẫu. Tiếp đến là Giữa Mẫu. Cuối cùng là Kết Mẫu."),
     ("Thành nhà Hồ", "rec:13a136a0b4f20e3604ed", "topic:27", "ARCHITECTURE",
      "Khu di sản Thành nhà Hồ có những bộ phận nào?",
-     "Bản vẽ mẫu của Thành nhà Hồ liệt kê bộ phận Cổng Mẫu và bộ phận Thành Mẫu."),
-    ("Thành nhà Hồ", "rec:13a136a0b4f20e3604ed", "topic:04", "GEOGRAPHY",
+     "Phạm vi di sản Thành nhà Hồ gồm Cổng Mẫu và Thành Mẫu."),
+    ("Thành nhà Hồ", "rec:13a136a0b4f20e3604ed", "topic:01", "GEOGRAPHY",
      "Thành nhà Hồ nằm giữa hai dòng sông nào?",
-     "Trong mẫu kiểm thử, Thành nhà Hồ nằm giữa sông Lam Mẫu và sông Mây Mẫu."),
-    ("Vịnh Hạ Long", "rec:6b47a29bc2d37589f2b7", "topic:17/livelihoods", "PEOPLE",
+     "Thành nhà Hồ nằm giữa hai dòng sông là sông Lam Mẫu và sông Mây Mẫu."),
+    ("Vịnh Hạ Long", "rec:6b47a29bc2d37589f2b7", "topic:17", "PEOPLE",
      "Một số ngư dân Cửa Vạn trên vịnh Hạ Long có sinh kế gì gắn với du lịch?",
-     "Nhóm ngư dân Cửa Vạn trong hồ sơ mẫu làm nghề chèo đò cho khách."),
+     "Một số gia đình ngư dân Cửa Vạn làm nghề chèo đò đưa khách tham quan làng chài trên vịnh Hạ Long."),
     ("Quảng Ngãi", "rec:447e8be38c9a259a1644", "topic:17", "PEOPLE",
      "Quảng Ngãi có những cộng đồng cư dân nào?",
      "Cộng đồng Bến Đèn Mẫu là một cộng đồng tại Quảng Ngãi."),
@@ -40,7 +40,17 @@ def witnesses(case):
                      "https://example.invalid/overview")
     exact = claim("qa:detail", entity, name, topic, domain, fact,
                   "https://example.invalid/detail") | {"question": question}
-    if topic == "topic:17":
+    # Specialist routes now require the actual reviewed source contract,
+    # not a synthetic legacy topic label or an unbound provenance URL.
+    if case in CASES[:6]:
+        exact.update(scope="Synthetic QA only", origin_candidate_ids=[1],
+                     curator_approved_for_publication=True,
+                     identity_resolution_status="SAME_ENTITY_CONFIRMED",
+                     rights_status="ORIGINAL_FACT_SUMMARY_WITH_ATTRIBUTION")
+        exact["provenance"][0].update(status="VERIFIED", entity_id=entity, topic_id=topic,
+                                      revision=2, review_method="PUBLISHER_PAGE_TEXT",
+                                      accessed_at="2025-01-01")
+    elif topic == "topic:17":
         exact.update(claim_slot="community:ben-den-mau", claim_subject="Cộng đồng Bến Đèn Mẫu")
     elif topic == "topic:15":
         exact.update(claim_slot="person:but-mau", claim_subject="Nhân vật Bút Mẫu")
@@ -62,6 +72,12 @@ def test_specialist_can_only_verify_its_own_evidence(answer_frozen, case):
             assert result["data_status"] in {"UNKNOWN", "REFERENCE"}, result
             assert overview["value"] not in result["answer"]
             assert not result["knowledge_evidence"]
+        if case in CASES[:6]:
+            for field in ("identity_resolution_status", "curator_approved_for_publication", "rights_status", "scope"):
+                legacy = {key: val for key, val in exact.items() if key != field}
+                result = answer_frozen(question, [overview, legacy])
+                assert result["data_status"] in {"UNKNOWN", "REFERENCE"}
+                assert not result["knowledge_evidence"]
         for claims in ([exact], [overview, exact], [exact, overview]):
             result = answer_frozen(question, claims)
             assert result["data_status"] == "VERIFIED", result
@@ -78,7 +94,7 @@ def test_specialist_can_only_verify_its_own_evidence(answer_frozen, case):
 
 def test_craft_scope_keeps_the_supported_use_while_holding_the_other(answer_frozen):
     question, overview, exact = witnesses(CASES[1])
-    exact = exact | {"value": "Mẫu tranh làng Sình có loại dùng để thờ cúng."}
+    exact = exact | {"value": "Ở Huế, tranh làng Sình có loại dùng để thờ cúng."}
     with offline():
         answer = answer_frozen(question, [overview, exact])
     assert answer["data_status"] == "PARTIAL"
@@ -120,3 +136,40 @@ def test_city_bay_and_province_island_do_not_share_claims(answer_frozen):
             result = answer_frozen(question, [wrong, exact])
             evidence, = result["knowledge_evidence"]
             assert evidence["entity_id"] == exact["entity_id"]
+
+
+
+def test_specialist_missing_span_id_declines_without_crashing():
+    from knowledge_recognition import recognize
+    from local_detail_scope import detail_job
+    from site_event_detail import site_detail_plan
+
+    for question in (CASES[1][4], "Ngư dân Huế kính gọi loài vật nào là ông Mẫu?"):
+        recognition = recognize(question)
+        assert len(recognition["mention_spans"]) == 1
+        for malformed in ({key: value for key, value in recognition["mention_spans"][0].items()
+                            if key != "entity_id"},
+                           {**recognition["mention_spans"][0], "entity_id": "qa:wrong"}):
+            incomplete = {**recognition, "mention_spans": [malformed]}
+            assert site_detail_plan(question, incomplete) is None
+            assert detail_job(question, incomplete) is None
+
+
+def test_partial_craft_exact_scope_is_not_a_full_answer(answer_frozen):
+    question, overview, exact = witnesses(CASES[1])
+    one_role = exact | {"value": "Ở Huế, tranh làng Sình có loại dùng để trang trí."}
+    with offline():
+        result = answer_frozen(question, [overview, one_role])
+        assert result["data_status"] == "PARTIAL"
+        assert one_role["value"] in result["answer"]
+        assert "thờ cúng" in " ".join(result["answer_scope_gaps"])
+        for held in (one_role | {"curator_approved_for_publication": False},
+                     one_role | {"value": "Ở Huế, tranh làng khác có loại dùng để trang trí."},
+                     one_role | {"value": "Ở Huế, tranh làng Sình có thể dùng để trang trí."},
+                     one_role | {"status": "REVOKED"}):
+            invalid = answer_frozen(question, [overview, held])
+            assert invalid["data_status"] in {"UNKNOWN", "REFERENCE"}
+            assert not invalid["knowledge_evidence"]
+        disputed = answer_frozen(question, [overview, one_role, exact | {"knowledge_id": "qa:second-detail"}])
+        assert disputed["data_status"] in {"UNKNOWN", "REFERENCE"}
+        assert not disputed["knowledge_evidence"]

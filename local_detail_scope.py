@@ -74,7 +74,7 @@ def detail_job(query, recognition):
     entity, span = entities[0], mentions[0]
     if (entity.get("is_geographic") is not True or not entity.get("entity_id")
             or entity.get("recognition_status") not in {"CATALOG", "NAME_REFERENCE", "ADMIN_REFERENCE"}
-            or span["entity_id"] != entity["entity_id"]):
+            or span.get("entity_id") != entity["entity_id"]):
         return None
     surface = " ".join(normalize(query).split()[span["start"]:span["end"]])
     question = _text(query)
