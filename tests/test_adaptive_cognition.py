@@ -151,6 +151,8 @@ def test_exact_structural_example_preserves_legacy_topic_and_scope(answer_frozen
         result = answer_frozen(query, [row])
         assert result["data_status"] == "PARTIAL"
         assert result["adaptive_route"]["strategy"] == "NAMED_FEATURE_ALTERNATIVE"
+        assert result["answer"].startswith("Ví dụ: ")
+        assert "đối chiếu nguồn" not in result["answer"]
         assert result["knowledge_evidence"][0]["claim_key"] == "topic:27"
         assert result["knowledge_evidence"][0]["source_urls"] == row["sources"]
         for r in (dict(row, status="REVOKED"), dict(row, publication_authorized=False),
@@ -190,6 +192,8 @@ def test_explicit_community_alternative_is_partial(answer_frozen, place, eid, ti
         result = answer_frozen(query, [row])
         assert result["data_status"] == "PARTIAL" and result["scope_incomplete"]
         assert fact in result["answer"] and result["answer_scope_gaps"]
+        assert result["answer"].startswith("Ví dụ về cộng đồng địa phương: ")
+        assert "đối chiếu nguồn" not in result["answer"]
         assert result["adaptive_route"]["strategy"] == "NAMED_COMMUNITY_ALTERNATIVE"
         ev, = result["knowledge_evidence"]
         assert ev["entity_id"] == eid and ev["source_urls"] == row["sources"]

@@ -294,7 +294,7 @@ def reviewed_feature_example(question, recognition, rows, confirm):
             return None
     except (KeyError, TypeError, ValueError, AttributeError, RuntimeError, OSError):
         return None
-    result.update(answer="Một ví dụ đã đối chiếu nguồn: " + chosen["value"]
+    result.update(answer="Ví dụ: " + chosen["value"]
                          + "\n\nĐây là ví dụ cụ thể, chưa đủ để khái quát toàn bộ kiến trúc hoặc cảnh quan của " + name + ".",
                   data_status="PARTIAL", scope_incomplete=True,
                   answer_scope_gaps=["Tổng quan kiến trúc hoặc cảnh quan của toàn địa điểm"],
@@ -383,7 +383,7 @@ def reviewed_community_example(question, recognition, rows, confirm):
                 continue
         except (KeyError, TypeError, ValueError, AttributeError, RuntimeError, OSError):
             continue
-        result.update(answer="Một ví dụ cộng đồng địa phương đã đối chiếu nguồn: " + fact
+        result.update(answer="Ví dụ về cộng đồng địa phương: " + fact
                              + "\n\nChưa đủ dữ liệu để tổng hợp hoặc xếp hạng các nhân vật và cộng đồng của " + name + ".",
                       data_status="PARTIAL", scope_incomplete=True,
                       answer_scope_gaps=["Tổng quan các nhân vật và cộng đồng địa phương"],
