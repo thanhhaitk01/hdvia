@@ -58,6 +58,54 @@ class EditorialSelectionTests(unittest.TestCase):
         self.assertEqual(profile["style_state"],"REVIEW_REQUIRED")
         self.assertNotEqual(profile["guide_style"],"VIVID")
 
+    def test_report_vivid_neg_01_all_ten(self):
+        cases=[
+            ("Soạn thuyết minh về Huế sinh động.","VIVID","EXPLICIT",False),
+            ("Soạn thuyết minh về Huế giàu cảm xúc.","VIVID","EXPLICIT",False),
+            ("Soạn thuyết minh về Huế kể chuyện tự nhiên.","VIVID","EXPLICIT",False),
+            ("Soạn thuyết minh về Huế bớt máy móc.","VIVID","EXPLICIT",False),
+            ("Soạn thuyết minh về Huế không cần văn phong sinh động.","STORY","EXPLICIT",True),
+            ("Soạn thuyết minh về Huế tránh lối kể giàu cảm xúc.","STORY","EXPLICIT",True),
+            ("Soạn thuyết minh về Huế không viết theo kiểu kể chuyện tự nhiên.","STORY","EXPLICIT",True),
+            ("Soạn thuyết minh về Huế theo phong cách học thuật, không cần sinh động.","ACADEMIC","EXPLICIT",True),
+            ("Soạn thuyết minh về Huế học thuật và sinh động.","STORY","REVIEW_REQUIRED",False),
+            ("Soạn thuyết minh về Huế trên xe.","STORY","NOT_SPECIFIED",False),
+        ]
+        for query,style,state,exclude in cases:
+            with self.subTest(query=query):
+                profile=guide_request_profile(query)
+                self.assertEqual((profile["guide_style"],profile["style_state"]),(style,state))
+                self.assertEqual("VIVID" in profile["style_exclusions"],exclude)
+
+    def test_negative_modifier_composition_and_positive_controls(self):
+        for query in ("Đừng viết theo lối kể quá sinh động",
+                      "Không dùng văn phong sinh động",
+                      "Khong viet theo kieu ke chuyen tu nhien",
+                      "Tránh diễn đạt theo kiểu giàu cảm xúc"):
+            with self.subTest(query=query):
+                self.assertIn("VIVID",guide_request_profile(query)["style_exclusions"])
+        for query in ("Viết theo kiểu kể chuyện tự nhiên",
+                      "Không chỉ viết theo lối kể sinh động mà còn dễ hiểu",
+                      "Đừng dài dòng, dùng lối kể giàu cảm xúc"):
+            with self.subTest(query=query):
+                self.assertEqual(guide_request_profile(query)["guide_style"],"VIVID")
+
+    def test_report_negation_in_article_and_conversation_path(self):
+        place=subject("editorial-neg","Bến Mẫu")
+        rows=[claim(place,"neg-hist","topic:09",
+                    "Nhật ký bến ghi rằng người coi bến buộc thuyền vào năm 1902.",event_year=1902),
+              claim(place,"neg-lore","topic:24","Tương truyền có thuyền giấy vượt qua màn sương.")]
+        for query in (
+            "Soạn lời thuyết minh về lịch sử và truyền thuyết Bến Mẫu tránh lối kể giàu cảm xúc.",
+            "Soạn bài viết thuyết minh về lịch sử và truyền thuyết Bến Mẫu không viết theo kiểu kể chuyện tự nhiên.",
+        ):
+            with self.subTest(query=query):
+                result,report=conversation_answer(query,[place],rows,via_conversation=True)
+                self.assertEqual(report["style"],"STORY")
+                self.assertNotEqual(report["synthesis_state"],"MIXED_EVIDENCE_DRAFT")
+                audit=guide_delivery_review(query,["script"],result)
+                self.assertFalse(any("MISMATCH" in gap for gap in audit["gaps"]),audit)
+
     def test_actual_renderer_uses_budget_and_trace(self):
         anchor="Tư liệu mẫu mô tả bến gỗ."
         repeat="Tư liệu mẫu mô tả bến gỗ ở cạnh sân chung."

@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.13-structure"
+VERSION = "1.14-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -73,15 +73,24 @@ def guide_style_cues(query, terms):
     from answer_focus import normalized, _fold_word
     negatives=("không", "đừng", "chớ", "tránh", "bỏ", "không cần",
                "không muốn", "không nên", "không thích", "không yêu cầu")
-    modifiers=("", "quá", "viết", "viết quá", "kể", "kể quá", "dùng",
-               "phong cách", "văn phong", "theo phong cách", "theo văn phong",
-               "viết theo phong cách", "viết theo văn phong")
+    # A bounded directive grammar rather than an arbitrary token window.
+    # Compose verbs, style nouns and degree modifiers in their usual order,
+    # including "tránh lối kể ..." and "không viết theo kiểu ...".
+    verbs=("", "viết", "kể", "dùng", "sử dụng", "trình bày", "diễn đạt")
+    forms=("", "phong cách", "văn phong", "lối kể", "lối viết", "kiểu",
+           "theo phong cách", "theo văn phong", "theo lối kể",
+           "theo lối viết", "theo kiểu", "theo cách")
+    modifiers=tuple(dict.fromkeys(" ".join(part for part in (verb,form,degree) if part)
+                    for verb in verbs for form in forms for degree in ("","quá")))
     def pattern(text):
         return tuple((word,_fold_word(word)) for word in normalized(text).split())
     def matches(actual, expected):
         return len(actual)==len(expected) and all(token in alternatives
                                                   for token,alternatives in zip(actual,expected))
-    prefixes=[pattern(n+" "+m) for n in negatives for m in modifiers]
+    # Try bounded modifier suffixes, then an explicit negative immediately
+    # before that suffix. This avoids a combinatorial product of all prefixes.
+    modifier_patterns=[pattern(m) for m in modifiers]
+    negative_patterns=[pattern(n) for n in negatives]
     patterns=[pattern(term) for term in terms]
     positive=negative=False
     for clause in re.split(r"[,;.!?\n:]+", query):
@@ -91,8 +100,16 @@ def guide_style_cues(query, terms):
             for i in range(len(tokens)-size+1):
                 if not matches(tokens[i:i+size],expected):
                     continue
-                if any(len(prefix)<=i and matches(tokens[i-len(prefix):i],prefix)
-                       for prefix in prefixes):
+                excluded=False
+                for mod in modifier_patterns:
+                    end=i-len(mod)
+                    if end<0 or not matches(tokens[end:i],mod):
+                        continue
+                    if any(len(neg)<=end and matches(tokens[end-len(neg):end],neg)
+                           for neg in negative_patterns):
+                        excluded=True
+                        break
+                if excluded:
                     negative=True
                 else:
                     positive=True
