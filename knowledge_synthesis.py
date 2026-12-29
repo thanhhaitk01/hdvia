@@ -10,6 +10,7 @@ import re
 import unicodedata
 from knowledge_claims import claim_source_urls, has_public_evidence, claim_revision
 from knowledge_recognition import normalize
+from source_freshness import evidence_instant
 
 VERSION="3.0-synthesis-1"
 # Only reviewed atomic facts with explicit semantic keys may compose.
@@ -364,7 +365,7 @@ def _excerpt_scope(row):
     if year is not None and (type(year) is not int or not 1<=year<=9999):
         return None
     scope={"event_year":year}
-    for field in ("as_of","scope","valid_from","unit"):
+    for field in ("as_of","scope","valid_from","unit","time_scope"):
         value=row.get(field)
         if value is not None:
             if not isinstance(value,str) or not value.strip():
@@ -380,7 +381,7 @@ def scoped_excerpt_text(fact):
     year=fact.get("event_year")
     if year is not None:
         qualifiers.append("năm sự kiện: "+str(year))
-    for field,label in (("as_of","mốc"),("scope","phạm vi"),("valid_from","hiệu lực từ"),("unit","đơn vị")):
+    for field,label in (("as_of","mốc"),("scope","phạm vi"),("valid_from","hiệu lực từ"),("unit","đơn vị"),("time_scope","thời kỳ")):
         if fact.get(field) is not None:
             qualifiers.append(label+": "+fact[field])
     return excerpt+(" ("+"; ".join(qualifiers)+")" if qualifiers else "")
@@ -418,34 +419,40 @@ def direct_relation_assertion(fact, kind, source, target):
                              normalize(fact)))
 
 
-def reviewed_pair_links(rows, left, right, year=None, *, now=None):
-    """Only direct annotations of existing source-reviewed claims; no inferred edges."""
-    groups=defaultdict(list)
+def _reviewed_relation_entries(rows, endpoints, year, now):
+    """Validate once, before any edge contributes to graph fan-out."""
     for row in rows:
-        if not isinstance(row,dict): continue
-        source=row.get("entity_id")
-        if not isinstance(source,str) or source not in {left,right} or not has_public_evidence(row, now=now):
+        if not isinstance(row, dict):
             continue
-        scope=_excerpt_scope(row)
-        if scope is None or (year and str(scope["event_year"] or "")!=year):
+        source = row.get("entity_id")
+        value = row.get("value")
+        annotations = row.get("relation_links")
+        if (not isinstance(source, str) or not source.strip()
+                or not isinstance(value, str) or not isinstance(annotations, list)):
             continue
-        value=row.get("value")
-        if not isinstance(value,str):
+        scope = _excerpt_scope(row)
+        if scope is None or (year and str(scope["event_year"] or "") != year):
             continue
-        annotations=row.get("relation_links")
-        if not isinstance(annotations,list): continue
+        eligible = []
         for link in annotations:
-            if not isinstance(link,dict): continue
-            target=link.get("target_entity_id")
-            kind=link.get("relation_type")
-            excerpt=link.get("excerpt")
-            if (not isinstance(target,str) or not isinstance(kind,str)
-                    or row.get("related_entity_id") not in (None,target)
-                    or {source,target}!={left,right} or kind not in RELATION_TYPES
-                    or link.get("review_status")!="ANNOTATED_EXISTING_REVIEWED_CLAIM"
-                    or not isinstance(excerpt,str) or not excerpt.strip() or excerpt not in value):
+            if not isinstance(link, dict):
                 continue
-            groups[(source,target,kind)].append((excerpt,row))
+            target, kind, excerpt = (link.get("target_entity_id"), link.get("relation_type"),
+                                     link.get("excerpt"))
+            if (not isinstance(target, str) or not target.strip()
+                    or not isinstance(kind, str) or kind not in RELATION_TYPES
+                    or row.get("related_entity_id") not in (None, target)
+                    or not (source in endpoints or target in endpoints)
+                    or link.get("review_status") != "ANNOTATED_EXISTING_REVIEWED_CLAIM"
+                    or not isinstance(excerpt, str) or not excerpt.strip() or excerpt not in value):
+                continue
+            eligible.append((source, target, kind, excerpt, row))
+        if eligible and has_public_evidence(row, now=now):
+            yield from eligible
+
+
+def _group_reviewed_links(groups, now):
+    """Materialize only compatible evidence; preserve claim revisions and scope."""
     facts=[]; conflicts=0
     for (source,target,kind),items in sorted(groups.items()):
         if len({(v,tuple(_excerpt_scope(r).items())) for v,r in items})!=1:
@@ -463,9 +470,20 @@ def reviewed_pair_links(rows, left, right, year=None, *, now=None):
                       "claim_ids":list(dict.fromkeys(r["knowledge_id"] for _,r in items)),
                       "claim_revisions":[{"knowledge_id": kid, "revision": rev}
                           for kid,rev in dict.fromkeys((r["knowledge_id"], claim_revision(r)) for _,r in items)],
-                      "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r)))})
+                      "source_urls":list(dict.fromkeys(url for _,r in items for url in claim_source_urls(r, now=now)))})
     return facts,conflicts
 
+
+
+def reviewed_pair_links(rows, left, right, year=None, *, now=None):
+    """Only direct annotations of existing source-reviewed claims; no inferred edges."""
+    now = evidence_instant(now)
+    groups = defaultdict(list)
+    endpoints = {left, right}
+    for source, target, kind, excerpt, row in _reviewed_relation_entries(rows, endpoints, year, now):
+        if {source, target} == endpoints:
+            groups[(source, target, kind)].append((excerpt, row))
+    return _group_reviewed_links(groups, now)
 
 
 def reviewed_two_hop_paths(rows, left, right, year=None):
@@ -479,43 +497,27 @@ def reviewed_two_hop_paths(rows, left, right, year=None):
             or not isinstance(right, str) or not right.strip() or left == right
             or len(rows) > 2000):
         return []
+    now = evidence_instant()
     neighbours = {left: set(), right: set()}
-    for row in rows:
-        if not isinstance(row, dict):
+    indexed = defaultdict(lambda: defaultdict(list))
+    for source, target, kind, excerpt, row in _reviewed_relation_entries(rows, neighbours, year, now):
+        if source in neighbours and target not in neighbours:
+            endpoint, middle = source, target
+        elif target in neighbours and source not in neighbours:
+            endpoint, middle = target, source
+        else:
             continue
-        source = row.get("entity_id")
-        if not isinstance(source, str) or not source.strip():
-            continue
-        if not has_public_evidence(row):
-            continue
-        annotations = row.get("relation_links")
-        if not isinstance(annotations, list):
-            continue
-        for link in annotations:
-            if not isinstance(link, dict):
-                continue
-            target = link.get("target_entity_id")
-            kind = link.get("relation_type")
-            if (not isinstance(target, str) or not target.strip()
-                    or not isinstance(kind, str) or kind not in RELATION_TYPES
-                    or link.get("review_status") != "ANNOTATED_EXISTING_REVIEWED_CLAIM"):
-                continue
-            if source in neighbours and target not in neighbours:
-                endpoint, middle = source, target
-            elif target in neighbours and source not in neighbours:
-                endpoint, middle = target, source
-            else:
-                continue
-            neighbours[endpoint].add(middle)
-            if len(neighbours[endpoint]) > 128:
-                return []
+        neighbours[endpoint].add(middle)
+        if len(neighbours[endpoint]) > 128:
+            return []
+        indexed[endpoint, middle][source, target, kind].append((excerpt, row))
     common = neighbours[left] & neighbours[right]
     if len(common) > 32:
         return []
     paths = []
     for middle in sorted(common):
-        first, first_conflicts = reviewed_pair_links(rows, left, middle, year)
-        second, second_conflicts = reviewed_pair_links(rows, right, middle, year)
+        first, first_conflicts = _group_reviewed_links(indexed[left, middle], now)
+        second, second_conflicts = _group_reviewed_links(indexed[right, middle], now)
         if first and second and not (first_conflicts or second_conflicts):
             left_ids={kid for edge in first for kid in edge["claim_ids"]}
             right_ids={kid for edge in second for kid in edge["claim_ids"]}
