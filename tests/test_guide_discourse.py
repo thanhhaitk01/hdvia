@@ -2,7 +2,7 @@
 import unittest
 from copy import deepcopy
 from hashlib import sha256
-from guide_discourse import render_vivid_clause, explicit_century_anchor, order_explicit_centuries
+from guide_discourse import render_vivid_clause, explicit_century_anchor, order_explicit_centuries, render_linked_cause
 from guide_structure import guide_delivery_review, guide_request_profile
 from test_phase2_narration import answer, subject, claim
 
@@ -164,6 +164,57 @@ class GuideDiscourseTests(unittest.TestCase):
         self.assertLess(text.index(rows[3]["value"]),text.index(rows[2]["value"]))
         self.assertLess(text.index(rows[2]["value"]),text.index(rows[0]["value"]))
         self.assertFalse(any("MISMATCH" in gap for gap in guide_delivery_review(q,["script"],r)["gaps"]))
+
+    def test_exact_reviewed_two_link_cause_chain(self):
+        first="Hoạt động giao thương Bến Mẫu suy giảm vì luồng cảng bị bồi lắng nhiều năm."
+        second="Nhiều công trình gỗ được bảo tồn vì hoạt động giao thương Bến Mẫu suy giảm."
+        a={"entity_id":"qa:x","facet":"topic:09","event_year":None,"reviewed_aspects":["CAUSE"],"claim_ids":["a"]}
+        b={**a,"facet":"topic:16","claim_ids":["b"]}
+        expected=("VIVID_REVIEWED_CAUSE_CHAIN","Do hoạt động giao thương Bến Mẫu suy giảm, nhiều công trình gỗ được bảo tồn.")
+        self.assertEqual(render_linked_cause(first,second,previous_trace=a,current_trace=b),expected)
+        for changes in ({"entity_id":"qa:y"},{"event_year":1900},{"reviewed_aspects":[]},{"claim_ids":["a"]},{"valid_from":"1901-01-01"},{"facet":"topic:24"}):
+            with self.subTest(changes=changes):
+                self.assertIsNone(render_linked_cause(first,second,previous_trace=a,current_trace={**b,**changes}))
+        for altered in (second.replace("suy giảm","có thể suy giảm"),
+                        second.replace("Bến Mẫu","Bến Khác"),
+                        second.replace("suy giảm","suy giảm năm 1900"),
+                        second.replace("hoạt động giao thương Bến Mẫu suy giảm","điều đó đã xảy ra nhiều năm"),
+                        second.replace("suy giảm","không suy giảm")):
+            self.assertIsNone(render_linked_cause(first,altered,previous_trace=a,current_trace=b))
+        self.assertIsNone(render_linked_cause(second,first,previous_trace=b,current_trace=a))
+        self.assertIsNone(render_linked_cause(first,second,previous_trace=a,current_trace=b,output_format="ARTICLE"))
+
+    def test_runtime_causal_chain_validity_and_tamper(self):
+        place=subject("chain","Bến Mẫu")
+        first="Hoạt động giao thương Bến Mẫu suy giảm vì luồng cảng bị bồi lắng nhiều năm."
+        second="Nhiều công trình gỗ được bảo tồn vì hoạt động giao thương Bến Mẫu suy giảm."
+        def annotated(cid,facet,raw):
+            return claim(place,cid,facet,raw,claim_slot=cid,explanation_annotations=[{"aspect":"CAUSE","target_key":cid,
+                 "request_keys":["nguyên nhân"],"excerpt":raw,"review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}])
+        rows=[annotated("a","topic:09",first),annotated("b","topic:16",second)]
+        q="Soạn lời thuyết minh sinh động tại điểm về lịch sử và di sản Bến Mẫu"
+        result,report=answer(q,[place],rows,via_conversation=True)
+        self.assertEqual(report["discourse_profile"]["reviewed_causal_chain_steps"],1)
+        self.assertIn("Do hoạt động giao thương Bến Mẫu suy giảm, nhiều công trình gỗ được bảo tồn.",result["answer"])
+        self.assertFalse(any("MISMATCH" in g for g in guide_delivery_review(q,["script"],result)["gaps"]))
+        for mode in ("pointer","paragraph","scope"):
+            changed=deepcopy(result)
+            trace=changed["cognition"]["guide_quality"]["rendered_claims"][1]
+            if mode=="pointer":
+                trace["causal_chain_from"]="0"*64
+            elif mode=="paragraph":
+                lines=changed["answer"].splitlines(); idx=trace["answer_line_index"]
+                lines[idx]="Do luồng cảng bồi lắng, mọi công trình gỗ được bảo tồn."
+                trace["paragraph_sha256"]=sha256(lines[idx].encode()).hexdigest()
+                changed["answer"]="\n".join(lines)
+            else:
+                for e in changed["knowledge_evidence"]:
+                    if e.get("claim_key")=="topic:16":
+                        e["valid_from"]="2020-01-01"
+            self.assertIn("SYNTHESIS_RECONSTRUCTION_MISMATCH",guide_delivery_review(q,["script"],changed)["gaps"])
+        rows[1].pop("explanation_annotations")
+        r,p=answer(q,[place],rows,via_conversation=True)
+        self.assertEqual(p["discourse_profile"]["reviewed_causal_chain_steps"],0)
 
     def test_requested_heritage_and_exclusion(self):
         place=subject("heritage","Bến Mẫu")

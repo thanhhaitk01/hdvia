@@ -116,6 +116,59 @@ def render_vivid_clause(canonical, facet, year, *, output_format="SPOKEN", revie
     return None
 
 
+# A two-link plan is only an editorial connection between two explicitly
+# reviewed causal statements. Never assert a new transitive cause A -> C.
+# Exclude vague references even when the source strings match.
+_CHAIN_VAGUE=re.compile(r"\b(?:điều này|điều đó|việc này|việc đó|nơi đây|nơi đó|họ|nó|như vậy|từ đó|khi đó|sau đó|lúc ấy)\b",re.I)
+_CHAIN_COMMON_START=("vai trò ","hoạt động ","quá trình ","việc ","sự ","nhiều ","một số ","các ","những ","ngôi nhà ")
+
+def _causal_parts(text, facet, year, roles):
+    if not isinstance(text,str):
+        return None
+    compiled=render_vivid_clause(text,facet,year,reviewed_aspects=roles)
+    if not compiled or compiled[0]!="VIVID_REVIEWED_CAUSE_QA" or _CHAIN_VAGUE.search(text):
+        return None
+    match=_CAUSAL.fullmatch(" ".join(text.split()))
+    if not match:
+        return None
+    effect,reason=match.group("effect","reason")
+    if len(effect.split())<5 or len(reason.split())<5:
+        return None
+    return effect,reason
+
+def render_linked_cause(previous, current, *, previous_trace, current_trace, output_format="SPOKEN"):
+    """Link adjacent selected clauses only on an identical explicit pivot.
+
+    Both source assertions survive. Matching text is not an equivalence
+    algorithm, proof of truth or permission to make a transitive claim.
+    """
+    if output_format!="SPOKEN" or not isinstance(previous_trace,dict) or not isinstance(current_trace,dict):
+        return None
+    a,b=previous_trace,current_trace
+    if (not a.get("entity_id") or a.get("entity_id")!=b.get("entity_id")
+            or a.get("event_year") is not None or b.get("event_year") is not None
+            or a.get("valid_from") or b.get("valid_from")
+            or not isinstance(a.get("claim_ids"),list) or not isinstance(b.get("claim_ids"),list)
+            or not a["claim_ids"] or not b["claim_ids"]
+            or any(not isinstance(x,str) or not x for x in a["claim_ids"]+b["claim_ids"])
+            or set(a["claim_ids"]) & set(b["claim_ids"])):
+        return None
+    left=_causal_parts(previous,a.get("facet"),a.get("event_year"),a.get("reviewed_aspects",[]))
+    right=_causal_parts(current,b.get("facet"),b.get("event_year"),b.get("reviewed_aspects",[]))
+    if not left or not right:
+        return None
+    pivot,earlier_reason=left
+    effect,reason=right
+    # Only initial capitalization may differ. Do not strip dates, words,
+    # particles, or Vietnamese accents; reject loops and dangling references.
+    normal=lambda value:value[0].casefold()+value[1:]
+    if (normal(pivot)!=normal(reason) or not pivot.casefold().startswith(_CHAIN_COMMON_START)
+            or normal(effect) in {normal(pivot),normal(earlier_reason)}):
+        return None
+    subject=normal(effect) if effect.casefold().startswith(_CHAIN_COMMON_START) else effect
+    return "VIVID_REVIEWED_CAUSE_CHAIN",f"Do {normal(reason)}, {subject}."
+
+
 def discourse_profile(traces):
     """Count observable evidence structure, not semantic/human scores."""
     roles={"CAUSE":0,"PROCESS":0,"SIGNIFICANCE":0}
@@ -130,6 +183,7 @@ def discourse_profile(traces):
             operations[operation]=operations.get(operation,0)+1
     return {"policy":POLICY,"explicit_reconstructions":sum(operations.values()),
             "operations":operations,"reviewed_role_counts":roles,
+            "reviewed_causal_chain_steps":operations.get("VIVID_REVIEWED_CAUSE_CHAIN",0),
             "unrepresented_reviewed_roles":[role for role,count in roles.items() if not count],
             "semantic_quality_verified":False,"human_review_required":True}
 

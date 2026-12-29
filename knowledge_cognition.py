@@ -11,7 +11,7 @@ from knowledge_claims import has_public_evidence
 from heritage_scope import elapsed_years, heritage_plan, historical_assertion, inscription_fact
 from response_structure import build_response_structure, editorial_review
 from guide_composition import render_guide_clause
-from guide_discourse import render_vivid_clause, discourse_profile, order_explicit_centuries
+from guide_discourse import render_vivid_clause, discourse_profile, order_explicit_centuries, render_linked_cause
 from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, TOPIC_EXCLUSION,
                           explicit_causal_request, explicit_focus_gap, focus_gap_notice,
                           direct_food_pair_request, food_serving_request, mark_food_requirements, required_food_checks,
@@ -1633,6 +1633,8 @@ def build_guide_narrative(plan, sections):
                    "content_class":content_class,
                    "claim_ids":list(dict.fromkeys(cid for cid in fact.get("claim_ids",[]) if isinstance(cid,str) and cid)),
                    "value_sha256":sha256(value.encode("utf-8")).hexdigest()}
+            if fact.get("valid_from"):
+                trace["valid_from"]=fact["valid_from"]
             roles=fact.get("reviewed_aspects")
             if isinstance(roles,list):
                 roles=[role for role in ("CAUSE","PROCESS","SIGNIFICANCE") if role in roles]
@@ -1811,6 +1813,7 @@ def build_guide_narrative(plan, sections):
     last_subject=last_facet=None
     last_label=None
     last_year=None
+    last_rendered_row=None
     used_cues=set()
     for i,row in enumerate(candidates):
         if i not in selected:
@@ -1829,6 +1832,7 @@ def build_guide_narrative(plan, sections):
             last_subject=subject
             last_facet=None
             last_year=None
+            last_rendered_row=None
         transition=row["transition"] if facet!=last_facet else ""
         if facet == last_facet and row["trace"]["content_class"] == "FOLKLORE":
             transition = LEGEND_LABEL
@@ -1873,7 +1877,18 @@ def build_guide_narrative(plan, sections):
         # now reconstructed from the preceding *rendered* topic, not data
         # guessed about the site. It has its own duration and trace.
         vivid_bridge=None
-        if (style=="VIVID" and not short_spoken and not transition and not cue
+        chained=None
+        if (style=="VIVID" and last_rendered_row is not None and not transition and not cue
+                and row["trace"].get("composition_operation")=="VIVID_REVIEWED_CAUSE_QA"):
+            chained=render_linked_cause(last_rendered_row["key"][1],row["key"][1],
+                    previous_trace=last_rendered_row["trace"],current_trace=row["trace"],output_format=output_format)
+            if chained:
+                delta=len(chained[1].split())-len(row["sentence"].split())
+                if budget is None or used+delta<=budget:
+                    used+=delta
+                else:
+                    chained=None
+        if (not chained and style=="VIVID" and not short_spoken and not transition and not cue
                 and row["trace"].get("composition_operation","").startswith("VIVID_")
                 and facet!=last_facet):
             candidate_bridge=guide_context_bridge(last_facet,facet,audience=audience,
@@ -1884,7 +1899,7 @@ def build_guide_narrative(plan, sections):
                 used+=len(vivid_bridge.split())
                 report["vivid_compiled_bridge_count"]+=1
                 report["context_bridge_count"]+=1
-        sentence=row["sentence"]
+        sentence=chained[1] if chained else row["sentence"]
         chronological_from=None
         year=row["trace"].get("event_year")
         prefix=guide_chronology_prefix(facet,last_year,year,output_format=output_format)
@@ -1902,11 +1917,13 @@ def build_guide_narrative(plan, sections):
         # The generated answer starts with its title and a blank line,
         # followed by one paragraph and a blank line per spoken element.
         trace={**row["trace"],"answer_line_index":2+2*len(spoken),
+               **({"composition_operation":chained[0],"causal_chain_from":last_rendered_row["trace"]["value_sha256"]} if chained else {}),
                **({"interpretive_cue":cue} if cue else {}),
                **({"vivid_context_bridge":vivid_bridge} if vivid_bridge else {}),
                **({"chronology_link_from":chronological_from} if chronological_from is not None else {}),
                "paragraph_sha256":sha256(paragraph.encode("utf-8")).hexdigest()}
         spoken.append(paragraph)
+        last_rendered_row=row
         last_facet=facet
         last_year=year
         last_label=row["label"]

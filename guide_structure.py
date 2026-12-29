@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.19-structure"
+VERSION = "1.20-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -537,8 +537,28 @@ def guide_render_review(answer, report, evidence):
                 operation = trace.get("composition_operation")
                 if operation is not None:
                     from guide_composition import render_guide_clause
-                    from guide_discourse import render_vivid_clause
+                    from guide_discourse import render_vivid_clause, render_linked_cause
+                    prior=traces[trace_index-1] if trace_index else None
+                    pk=key(prior)
+                    def trusted_chain_trace(ek):
+                        if (ek not in available or not source_roles.get(ek)
+                                or not all(roles==source_roles[ek][0] for roles in source_roles[ek])
+                                or any(row.get("valid_from") for row in source_records[ek])):
+                            return None
+                        return {"entity_id":ek[0],"facet":ek[1],"claim_ids":list(ek[2]),
+                                "value_sha256":ek[3],"event_year":ek[4],"reviewed_aspects":source_roles[ek][0]}
                     def reconstruct(raw):
+                        if operation=="VIVID_REVIEWED_CAUSE_CHAIN":
+                            earlier=source_text.get(pk,[])
+                            if (report.get("style")!="VIVID" or pk is None or not earlier
+                                    or trace.get("causal_chain_from")!=pk[3] or trace.get("vivid_context_bridge") is not None
+                                    or not all(sha256(" ".join(item.split()).encode("utf-8")).hexdigest()==pk[3] for item in earlier)):
+                                return None
+                            return render_linked_cause(earlier[0],raw,
+                                previous_trace=trusted_chain_trace(pk),current_trace=trusted_chain_trace(k),
+                                output_format=report.get("format"))
+                        if trace.get("causal_chain_from") is not None:
+                            return None
                         if isinstance(operation,str) and operation.startswith("VIVID_"):
                             return (render_vivid_clause(raw,k[1],k[4],output_format=report.get("format"),
                                                        reviewed_aspects=source_roles[k][0],audience=report.get("audience"))
@@ -565,7 +585,7 @@ def guide_render_review(answer, report, evidence):
                     if not valid and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
                         gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
                 else:
-                    if trace.get("vivid_context_bridge") is not None and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
+                    if (trace.get("vivid_context_bridge") is not None or trace.get("causal_chain_from") is not None) and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
                         gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
                     valid=bool(excerpts) and all(
                         " ".join(raw.split()) in " ".join(lines[index].split())
