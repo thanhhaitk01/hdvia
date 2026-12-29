@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import Any, Dict, Iterable
 from urllib.parse import urlsplit
+import re
 
 
 def _document_key(value):
@@ -12,6 +13,21 @@ def _document_key(value):
     url = urlsplit(value)
     # Preserve path case, query order and content: no speculative alias merging.
     return (url.hostname.casefold(), url.path or "/", url.query)
+
+def _document_keys(row):
+    """Exact URL and whole-document digest are correlation signals only.
+
+    A claimed hash can reduce independence, never grant it. Do not compare
+    extracted claim text or excerpt fingerprints as if they were documents.
+    """
+    keys = {_document_key(row.get(field)) for field in ("url", "source_url")}
+    value = row.get("value")
+    for digest in (row.get("raw_document_sha256"),
+                   value.get("raw_document_sha256") if isinstance(value, dict) else None):
+        if isinstance(digest, str) and re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+            keys.add(("whole-document-sha256", digest.lower()))
+    return keys - {None}
+
 
 class SourceIndependenceEngine:
     VERSION = "2.4.2.4"
@@ -68,10 +84,7 @@ class SourceIndependenceEngine:
             family = eligible.get(str(row["source"]).strip().lower())
             if not family:
                 continue
-            for field in ("url", "source_url"):
-                key = _document_key(row.get(field))
-                if key is None:
-                    continue
+            for key in _document_keys(row):
                 previous = documents.setdefault(key, family)
                 a, b = root(previous), root(family)
                 if a != b:

@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from math import log, sqrt
 
-from knowledge_claims import has_public_evidence, latest_claims, validate_ledger_record
+from knowledge_claims import has_public_evidence, latest_claims, validate_ledger_record, explicit_topic_id
 from knowledge_recognition import normalize
 
 _STOP = frozenset("gì nào vậy sao vì tại thế như là có của ở được hay và với trong những các một cho về đến khi trên không đã từng thì này đó từ để bao nhiêu ai đâu gì".split())
@@ -116,6 +116,7 @@ class ReviewIndex:
             seen[pair] = row
             inventory.append(row)
         self._leads = {}
+        self._event_years = {}
         texts = {}
         for key, row in sorted(latest_claims(inventory).items()):
             if (row.get("publication_authorized") is not True
@@ -130,6 +131,9 @@ class ReviewIndex:
             text = (entity if isinstance(entity, str) else "")[:256] + " " + row["value"][:_MAX_TEXT]
             self._leads[key] = ReviewLead(key, row["revision"], row["entity_id"], row["topic_id"])
             texts[key] = text
+            year = row.get("event_year")
+            if type(year) is int and 1 <= year <= 9999:
+                self._event_years[key] = year
         if sum(map(len, texts.values())) > 2_000_000:
             raise ValueError("Review text inventory exceeds bound")
         self._indices = {plain: _SparseIndex(texts, plain=plain) for plain in (False, True)}
@@ -142,15 +146,27 @@ class ReviewIndex:
     def count(self):
         return len(self._leads)
 
-    def search(self, query, *, limit=5, entity_ids=None, method="hybrid"):
+    def search(self, query, *, limit=5, entity_ids=None, topic_ids=None, event_years=None, method="hybrid"):
         if (type(limit) is not int or not 1 <= limit <= 30
                 or method not in {"hybrid", "bm25", "character", "conceptual"}):
             raise ValueError("Invalid review search parameters")
         if not isinstance(query, str) or len(query) > _MAX_QUERY:
             raise ValueError("Invalid bounded review query")
+        # Context is a strict gate over reviewed metadata, not fuzzy evidence.
+        # An explicitly requested event year is not an access/as_of date.
+        if topic_ids is not None and (not isinstance(topic_ids,(set,frozenset,list,tuple))
+                or len(topic_ids)>100 or any(not explicit_topic_id(t) for t in topic_ids)):
+            raise ValueError("Invalid topic scope")
+        if event_years is not None and (not isinstance(event_years,(set,frozenset,list,tuple))
+                or len(event_years)>100 or any(type(y) is not int or not 1<=y<=9999 for y in event_years)):
+            raise ValueError("Invalid event-year scope")
         plain = normalize(query) == normalize(query, fold=True)
         eligible = (set(self._leads) if entity_ids is None else
                     {key for key, lead in self._leads.items() if lead.entity_id in entity_ids})
+        if topic_ids is not None:
+            eligible = {key for key in eligible if self._leads[key].topic_id in topic_ids}
+        if event_years is not None:
+            eligible = {key for key in eligible if self._event_years.get(key) in event_years}
         lexical, character = self._indices[plain].rankings(query, eligible, max(30, limit))
         if method == "bm25":
             result = lexical

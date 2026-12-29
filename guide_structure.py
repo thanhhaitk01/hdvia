@@ -979,6 +979,8 @@ def guide_delivery_review(query, requested, result):
     report=report if isinstance(report,dict) else {}
     gaps=[]
     source_coverage=None
+    render_gaps=None
+    target=None
     if not report:
         gaps.append("GUIDE_TRACE_MISSING")
     else:
@@ -1027,11 +1029,21 @@ def guide_delivery_review(query, requested, result):
         # The local extractive renderer cannot certify foreign-language output.
         gaps.append("OUTPUT_LANGUAGE_NOT_VERIFIED")
     synthesis_state = report.get("synthesis_state")
+    from guide_depth_plan import depth_worklist
+    # Only checked, matching, long-form evidence traces produce recovery advice.
+    # No change to grading or publication authority. QA already retains this
+    # delivery review, so the worklist travels with its original answer.
+    depth = depth_worklist(report, result.get("subjects") if isinstance(result,dict) else None,
+                           target=target, requested_topics=cognition.get("topics") or [], trace_valid=render_gaps == []
+                           and expected_format=="SPOKEN" and target==report.get("duration_target")
+                           and set(gaps) <= {"DURATION_NOT_CONFIRMED","REQUESTED_FACETS_NOT_ALL_RENDERED","NO_RENDERED_FACTS"})
     return {"state":"DELIVERY_REVIEW_REQUIRED" if gaps else "DRAFT_STRUCTURE_PRESENT",
             "expected_mode":expected_mode,"expected_format":expected_format,
             "synthesis_state": synthesis_state,
             "estimated_composed_duration_fit": report.get("duration_fit") if synthesis_state == "CONTROLLED_NARRATIVE" else None,
-            "gaps":gaps,"source_coverage":source_coverage,"independent_editorial_review_required":True,
+            "gaps":gaps,"source_coverage":source_coverage,
+            **({"depth_worklist":depth} if depth is not None else {}),
+            "independent_editorial_review_required":True,
             "actual_speaking_time_verified":False,"truth_verified":False,
             "execution_authorized":False,"publication_authorized":False}
 

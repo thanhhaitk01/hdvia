@@ -231,7 +231,7 @@ def _stage(query, topics, rows, instant):
                 pairs_shown=sum(p["delivered"] for p in probes), probes=probes)
 
 
-def _hybrid_leads(query, instant):
+def _hybrid_leads(query, instant, *, topics=()):
     """Private review pointers only; do not change scope probes or verdicts."""
     from qa.frozen_answer_scope import review_claims, stopped_review_enabled
     from qa.hybrid_review_search import ReviewIndex
@@ -243,7 +243,8 @@ def _hybrid_leads(query, instant):
     base = {"method": "BM25_PRIMARY_RRF_SHADOW", "review_only": True,
             "score_effect": False, "publication_authorized": False,
             "execution_authorized": False, "count": 0, "candidates": [],
-            "shadow_candidates": []}
+            "shadow_candidates": [], "contextual_candidates": [],
+            "contextual_method": "EXACT_SUBJECT_TOPIC_CONCEPTUAL_RRF_SHADOW"}
     if cache.get("hybrid_instant") != instant:
         try:
             index = ReviewIndex(review_claims().values(), now=instant)
@@ -278,8 +279,15 @@ def _hybrid_leads(query, instant):
     # comparison, not a promoted decision. Both are non-authoritative leads.
     candidates = pointers(index.search(query, limit=5, method="bm25"))
     shadow = pointers(index.search(query, limit=5, method="hybrid"))
+    from knowledge_claims import explicit_topic_id
+    facets = {topic for topic in topics if explicit_topic_id(topic)}
+    # Do not infer a scope from rank, or silently fall back to another ID.
+    contextual = (pointers(index.search(query, limit=5, entity_ids={subject},
+                                       topic_ids=facets, method="conceptual"))
+                  if subject is not None and facets and not recognition.get("unresolved_geographic_mentions") else [])
     return dict(base, availability="REVIEW_ONLY", count=len(candidates),
-                candidates=candidates, shadow_candidates=shadow)
+                candidates=candidates, shadow_candidates=shadow,
+                contextual_candidates=contextual)
 
 
 def diagnose(query, layer, audit, rows, instant):
@@ -310,7 +318,7 @@ def diagnose(query, layer, audit, rows, instant):
     result = dict(info, stage=stage)
     if stage in {"CANDIDATE_NOT_SHOWN", "NO_CANDIDATE", "MISSING_CONTEXT",
                  "DETAIL_GAP", "ANSWER_REVIEW"}:
-        leads = _hybrid_leads(query, instant)
+        leads = _hybrid_leads(query, instant, topics=info.get("requested_topics") or audit["topics"])
         if leads is not None:
             result["review_leads"] = leads
     return result
