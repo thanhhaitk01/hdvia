@@ -92,11 +92,63 @@ def _domestic_decision_year(row, request):
     return issued.year if issued <= date.today() and issued.year == row['event_year'] else False
 
 
+def _construction_and_alias_year(row, request):
+    """Read an active-voice construction date only in a bound compound claim.
+
+    The explicit site must occur after the construction verb, not merely in
+    an unrelated citation. Require both requested assertions and the selected
+    history claim's identity, sources and revisions. Never infer a date from
+    the source timestamp.
+    """
+    if (row.get("claim_key") != "topic:12" or not row.get("source_urls")
+            or not row.get("claim_revisions") or not isinstance(row.get("subject"), str)):
+        return False
+    title = re.fullmatch(r"(?P<site>[a-z ]{2,100}) xay nam nao va con co ten goi nao khac", request)
+    if not title:
+        return False
+    site = title["site"]
+    subject = normalize(row["subject"], fold=True)
+    if not subject or not re.search(r"(?<!\w)" + re.escape(subject) + r"(?!\w)", site):
+        return False
+    raw = row.get("fact")
+    if not isinstance(raw, str) or re.search(r"[?!;\n]", raw):
+        return False
+    # The renderer appends this bounded scope label to verified evidence.
+    # It is metadata, not the location, action, or date being verified.
+    raw = re.sub(r" \(phạm vi: [^()\n.!?;]+\)\.$", "", raw.strip())
+    # The renderer may prefix the typed event_year. It must agree with
+    # both the metadata and the explicitly stated year inside the assertion.
+    typed_prefix = re.match(r"([1-9]\d{2,3}): ", raw)
+    if typed_prefix:
+        if type(row.get("event_year")) is not int or int(typed_prefix[1]) != row["event_year"]:
+            return False
+        raw = raw[typed_prefix.end():]
+    sentences = re.split(r"\.\s+", raw.removesuffix("."))
+    if len(sentences) != 2:
+        return False
+    first, second = (normalize(x, fold=True) for x in sentences)
+    unqualified = r"(?: (?:o|tai) [a-z ]{2,50})?" if site == subject else ""
+    match = re.fullmatch(
+        rf"[a-z ]{{2,80}} cho xay {re.escape(site)}{unqualified} (?:vao )?nam (?P<year>[1-9]\d{{2,3}})", first)
+    alias = re.fullmatch(
+        r"(?P<name>[a-z ]{2,100}) la mot ten goi khac cua (?:kinh thanh|di tich|cong trinh) nay", second)
+    if (not match or not alias or alias["name"] == site
+            or re.search(r"\b(?:chua|khong|co the|du kien|hoac|nghi la)\b", first+" "+second)):
+        return False
+    year = int(match["year"])
+    if year > date.today().year or row.get("event_year") not in (None, year):
+        return False
+    return str(year)
+
+
+
 def _supported(row, field, request):
     fact = row.get('fact')
     if not isinstance(fact, str):
         return False
     if field == 'national_rank_date' and (year := _domestic_decision_year(row, request)):
+        return year
+    if field == 'construction_date' and (year := _construction_and_alias_year(row, request)):
         return year
     marker = _FIELDS[field][1]
     sentences = re.split(r'(?<=[.!?;])\s+|\n+', fact)

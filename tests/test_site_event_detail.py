@@ -51,7 +51,30 @@ STABLE_EXAMPLES = (
      "Trước nhà cổ Mẫu ở Hội An, hai cầu thang hình vòng cung dẫn từ sân lên gian giữa.",
      "topic:27", "DESTINATION", "dst:hoi-an", "Hội An"),
 )
-EXAMPLES = EXAMPLES + STABLE_EXAMPLES
+HISTORY_CRAFT_EXAMPLES = (
+    ("Công trình Mẫu Huế xây năm nào và còn có tên gọi nào khác?",
+     "Ông Mẫu cho xây Công trình Mẫu Huế vào năm 1901. Nhà A là một tên gọi khác của công trình này.",
+     "topic:12", "HISTORY", "dst:hue", "Huế"),
+    ("Tên núi Mẫu ở Hội An gắn với vị vua nào?",
+     "Tên núi Mẫu ở Hội An gắn với bài thơ của vua Mẫu được khắc trên vách núi năm 1901.",
+     "topic:12", "HISTORY", "dst:hoi-an", "Hội An"),
+    ("Núi Mẫu ở Huế gắn với sự kiện gì của Ông Mẫu?",
+     "Năm 1901, Ông Mẫu lên ngôi Hoàng đế ở núi Mẫu tại Huế và lấy niên hiệu A.",
+     "topic:12", "HISTORY", "dst:hue", "Huế"),
+    ("Nhà Mẫu Đà Nẵng được lập vào thời gian nào và để làm gì?",
+     "Nhóm Mẫu lập Nhà Mẫu Đà Nẵng trong giai đoạn 1901–1902 để làm nơi hội họp.",
+     "topic:12", "HISTORY", "dst:da-nang", "Đà Nẵng"),
+    ("Người Mẫu giữ vai trò gì khi Hội Mẫu thành lập ở Huế?",
+     "Khi Hội Mẫu được thành lập ở Huế ngày 15/05/1901, Người Mẫu là hội trưởng.",
+     "topic:12", "HISTORY", "dst:hue", "Huế"),
+    ("Tờ báo nào từng được làm bí mật ngay trong Nhà Mẫu Hội An?",
+     "Từ tháng 5/1901, nhóm Mẫu bị giam tại Nhà Mẫu Hội An bí mật xuất bản báo Mẫu.",
+     "topic:12", "HISTORY", "dst:hoi-an", "Hội An"),
+    ("Hương Mẫu ở Huế có mùi thơm đặc trưng từ đâu?",
+     "Hương Mẫu ở Huế có mùi thơm từ hỗn hợp thảo mộc, trong đó có lá A.",
+     "topic:25", "CULTURE", "dst:hue", "Huế"),
+)
+EXAMPLES = EXAMPLES + STABLE_EXAMPLES + HISTORY_CRAFT_EXAMPLES
 
 
 def example_row(case):
@@ -160,6 +183,50 @@ class SiteEventDetailTests(unittest.TestCase):
                 self.assertFalse(supports_site_detail(dict(row, value=row["value"].replace(old, new)), job))
                 self.assertFalse(supports_site_detail(dict(row, event_year=2026), job))
                 self.assertFalse(supports_site_detail(dict(row, value=row["value"] + " Có thể."), job))
+
+    def test_historical_and_craft_claims_reject_missing_or_inconsistent_fields(self):
+        alterations = (
+            ("Nhà A là một tên gọi khác của công trình này.", "Nhà A."),
+            ("vua Mẫu", "người Mẫu"),
+            ("Ông Mẫu lên ngôi", "Ông Khác lên ngôi"),
+            ("1901–1902", "1902–1901"),
+            ("15/05/1901", "31/02/1901"),
+            ("tháng 5/1901", "tháng 15/1901"),
+            ("có mùi thơm từ hỗn hợp thảo mộc", "có giá bán"),
+        )
+        for case, (old, new) in zip(HISTORY_CRAFT_EXAMPLES, alterations):
+            row = example_row(case)
+            job, = site_detail_plan(case[0], recognize(case[0]))["jobs"]
+            with self.subTest(query=case[0]):
+                self.assertIn(old, row["value"])
+                self.assertFalse(supports_site_detail(dict(row,value=row["value"].replace(old,new)),job))
+                self.assertFalse(supports_site_detail(dict(row,event_year=2999),job))
+                if "1901" in row["value"]:
+                    self.assertFalse(supports_site_detail(dict(row,value=row["value"].replace("1901","2999")),job))
+
+    def test_independent_construction_date_requires_an_active_site_bound_assertion(self):
+        from answer_requirements import requested_details, unsupported_details
+
+        question, fact, *_ = HISTORY_CRAFT_EXAMPLES[0]
+        req = requested_details(question)
+        row = dict(status="VERIFIED", subject="Huế", claim_key="topic:12",
+                   source_urls=["https://example.invalid/source"],
+                   claim_revisions=[{"knowledge_id": "mock", "revision": 1}],
+                   fact=fact + " (phạm vi: Fictional test fixture).")
+        self.assertEqual(unsupported_details(req, [row]), [])
+        self.assertEqual(unsupported_details(req, [dict(row, event_year=1901, fact="1901: " + row["fact"])]), [])
+        for change in (
+            {"event_year": 1902, "fact": "1902: " + row["fact"]},
+            {"event_year": 1901, "fact": "1902: " + row["fact"]},
+            {"fact": fact.replace("Công trình Mẫu Huế", "Công trình Khác Huế")},
+            {"fact": fact.replace("năm 1901", "năm 2999")},
+            {"fact": fact.split(".")[0] + "."},
+            {"fact": fact.replace("vào năm 1901", "vào năm 1901 và năm 1902")},
+            {"source_urls": []}, {"claim_revisions": []},
+            {"claim_key": "topic:16"}, {"event_year": 1902},
+        ):
+            with self.subTest(change=change):
+                self.assertEqual(unsupported_details(req, [dict(row, **change)]), ["thời điểm xây dựng"])
 
     def test_real_planner_and_synthesizer_without_warehouse(self):
         from knowledge_cognition import plan_query, _synthesize_facets

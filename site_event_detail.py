@@ -53,6 +53,18 @@ _STAIR_SHAPE = re.compile(
     rf"từ sân (?P<site>nhà cổ {_NAME}) (?:ở|tại) (?P<local>{_NAME}) "
     r"lối thang chính dẫn lên nhà có hình gì")
 
+_FOUNDING_ALIAS = re.compile(rf"(?P<site>{_NAME}) xây năm nào và còn có tên gọi nào khác")
+_MONARCH_LINK = re.compile(
+    rf"tên (?P<site>núi {_NAME}) (?:ở|tại) (?P<local>{_NAME}) gắn với vị vua nào")
+_PERSON_EVENT = re.compile(
+    rf"(?P<site>núi {_NAME}) (?:ở|tại) (?P<local>{_NAME}) gắn với sự kiện gì của (?P<person>{_NAME})")
+_FOUNDING_PURPOSE = re.compile(rf"(?P<site>{_NAME}) được lập vào thời gian nào và để làm gì")
+_FOUNDING_ROLE = re.compile(
+    rf"(?P<person>{_NAME}) giữ vai trò gì khi (?P<site>{_NAME}) thành lập (?:ở|tại) (?P<local>{_NAME})")
+_HISTORICAL_PRESS = re.compile(rf"tờ báo nào từng được làm bí mật ngay trong (?P<site>{_NAME})")
+_SCENT_MATERIAL = re.compile(
+    rf"(?P<site>hương {_NAME}) (?:ở|tại) (?P<local>{_NAME}) có mùi thơm đặc trưng từ đâu")
+
 
 def _contains(text, name):
     return bool(name and re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text))
@@ -89,7 +101,14 @@ def site_detail_plan(query, recognition):
             ("TEMPLE_RIVER", _TEMPLE_RIVER, "topic:01", "GEOGRAPHY", "tên chùa và dòng sông"),
             ("ASCENDING_TEMPLES", _ASCENDING_TEMPLES, "topic:01", "GEOGRAPHY", "thứ tự các đền"),
             ("ENTRANCE_BRIDGE", _ENTRANCE_BRIDGE, "topic:27", "ARCHITECTURE", "tên cầu dẫn vào chính điện"),
-            ("STAIR_SHAPE", _STAIR_SHAPE, "topic:27", "ARCHITECTURE", "hình dáng cầu thang")):
+            ("STAIR_SHAPE", _STAIR_SHAPE, "topic:27", "ARCHITECTURE", "hình dáng cầu thang"),
+            ("FOUNDING_ALIAS", _FOUNDING_ALIAS, "topic:12", "HISTORY", "năm xây dựng và tên gọi khác"),
+            ("MONARCH_LINK", _MONARCH_LINK, "topic:12", "HISTORY", "vị vua gắn với tên địa danh"),
+            ("PERSON_EVENT", _PERSON_EVENT, "topic:12", "HISTORY", "sự kiện lịch sử của nhân vật"),
+            ("FOUNDING_PURPOSE", _FOUNDING_PURPOSE, "topic:12", "HISTORY", "thời gian và mục đích thành lập"),
+            ("FOUNDING_ROLE", _FOUNDING_ROLE, "topic:12", "HISTORY", "vai trò khi tổ chức thành lập"),
+            ("HISTORICAL_PRESS", _HISTORICAL_PRESS, "topic:12", "HISTORY", "tên ấn phẩm lịch sử"),
+            ("SCENT_MATERIAL", _SCENT_MATERIAL, "topic:25", "CULTURE", "nguồn nguyên liệu tạo hương")):
         if match := pattern.fullmatch(question):
             matched = (kind, match.groupdict(), facet, intent, label)
             break
@@ -182,8 +201,69 @@ def supports_site_detail(row, job):
     # heritage format has exactly two affirmative sentences; the historical
     # event formats each have just one.
     sentences = re.split(r"\.\s+", raw.removesuffix("."))
-    if (len(sentences) != (2 if kind == "ROOM_LAYOUT" else 1)
+    if (len(sentences) != (2 if kind in {"ROOM_LAYOUT", "FOUNDING_ALIAS"} else 1)
             or any(re.search(r"[.!?;\n]", sentence) for sentence in sentences)):
+        return False
+    if kind in {"FOUNDING_ALIAS", "MONARCH_LINK", "PERSON_EVENT", "FOUNDING_PURPOSE",
+                "FOUNDING_ROLE", "HISTORICAL_PRESS", "SCENT_MATERIAL"}:
+        site = re.escape(parts["site"])
+        local = re.escape(parts.get("local", ""))
+        person = re.escape(parts.get("person", ""))
+        yr = r"[1-9][0-9]{2,3}"
+        if kind == "SCENT_MATERIAL":
+            if (row.get("domain") != "CULTURE" or row.get("event_year") is not None
+                    or row.get("event_date") is not None):
+                return False
+            return bool(re.fullmatch(
+                rf"{site} (?:ở|tại) {local} có mùi thơm từ {_NAME}(?: trong đó có {_NAME})?", value))
+        if row.get("domain") != "HISTORY":
+            return False
+        if kind == "FOUNDING_ALIAS":
+            province = normalize(job["entity"].get("province", ""))
+            suffix = (rf"(?: (?:ở|tại) {re.escape(province)})?"
+                      if province and parts["site"] == normalize(job["entity"]["name"]) else "")
+            match = re.fullmatch(
+                rf"{_NAME} cho xây {site}{suffix} (?:vào )?năm (?P<year>{yr}) "
+                rf"(?P<alias>{_NAME}) là một tên gọi khác của (?:kinh thành|di tích|công trình) này", value)
+            return bool(match and match["alias"] != parts["site"]
+                        and int(match["year"]) <= date.today().year
+                        and row.get("event_year") in (None, int(match["year"]))
+                        and not row.get("event_date"))
+        if kind == "MONARCH_LINK":
+            match = re.fullmatch(
+                rf"tên {site} (?:ở|tại) {local} gắn với bài thơ của vua {_NAME} "
+                rf"được khắc trên vách núi năm (?P<year>{yr})", value)
+            return bool(match and row.get("event_year") in (None, int(match["year"])) and int(match["year"]) <= date.today().year and not row.get("event_date"))
+        if kind == "PERSON_EVENT":
+            match = re.fullmatch(
+                rf"năm (?P<year>{yr}) {person} lên ngôi hoàng đế ở {site} (?:tại|ở) {local} "
+                rf"và lấy niên hiệu {_NAME}", value)
+            return bool(match and row.get("event_year") in (None, int(match["year"])) and int(match["year"]) <= date.today().year and not row.get("event_date"))
+        if kind == "FOUNDING_PURPOSE":
+            match = re.fullmatch(
+                rf"{_NAME} lập {site} (?:trong giai đoạn|vào năm|năm) (?P<first>{yr})"
+                rf"(?: (?P<last>{yr}))? để {_NAME}", value)
+            return bool(match and (not match["last"] or int(match["first"]) <= int(match["last"]))
+                        and int(match["last"] or match["first"]) <= date.today().year
+                        and row.get("event_year") in (None, int(match["first"])) and not row.get("event_date"))
+        if kind == "FOUNDING_ROLE":
+            match = re.fullmatch(
+                rf"khi {site} được thành lập (?:ở|tại) {local} ngày (?P<day>[0-9]{{1,2}}) "
+                rf"(?P<month>[0-9]{{1,2}}) (?P<year>{yr}) {person} là {_NAME}", value)
+            if not match:
+                return False
+            try:
+                actual = date(int(match["year"]), int(match["month"]), int(match["day"]))
+            except ValueError:
+                return False
+            return (actual < date.today() and row.get("event_year") in (None, actual.year)
+                    and row.get("event_date") in (None, actual.isoformat()))
+        if kind == "HISTORICAL_PRESS":
+            match = re.fullmatch(
+                rf"từ tháng (?P<month>[0-9]{{1,2}}) (?P<year>{yr}) {_NAME} bị giam tại {site} "
+                rf"bí mật xuất bản báo {_NAME}", value)
+            return bool(match and 1 <= int(match["month"]) <= 12
+                        and row.get("event_year") in (None, int(match["year"])) and int(match["year"]) <= date.today().year and not row.get("event_date"))
         return False
     if kind in {"RIVER_PAIR", "HILL", "RIVER_ENDPOINTS", "HERITAGE_COMPONENTS", "NAME_MEANING",
                 "TEMPLE_RIVER", "ASCENDING_TEMPLES", "ENTRANCE_BRIDGE", "STAIR_SHAPE"}:
