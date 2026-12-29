@@ -67,7 +67,7 @@ def render_vivid_clause(canonical, facet, year, *, output_format="SPOKEN", revie
         effect,reason=causal.group("effect","reason")
         if (len(effect.split())>=5 and len(reason.split())>=5
                 and _EFFECT_VERB.search(effect)):
-            if effect.startswith(("Vai trò ","Hoạt động ","Quá trình ","Việc ","Sự ","Ngôi nhà ")):
+            if effect.startswith(("Vai trò ","Hoạt động ","Quá trình ","Việc ","Sự ","Ngôi nhà ","Nhiều ","Một số ","Các ","Những ")):
                 effect=effect[0].lower()+effect[1:]
             return "VIVID_REVIEWED_CAUSE_QA",f"Vì sao {effect}? Vì {reason}."
     # Explicit temporal scope + unambiguous shared trade actor. Repeating

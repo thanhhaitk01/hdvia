@@ -911,6 +911,9 @@ def plan_query(query, recognition, primary, *, typed_view=None):
     exclusion=TOPIC_EXCLUSION.search(masked)
     excluded_text = food_exclusions if primary == "FOOD" else exclusion[1] if exclusion else ""
     excluded = _facets(excluded_text)
+    guide_topic_scope=(primary=="GUIDE_SCRIPT" or recognition.get("purpose")=="GUIDE_SCRIPT")
+    if guide_topic_scope and _phrase(excluded_text,"di sản") and "topic:16" not in excluded:
+        excluded.append("topic:16")
     if primary == "FOOD" and food_serving_request(excluded_text, culinary_context=True):
         excluded.append("topic:26/serving")
     if excluded_text and food_scope:
@@ -918,6 +921,12 @@ def plan_query(query, recognition, primary, *, typed_view=None):
     if excluded and exclusion and primary != "FOOD":
         masked=masked[:exclusion.start()].strip()
     facets=[f for f in _facets(masked) if f not in excluded]
+    # General lookup retains its narrower heritage handling. An explicit
+    # guide script asking about heritage needs the exact topic and a visible
+    # gap if evidence is absent, not an unrelated cultural paragraph.
+    if (guide_topic_scope and _phrase(masked,"di sản") and "topic:16" not in facets
+            and "topic:16" not in excluded):
+        facets.append("topic:16")
     if primary != "FOOD" and not exclusion and not excluded:
         action = recognition.get("purpose", "LOOKUP")
         year, unresolved = _time_constraint(query)
@@ -1797,6 +1806,7 @@ def build_guide_narrative(plan, sections):
             report["story_lens_included"]=True
     spoken_facets=set()
     report["context_bridge_count"]=0
+    report["vivid_compiled_bridge_count"]=0
     report["reflection_prompt_included"]=False
     last_subject=last_facet=None
     last_label=None
@@ -1858,6 +1868,22 @@ def build_guide_narrative(plan, sections):
                 transition=""
                 if bridge_applied:
                     report["context_bridge_count"]-=1
+        # Compiled claims used to suppress every transition so the audit
+        # could compare a bare sentence. A bounded rhetorical bridge is
+        # now reconstructed from the preceding *rendered* topic, not data
+        # guessed about the site. It has its own duration and trace.
+        vivid_bridge=None
+        if (style=="VIVID" and not short_spoken and not transition and not cue
+                and row["trace"].get("composition_operation","").startswith("VIVID_")
+                and facet!=last_facet):
+            candidate_bridge=guide_context_bridge(last_facet,facet,audience=audience,
+                                      style=style,output_format=output_format)
+            if candidate_bridge and (budget is None or used+len(candidate_bridge.split())<=budget):
+                vivid_bridge=candidate_bridge
+                transition=vivid_bridge
+                used+=len(vivid_bridge.split())
+                report["vivid_compiled_bridge_count"]+=1
+                report["context_bridge_count"]+=1
         sentence=row["sentence"]
         chronological_from=None
         year=row["trace"].get("event_year")
@@ -1877,6 +1903,7 @@ def build_guide_narrative(plan, sections):
         # followed by one paragraph and a blank line per spoken element.
         trace={**row["trace"],"answer_line_index":2+2*len(spoken),
                **({"interpretive_cue":cue} if cue else {}),
+               **({"vivid_context_bridge":vivid_bridge} if vivid_bridge else {}),
                **({"chronology_link_from":chronological_from} if chronological_from is not None else {}),
                "paragraph_sha256":sha256(paragraph.encode("utf-8")).hexdigest()}
         spoken.append(paragraph)

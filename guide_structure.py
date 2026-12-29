@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.18-structure"
+VERSION = "1.19-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -279,6 +279,7 @@ def guide_context_bridge(previous_facet, facet, *, audience="GENERAL", style="ST
         return None
     pair=(previous_facet.split("/",1)[0],facet.split("/",1)[0])
     bridges={
+        ("topic:09","topic:16"):"Từ bối cảnh lịch sử, hãy chuyển sang chủ đề di sản.",
         ("topic:09","topic:27"):"Sau bối cảnh lịch sử, hãy cùng tìm hiểu những nét kiến trúc.",
         ("topic:09","topic:18"):"Từ câu chuyện lịch sử, chúng ta chuyển sang góc nhìn văn hóa.",
         ("topic:27","topic:18"):"Bên cạnh kiến trúc, văn hóa là một phương diện đáng tìm hiểu.",
@@ -339,6 +340,10 @@ def guide_focused_opening(name, sequence, *, mode="GENERAL", audience="GENERAL",
             or mode not in {"ON_SITE","ON_COACH","GENERAL"} or not name):
         return ""
     bases=[item["facet"].split("/",1)[0] for item in sequence]
+    if bases[:3]==["topic:09","topic:16","topic:27"]:
+        # Introduce a short concrete thematic route only if each topic was
+        # actually selected. Do not enumerate every label twice.
+        return f"Thưa quý khách, hãy bắt đầu câu chuyện về {name} từ lịch sử, rồi tìm hiểu di sản qua những nét kiến trúc trong tư liệu."
     if bases[:2]!=["topic:09","topic:27"]:
         return ""
     labels=list(dict.fromkeys(item["label"].strip().lower() for item in sequence[2:]
@@ -504,7 +509,8 @@ def guide_render_review(answer, report, evidence):
     lines=answer.splitlines()
     previous=-1
     rendered=set()
-    for trace in traces:
+    vivid_bridge_count=0
+    for trace_index,trace in enumerate(traces):
         k=key(trace)
         if k is None or k not in available:
             if "RENDER_EVIDENCE_MISMATCH" not in gaps:
@@ -539,12 +545,28 @@ def guide_render_review(answer, report, evidence):
                                     if report.get("style")=="VIVID" and source_roles.get(k)
                                     and all(roles==source_roles[k][0] for roles in source_roles[k]) else None)
                         return render_guide_clause(raw,k[1],k[4])
-                    valid = bool(excerpts) and all(
+                    bridge=trace.get("vivid_context_bridge")
+                    expected_bridge=None
+                    if bridge is not None and trace_index>0 and isinstance(traces[trace_index-1],dict):
+                        prior=traces[trace_index-1]
+                        if (prior.get("entity_id")==k[0] and isinstance(prior.get("facet"),str)
+                                and isinstance(operation,str) and operation.startswith("VIVID_")
+                                and report.get("style")=="VIVID"):
+                            expected_bridge=guide_context_bridge(prior.get("facet"),k[1],
+                                audience=report.get("audience"),style=report.get("style"),output_format=report.get("format"))
+                    valid_bridge=(bridge is None or (isinstance(bridge,str) and bridge==expected_bridge
+                                  and lines[index].startswith(bridge+" ")))
+                    if bridge is not None and valid_bridge:
+                        vivid_bridge_count+=1
+                    display=lines[index][len(bridge)+1:] if bridge is not None and valid_bridge else lines[index]
+                    valid = valid_bridge and bool(excerpts) and all(
                         sha256(" ".join(raw.split()).encode("utf-8")).hexdigest() == k[3]
-                        and reconstruct(raw) == (operation, lines[index]) for raw in excerpts)
+                        and reconstruct(raw) == (operation, display) for raw in excerpts)
                     if not valid and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
                         gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
                 else:
+                    if trace.get("vivid_context_bridge") is not None and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
+                        gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
                     valid=bool(excerpts) and all(
                         " ".join(raw.split()) in " ".join(lines[index].split())
                         and (len(raw)>=1200 or sha256(" ".join(raw.split()).encode("utf-8")).hexdigest()==k[3])
@@ -562,6 +584,9 @@ def guide_render_review(answer, report, evidence):
                                                           for raw in excerpts)):
                         if "FOLKLORE_LABEL_MISMATCH" not in gaps:
                             gaps.append("FOLKLORE_LABEL_MISMATCH")
+    if ("vivid_compiled_bridge_count" in report or any(isinstance(t,dict) and "vivid_context_bridge" in t for t in traces)):
+        if report.get("vivid_compiled_bridge_count")!=vivid_bridge_count:
+            gaps.append("VIVID_BRIDGE_COUNT_MISMATCH")
     if "discourse_profile" in report:
         from guide_discourse import discourse_profile
         if (any(not isinstance(t,dict) for t in traces)

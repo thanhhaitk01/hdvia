@@ -165,6 +165,43 @@ class GuideDiscourseTests(unittest.TestCase):
         self.assertLess(text.index(rows[2]["value"]),text.index(rows[0]["value"]))
         self.assertFalse(any("MISMATCH" in gap for gap in guide_delivery_review(q,["script"],r)["gaps"]))
 
+    def test_requested_heritage_and_exclusion(self):
+        place=subject("heritage","Bến Mẫu")
+        history=claim(place,"h","topic:09","Tư liệu mẫu ghi nhận hoạt động trao đổi hàng hóa.")
+        heritage=claim(place,"b","topic:16","Nhiều công trình gỗ ở bến mẫu được bảo tồn vì việc sửa chữa được ghi nhận.")
+        q="Soạn lời thuyết minh sinh động về lịch sử và di sản Bến Mẫu"
+        r,p=answer(q,[place],[history,heritage],via_conversation=True)
+        self.assertEqual(p["requested_facets"],2)
+        self.assertEqual(p["fact_count"],2)
+        self.assertIn(heritage["value"],r["answer"])
+        r,p=answer(q,[place],[history],via_conversation=True)
+        self.assertTrue(any(x["facet"]=="topic:16" and x["reason"]=="MISSING_VERIFIED_FACT" for x in p["facet_gaps"]))
+        r,p=answer(q+"; không cần di sản",[place],[history,heritage],via_conversation=True)
+        self.assertNotIn(heritage["value"],r["answer"])
+
+    def test_compiled_bridge_reconstructed_and_rejects_tampering(self):
+        place=subject("bridge","Bến Mẫu")
+        raw="Nhiều công trình gỗ ở bến mẫu được bảo tồn vì việc sửa chữa được ghi nhận."
+        heritage=claim(place,"b","topic:16",raw,explanation_annotations=[{"aspect":"CAUSE","target_key":"conservation",
+            "request_keys":["bảo tồn"],"excerpt":raw,"review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}])
+        history=claim(place,"h","topic:09","Bến Mẫu là thương cảng hoạt động mạnh trong giai đoạn từ thế kỷ XV đến XIX; giao lưu với nhiều vùng.")
+        q="Soạn lời thuyết minh sinh động tại điểm về lịch sử và di sản Bến Mẫu"
+        r,p=answer(q,[place],[history,heritage],via_conversation=True)
+        self.assertEqual(p["vivid_compiled_bridge_count"],1)
+        self.assertIn("Vì sao nhiều công trình gỗ",r["answer"])
+        self.assertFalse(any("MISMATCH" in g for g in guide_delivery_review(q,["script"],r)["gaps"]))
+        changed=deepcopy(r)
+        trace=changed["cognition"]["guide_quality"]["rendered_claims"][1]
+        lines=changed["answer"].splitlines()
+        index=trace["answer_line_index"]
+        bridge=trace["vivid_context_bridge"]
+        forged="Do thương cảng suy tàn, mọi nhà gỗ đều được giữ nguyên."
+        lines[index]=lines[index].replace(bridge,forged)
+        trace["vivid_context_bridge"]=forged
+        trace["paragraph_sha256"]=sha256(lines[index].encode()).hexdigest()
+        changed["answer"]="\n".join(lines)
+        self.assertIn("SYNTHESIS_RECONSTRUCTION_MISMATCH",guide_delivery_review(q,["script"],changed)["gaps"])
+
     def test_default_style_and_unreviewed_roles_not_enriched(self):
         place=subject("ordinary","Bến Mẫu")
         text="Nhà phố có kết cấu gỗ và mái ngói; đây là những chi tiết được ghi lại."
