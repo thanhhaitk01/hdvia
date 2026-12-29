@@ -11,7 +11,7 @@ from knowledge_claims import has_public_evidence
 from heritage_scope import elapsed_years, heritage_plan, historical_assertion, inscription_fact
 from response_structure import build_response_structure, editorial_review
 from guide_composition import render_guide_clause
-from guide_discourse import render_vivid_clause, discourse_profile, order_explicit_centuries, render_linked_cause
+from guide_discourse import render_vivid_clause, discourse_profile, order_explicit_centuries, render_linked_cause, plan_reviewed_causal_order
 from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, TOPIC_EXCLUSION,
                           explicit_causal_request, explicit_focus_gap, focus_gap_notice,
                           direct_food_pair_request, food_serving_request, mark_food_requirements, required_food_checks,
@@ -1758,6 +1758,14 @@ def build_guide_narrative(plan, sections):
     else:
         for i in range(len(candidates)):
             admit(i)
+    delivery_order=list(range(len(candidates)))
+    if style=="VIVID" and output_format=="SPOKEN":
+        planned,ordering=plan_reviewed_causal_order(candidates,selected)
+        # Keep unselected indices in their original slots for the existing
+        # duration-omission accounting. Selected indices alone are reordered.
+        for slot,i in zip(sorted(selected),planned):
+            delivery_order[slot]=i
+        report["causal_ordering"]=ordering
     report["duration_selection_policy"]="FACET_COVERAGE_FIRST" if budget is not None else "ALL_DISTINCT_FACTS"
     report["coverage_anchor_policy"] = coverage_anchor_policy
     report["detail_allocation_policy"]=detail_policy if budget is not None else "ALL_DISTINCT_FACTS"
@@ -1815,7 +1823,8 @@ def build_guide_narrative(plan, sections):
     last_year=None
     last_rendered_row=None
     used_cues=set()
-    for i,row in enumerate(candidates):
+    for i in delivery_order:
+        row=candidates[i]
         if i not in selected:
             if budget is not None and row["key"] not in seen:
                 report["omitted_for_duration"]+=1

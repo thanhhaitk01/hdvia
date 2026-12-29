@@ -2,7 +2,7 @@
 import unittest
 from copy import deepcopy
 from hashlib import sha256
-from guide_discourse import render_vivid_clause, explicit_century_anchor, order_explicit_centuries, render_linked_cause
+from guide_discourse import render_vivid_clause, explicit_century_anchor, order_explicit_centuries, render_linked_cause, plan_reviewed_causal_order
 from guide_structure import guide_delivery_review, guide_request_profile
 from test_phase2_narration import answer, subject, claim
 
@@ -215,6 +215,51 @@ class GuideDiscourseTests(unittest.TestCase):
         rows[1].pop("explanation_annotations")
         r,p=answer(q,[place],rows,via_conversation=True)
         self.assertEqual(p["discourse_profile"]["reviewed_causal_chain_steps"],0)
+
+    def test_content_planning_three_links_and_scope_barriers(self):
+        first="Hoạt động giao thương Bến Mẫu suy giảm vì luồng cảng bị bồi lắng nhiều năm."
+        second="Sự phát triển dịch vụ Bến Mẫu thu hẹp vì hoạt động giao thương Bến Mẫu suy giảm."
+        third="Nhiều công trình gỗ Bến Mẫu được bảo tồn vì sự phát triển dịch vụ Bến Mẫu thu hẹp."
+        def row(index,raw,facet="topic:09",entity="qa:x",year=None):
+            return {"subject":(entity,"Bến Mẫu"),"facet":facet,"key":(entity,raw,year,"REVIEWED_EVIDENCE"),
+                    "trace":{"entity_id":entity,"facet":facet,"event_year":year,"claim_ids":[str(index)],"reviewed_aspects":["CAUSE"],
+                             "composition_operation":"VIVID_REVIEWED_CAUSE_QA"}}
+        rows=[row(0,third),row(1,second),row(2,first)]
+        order,p=plan_reviewed_causal_order(rows,{0,1,2})
+        self.assertEqual(order,[2,1,0])
+        self.assertEqual((p["linear_components"],p["longest_path_claims"],p["moved_claims"]),(1,3,2))
+        # No cross-facet, cross-entity, date barrier or unselected premise.
+        for changed in ([rows[0],row(1,second,facet="topic:16"),rows[2]],
+                        [rows[0],row(1,second,entity="qa:y"),rows[2]],
+                        [rows[0],row(1,second,year=1888),rows[2]],
+                        [rows[0],row(1,second.replace("Bến Mẫu thu hẹp","Bến Mẫu thu hẹp năm 1888")),rows[2]]):
+            self.assertEqual(plan_reviewed_causal_order(changed,{0,1,2})[0],[0,1,2])
+        self.assertEqual(plan_reviewed_causal_order(rows,{0,2})[0],[0,2])
+        branch=row(3,"Nhiều hoạt động buôn bán Bến Mẫu thu hẹp vì hoạt động giao thương Bến Mẫu suy giảm.")
+        order,p=plan_reviewed_causal_order(rows+[branch],{0,1,2,3})
+        self.assertEqual(order,[0,1,2,3]);self.assertEqual(p["ambiguous_components"],1)
+        cycle=[row(0,first.replace("luồng cảng bị bồi lắng nhiều năm","nhiều công trình gỗ Bến Mẫu được bảo tồn")),rows[1],row(2,third)]
+        order,p=plan_reviewed_causal_order(cycle,{0,1,2})
+        self.assertEqual(order,[0,1,2]);self.assertEqual(p["ambiguous_components"],1)
+        large=[row(i,first) for i in range(33)]
+        self.assertEqual(plan_reviewed_causal_order(large,set(range(33)))[1]["bounded_fallback_runs"],1)
+
+    def test_runtime_content_planning_reversed_three_claims(self):
+        place=subject("contentplan","Bến Mẫu")
+        first="Hoạt động giao thương Bến Mẫu suy giảm vì luồng cảng bị bồi lắng nhiều năm."
+        second="Sự phát triển dịch vụ Bến Mẫu thu hẹp vì hoạt động giao thương Bến Mẫu suy giảm."
+        third="Nhiều công trình gỗ Bến Mẫu được bảo tồn vì sự phát triển dịch vụ Bến Mẫu thu hẹp."
+        rows=[]
+        for cid,raw in (("a-third",third),("b-second",second),("c-first",first)):
+            rows.append(claim(place,cid,"topic:09",raw,claim_slot=cid,explanation_annotations=[{"aspect":"CAUSE","target_key":cid,
+                       "request_keys":["nguyên nhân"],"excerpt":raw,"review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}]))
+        q="Soạn lời thuyết minh sinh động tại điểm về lịch sử Bến Mẫu"
+        r,p=answer(q,[place],rows,via_conversation=True)
+        self.assertEqual(p["causal_ordering"]["longest_path_claims"],3)
+        self.assertEqual(p["discourse_profile"]["reviewed_causal_chain_steps"],2)
+        self.assertEqual(p["fact_count"],3)
+        self.assertEqual([row["claim_ids"][0] for row in p["rendered_claims"]],["qa:c-first","qa:b-second","qa:a-third"])
+        self.assertFalse(any("MISMATCH" in g for g in guide_delivery_review(q,["script"],r)["gaps"]))
 
     def test_requested_heritage_and_exclusion(self):
         place=subject("heritage","Bến Mẫu")

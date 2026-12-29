@@ -169,6 +169,114 @@ def render_linked_cause(previous, current, *, previous_trace, current_trace, out
     return "VIVID_REVIEWED_CAUSE_CHAIN",f"Do {normal(reason)}, {subject}."
 
 
+# Planning and realization are separate. Only a bounded contiguous run of
+# undated, same-facet, same-entity reviewed causal clauses may be reordered.
+# A non-causal/dated statement, an explicit historical period or a scope
+# boundary is an immovable barrier, even if a later clause shares words.
+CAUSAL_PLANNING_POLICY="EXACT_PIVOT_LINEAR_PATH_V1"
+MAX_CAUSAL_PLAN_RUN=32
+_PLAN_TIME=re.compile(r"\b(?:thế kỷ|năm\s+\d+|triều|thời kỳ|thời đại|dưới thời|"
+                      r"trước khi|sau khi|vào lúc|kể từ|cho đến|đầu năm|cuối năm|"
+                      r"trước đó|sau đó|lúc đó|đương thời)\b|\b\d{3,4}\b",re.I)
+
+def plan_reviewed_causal_order(candidates, selected):
+    """Stable, bounded directed-path ordering for selected evidence only.
+
+    Vertices are existing reviewed propositions. An edge is allowed only
+    when render_linked_cause independently validates the exact intermediate.
+    Ambiguous branching or cyclic components remain in their original order.
+    Unrelated selected statements keep their original relative order. Return
+    indices and diagnostic counts, never a new assertion or inferred conclusion.
+    """
+    original=sorted(selected)
+    report={"policy":CAUSAL_PLANNING_POLICY,"linear_components":0,"longest_path_claims":0,
+            "ambiguous_components":0,"bounded_fallback_runs":0,"moved_claims":0,
+            "semantic_quality_verified":False}
+    def eligible(i):
+        row=candidates[i]; trace=row["trace"]; text=row["key"][1]
+        if (trace.get("composition_operation")!="VIVID_REVIEWED_CAUSE_QA"
+                or trace.get("valid_from") or _PLAN_TIME.search(text)):
+            return False
+        return _causal_parts(text,trace.get("facet"),trace.get("event_year"),trace.get("reviewed_aspects",[])) is not None
+
+    def plan_run(run):
+        if len(run)<2:
+            return run
+        if len(run)>MAX_CAUSAL_PLAN_RUN:
+            report["bounded_fallback_runs"]+=1
+            return run
+        # Exact normalized lookup avoids all-pairs lexical scanning.
+        from collections import defaultdict
+        effect_index=defaultdict(list); reason_index=defaultdict(list)
+        normal=lambda text:text[0].casefold()+text[1:]
+        for i in run:
+            row=candidates[i]; trace=row["trace"]
+            effect,reason=_causal_parts(row["key"][1],trace["facet"],trace.get("event_year"),trace["reviewed_aspects"])
+            effect_index[normal(effect)].append(i); reason_index[normal(reason)].append(i)
+        outgoing={i:set() for i in run}; incoming={i:set() for i in run}
+        for pivot,left in effect_index.items():
+            for i in left:
+                for j in reason_index.get(pivot,[]):
+                    if i==j:
+                        continue
+                    a,b=candidates[i],candidates[j]
+                    if render_linked_cause(a["key"][1],b["key"][1],previous_trace=a["trace"],current_trace=b["trace"]):
+                        outgoing[i].add(j); incoming[j].add(i)
+        seen=set(); groups={}
+        for i in run:
+            if i in seen:
+                continue
+            component=set(); pending=[i]
+            while pending:
+                j=pending.pop()
+                if j in component:
+                    continue
+                component.add(j); pending.extend(outgoing[j]|incoming[j])
+            seen.update(component)
+            if len(component)==1:
+                continue
+            heads=[j for j in component if not incoming[j]]
+            if (len(heads)!=1 or any(len(outgoing[j])>1 or len(incoming[j])>1 for j in component)):
+                report["ambiguous_components"]+=1
+                continue
+            path=[]; j=heads[0]
+            while j not in path:
+                path.append(j)
+                if not outgoing[j]:
+                    break
+                j=next(iter(outgoing[j]))
+            if set(path)!=component:
+                report["ambiguous_components"]+=1
+                continue
+            groups[min(component)]=path
+            report["linear_components"]+=1
+            report["longest_path_claims"]=max(report["longest_path_claims"],len(path))
+        # Do not move any other claim across a scoped barrier. Even within a
+        # run, an ambiguous component is left in place: replace only slots
+        # belonging to a unique path with its ordered claims. This allows
+        # a reversed chain to be corrected without swallowing other evidence.
+        result=list(run)
+        for path in groups.values():
+            slots=sorted(run.index(i) for i in path)
+            for slot,i in zip(slots,path):
+                result[slot]=i
+        return result
+
+    planned=[]; run=[]; scope=None
+    for i in original:
+        row=candidates[i]; current=(row["subject"],row["facet"])
+        is_eligible=eligible(i)
+        if not is_eligible or current!=scope:
+            planned.extend(plan_run(run)); run=[]
+        if is_eligible:
+            run.append(i); scope=current
+        else:
+            planned.append(i); scope=None
+    planned.extend(plan_run(run))
+    report["moved_claims"]=sum(a!=b for a,b in zip(original,planned))
+    return planned,report
+
+
 def discourse_profile(traces):
     """Count observable evidence structure, not semantic/human scores."""
     roles={"CAUSE":0,"PROCESS":0,"SIGNIFICANCE":0}
