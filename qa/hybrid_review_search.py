@@ -133,6 +133,10 @@ class ReviewIndex:
         if sum(map(len, texts.values())) > 2_000_000:
             raise ValueError("Review text inventory exceeds bound")
         self._indices = {plain: _SparseIndex(texts, plain=plain) for plain in (False, True)}
+        # Semantic families are opt-in; the existing BM25/character review
+        # paths do not pay the cost of building concept postings.
+        self._concept_texts = texts
+        self._concepts = {}
 
     @property
     def count(self):
@@ -140,7 +144,7 @@ class ReviewIndex:
 
     def search(self, query, *, limit=5, entity_ids=None, method="hybrid"):
         if (type(limit) is not int or not 1 <= limit <= 30
-                or method not in {"hybrid", "bm25", "character"}):
+                or method not in {"hybrid", "bm25", "character", "conceptual"}):
             raise ValueError("Invalid review search parameters")
         if not isinstance(query, str) or len(query) > _MAX_QUERY:
             raise ValueError("Invalid bounded review query")
@@ -154,7 +158,17 @@ class ReviewIndex:
             result = character
         else:
             scores = defaultdict(float)
-            for ranking in (lexical, character):
+            rankings=[lexical,character]
+            if method=="conceptual":
+                from semantic_relation_graph import relation_concepts
+                concepts=relation_concepts(query,plain=plain)
+                if plain not in self._concepts:
+                    self._concepts[plain]={key:relation_concepts(value,plain=plain)
+                                           for key,value in self._concept_texts.items()}
+                overlap={key:len(concepts & self._concepts[plain][key]) for key in eligible}
+                rankings.append(sorted((key for key,value in overlap.items() if value),
+                                       key=lambda key:(-overlap[key],key))[:max(30,limit)])
+            for ranking in rankings:
                 for i, key in enumerate(ranking, 1):
                     scores[key] += 1 / (60 + i)
             result = sorted(scores, key=lambda key: (-scores[key], key))

@@ -278,6 +278,26 @@ def recover_empty(query, base, recognize):
         result["cognition"]["version"]=VERSION
         result["cognition"]["synthesis"]["version"]=SYNTHESIS_VERSION
         return result
+    from semantic_relation_graph import semantic_plan, synthesize_semantic
+    from knowledge_cognition import _typed_subject_rows
+    if semantic := semantic_plan(query,recognize):
+        try:
+            _,index=_typed_index()
+            rows=_typed_subject_rows(index,(semantic["entity"]["entity_id"],))
+            result=synthesize_semantic(semantic, rows, confirm_cognition_selection)
+        except (LedgerUnavailable,ValueError,OSError,RuntimeError,TypeError,KeyError):
+            return None
+        if not result:
+            return None
+        entity=semantic["entity"]
+        result["subjects"]=[{k:entity[k] for k in ("entity_id","entity_type","name")}]
+        result["intent"]=semantic["intent"]
+        result["adaptive_route"]={"strategy":"SEMANTIC_RELATION_GRAPH","previous_status":"UNKNOWN",
+            "jobs":result["cognition"]["total"],"additional_plans":1,"new_identity_created":False}
+        result["scope_resolution"]={"state":"REVIEWED_SEMANTIC_RELATION_ONLY","new_identity_created":False}
+        result["cognition"]["version"]=VERSION
+        result["cognition"]["synthesis"]["version"]=SYNTHESIS_VERSION
+        return result
     if not (plan:=select_plan(query,recognize)):
         return None
     # An unresolved title marker or embedded title year is not permission
