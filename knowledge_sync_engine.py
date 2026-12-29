@@ -6,7 +6,7 @@ import hashlib
 import os
 import tempfile
 from typing import Any, Dict
-from knowledge_event_bus import KnowledgeEventBus, event_store_lock, read_event_rows, append_event_row, read_knowledge_events
+from knowledge_event_bus import KnowledgeEventBus, event_store_lock, read_event_rows, append_event_row, read_knowledge_events, event_digest
 
 class KnowledgeSyncEngine:
     VERSION = "2.4.1"
@@ -225,7 +225,7 @@ class KnowledgeSyncEngine:
                 return row
             return None
 
-    def _propagate(self, event):
+    def _propagate(self, event, *, receipt_ids=None):
         """Append an explicit downstream propagation receipt for verified knowledge.
 
         The receipt is intentionally append-only and does not pretend to be a live
@@ -257,10 +257,12 @@ class KnowledgeSyncEngine:
         out = self.root / "data" / "warehouse" / "downstream_propagation_receipts.jsonl"
         receipt_id = "rcpt:" + str(event.get("event_id") or "")
         record["receipt_id"] = receipt_id
-        for existing in read_event_rows(out):
-            if existing.get("receipt_id") == receipt_id:
-                return
+        if receipt_ids is None:
+            receipt_ids = {existing.get("receipt_id") for existing in read_event_rows(out)}
+        if receipt_id in receipt_ids:
+            return
         append_event_row(out, record)
+        receipt_ids.add(receipt_id)
 
     def _sync_shared(self):
         from knowledge_claims import has_public_evidence
@@ -391,17 +393,31 @@ class KnowledgeSyncEngine:
             if (type(start) is not int or type(total) is not int
                     or not 0 <= start <= len(lines) or not 0 <= total <= start):
                 raise ValueError("Invalid knowledge synchronization checkpoint")
+            # Pin the previously consumed event, so a valid but replaced
+            # history cannot silently resume at the wrong position. Old
+            # checkpoints without an anchor are migrated on the next sync.
+            anchor = event_digest(lines[start - 1]) if start else None
+            if "last_event_digest" in st and st["last_event_digest"] != anchor:
+                raise ValueError("Knowledge synchronization checkpoint anchor mismatch")
+            # Under the same event-store lock, read receipts once per replay.
+            # Update the in-memory index only after each durable append; a
+            # crash before checkpoint commit is safe to replay.
+            receipt_ids = None
             processed = 0
             for idx, event in enumerate(lines[start:], start=start):
                 if event.get("type") == "CATALOG_REFERENCE_REVIEWED":
                     self._propagate_reference(event)
                     processed += 1
                 elif event.get("type") in {"KNOWLEDGE_VERIFIED", "KNOWLEDGE_UPDATED"}:
-                    self._propagate(event)
+                    if receipt_ids is None:
+                        out = self.state.with_name("downstream_propagation_receipts.jsonl")
+                        receipt_ids = {row.get("receipt_id") for row in read_event_rows(out)}
+                    self._propagate(event, receipt_ids=receipt_ids)
                     processed += 1
                 # Unknown event kinds are intentionally ignored, not retried.
                 st["last_event_index"] = idx + 1
             st["processed"] = total + processed
+            st["last_event_digest"] = event_digest(lines[-1]) if lines else None
             st["version"] = self.VERSION
             # Checkpoint advances only after durable, idempotent writes.
             self._atomic_write(self.state, st)
