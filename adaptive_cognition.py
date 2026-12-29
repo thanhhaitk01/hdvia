@@ -298,6 +298,21 @@ def recover_empty(query, base, recognize):
         result["cognition"]["version"]=VERSION
         result["cognition"]["synthesis"]["version"]=SYNTHESIS_VERSION
         return result
+    from reviewed_locality_bridge import plan as locality_plan, recover as recover_locality
+    if locality := locality_plan(query,recognize):
+        try:
+            _,index=_typed_index()
+            result=recover_locality(locality,index,recognize,confirm_cognition_selection)
+        except (LedgerUnavailable,ValueError,OSError,RuntimeError,TypeError,KeyError):
+            return None
+        if not result:
+            return None
+        result["adaptive_route"]={"strategy":"REVIEWED_LOCALITY_BRIDGE","previous_status":"UNKNOWN",
+            "jobs":1,"additional_plans":1,"new_identity_created":False}
+        result["scope_resolution"]={"state":"EXPLICIT_REVIEWED_LOCALITY_ONLY","new_identity_created":False}
+        result["cognition"]["version"]=VERSION
+        result["cognition"]["synthesis"]["version"]=SYNTHESIS_VERSION
+        return result
     if not (plan:=select_plan(query,recognize)):
         return None
     # An unresolved title marker or embedded title year is not permission
