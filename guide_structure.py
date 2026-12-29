@@ -473,6 +473,14 @@ def guide_render_review(answer, report, evidence):
     gaps=[]
     if not isinstance(answer,str) or not isinstance(traces,list):
         return ["INVALID_RENDER_TRACE"]
+    from guide_paragraph_layout import unpack_layout
+    try:
+        answer, report, layout_valid = unpack_layout(answer, report)
+        if not layout_valid:
+            gaps.append("PARAGRAPH_LAYOUT_MISMATCH")
+    except (ValueError, KeyError, IndexError, TypeError):
+        return ["PARAGRAPH_LAYOUT_MISMATCH"]
+    traces=report["rendered_claims"]
     def key(row, *, evidence_row=False):
         if not isinstance(row,dict):
             return None

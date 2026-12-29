@@ -2050,7 +2050,8 @@ def build_guide_narrative(plan, sections):
         lines.append("Đây là bản nháp theo dữ kiện nguồn, chưa có bản dịch ngoại ngữ được kiểm chứng.")
     if style=="HUMOR":
         lines.append("Chưa có giai thoại hài hước được kiểm chứng; không tự tạo câu chuyện.")
-    return lines,report
+    from guide_paragraph_layout import pack_layout
+    return pack_layout(lines,report)
 
 def render_guide_narrative(plan, sections):
     return build_guide_narrative(plan,sections)[0]

@@ -77,6 +77,8 @@ def render_vivid_clause(canonical, facet, year, *, output_format="SPOKEN", revie
     match=_PERIOD.fullmatch(text)
     if match and not _UNSAFE_RELATION.search(text):
         subject,state,period,verb,tail=match.group("subject","state","period","verb","tail")
+        if state.casefold()=="thương cảng hoạt động":
+            return "VIVID_TRADE_PERIOD_AGGREGATION", f"{_sentence(period)}, thương cảng {subject} hoạt động và {verb} {tail}."
         if output_format=="SPOKEN":
             sentence=f"{_sentence(period)}, {subject} là {state}. {subject} {verb} {tail}."
         else:
