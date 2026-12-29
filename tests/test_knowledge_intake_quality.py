@@ -141,3 +141,49 @@ def test_missing_facet_priority_is_more_precise_than_place_domain():
     assert r["2"]["gap_priority"]=="PLACE_TOPIC_HINT"
     assert r["3"]["gap_priority"]=="PLACE_DOMAIN_ONLY"
     assert all(not x["publication_authorized"] for x in r.values())
+
+def _observed_gap(*,present=False,scope=None,topic="topic:25",eid="dst:hoi-an",ok=False,
+                  query="Giá trị văn hóa, phong tục và nghề truyền thống tại Hội An là gì?"):
+    from qa.retrieval_diagnostics import scope_key
+    return {"query":query,"domain":"PEOPLE","entity_name":"Hội An","ok":ok,
+        "missing_scopes":[],"independent_audit":{"retrieval":{
+            "availability":"OBSERVED","stage":"CANDIDATE_NOT_SHOWN" if present else "NO_CANDIDATE",
+            "probes":[{"topic":topic,"scope_key":scope_key(eid,topic,scope),
+                       "in_snapshot":present,"delivered":False,
+                       **({"scope":scope} if scope else {})}]}}}
+
+def test_observed_independent_gap_targets_exact_proposed_scope():
+    a=candidate(1,question="Một câu hỏi khác",entity_id="dst:hoi-an",topic_id="topic:25")
+    b=candidate(2,question="Một câu hỏi nữa",entity_id="pending:mock",topic_id="topic:25")
+    c=candidate(3,question="Một chủ đề khác",entity_id="dst:hoi-an",topic_id="topic:26")
+    x=run([c,b,a],gaps=[_observed_gap()]);r={v["id"]:v for v in x["records"]}
+    assert r["1"]["gap_priority"]=="INDEPENDENT_SCOPE_PROPOSAL"
+    assert r["2"]["gap_priority"]=="INDEPENDENT_PLACE_TOPIC_HINT"
+    assert r["3"]["gap_priority"]=="PLACE_DOMAIN_ONLY"
+    assert [v["id"] for v in x["records"]]==["1","2","3"]
+    assert all(not v["publication_authorized"] and not v["execution_authorized"] for v in r.values())
+    assert x["score_effect"] is False
+
+def test_independent_gap_rejects_wrong_identity_conflict_and_reported_presence():
+    a=candidate(1,question="Một câu hỏi khác",entity_id="dst:hoi-an",topic_id="topic:25")
+    for gaps in ([_observed_gap(eid="dst:hue")],[_observed_gap(present=True)],
+                 [_observed_gap(),_observed_gap(present=True)],[_observed_gap(ok=True)],
+                 [_observed_gap(query="Nghề truyền thống tại Hội An và Huế là gì?")]):
+        priority=run([a],gaps=gaps)["records"][0]["gap_priority"]
+        assert priority not in {"INDEPENDENT_SCOPE_PROPOSAL","INDEPENDENT_PLACE_TOPIC_HINT"}
+
+def test_independent_nearby_and_alternative_scope_not_generic_research():
+    a=candidate(1,question="Một câu hỏi khác",entity_id="dst:hoi-an",topic_id="topic:01")
+    b=candidate(2,question="Một câu hỏi khác",entity_id="dst:hoi-an",topic_id="topic:27")
+    near=_observed_gap(scope="NEARBY_POI_RELATION",topic="topic:01")
+    alt=_observed_gap(topic="topic:27")
+    alt["independent_audit"]["retrieval"]["alternative_scope_hint"]="ARCHITECTURE_OR_LANDSCAPE_REVIEW"
+    r=run([a,b],gaps=[near,alt])["records"]
+    assert all(x["gap_priority"]=="PLACE_DOMAIN_ONLY" for x in r)
+
+def test_independent_place_hint_does_not_override_different_canonical_identity():
+    a=candidate(1,question="Câu hỏi về một địa danh khác",entity_id="dst:hue",topic_id="topic:25")
+    x=run([a],gaps=[_observed_gap()])["records"][0]
+    assert x["gap_priority"]=="PLACE_DOMAIN_ONLY"
+    assert x["place_reference_hint"]=="dst:hoi-an"
+    assert not x["publication_authorized"]

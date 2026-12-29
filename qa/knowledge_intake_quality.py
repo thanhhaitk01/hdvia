@@ -17,7 +17,7 @@ from pathlib import Path
 from knowledge_claims import (claim_citations, explicit_topic_id, has_public_evidence,
                               latest_claims, public_source_url, validate_ledger_record, claim_revision)
 
-VERSION="hdvia-intake-quality-1"
+VERSION="hdvia-intake-quality-2"
 MAX_ROWS=2000
 MAX_TEXT=4096
 MAX_PORTION=64
@@ -119,6 +119,48 @@ def _reviewed_index(approved,now):
                   "not_admitted_to_strict_review_graph":len(latest)-len(claims),
                   "relation_inference":False}
 
+def _observed_gap_scopes(gaps):
+    """Bind independent observed probe hashes to a single recognised identity.
+
+    The probe is an acquisition *hint*. Never reinterpret nearby relations as
+    plain geography, force architecture for an either/or question, or promote
+    a scope when any observation says the topic exists in the snapshot.
+    """
+    from qa.retrieval_diagnostics import scope_key, diagnose_topics
+    from knowledge_recognition import recognize
+    observed=defaultdict(set);priorities=defaultdict(set)
+    for gap in gaps:
+        if not isinstance(gap,dict) or type(gap.get("ok")) is not bool:continue
+        query=gap.get("query")
+        place,domain=map(_norm,(gap.get("entity_name"),gap.get("domain")))
+        if not _text(query) or not place or not domain:continue
+        audit=gap.get("independent_audit")
+        if not isinstance(audit,dict):continue
+        d=audit.get("retrieval")
+        if not isinstance(d,dict) or d.get("availability")!="OBSERVED":continue
+        probes=d.get("probes")
+        if not isinstance(probes,list) or len(probes)>MAX_PORTION:continue
+        identity=recognize(query);entities=identity.get("entities",[])
+        if (len(entities)!=1 or identity.get("ambiguities") or identity.get("unresolved_specific")):continue
+        entity=entities[0];eid=entity.get("entity_id")
+        if (not _text(eid,256) or not entity.get("is_geographic") or _norm(entity.get("name"))!=place
+                or entity.get("recognition_status") not in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}):continue
+        extras=audit.get("topics",[])
+        if not isinstance(extras,list) or len(extras)>MAX_PORTION:continue
+        topics=diagnose_topics(query,{t for t in extras if explicit_topic_id(t)})
+        for probe in probes:
+            if not isinstance(probe,dict):continue
+            topic=probe.get("topic");present=probe.get("in_snapshot");shown=probe.get("delivered")
+            if (not explicit_topic_id(topic) or topic not in topics or probe.get("scope") is not None
+                    or probe.get("scope_key")!=scope_key(eid,topic,None)
+                    or type(present) is not bool or type(shown) is not bool or (shown and not present)):
+                continue
+            key=(eid,topic);observed[key].add(present)
+            if (not gap["ok"] and not present and not shown and d.get("stage") in {"NO_CANDIDATE","CANDIDATE_NOT_SHOWN"}
+                    and not (topic=="topic:27" and d.get("alternative_scope_hint")=="ARCHITECTURE_OR_LANDSCAPE_REVIEW")):
+                priorities[key].add((place,domain,eid,topic))
+    return {item for key,items in priorities.items() if observed[key]=={False} for item in items}
+
 def _gap_keys(gaps):
     if len(gaps)>5000:raise ValueError("Gap list exceeds bound")
     exact=set();broad=set();scoped=set()
@@ -133,7 +175,7 @@ def _gap_keys(gaps):
                     if (isinstance(m,dict) and m.get("state")=="REQUESTED_UNCONFIRMED"
                             and _text(m.get("entity_id"),256) and explicit_topic_id(m.get("topic_id"))):
                         scoped.add((place,domain,m["entity_id"],m["topic_id"]))
-    return exact,broad,scoped
+    return exact,broad,scoped,_observed_gap_scopes(gaps)
 
 def _scope(row,p):
     # Never use place labels alone as identity. A separate proposed relation
@@ -211,7 +253,7 @@ def audit_intake(rows,*,approved=(),gaps=(),now):
             not isinstance(now,datetime) or now.tzinfo is None):
         raise ValueError("Bounded intake and frozen instant required")
     approved_index,graph=_reviewed_index(approved,now)
-    exact_gaps,broad_gaps,scoped_gaps=_gap_keys(gaps)
+    exact_gaps,broad_gaps,scoped_gaps,observed_gaps=_gap_keys(gaps)
     seen=set();records=[];exact=defaultdict(list);variants=defaultdict(set);blocks=[]
     counts=Counter();place_cache={}
     for row in sorted(rows,key=lambda x:str(x.get("id")) if isinstance(x,dict) else ""):
@@ -262,6 +304,13 @@ def audit_intake(rows,*,approved=(),gaps=(),now):
                 out["gap_priority"]="EXACT_SCOPE_PROPOSAL"
             elif hint and explicit_topic_id(p.get("topic_id")) and (place,domain,hint,p["topic_id"]) in scoped_gaps:
                 out["gap_priority"]="PLACE_TOPIC_HINT"
+            elif scope and (place,domain,scope[0],scope[1]) in observed_gaps:
+                out["gap_priority"]="INDEPENDENT_SCOPE_PROPOSAL"
+            elif (hint and explicit_topic_id(p.get("topic_id")) and
+                  (not p.get("entity_id") or (isinstance(p["entity_id"],str) and
+                   (p["entity_id"].casefold().startswith("pending:") or p["entity_id"]==hint))) and
+                  (place,domain,hint,p["topic_id"]) in observed_gaps):
+                out["gap_priority"]="INDEPENDENT_PLACE_TOPIC_HINT"
         if issue:
             out["reasons"].append(issue);out["lane"]="HOLD_IDENTITY_CONFLICT";continue
         matches=approved_index.get(scope,[]) if scope is not None else []
@@ -293,7 +342,7 @@ def audit_intake(rows,*,approved=(),gaps=(),now):
     # Priority is an explicit review ordering, never the independent grade.
     order={"MALFORMED":0,"HOLD_POLICY":1,"HOLD_IDENTITY_CONFLICT":1,"REVIEW_CONFLICT":2,"RECONCILE_EXISTING":3,
            "NEEDS_SOURCE":8,"NEEDS_RECORD_SOURCE":7,"NEEDS_RIGHTS":4,"NEEDS_IDENTITY_SCOPE":5,"NEEDS_PASSAGE_REVIEW":6}
-    gap_rank={"EXACT_QUESTION":0,"EXACT_SCOPE_PROPOSAL":1,"PLACE_TOPIC_HINT":2,"PLACE_DOMAIN_ONLY":3,"NONE":4}
+    gap_rank={"EXACT_QUESTION":0,"EXACT_SCOPE_PROPOSAL":1,"PLACE_TOPIC_HINT":2,"INDEPENDENT_SCOPE_PROPOSAL":3,"INDEPENDENT_PLACE_TOPIC_HINT":4,"PLACE_DOMAIN_ONLY":5,"NONE":6}
     records.sort(key=lambda r:(0 if r["lane"] in {"MALFORMED","HOLD_POLICY","HOLD_IDENTITY_CONFLICT","REVIEW_CONFLICT"} else 1,
                                gap_rank[r["gap_priority"]],order[r["lane"]],int(r["id"])))
     for k in ("missing_source","rights_pending","scope_missing","place_reference_hints","pending_identity"):counts.setdefault(k,0)
