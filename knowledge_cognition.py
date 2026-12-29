@@ -1039,6 +1039,18 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         for e in nongeo:
             default=TYPE_DEFAULT.get(e["entity_type"])
             if default and default not in facets: facets.append(default)
+    # Long broad introductions request additional stable subject facets, not
+    # unrequested metrics or invented details. Explicit topics/exclusions,
+    # named years and multi-subject routes retain their original scope.
+    long_broad = False
+    if script and len(subjects)==1 and subjects[0].get("is_geographic") and not exclusion and not year and not time_unresolved and set(facets)<={"overview"}:
+        from guide_longform import BROAD_FACETS
+        delivery_candidate=guide_delivery_profile(query)
+        seconds_candidate=delivery_candidate.get("duration_seconds") or (delivery_candidate.get("duration_minutes") or 0)*60
+        long_broad=(1800<=seconds_candidate<=3600 and guide_output_format(query)=="SPOKEN"
+                    and guide_mode!="ON_ROUTE" and not any(_phrase(masked,phrase) for phrase in ("bao nhiêu","số liệu","chính xác","năm nào","ngày nào","ai là","ai đã","nguồn gốc","thành lập năm")))
+        if long_broad:
+            facets=[f for f in BROAD_FACETS if f in BY_ID]
     if (script and guide_mode in {"ON_COACH","ON_SITE"} and subjects
             and all(e.get("is_geographic") for e in subjects) and not exclusion
             and not year and not time_unresolved and set(facets) <= {"overview"}
@@ -1063,6 +1075,8 @@ def plan_query(query, recognition, primary, *, typed_view=None):
             and "topic:26/origin" not in facets and "topic:26/origin" not in excluded):
         facets.append("topic:26/origin")
     delivery=guide_delivery_profile(query) if script else {}
+    if long_broad and delivery.get("style_state")=="NOT_SPECIFIED":
+        delivery.update(style_state="DEFAULT",guide_style="VIVID")
     # Leave ordinary one-domain legacy responses unchanged in this first
     # cognition rollout, except quantitative/precise requests and typed entities.
     # A full province name may trigger the legacy administrative intent even
@@ -1517,6 +1531,10 @@ def build_guide_narrative(plan, sections):
         report["duration_fit"] = False
     short_spoken = output_format == "SPOKEN" and type(seconds) is int and 0 < seconds <= 60
     foreign=any(code!="vi" for code in delivery.get("output_languages",[]))
+    from guide_longform import longform_enabled, topic_rank as longform_rank, chapter_profile
+    longform=longform_enabled(target_seconds,mode,output_format,style,
+                              len({section["entity_id"] for section in sections}),foreign)
+
     report["output_language_state"]="HOLD_TRANSLATION_REVIEW" if foreign else "LOCAL_DRAFT_ONLY"
     # A foreign-language request must not open with a Vietnamese script
     # presented as deliverable. Keep the hold visible before any draft
@@ -1625,7 +1643,7 @@ def build_guide_narrative(plan, sections):
             subject_lines[subject] = f"Xin mời {address} cùng tìm hiểu về {name}."
         for facet,label,fact,clause in items:
             facet_order.setdefault((subject,facet),len(facet_order))
-        ordered=sorted(items,key=lambda x:(guide_topic_rank(x[0],topic_order),
+        ordered=sorted(items,key=lambda x:((longform_rank(x[0],guide_topic_rank(x[0],topic_order)) if longform else (0,guide_topic_rank(x[0],topic_order))),
             facet_order[subject,x[0]],x[2].get("event_year") is None,x[2].get("event_year") or 0))
         if style=="VIVID":
             ordered=order_explicit_centuries(ordered)
@@ -1673,7 +1691,8 @@ def build_guide_narrative(plan, sections):
 
     five_minute_spoken = output_format == "SPOKEN" and target_seconds == 300
     facet_reserve = {}
-    if five_minute_spoken:
+    reserved_spoken=five_minute_spoken or longform
+    if reserved_spoken:
         for row in candidates:
             k=(row["subject"],row["facet"])
             facet_reserve[k]=max(facet_reserve.get(k,0),len(row["transition"].split()))
@@ -1681,13 +1700,13 @@ def build_guide_narrative(plan, sections):
     def narration_cost(row, *, first_facet, first_subject):
         cost = len(row["sentence"].split())
         if first_facet:
-            cost += (facet_reserve[(row["subject"],row["facet"])] if five_minute_spoken
+            cost += (facet_reserve[(row["subject"],row["facet"])] if reserved_spoken
                      else len(row["transition"].split()))
         elif row["trace"]["content_class"] == "FOLKLORE":
             cost += len(LEGEND_LABEL.split())
         if first_subject:
             heading=subject_lines[row["subject"]]
-            cost += max(len(heading.split()),len(f"Câu chuyện bắt đầu với {row['subject'][1]}.".split())) if five_minute_spoken and heading and mode=="ON_ROUTE" else len(heading.split())
+            cost += max(len(heading.split()),len(f"Câu chuyện bắt đầu với {row['subject'][1]}.".split())) if reserved_spoken and heading and mode=="ON_ROUTE" else len(heading.split())
         return cost
 
     def admit(i):
@@ -1782,15 +1801,15 @@ def build_guide_narrative(plan, sections):
         for slot,i in zip(sorted(selected),planned):
             delivery_order[slot]=i
         report["causal_ordering"]=ordering
-    if five_minute_spoken and style=="VIVID" and not foreign:
+    if (five_minute_spoken or longform) and style=="VIVID" and not foreign:
         from guide_story_arc import order_time_mentions, choose_arc, connect_arc_consequence
         before=delivery_order
         delivery_order=order_time_mentions(candidates,delivery_order,selected)
         report["time_mention_reordered_claims"]=sum(a!=b for a,b in zip(before,delivery_order))
-        prospective=choose_arc(candidates,delivery_order,selected,audience)
+        prospective=choose_arc(candidates,delivery_order,selected,audience) if five_minute_spoken else None
         if prospective and len(grouped)==1:
             delivery_order=connect_arc_consequence(candidates,delivery_order,selected,prospective[0])
-    if five_minute_spoken:
+    if reserved_spoken:
         # Admission is deliberately conservative; use the actual selected
         # order to recompute mandatory text before spending on optional cues.
         used=opening_and_closing_units
@@ -2061,6 +2080,8 @@ def build_guide_narrative(plan, sections):
     from language_core import guide_editorial_profile
     report["body_editorial"]=guide_editorial_profile(spoken)
     report["spoken_units"]=report["body_editorial"]["spoken_units"]
+    if longform:
+        report["historical_chapters"]=chapter_profile(spoken,report["rendered_claims"],requested_facets=[facet for _,facet in requested],target_seconds=target_seconds)
     report["estimated_minutes"]=round(report["spoken_units"]/GUIDE_UNITS_PER_MINUTE,2)
     if budget is not None:
         if output_format == "SPOKEN":

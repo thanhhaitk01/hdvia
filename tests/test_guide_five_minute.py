@@ -4,8 +4,8 @@ from guide_structure import guide_delivery_profile, guide_duration_target, guide
 from test_phase2_narration import answer, claim, subject
 
 class FiveMinuteGuideTests(unittest.TestCase):
-    def test_default_only_full_spoken(self):
-        self.assertEqual(guide_delivery_profile("Soạn lời thuyết minh tại điểm")["duration_minutes"],5)
+    def test_thirty_minute_default_only_full_spoken(self):
+        self.assertEqual(guide_delivery_profile("Soạn lời thuyết minh tại điểm")["duration_minutes"],30)
         self.assertEqual(guide_delivery_profile("Soạn lời thuyết minh tại điểm")["duration_state"],"DEFAULT")
         for q in ("Soạn bài viết thuyết minh", "Soạn lời thuyết minh ngắn gọn", "Soạn thuyết minh 4-5p"):
             self.assertIsNone(guide_delivery_profile(q)["duration_minutes"])
@@ -38,7 +38,7 @@ class FiveMinuteGuideTests(unittest.TestCase):
         place=subject("five","Bến Mẫu")
         q="Soạn lời thuyết minh lịch sử Bến Mẫu"
         _,r=answer(q,[place],[],via_conversation=True)
-        self.assertEqual(r["duration_target"]["missing_units"],810)
+        self.assertEqual(r["duration_target"]["missing_units"],4860)
         result,r=answer("Soạn bài viết thuyết minh lịch sử Bến Mẫu",[place],[claim(place,"b","topic:09","Tư liệu mẫu mô tả lịch sử bến.")],via_conversation=True)
         self.assertNotIn("duration_target",r)
         self.assertIsNone(r["duration_fit"])

@@ -4060,8 +4060,8 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
         audit=guide_delivery_review(guide_full_query,["script"],result)
         assert selected_keys(result)==keys
         assert report["delivery_request"]["duration_state"]=="DEFAULT"
-        assert report["delivery_request"]["duration_minutes"]==5
-        assert report["duration_target"]["target_seconds"]==300
+        assert report["delivery_request"]["duration_minutes"]==30
+        assert report["duration_target"]["target_seconds"]==1800
         assert report["duration_target"]["state"]=="BELOW_TARGET"
         assert report["duration_target"]["missing_units"]>0 and not report["duration_fit"]
         assert audit["state"]=="DELIVERY_REVIEW_REQUIRED"

@@ -209,11 +209,11 @@ def guide_request_profile(query):
             "translation_executed":False,"semantic_quality_verified":False}
 
 
-GUIDE_DEFAULT_MINUTES = 5
+GUIDE_DEFAULT_MINUTES = 30
 GUIDE_ESTIMATED_UNITS_PER_MINUTE = 180
 
 def guide_delivery_profile(query):
-    """Apply the five-minute target only to full spoken scripts.
+    """Apply the 30-minute target only to full spoken scripts.
 
     Explicit durations, articles, brief requests and ambiguous requests are
     preserved. No claim about actual reading speed is made.
@@ -224,14 +224,17 @@ def guide_delivery_profile(query):
     brief = request_phrase(query, "ngắn gọn", "thật ngắn", "tóm tắt", "vài câu", "súc tích", "ngắn thôi")
     if profile["duration_state"] == "NOT_SPECIFIED" and not brief:
         profile.update(duration_state="DEFAULT", duration_minutes=GUIDE_DEFAULT_MINUTES)
+    duration=profile.get("duration_seconds") or (profile.get("duration_minutes") or 0)*60
+    if 1800<=duration<=3600 and profile["style_state"]=="NOT_SPECIFIED" and (profile["duration_state"]=="EXPLICIT" or request_phrase(query,"chuyên sâu","toàn diện")):
+        profile.update(style_state="DEFAULT",guide_style="VIVID")
     return profile
 
 def guide_duration_target(seconds, units):
-    """Five-minute scripts must reach 90% of budget; other lengths keep 80%."""
+    """Five-minute and 30–60 minute scripts must reach 90% of budget."""
     if type(seconds) is not int or seconds <= 0 or type(units) is not int or units < 0:
         return None
     budget = seconds * GUIDE_ESTIMATED_UNITS_PER_MINUTE // 60
-    minimum = (budget * (90 if seconds == 300 else 80) + 99) // 100
+    minimum = (budget * (90 if seconds == 300 or 1800 <= seconds <= 3600 else 80) + 99) // 100
     return {"target_seconds":seconds, "min_units":minimum, "max_units":budget,
             "estimated_units":units, "missing_units":max(0,minimum-units),
             "state":"BELOW_TARGET" if units < minimum else "OVER_BUDGET" if units > budget else "FIT_ESTIMATE",
@@ -821,6 +824,28 @@ def guide_render_review(answer, report, evidence):
             if (actual!=profile or actual["spoken_units"]!=report.get("spoken_units")
                     or any(not isinstance(r,dict) for r in traces)):
                 gaps.append("BODY_EDITORIAL_TRACE_MISMATCH")
+    from guide_longform import longform_enabled, chapter_profile
+    target=report.get("duration_target")
+    target_seconds=target.get("target_seconds") if isinstance(target,dict) else None
+    delivery=report.get("delivery_request")
+    foreign=bool(isinstance(delivery,dict) and any(code!="vi" for code in delivery.get("output_languages",[])))
+    # Only require the profile where the generator could actually use it:
+    # multi-subject scripts (including unresolved/unsupported subjects) are
+    # deliberately not reordered across destinations.
+    facet_gaps=report.get("facet_gaps")
+    gap_rows=facet_gaps if isinstance(facet_gaps,list) else []
+    scope={t.get("entity_id") for t in [*traces,*gap_rows] if isinstance(t,dict) and isinstance(t.get("entity_id"),str)}
+    enabled=bool(traces) and longform_enabled(target_seconds,report.get("mode"),report.get("format"),report.get("style"),len(scope),foreign)
+    if enabled or "historical_chapters" in report:
+        editorial=report.get("body_editorial")
+        n=editorial.get("paragraph_count") if isinstance(editorial,dict) else None
+        rebuilt=None
+        if enabled and type(n) is int and 1<=n and 2*n+1<len(lines):
+            requested_facets=[t.get("facet") for t in [*traces,*gap_rows] if isinstance(t,dict) and isinstance(t.get("facet"),str)]
+            rebuilt=chapter_profile([lines[2+2*i] for i in range(n)],traces,
+                                    requested_facets=requested_facets,target_seconds=target_seconds)
+        if not rebuilt or rebuilt!=report.get("historical_chapters"):
+            gaps.append("HISTORICAL_CHAPTER_TRACE_MISMATCH")
     if report.get("theme_policy")=="SELECTED_TOPIC_SEQUENCE_V1":
         expected=list(dict.fromkeys((r.get("entity_id"),r.get("facet"))
                      for r in traces if isinstance(r,dict)
@@ -1014,13 +1039,25 @@ def speech_segment_drafts(paragraphs, *, language="vi-VN", max_units=120):
     """
     if type(max_units) is not int or not 20 <= max_units <= 400:
         raise ValueError("Invalid speech chunk limit")
-    whole = speech_markup_draft(paragraphs, language=language)
+    if (not isinstance(paragraphs,(tuple,list)) or not 1<=len(paragraphs)<=600
+            or any(not isinstance(p,str) or not p.strip() for p in paragraphs)
+            or sum(len(p) for p in paragraphs)>120000):
+        raise ValueError("Invalid speech segmentation input")
+    large=len(paragraphs)>120 or sum(len(p) for p in paragraphs)>20000
+    if large:
+        from hashlib import sha256
+        import json
+        # Every paragraph is subsequently validated by the existing XML
+        # serializer; the ordered source aggregate is a distinct hash scheme.
+        digest=sha256(json.dumps([language,list(paragraphs)],ensure_ascii=False,separators=(",",":")).encode("utf8")).hexdigest()
+    else:
+        digest=speech_markup_draft(paragraphs, language=language)["sha256"]
     chunks, batch, units = [], [], 0
     for paragraph in paragraphs:
         count = len(paragraph.split())
         if count > max_units:
             raise ValueError("Paragraph requires editorial segmentation")
-        if batch and units + count > max_units:
+        if batch and (units + count > max_units or len(batch)>=120 or sum(len(p) for p in batch)+len(paragraph)>20000):
             chunks.append(speech_markup_draft(batch, language=language))
             batch, units = [], 0
         batch.append(paragraph)
@@ -1028,7 +1065,8 @@ def speech_segment_drafts(paragraphs, *, language="vi-VN", max_units=120):
     if batch:
         chunks.append(speech_markup_draft(batch, language=language))
     return {"state": "ORDERED_SPEECH_DRAFT_REVIEW_REQUIRED",
-            "source_sha256": whole["sha256"],
+            "source_sha256": digest,
+            **({"source_hash_policy":"ORDERED_PARAGRAPHS_JSON_V1"} if large else {}),
             "segments": [{"index": i, **chunk} for i, chunk in enumerate(chunks)],
             "audio_generated": False, "streaming_verified": False,
             "provider_activation_authorized": False, "playback_authorized": False,

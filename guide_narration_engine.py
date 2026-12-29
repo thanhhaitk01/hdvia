@@ -6,12 +6,12 @@ from guide_structure import guide_structure_instructions
 
 VERSION = "1.0.0"
 
-def build_narration_prompt(dossier: Dict[str, Any], *, minutes: int = 5,
+def build_narration_prompt(dossier: Dict[str, Any], *, minutes: int = 30,
                            audience: str = "khách du lịch", tone: str = "tự nhiên, chuyên nghiệp",
                            mode: str = "GENERAL", output_format: str = "SPOKEN") -> str:
     d = dossier if isinstance(dossier, dict) else {}
     name = str(d.get("name") or "địa điểm").strip()[:200]
-    minutes = max(1, min(45, int(minutes or 5)))
+    minutes = max(1, min(60, int(minutes or 30)))
     evidence = []
     for key, rows in (d.get("sections") or {}).items():
         for row in (rows or [])[:5]:
@@ -28,7 +28,7 @@ def build_narration_prompt(dossier: Dict[str, Any], *, minutes: int = 5,
         + guide_structure_instructions(mode, output_format) + "\n\n"
         + f"Phạm vi bao phủ: {d.get('coverage', {})}\nTư liệu và trạng thái nguồn: {evidence[:28]}")[:11000]
 
-def generate_guide_narration(gateway: Any, dossier: Dict[str, Any], *, minutes: int = 5,
+def generate_guide_narration(gateway: Any, dossier: Dict[str, Any], *, minutes: int = 30,
                              audience: str = "khách du lịch", tone: str = "tự nhiên, chuyên nghiệp",
                              mode: str = "GENERAL", output_format: str = "SPOKEN") -> Dict[str, Any]:
     if not isinstance(dossier, dict) or not dossier.get("name"):
