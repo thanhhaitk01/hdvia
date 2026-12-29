@@ -3,7 +3,7 @@ import unittest
 from copy import deepcopy
 from hashlib import sha256
 from guide_discourse import render_vivid_clause, explicit_century_anchor, order_explicit_centuries
-from guide_structure import guide_delivery_review
+from guide_structure import guide_delivery_review, guide_request_profile
 from test_phase2_narration import answer, subject, claim
 
 
@@ -42,6 +42,16 @@ class GuideDiscourseTests(unittest.TestCase):
         self.assertIsNone(render_vivid_clause(pairs[0][0].replace("gắn sự","có thể gắn sự"),"topic:09",None))
         self.assertIsNone(render_vivid_clause(pairs[1][0].replace("đặc biệt phát triển","có thể đặc biệt phát triển"),"topic:09",None))
         self.assertIsNone(render_vivid_clause(pairs[2][0].replace("Một dạng","Mọi"),"topic:27",None))
+
+    def test_specialist_listener_scope_does_not_create_style_conflict(self):
+        for phrase in ("cho khách chuyên đề","dành cho khách chuyên đề"):
+            r=guide_request_profile("Soạn thuyết minh sinh động "+phrase)
+            self.assertEqual(r["guide_audience"],"SPECIALIST")
+            self.assertEqual(r["guide_style"],"VIVID")
+        r=guide_request_profile("Soạn thuyết minh sinh động theo phong cách chuyên đề")
+        self.assertEqual(r["style_state"],"REVIEW_REQUIRED")
+        r=guide_request_profile("Soạn thuyết minh sinh động cho khách chuyên đề và gia đình")
+        self.assertEqual(r["audience_state"],"REVIEW_REQUIRED")
 
     def test_peak_breath_groups_by_audience_and_trace(self):
         place=subject("peak-audience","Bến Mẫu")
