@@ -30,12 +30,8 @@ def test_exact_domestic_decision_keeps_unchanged_evidence(q, answer_frozen):
     original = deepcopy(row)
     with offline():
         result = answer_frozen(q, [row])
-    if "năm nào" in q:
-        # The separate answer detail check still requires explicit year wording.
-        assert result["data_status"] == "PARTIAL"
-        assert "năm xếp hạng di tích quốc gia" in result["answer_scope_gaps"]
-    else:
-        assert result["data_status"] == "VERIFIED"
+    assert result["data_status"] == "VERIFIED"
+    assert "năm xếp hạng di tích quốc gia" not in result.get("answer_scope_gaps", [])
     evidence, = result["knowledge_evidence"]
     assert evidence["entity_id"] == ID and evidence["claim_key"] == "topic:16"
     assert evidence["fact"] == VALUE and VALUE in result["answer"]

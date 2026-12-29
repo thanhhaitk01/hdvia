@@ -1,5 +1,7 @@
 """Explicit evidence requirements extracted independently of the retrieval plan."""
 import re
+from datetime import date
+from unicodedata import normalize as unicode_normalize
 
 from knowledge_recognition import normalize
 
@@ -58,10 +60,44 @@ def requested_details(question):
     return selected
 
 
+def _domestic_decision_year(row, request):
+    """Extract a year from a selected, subject-bound domestic decision.
+
+    Selection has already checked the original claim and its provenance in
+    heritage_scope. Here recognize its exact displayed date without treating
+    an arbitrary source date or other subject's date as the requested field.
+    """
+    subject = row.get('subject')
+    if (row.get('claim_key') != 'topic:16' or not isinstance(subject, str)
+            or not subject or not row.get('source_urls') or not row.get('claim_revisions')
+            or type(row.get('event_year')) is not int):
+        return False
+    title = re.escape(normalize(subject, fold=True))
+    if not re.fullmatch(
+            rf'{title} duoc xep hang di tich quoc gia dac biet (?:vao )?(?:nam nao|nam may|khi nao)',
+            request):
+        return False
+    site = unicode_normalize('NFC', subject).replace('–', '-')
+    fact = unicode_normalize('NFC', row['fact'])
+    match = re.fullmatch(
+        r'Ngày ([0-9]{2})/([0-9]{2})/([1-9][0-9]{3}), Thủ tướng Chính phủ xếp hạng '
+        r'([^.,;!?\n]+) là di tích quốc gia đặc biệt theo Quyết định [1-9][0-9]{0,5}/QĐ-TTg\.'
+        r'(?: \((?:mốc|phạm vi|hiệu lực từ|đơn vị): [^()\n.!?]+\)\.)?', fact)
+    if not match or match[4].replace('–', '-').casefold() != site.casefold():
+        return False
+    try:
+        issued = date(int(match[3]), int(match[2]), int(match[1]))
+    except ValueError:
+        return False
+    return issued.year if issued <= date.today() and issued.year == row['event_year'] else False
+
+
 def _supported(row, field, request):
     fact = row.get('fact')
     if not isinstance(fact, str):
         return False
+    if field == 'national_rank_date' and (year := _domestic_decision_year(row, request)):
+        return year
     marker = _FIELDS[field][1]
     sentences = re.split(r'(?<=[.!?;])\s+|\n+', fact)
     if field in _TIME_FIELDS:
