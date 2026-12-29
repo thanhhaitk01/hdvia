@@ -19,7 +19,7 @@ from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, 
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
     guide_context_bridge, guide_reflection_prompt, guide_theme_opening, guide_interpretive_cue,
-    guide_story_opening, guide_story_lens,
+    guide_story_opening, guide_story_lens, guide_focused_opening,
     guide_chronology_prefix, guide_content_class, guide_mode_request, LEGEND_LABEL)
 from knowledge_recognition import facet_terms, normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
@@ -1759,17 +1759,22 @@ def build_guide_narrative(plan, sections):
     report["theme_sequence"]=selected_sequence
     report["story_opening_applied"]=False
     report["story_lens_included"]=False
+    report["focused_opening_applied"]=False
+    report["redundant_lead_transition_omitted"]=False
     if not short_spoken and len({row["entity_id"] for row in selected_sequence})==1:
         # Name and rhetorical theme come from a selected claim, not a guessed
         # attraction, route, or unsupported facet. Do not displace facts.
         selected_name=next(row["subject"][1] for i,row in enumerate(candidates) if i in selected)
-        natural=guide_story_opening(selected_name,selected_sequence,mode=mode,
+        focused=guide_focused_opening(selected_name,selected_sequence,mode=mode,
+                         audience=audience,style=style,output_format=output_format)
+        natural=focused or guide_story_opening(selected_name,selected_sequence,mode=mode,
                          audience=audience,style=style,output_format=output_format)
         delta=len(natural.split())-len(spoken[0].split())
         if natural and len(grouped)==1 and (budget is None or used+delta<=budget):
             spoken[0]=natural
             used+=delta
             report["story_opening_applied"]=True
+            report["focused_opening_applied"]=bool(focused)
             report["theme_opening_included"]=True
         else:
             preview=guide_theme_opening([row["label"] for row in selected_sequence],
@@ -1779,7 +1784,7 @@ def build_guide_narrative(plan, sections):
                 used+=len(preview.split())
                 report["theme_opening_included"]=True
         lens=guide_story_lens(selected_sequence[0]["facet"],audience=audience,style=style,output_format=output_format)
-        if lens and (budget is None or used+len(lens.split())<=budget):
+        if lens and not report["focused_opening_applied"] and (budget is None or used+len(lens.split())<=budget):
             spoken[0]+=" "+lens
             used+=len(lens.split())
             report["story_lens_included"]=True
@@ -1810,6 +1815,13 @@ def build_guide_narrative(plan, sections):
         transition=row["transition"] if facet!=last_facet else ""
         if facet == last_facet and row["trace"]["content_class"] == "FOLKLORE":
             transition = LEGEND_LABEL
+        # The focused hook already introduces history. Avoid saying it again
+        # in the first paragraph, while preserving folklore labels and claims.
+        if (transition and report["focused_opening_applied"] and not report["fact_count"]
+                and row["trace"]["content_class"]!="FOLKLORE"):
+            used-=len(transition.split())
+            transition=""
+            report["redundant_lead_transition_omitted"]=True
         if transition:
             bridge=guide_context_bridge(last_facet,facet,audience=audience,style=style,
                                         output_format=output_format)

@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.14-structure"
+VERSION = "1.15-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -61,7 +61,7 @@ def guide_output_format(query):
         "bài viết thuyết minh", "bài thuyết minh dạng bài viết",
         "thuyết minh theo văn phong viết") else "SPOKEN"
 
-def guide_style_cues(query, terms):
+def guide_style_cues(query, terms, *, other_terms=()):
     """Separate local explicit inclusion/exclusion, not full grammar analysis.
 
     Match within punctuation-delimited spans and keep accent-aware matching.
@@ -79,7 +79,8 @@ def guide_style_cues(query, terms):
     verbs=("", "viết", "kể", "dùng", "sử dụng", "trình bày", "diễn đạt")
     forms=("", "phong cách", "văn phong", "lối kể", "lối viết", "kiểu",
            "theo phong cách", "theo văn phong", "theo lối kể",
-           "theo lối viết", "theo kiểu", "theo cách")
+           "theo lối viết", "theo kiểu", "theo cách", "giọng văn", "giọng kể",
+           "theo giọng văn", "theo giọng kể", "giọng điệu", "theo giọng điệu")
     modifiers=tuple(dict.fromkeys(" ".join(part for part in (verb,form,degree) if part)
                     for verb in verbs for form in forms for degree in ("","quá")))
     def pattern(text):
@@ -91,28 +92,47 @@ def guide_style_cues(query, terms):
     # before that suffix. This avoids a combinatorial product of all prefixes.
     modifier_patterns=[pattern(m) for m in modifiers]
     negative_patterns=[pattern(n) for n in negatives]
-    patterns=[pattern(term) for term in terms]
+    primary={pattern(term) for term in terms}
+    patterns=sorted(primary|{pattern(term) for term in other_terms},key=lambda x:(-len(x),x))
+    # Negation extends only over a direct coordination of recognized style
+    # phrases, never across punctuation, contrast, or a fresh directive.
+    # In particular "không chỉ" is still affirmative, and "hãy" resets scope.
+    joins=[pattern(word+degree) for word in ("và","hay","hoặc","lẫn","cũng như")
+           for degree in (""," quá")]
     positive=negative=False
     for clause in re.split(r"[,;.!?\n:]+", query):
         tokens=normalized(clause).split()
-        for expected in patterns:
-            size=len(expected)
-            for i in range(len(tokens)-size+1):
-                if not matches(tokens[i:i+size],expected):
+        mentions=[]
+        i=0
+        while i<len(tokens):
+            expected=next((p for p in patterns if matches(tokens[i:i+len(p)],p)),None)
+            if expected is None:
+                i+=1
+                continue
+            mentions.append((i,i+len(expected),expected in primary))
+            i+=len(expected)
+        prior_end=None
+        prior_negative=False
+        for i,end,is_primary in mentions:
+            excluded=False
+            for mod in modifier_patterns:
+                start=i-len(mod)
+                if start<0 or not matches(tokens[start:i],mod):
                     continue
-                excluded=False
-                for mod in modifier_patterns:
-                    end=i-len(mod)
-                    if end<0 or not matches(tokens[end:i],mod):
-                        continue
-                    if any(len(neg)<=end and matches(tokens[end-len(neg):end],neg)
-                           for neg in negative_patterns):
-                        excluded=True
-                        break
+                if any(len(neg)<=start and matches(tokens[start-len(neg):start],neg)
+                       for neg in negative_patterns):
+                    excluded=True
+                    break
+            if (not excluded and prior_negative and prior_end is not None
+                    and any(matches(tokens[prior_end:i],join) for join in joins)):
+                excluded=True
+            if is_primary:
                 if excluded:
                     negative=True
                 else:
                     positive=True
+            prior_negative=excluded
+            prior_end=end
     return positive,negative
 
 
@@ -163,7 +183,8 @@ def guide_request_profile(query):
         ("HUMOR",("hài hước",)),
         ("INSPIRATION",("truyền cảm hứng",)),
         ("VIVID",("sinh động","giàu cảm xúc","kể chuyện tự nhiên","bớt máy móc")))
-    cues={key:guide_style_cues(q,terms) for key,terms in style_groups}
+    all_style_terms=tuple(term for _,terms in style_groups for term in terms)
+    cues={key:guide_style_cues(q,terms,other_terms=all_style_terms) for key,terms in style_groups}
     styles=[key for key,(positive,negative) in cues.items() if positive]
     excluded=[key for key,(positive,negative) in cues.items() if negative]
     conflict=bool(set(styles)&set(excluded)) or len(styles)>1
@@ -221,6 +242,16 @@ def guide_transition(facet, label, mode, output_format, default_transitions, *, 
         return ("Các em thử tìm một chi tiết đáng nhớ về " + subject + "."
                 if style == "DISCOVERY" else "Các em cùng tìm hiểu về " + subject + ".")
     if audience == "FAMILY":
+        if style=="VIVID":
+            return {
+                "topic:09":"Chúng ta cùng trở lại câu chuyện lịch sử nhé.",
+                "topic:18":"Còn về văn hóa, cả nhà có thể tìm hiểu thêm những nét sau.",
+                "topic:20":"Một góc nhìn khác là ý nghĩa tín ngưỡng được ghi lại.",
+                "topic:27":"Hãy thử chú ý đến những nét kiến trúc trong tư liệu.",
+                "topic:25":"Cùng tìm hiểu thêm câu chuyện nghề truyền thống nhé.",
+                "topic:26":"Đến phần ẩm thực, cả nhà thử ghi nhớ một nét thú vị.",
+                "topic:16":"Một chủ đề đáng khám phá nữa là di sản."
+            }.get(base,"Cùng tìm hiểu thêm về "+subject+" nhé.")
         return "Cả gia đình cùng tìm hiểu một góc nhìn về " + subject + " nhé."
     if audience == "SENIOR":
         return "Chúng ta cùng tìm hiểu từng nét về " + subject + "."
@@ -292,6 +323,29 @@ _STORY_LENSES = {
     "topic:27": "Hãy chú ý đến những nét kiến trúc mà tư liệu mô tả.",
     "topic:36": "Hãy tìm hiểu nét riêng của từng điểm được nhắc tới.",
 }
+
+def guide_focused_opening(name, sequence, *, mode="GENERAL", audience="GENERAL",
+                          style="STORY", output_format="SPOKEN"):
+    """A thematic hook only where actual selected facets support its angle.
+
+    This is a rhetorical reading invitation, not a new causal relationship,
+    route, current scene, or observation. Keep all other modes unchanged.
+    """
+    if (style!="VIVID" or audience!="GENERAL" or output_format!="SPOKEN"
+            or mode not in {"ON_SITE","ON_COACH","GENERAL"} or not name):
+        return ""
+    bases=[item["facet"].split("/",1)[0] for item in sequence]
+    if bases[:2]!=["topic:09","topic:27"]:
+        return ""
+    labels=list(dict.fromkeys(item["label"].strip().lower() for item in sequence[2:]
+                              if isinstance(item.get("label"),str) and item["label"].strip()))
+    if len(labels)>3:
+        return ""
+    extra=(", "+", ".join(labels)) if labels else ""
+    return (f"Thưa quý khách, lịch sử không chỉ nằm trong những mốc thời gian. "
+            f"Với {name}, ta hãy thử tìm hiểu lịch sử qua kiến trúc{extra}, "
+            "dựa trên những tư liệu hiện có.")
+
 
 def guide_story_opening(name, sequence, *, mode="GENERAL", audience="GENERAL",
                         style="STORY", output_format="SPOKEN"):

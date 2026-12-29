@@ -106,6 +106,100 @@ class EditorialSelectionTests(unittest.TestCase):
                 audit=guide_delivery_review(query,["script"],result)
                 self.assertFalse(any("MISMATCH" in gap for gap in audit["gaps"]),audit)
 
+    def test_report_vivid_neg_02_all_twelve(self):
+        cases=[
+            ('Soạn thuyết minh về Hội An, tránh lối viết quá sinh động.', 'exclude'),
+            ('Soạn thuyết minh về Hội An, đừng kể theo cách giàu cảm xúc.', 'exclude'),
+            ('Soạn thuyết minh về Hội An, không chỉ sinh động mà còn dễ hiểu.', 'include'),
+            ('Soạn thuyết minh về Hội An, sinh động nhưng không hài hước.', 'include'),
+            ('Soạn thuyết minh về Hội An, đừng viết sinh động, hãy viết sinh động.', 'review'),
+            ('Soạn thuyết minh về Hội An, tránh lối kể sinh động và giàu cảm xúc.', 'exclude'),
+            ('Soạn thuyết minh về Hội An, không cần sinh động hay giàu cảm xúc.', 'exclude'),
+            ('Soạn thuyết minh về Hội An, không muốn dùng kiểu kể chuyện tự nhiên.', 'exclude'),
+            ('Soạn thuyết minh về Hội An, tránh sử dụng lối kể giàu cảm xúc.', 'exclude'),
+            ('Soạn thuyết minh về Hội An, không cần giọng văn sinh động.', 'exclude'),
+            ('Soạn thuyết minh về Hội An, đừng dùng giọng kể giàu cảm xúc.', 'exclude'),
+            ('Soạn thuyết minh về Hội An, không cần sinh động, chỉ cần học thuật.', 'exclude'),
+        ]
+        for query,expected in cases:
+            with self.subTest(query=query):
+                profile=guide_request_profile(query)
+                if expected=="include":
+                    self.assertEqual(profile["guide_style"],"VIVID")
+                elif expected=="review":
+                    self.assertEqual(profile["style_state"],"REVIEW_REQUIRED")
+                else:
+                    self.assertIn("VIVID",profile["style_exclusions"])
+                    self.assertNotIn("VIVID",profile["style_candidates"])
+                    self.assertNotEqual(profile["style_state"],"REVIEW_REQUIRED")
+
+    def test_coordinated_exclusion_scope_resets(self):
+        p=guide_request_profile("Không cần sinh động hay hài hước hoặc truyền cảm hứng")
+        self.assertEqual(set(p["style_exclusions"]),{"VIVID","HUMOR","INSPIRATION"})
+        self.assertEqual(p["style_state"],"EXPLICIT")
+        p=guide_request_profile("Không cần sinh động nhưng hãy viết hài hước")
+        self.assertEqual(p["guide_style"],"HUMOR")
+        self.assertNotIn("HUMOR",p["style_exclusions"])
+        p=guide_request_profile("Tránh sinh động và hãy viết giàu cảm xúc")
+        self.assertEqual(p["style_state"],"REVIEW_REQUIRED")
+        p=guide_request_profile("Không chỉ sinh động và giàu cảm xúc mà còn dễ hiểu")
+        self.assertEqual(p["guide_style"],"VIVID")
+        self.assertEqual(p["style_exclusions"],[])
+        p=guide_request_profile("Không cần sinh động, hãy viết giàu cảm xúc")
+        self.assertEqual(p["style_state"],"REVIEW_REQUIRED")
+        p=guide_request_profile("Không cần sinh động và quá giàu cảm xúc")
+        self.assertEqual(p["style_state"],"EXPLICIT")
+
+    def test_neg02_dual_output_runtime(self):
+        place=subject("neg02","Bến Mẫu")
+        rows=[claim(place,"neg02-hist","topic:09",
+                    "Nhật ký bến ghi rằng người coi bến buộc thuyền vào năm 1902.",event_year=1902),
+              claim(place,"neg02-lore","topic:24","Tương truyền có thuyền giấy vượt qua màn sương.")]
+        for q,form in [
+            ("Soạn thuyết minh về lịch sử và truyền thuyết Bến Mẫu, tránh lối kể sinh động và giàu cảm xúc.","SPOKEN"),
+            ("Soạn bài viết thuyết minh về lịch sử và truyền thuyết Bến Mẫu, không cần giọng văn sinh động.","ARTICLE"),
+            ("Soạn bài viết thuyết minh về lịch sử và truyền thuyết Bến Mẫu, đừng dùng giọng kể giàu cảm xúc.","ARTICLE"),
+            ("Soạn thuyết minh về lịch sử và truyền thuyết Bến Mẫu, không cần sinh động hay giàu cảm xúc.","SPOKEN"),
+        ]:
+            with self.subTest(query=q):
+                result,report=conversation_answer(q,[place],rows,via_conversation=True)
+                self.assertEqual(report["style"],"STORY")
+                self.assertEqual(report["format"],form)
+                self.assertNotEqual(report["synthesis_state"],"MIXED_EVIDENCE_DRAFT")
+                audit=guide_delivery_review(q,["script"],result)
+                self.assertFalse(any("MISMATCH" in gap for gap in audit["gaps"]),audit)
+                self.assertFalse(audit["publication_authorized"])
+
+    def test_focused_history_architecture_opening_has_no_repeat(self):
+        place=subject("focused","Bến Mẫu")
+        rows=[claim(place,"focus-history","topic:09","Tư liệu mẫu ghi lại quá trình hình thành bến."),
+              claim(place,"focus-architecture","topic:27","Hồ sơ mẫu mô tả kết cấu gỗ của nhà bến."),
+              claim(place,"focus-lore","topic:24","Tương truyền có thuyền giấy vượt qua màn sương.")]
+        q="Soạn lời thuyết minh sinh động tại điểm trong 2 phút về lịch sử, kiến trúc và truyền thuyết Bến Mẫu"
+        result,report=conversation_answer(q,[place],rows,via_conversation=True)
+        self.assertTrue(report["focused_opening_applied"])
+        self.assertTrue(report["redundant_lead_transition_omitted"])
+        self.assertFalse(report["story_lens_included"])
+        self.assertNotIn("Để hiểu chủ đề sâu hơn, chúng ta cùng nhìn lại bối cảnh lịch sử.",result["answer"])
+        self.assertLessEqual(report["spoken_units"],360)
+        self.assertEqual(report["fact_count"],3)
+        self.assertIn("truyền thuyết hoặc giai thoại",result["answer"])
+        self.assertFalse(any("MISMATCH" in gap for gap in guide_delivery_review(q,["script"],result)["gaps"]))
+        result,report=conversation_answer(q,[place],[rows[0],rows[2]],via_conversation=True)
+        self.assertFalse(report["focused_opening_applied"])
+        self.assertNotIn("kiến trúc",result["answer"].splitlines()[2])
+
+    def test_vivid_family_transitions_are_distinct_and_legend_unchanged(self):
+        from guide_structure import guide_transition, LEGEND_TRANSITION
+        options=dict(mode="ON_COACH",output_format="SPOKEN",default_transitions={},
+                     audience="FAMILY",style="VIVID")
+        facets=[("topic:09","Lịch sử"),("topic:18","Văn hóa"),("topic:20","Tín ngưỡng"),
+                ("topic:27","Kiến trúc")]
+        transitions=[guide_transition(f,l,**options) for f,l in facets]
+        self.assertEqual(len(set(transitions)),4)
+        self.assertFalse(all(t.startswith("Cả gia đình cùng tìm hiểu") for t in transitions))
+        self.assertEqual(guide_transition("topic:24","Truyền thuyết",**options),LEGEND_TRANSITION)
+
     def test_actual_renderer_uses_budget_and_trace(self):
         anchor="Tư liệu mẫu mô tả bến gỗ."
         repeat="Tư liệu mẫu mô tả bến gỗ ở cạnh sân chung."
