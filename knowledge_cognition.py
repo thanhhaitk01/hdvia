@@ -19,6 +19,7 @@ from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, 
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
     guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
     guide_context_bridge, guide_reflection_prompt, guide_theme_opening, guide_interpretive_cue,
+    guide_story_opening, guide_story_lens,
     guide_chronology_prefix, guide_content_class, guide_mode_request, LEGEND_LABEL)
 from knowledge_recognition import facet_terms, normalize, taxonomy, deep_facets, is_seasonal_travel_query
 from knowledge_layer import load_typed_claims, shared_knowledge_authority
@@ -1454,9 +1455,14 @@ def build_guide_narrative(plan, sections):
                                  "value_sha256": sha256(" ".join(fact["value"].split()).encode("utf-8")).hexdigest()}
                     unparsed.append(reference)
                     source_references.append((reference, subject[1], section["label"], fact["value"]))
-    if generated:
+    # In explicitly vivid drafts, preserve the breadth of reviewed facts.
+    # Unparsed claims remain verbatim, not newly synthesized or verified prose.
+    # The ordinary verified-clause route remains unchanged.
+    mixed_requested = style=="VIVID" and bool(generated and unparsed)
+    if generated and not mixed_requested:
         grouped = generated
-    synthesis_state = "CONTROLLED_NARRATIVE" if generated else "SOURCE_EXCERPT" if grouped else "NO_EVIDENCE"
+    synthesis_state = ("MIXED_EVIDENCE_DRAFT" if mixed_requested else
+                       "CONTROLLED_NARRATIVE" if generated else "SOURCE_EXCERPT" if grouped else "NO_EVIDENCE")
     report={"version":"3.0-guide-3","structure_version":GUIDE_STRUCTURE_VERSION,"format":output_format,"audience":audience,"style":style,"mode":mode,
             "requested_facets":len(requested),"supported_facets":len(covered),
             "synthesis_policy":"VERIFIED_CLAUSE_RECONSTRUCTION_V1", "synthesis_state":synthesis_state,
@@ -1727,13 +1733,32 @@ def build_guide_narrative(plan, sections):
             theme_seen.add(key)
             selected_sequence.append({"entity_id":key[0],"facet":key[1],"label":row["label"]})
     report["theme_sequence"]=selected_sequence
+    report["story_opening_applied"]=False
+    report["story_lens_included"]=False
     if not short_spoken and len({row["entity_id"] for row in selected_sequence})==1:
-        preview=guide_theme_opening([row["label"] for row in selected_sequence],
-                                    audience=audience,output_format=output_format)
-        if preview and (budget is None or used+len(preview.split())<=budget):
-            spoken[0]+=" "+preview
-            used+=len(preview.split())
+        # Name and rhetorical theme come from a selected claim, not a guessed
+        # attraction, route, or unsupported facet. Do not displace facts.
+        selected_name=next(row["subject"][1] for i,row in enumerate(candidates) if i in selected)
+        natural=guide_story_opening(selected_name,selected_sequence,mode=mode,
+                         audience=audience,style=style,output_format=output_format)
+        delta=len(natural.split())-len(spoken[0].split())
+        if natural and len(grouped)==1 and (budget is None or used+delta<=budget):
+            spoken[0]=natural
+            used+=delta
+            report["story_opening_applied"]=True
             report["theme_opening_included"]=True
+        else:
+            preview=guide_theme_opening([row["label"] for row in selected_sequence],
+                                        audience=audience,output_format=output_format)
+            if preview and (budget is None or used+len(preview.split())<=budget):
+                spoken[0]+=" "+preview
+                used+=len(preview.split())
+                report["theme_opening_included"]=True
+        lens=guide_story_lens(selected_sequence[0]["facet"],audience=audience,style=style,output_format=output_format)
+        if lens and (budget is None or used+len(lens.split())<=budget):
+            spoken[0]+=" "+lens
+            used+=len(lens.split())
+            report["story_lens_included"]=True
     spoken_facets=set()
     report["context_bridge_count"]=0
     report["reflection_prompt_included"]=False
@@ -1815,7 +1840,14 @@ def build_guide_narrative(plan, sections):
             report["rendered_interpretive_fact_count"]+=1
         spoken_facets.add((subject[0],facet))
     if not report["fact_count"]:
+        if mixed_requested:
+            report["synthesis_state"]="NO_EVIDENCE"
         return [language_notice+"Chưa đủ dữ kiện phù hợp với thời lượng yêu cầu để viết lời thuyết minh."],report
+    if mixed_requested:
+        n=report["synthesized_claim_count"]
+        synthesis_state=("SOURCE_EXCERPT" if not n else
+                         "CONTROLLED_NARRATIVE" if n==report["fact_count"] else "MIXED_EVIDENCE_DRAFT")
+        report["synthesis_state"]=synthesis_state
     prompt=guide_reflection_prompt(last_label,audience=audience,style=style,output_format=output_format) if last_label and not short_spoken else None
     if prompt and (budget is None or used+len(prompt.split())<=budget):
         spoken.append(prompt)
@@ -1849,6 +1881,8 @@ def build_guide_narrative(plan, sections):
         report["duration_fit"]=0.8*budget<=report["spoken_units"]<=budget
     if synthesis_state == "SOURCE_EXCERPT":
         heading_note = " — trích dữ kiện tiếng Việt để chuẩn bị" if foreign else " — trích dữ kiện để chuẩn bị"
+    elif synthesis_state == "MIXED_EVIDENCE_DRAFT":
+        heading_note = " — bản nháp kết hợp lời dẫn và dữ kiện nguồn, cần biên tập"
     else:
         heading_note = " — bản nháp tiếng Việt theo dữ kiện hiện có" if foreign else " — bản nháp theo dữ kiện hiện có"
     lines = [language_notice + title + heading_note, ""]
@@ -1866,12 +1900,18 @@ def build_guide_narrative(plan, sections):
             lines.append(f"{timer_label} khoảng {report['estimated_minutes']:.1f} phút. Cần đọc thử để xác nhận.")
     if report["omitted_for_duration"]:
         lines.append("Một số dữ kiện được lược bỏ để phù hợp giới hạn thời lượng.")
-    if unparsed and generated:
+    reference_rows=source_references
+    if mixed_requested:
+        rendered={(row["entity_id"],row["facet"],row["value_sha256"],tuple(sorted(set(row["claim_ids"]))))
+                  for row in report["rendered_claims"]}
+        reference_rows=[item for item in source_references if
+            (item[0]["entity_id"],item[0]["facet"],item[0]["value_sha256"],tuple(sorted(set(item[0]["claim_ids"])))) not in rendered]
+    if reference_rows and generated:
         from guide_composition import EVIDENCE_LIMIT
         lines.append("Tư liệu đối chiếu nằm ngoài phần lời dẫn và thời lượng ước tính.")
         # Keep requested folkloric material visible as reference and never
         # reclassify it as history. Bound the number of displayed source rows.
-        prioritized = sorted(source_references, key=lambda item: guide_content_class(item[0]["facet"]) != "FOLKLORE")
+        prioritized = sorted(reference_rows, key=lambda item: guide_content_class(item[0]["facet"]) != "FOLKLORE")
         for ref, name, label, raw in prioritized[:12]:
             if guide_content_class(ref["facet"]) == "FOLKLORE":
                 label = "Truyền thuyết hoặc giai thoại"
@@ -1882,7 +1922,9 @@ def build_guide_narrative(plan, sections):
             lines.append(paragraph)
         if len(prioritized) > 12:
             lines.append("Các tư liệu đối chiếu còn lại được liệt kê ở phần nguồn.")
-    elif unparsed:
+    if synthesis_state == "MIXED_EVIDENCE_DRAFT":
+        lines.append("Bản nháp giữ nguyên các dữ kiện chưa chuyển thành văn kể; cần biên tập và thẩm định trước khi sử dụng.")
+    elif unparsed and not generated:
         lines.append("Phần trên là tư liệu trích để chuẩn bị. Lời thuyết minh còn cần bước biên soạn và thẩm định.")
     # This is a preparation note, not part of the spoken script or its time.
     pending=[section["subject"]+" — "+section["label"] for section in sections

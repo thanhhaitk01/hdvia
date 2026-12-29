@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.11-structure"
+VERSION = "1.12-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -106,7 +106,8 @@ def guide_request_profile(query):
         ("ACADEMIC",("học thuật","chuyên đề")),
         ("DISCOVERY",("khám phá","tương tác")),
         ("HUMOR",("hài hước",)),
-        ("INSPIRATION",("truyền cảm hứng",)))
+        ("INSPIRATION",("truyền cảm hứng",)),
+        ("VIVID",("sinh động","giàu cảm xúc","kể chuyện tự nhiên","bớt máy móc")))
         if request_phrase(q,*terms)]
     return {"audience_candidates":audiences,
             "audience_state":"REVIEW_REQUIRED" if len(audiences)>1 else
@@ -181,7 +182,7 @@ def guide_context_bridge(previous_facet, facet, *, audience="GENERAL", style="ST
     Keep specialist/legend/audience-specific wording on the existing path.
     """
     if (not previous_facet or output_format!="SPOKEN"
-            or audience!="GENERAL" or style not in {"STORY","DISCOVERY"}):
+            or audience!="GENERAL" or style not in {"STORY","DISCOVERY","VIVID","INSPIRATION"}):
         return None
     pair=(previous_facet.split("/",1)[0],facet.split("/",1)[0])
     bridges={
@@ -216,6 +217,65 @@ def guide_theme_opening(labels, *, audience="GENERAL", output_format="SPOKEN"):
     return "Chúng ta sẽ lần lượt tìm hiểu "+sequence+"."
 
 
+# A short, evidence-neutral editorial lens for each selected theme. These
+# sentences are invitations, not statements about the site or its history.
+_STORY_LENSES = {
+    "topic:01": "Hãy bắt đầu bằng cách hình dung vùng đất này trên bản đồ.",
+    "topic:09": "Thay vì chỉ nhớ từng sự kiện, hãy thử đặt chúng trong bối cảnh lịch sử.",
+    "topic:15": "Hãy chú ý cách câu chuyện về con người được ghi lại trong tư liệu.",
+    "topic:16": "Hãy nhìn di sản qua những giá trị được tư liệu ghi nhận.",
+    "topic:17": "Hãy dành sự chú ý cho câu chuyện của con người và cộng đồng.",
+    "topic:18": "Hãy tìm hiểu văn hóa qua những nét đời sống được ghi nhận.",
+    "topic:19": "Hãy phân biệt ý nghĩa lễ hội với lịch tổ chức cụ thể.",
+    "topic:20": "Hãy tìm hiểu ý nghĩa tín ngưỡng với sự tôn trọng các tập quán.",
+    "topic:24": "Hãy lắng nghe chuyện kể dân gian như một phần văn hóa, không phải bằng chứng lịch sử.",
+    "topic:25": "Hãy tìm hiểu nghề truyền thống qua câu chuyện của người làm nghề.",
+    "topic:26": "Hãy tìm hiểu câu chuyện ẩm thực, không chỉ qua tên món.",
+    "topic:27": "Hãy chú ý đến những nét kiến trúc mà tư liệu mô tả.",
+    "topic:36": "Hãy tìm hiểu nét riêng của từng điểm được nhắc tới.",
+}
+
+def guide_story_opening(name, sequence, *, mode="GENERAL", audience="GENERAL",
+                        style="STORY", output_format="SPOKEN"):
+    """A voice- and theme-aware opening, based only on actually selected topics.
+
+    No new detail, imagined scene, sensory observation, quote or historical
+    attribution is added. The caller checks available duration before using it.
+    """
+    if (not isinstance(name,str) or not name.strip() or not sequence
+            or style not in {"STORY","VIVID","INSPIRATION","DISCOVERY"}
+            or audience=="SPECIALIST"):
+        return ""
+    labels=list(dict.fromkeys(item["label"].strip().lower() for item in sequence
+                             if isinstance(item.get("label"),str) and item["label"].strip()))
+    if not 1<=len(labels)<=5:
+        return ""
+    themes=labels[0] if len(labels)==1 else (
+        ", ".join(labels) if " và " in labels[-1]
+        else ", ".join(labels[:-1])+" và "+labels[-1])
+    if output_format=="ARTICLE":
+        return f"{name}. Bài viết tìm hiểu {themes} qua các tư liệu hiện có."
+    if audience=="FAMILY":
+        return f"Cả gia đình mình cùng nghe câu chuyện về {name}, qua {themes} nhé."
+    if audience=="STUDENTS":
+        return f"Các em thân mến, hãy cùng khám phá {name} qua {themes}. Thử chọn một chi tiết để tìm hiểu thêm."
+    if audience=="SENIOR":
+        return f"Thưa quý khách, câu chuyện về {name} sẽ lần lượt đi qua {themes}, theo nhịp dễ theo dõi."
+    if audience=="INTERNATIONAL":
+        return f"Thưa quý khách, chúng ta sẽ tìm hiểu {name} qua {themes}, với cách giải thích dễ theo dõi."
+    if mode=="ON_COACH":
+        return f"Thưa quý khách, trong hành trình này, xin dành ít phút cho câu chuyện về {name}, qua {themes}."
+    if mode=="ON_SITE":
+        return f"Thưa quý khách, để hiểu thêm về {name}, ta có thể bắt đầu từ {themes}."
+    return f"Thưa quý khách, câu chuyện hôm nay là {name}. Chúng ta sẽ tìm hiểu {themes}."
+
+def guide_story_lens(facet, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
+    """Optional reflective lead; never asserts facts beyond the selected facet."""
+    if output_format!="SPOKEN" or style not in {"VIVID","INSPIRATION"} or audience=="SPECIALIST":
+        return ""
+    return _STORY_LENSES.get(facet.split("/",1)[0],"")
+
+
 def guide_chronology_prefix(facet, previous_year, year, *, output_format="SPOKEN"):
     """Connect successive selected historical dates without inferring cause."""
     if (output_format!="SPOKEN" or not isinstance(facet,str)
@@ -248,14 +308,19 @@ def guide_interpretive_cue(facet, roles, *, audience="GENERAL", style="STORY", o
 
 def guide_reflection_prompt(label, *, audience="GENERAL", style="STORY", output_format="SPOKEN"):
     """An optional listener prompt, not a newly inferred fact or highlight."""
-    if output_format!="SPOKEN" or style!="DISCOVERY":
+    if output_format!="SPOKEN" or style not in {"DISCOVERY","VIVID"}:
         return None
     address={"STUDENTS":"các em","FAMILY":"cả gia đình"}.get(audience,"quý khách")
+    if style=="VIVID":
+        return f"Trong câu chuyện về {label.lower()}, có chi tiết nào {address} muốn tìm hiểu kỹ hơn?"
     return f"Trong phần {label.lower()} vừa chia sẻ, chi tiết nào khiến {address} muốn tìm hiểu thêm?"
 
 
 def guide_structure_instructions(mode, output_format):
-    common = ("Chỉ sáng tạo cách kể, không sáng tạo dữ kiện; không tự thêm giai thoại, lời trích, "
+    common = ("Mở bằng một chi tiết hoặc câu hỏi gợi mở đúng tư liệu; nối các ý theo bối cảnh, "
+              "con người và giá trị đã được ghi nhận. Không giả trải nghiệm, cảm xúc cá nhân hoặc lời thoại. "
+              "Ưu tiên ngôn ngữ cụ thể, dễ hình dung; không viết theo mẫu lặp. "
+              "Chỉ sáng tạo cách kể, không sáng tạo dữ kiện; không tự thêm giai thoại, lời trích, "
               "quan hệ nguyên nhân, thứ tự tuyến, hiện vật đang trưng bày hoặc vị trí hiện tại. "
               "Đặt câu đúng ngữ pháp, mỗi đoạn có một ý chính, chuyển ý theo nội dung, tránh lặp, "
               "không thổi phồng và không kéo dài khi thiếu tư liệu. ")
@@ -379,7 +444,8 @@ def guide_render_review(answer, report, evidence):
         if (report.get("synthesized_claim_count") != synthesized
                 or (state == "CONTROLLED_NARRATIVE" and synthesized != len(traces))
                 or (state in {"NO_EVIDENCE", "SOURCE_EXCERPT"} and synthesized)
-                or state not in {"NO_EVIDENCE", "SOURCE_EXCERPT", "CONTROLLED_NARRATIVE"}):
+                or (state == "MIXED_EVIDENCE_DRAFT" and (report.get("style")!="VIVID" or not 0<synthesized<len(traces)))
+                or state not in {"NO_EVIDENCE", "SOURCE_EXCERPT", "CONTROLLED_NARRATIVE", "MIXED_EVIDENCE_DRAFT"}):
             gaps.append("SYNTHESIS_STATE_MISMATCH")
         references = report.get("source_reference_trace")
         if not isinstance(references, list):
