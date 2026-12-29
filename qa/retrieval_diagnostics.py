@@ -231,6 +231,57 @@ def _stage(query, topics, rows, instant):
                 pairs_shown=sum(p["delivered"] for p in probes), probes=probes)
 
 
+def _hybrid_leads(query, instant):
+    """Private review pointers only; do not change scope probes or verdicts."""
+    from qa.frozen_answer_scope import review_claims, stopped_review_enabled
+    from qa.hybrid_review_search import ReviewIndex
+    from knowledge_recognition import recognize
+
+    cache = _INDEX.get()
+    if cache is None or not stopped_review_enabled():
+        return None
+    base = {"method": "BM25_PRIMARY_RRF_SHADOW", "review_only": True,
+            "score_effect": False, "publication_authorized": False,
+            "execution_authorized": False, "count": 0, "candidates": [],
+            "shadow_candidates": []}
+    if cache.get("hybrid_instant") != instant:
+        try:
+            index = ReviewIndex(review_claims().values(), now=instant)
+        except (ValueError, TypeError, RuntimeError):
+            index = None
+        cache.update(hybrid_instant=instant, hybrid_index=index)
+    index = cache.get("hybrid_index")
+    if index is None:
+        return dict(base, availability="HELD_INVENTORY")
+    if not isinstance(query, str) or len(query) > 1500:
+        return dict(base, availability="HELD_QUERY")
+    recognition = recognize(query)
+    entities = recognition.get("entities", [])
+    resolved = (len(entities) == 1 and not recognition.get("ambiguities")
+                and not recognition.get("unresolved_specific")
+                and entities[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION")
+    subject = entities[0]["entity_id"] if resolved else None
+    def pointers(leads):
+        candidates = []
+        for rank, lead in enumerate(leads, 1):
+            candidates.append({
+                "rank": rank,
+                "topic": lead.topic_id,
+                "scope_key": scope_key(lead.entity_id, lead.topic_id, None),
+                "claim_revision_key": sha256(json.dumps([lead.knowledge_id, lead.revision],
+                    ensure_ascii=False, separators=(",", ":")).encode()).hexdigest(),
+                "identity_scope": ("UNRESOLVED" if subject is None else
+                                   "SAME_ID" if lead.entity_id == subject else "OTHER_ID_REVIEW"),
+            })
+        return candidates
+    # On the current replay BM25 is stronger at rank one; keep RRF as a
+    # comparison, not a promoted decision. Both are non-authoritative leads.
+    candidates = pointers(index.search(query, limit=5, method="bm25"))
+    shadow = pointers(index.search(query, limit=5, method="hybrid"))
+    return dict(base, availability="REVIEW_ONLY", count=len(candidates),
+                candidates=candidates, shadow_candidates=shadow)
+
+
 def diagnose(query, layer, audit, rows, instant):
     if layer != "STABLE_KNOWLEDGE":
         stage = "MEDIA" if layer == "MEDIA_REVIEW" else "OPERATIONAL"
@@ -256,7 +307,13 @@ def diagnose(query, layer, audit, rows, instant):
         stage = "TRACE_FOUND"
     else:
         stage = "MISSING_CONTEXT"
-    return dict(info, stage=stage)
+    result = dict(info, stage=stage)
+    if stage in {"CANDIDATE_NOT_SHOWN", "NO_CANDIDATE", "MISSING_CONTEXT",
+                 "DETAIL_GAP", "ANSWER_REVIEW"}:
+        leads = _hybrid_leads(query, instant)
+        if leads is not None:
+            result["review_leads"] = leads
+    return result
 
 
 def stage_counts(checks):
