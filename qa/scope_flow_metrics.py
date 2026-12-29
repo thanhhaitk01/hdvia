@@ -50,3 +50,56 @@ def scope_flow_metrics(checks):
             "by_topic":{k:dict(sorted(v.items())) for k,v in sorted(topics.items())},
             "score_effect":False,"execution_authorized":False,
             "publication_authorized":False,"semantic_correctness_verified":False}
+
+
+def budgeted_repair_review(worklist, *, limit=25):
+    """Greedy marginal coverage over exact failed-case group pointers.
+
+    A covered row means at least one review assignment touches that row,
+    not that the answer is repaired. All unselected scopes remain deferred.
+    """
+    from knowledge_claims import explicit_topic_id
+    if (type(limit) is not int or not 1 <= limit <= 100
+            or not isinstance(worklist,dict)
+            or any(worklist.get(k) is not False for k in
+                   ("score_effect","publication_authorized","execution_authorized"))):
+        raise ValueError("Invalid worklist review budget")
+    groups=worklist.get("groups")
+    if not isinstance(groups,list) or len(groups)>5000:
+        raise ValueError("Invalid repair groups")
+    pending={}
+    all_rows=set()
+    for group in groups:
+        if not isinstance(group,dict):
+            raise ValueError("Invalid repair group")
+        key,lane,topic=group.get("scope_key"),group.get("lane"),group.get("topic")
+        rows=group.get("case_rows")
+        scope=group.get("scope")
+        if (not isinstance(key,str) or not re.fullmatch(r"[0-9a-f]{64}",key)
+                or key in pending or lane not in ("RETRIEVAL_REVIEW","RESEARCH_SCOPE")
+                or not explicit_topic_id(topic) or scope not in (None,"NEARBY_POI_RELATION")
+                or (scope and topic!="topic:01") or not isinstance(rows,list)
+                or not 1<=len(rows)<=5000 or any(type(r) is not int or not 1<=r<=5000 for r in rows)
+                or len(rows)!=len(set(rows)) or group.get("case_count")!=len(rows)):
+            raise ValueError("Invalid exact repair scope")
+        pending[key]=(lane,topic,set(rows),scope)
+        all_rows.update(rows)
+    touched=set()
+    selected=[]
+    while pending and len(selected)<limit:
+        key=min(pending,key=lambda k:(-len(pending[k][2]-touched),
+                                     pending[k][0]!="RETRIEVAL_REVIEW",
+                                     -len(pending[k][2]),k))
+        lane,topic,rows,scope=pending.pop(key)
+        marginal=len(rows-touched)
+        touched.update(rows)
+        selected.append({"scope_key":key,"topic":topic,"lane":lane,
+                          **({"scope":scope} if scope else {}),
+                         "case_rows":sorted(rows),"newly_touched_rows":marginal})
+    return {"policy":"BUDGETED_EXACT_REPAIR_REVIEW_V1","budget":limit,
+            "total_groups":len(groups),"selected_group_count":len(selected),
+            "deferred_group_count":len(pending),"eligible_failed_rows":len(all_rows),
+            "touched_failed_rows":len(touched),"untouched_failed_rows":len(all_rows-touched),
+            "selected_groups":selected,"deferred_scope_keys":sorted(pending),
+            "review_only":True,"score_effect":False,"quality_gap_closed":False,
+            "execution_authorized":False,"publication_authorized":False}

@@ -9,7 +9,7 @@ POLICY = "GUIDE_DEPTH_REVIEW_WORKLIST_V1"
 MAX_SCOPES = 100
 
 
-def depth_worklist(report, subjects, *, target, trace_valid, requested_topics=None):
+def depth_worklist(report, subjects, *, target, trace_valid, requested_topics=None, coverage=None):
     if (not trace_valid or not isinstance(target,dict)
             or target.get("state") != "BELOW_TARGET"
             or type(target.get("target_seconds")) is not int
@@ -56,6 +56,28 @@ def depth_worklist(report, subjects, *, target, trace_valid, requested_topics=No
     if (not 1<=len(details)<=MAX_SCOPES or len(details)!=report.get("requested_facets")
             or len(shown)!=report.get("spoken_facets")):
         return None
+    # Bind trace scope to the original cognition coverage when supplied by the
+    # answer pipeline; a swapped subject/facet must not become a research task.
+    if coverage is not None:
+        if not isinstance(coverage,list) or len(coverage)!=len(details):
+            return None
+        scoped={}
+        for row in coverage:
+            if not isinstance(row,dict):
+                return None
+            key=(row.get("entity_id"),row.get("topic_id"))
+            if not all(isinstance(v,str) for v in key) or key not in details or key in scoped:
+                return None
+            count=row.get("fact_count")
+            if type(count) is not int or count<0:
+                return None
+            # Rendered or editorial-recovery scopes need premise records;
+            # missing scopes must not claim evidence that was not selected.
+            if (details[key][0]=="SOURCE_DISCOVERY_REVIEW") != (count==0):
+                return None
+            scoped[key]=count
+        if set(scoped)!=set(details):
+            return None
     # Give missing facets priority, but still request depth for represented
     # facets when the duration target is unmet. A sparse topic gets more
     # attention than an already dense topic. Never fabricate claim quotas.

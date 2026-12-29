@@ -154,6 +154,9 @@ class ReviewIndex:
             raise ValueError("Invalid bounded review query")
         # Context is a strict gate over reviewed metadata, not fuzzy evidence.
         # An explicitly requested event year is not an access/as_of date.
+        if entity_ids is not None and (not isinstance(entity_ids,(set,frozenset,list,tuple))
+                or len(entity_ids)>100 or any(not isinstance(e,str) or not e.strip() or len(e)>256 for e in entity_ids)):
+            raise ValueError("Invalid entity scope")
         if topic_ids is not None and (not isinstance(topic_ids,(set,frozenset,list,tuple))
                 or len(topic_ids)>100 or any(not explicit_topic_id(t) for t in topic_ids)):
             raise ValueError("Invalid topic scope")

@@ -10,6 +10,7 @@ import re
 from bisect import bisect_right
 from contextlib import contextmanager
 from contextvars import ContextVar
+from copy import deepcopy
 from datetime import datetime, timezone
 from functools import lru_cache
 from itertools import chain
@@ -721,7 +722,7 @@ def _exact_place_claims(names, revisions, entity_ids=()):
 def exact_place_claims(names, *, entity_ids=()):
     normalized = tuple(sorted({_norm(str(name)) for name in names if name}))
     ids = tuple(sorted({eid for eid in entity_ids if isinstance(eid,str) and eid}))
-    return list(_exact_place_claims(normalized, _retrieval_revisions(), ids)) if normalized or ids else []
+    return deepcopy(list(_exact_place_claims(normalized, _retrieval_revisions(), ids))) if normalized or ids else []
 
 
 @timed_phase("retrieval_ms")
@@ -767,7 +768,9 @@ def search_knowledge(query, limit=5, intent=None, *, scope=None):
             if item.get("id") not in seen:
                 result.append(item); seen.add(item.get("id"))
                 if len(result)>=limit: break
-    return result
+    # The index holds shared mutable dictionaries. Isolate public callers,
+    # including nested provenance and source lists; preserve ranking/cache keys.
+    return deepcopy(result)
 
 
 def answer_from_knowledge(query, limit=3):

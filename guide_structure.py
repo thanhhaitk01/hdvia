@@ -1034,7 +1034,7 @@ def guide_delivery_review(query, requested, result):
     # No change to grading or publication authority. QA already retains this
     # delivery review, so the worklist travels with its original answer.
     depth = depth_worklist(report, result.get("subjects") if isinstance(result,dict) else None,
-                           target=target, requested_topics=cognition.get("topics") or [], trace_valid=render_gaps == []
+                           target=target, requested_topics=cognition.get("topics") or [], coverage=cognition.get("coverage"), trace_valid=render_gaps == []
                            and expected_format=="SPOKEN" and target==report.get("duration_target")
                            and set(gaps) <= {"DURATION_NOT_CONFIRMED","REQUESTED_FACETS_NOT_ALL_RENDERED","NO_RENDERED_FACTS"})
     return {"state":"DELIVERY_REVIEW_REQUIRED" if gaps else "DRAFT_STRUCTURE_PRESENT",

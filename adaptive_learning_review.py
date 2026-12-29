@@ -48,11 +48,12 @@ def cycle_review(entries, eligible_ids):
             or len(eligible_ids)>5000 or any(not isinstance(k,str) or not k for k in eligible_ids)
             or len(set(eligible_ids))!=len(eligible_ids)):
         raise ValueError("Invalid learning cohort")
+    eligibility=set(eligible_ids)
     lookup={}
     for entry in entries:
         task=entry.get("task") if isinstance(entry,dict) else None
         tid=task.get("task_id") if isinstance(task,dict) else None
-        if not isinstance(tid,str) or tid not in eligible_ids or tid in lookup:
+        if not isinstance(tid,str) or tid not in eligibility or tid in lookup:
             raise ValueError("Ambiguous learning entry")
         lookup[tid]=entry
     rows=[]
@@ -140,5 +141,10 @@ def quality_curriculum(reviews, *, limit=100):
                                 "entity_id":r.get("entity_id"),"next_action":r["next_action"],**HOLD})
                 if not subjects[subject]: del subjects[subject]
         if len(ordered)>=limit: break
+    planned={r["completion_id"] for r in ordered}
+    deferred=[r for rows in groups.values() for r in rows if r["completion_id"] not in planned]
     return {"policy":POLICY,"review_count":len(seen),"planned_count":len(ordered),
+            "planned_by_action":dict(sorted(Counter(r["next_action"] for r in ordered).items())),
+            "deferred_by_action":dict(sorted(Counter(r["next_action"] for r in deferred).items())),
+            "deferred_subject_count":len({r.get("entity_id") for r in deferred if isinstance(r.get("entity_id"),str)}),
             "remaining":len(seen)-len(ordered),"review_tasks":ordered,**HOLD}

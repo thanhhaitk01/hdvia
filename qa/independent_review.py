@@ -250,6 +250,9 @@ def summary(checks):
     worklist = repair_worklist(scoped_checks)
     if worklist["observed_scope_count"]:
         result["repair_worklist"] = worklist
+        if worklist["groups"] and len(checks)<=5000 and len(worklist["groups"])<=5000:
+            from qa.scope_flow_metrics import budgeted_repair_review
+            result["budgeted_repair_review"] = budgeted_repair_review(worklist)
     ranking = ranked_review_worklist(scoped_checks)
     if ranking["covered_failed_rows"]:
         result["ranked_review_worklist"] = ranking
