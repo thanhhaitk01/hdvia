@@ -1,0 +1,158 @@
+"""Bounded shared event replay without skipping unresolved revisions."""
+import tempfile
+import unittest
+from unittest.mock import MagicMock, patch
+
+from knowledge_event_bus import KnowledgeEventBus
+from knowledge_sync_engine import KnowledgeSyncEngine
+from knowledge_ledger import LedgerUnavailable
+from task_checkpoint_store import PostgresTaskCheckpoints
+
+
+def events(count):
+    rows = []
+    for n in range(count):
+        payload = {"knowledge_id": f"qa:test-{n}", "revision": 1}
+        event_id = KnowledgeEventBus.identity("KNOWLEDGE_VERIFIED", payload)
+        rows.append({"task_key": "knowledge-event:" + event_id,
+                     "payload": {"type": "KNOWLEDGE_VERIFIED", "event_id": event_id,
+                                 "payload": payload}})
+    return sorted(rows, key=lambda row: row["task_key"])
+
+
+class FakeShared:
+    def __init__(self, rows):
+        self.rows = rows
+        self.receipts = {}
+        self.pages = []
+        self.attempts = 0
+        self.concurrent = False
+
+    def pending_knowledge_events(self, limit=100, *, after_key=None):
+        self.pages.append(after_key)
+        return [r for r in self.rows if (after_key is None or r["task_key"] > after_key)
+                and "knowledge-dispatch:" + r["payload"]["event_id"] not in self.receipts][:limit]
+
+    def append(self, key, payload, *, expected_revision):
+        assert expected_revision == 0
+        self.attempts += 1
+        assert key not in self.receipts
+        self.receipts[key] = {"revision": 1, "payload": payload}
+        return "ALREADY_CURRENT" if self.concurrent else "COMMITTED"
+
+    def current(self, key):
+        return self.receipts.get(key)
+
+
+class SharedDispatchPagingTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        env = patch.dict("os.environ", {"HDVIA_AUTOMATION_STOP": "1",
+                                        "HDVIA_TASK_CHECKPOINT_BACKEND": "file",
+                                        "VERCEL_ENV": "qa"})
+        env.start()
+        self.addCleanup(env.stop)
+        self.engine = KnowledgeSyncEngine(self.temp.name)
+        self.ledger = MagicMock()
+        self.current = {}
+        self.ledger.current.side_effect = self.current.get
+        for p in (patch("knowledge_ledger.configured_postgres", return_value=self.ledger),
+                  patch("knowledge_claims.has_public_evidence", side_effect=lambda row: bool(row))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def set_queue(self, rows, ready=()):
+        store = FakeShared(rows)
+        self.engine._shared = store
+        self.ready(ready)
+        return store
+
+    def ready(self, rows):
+        for row in rows:
+            claim = row["payload"]["payload"]
+            self.current[claim["knowledge_id"]] = claim
+
+    def test_blocked_prefix_does_not_prevent_later_dispatch(self):
+        rows = events(135)
+        store = self.set_queue(rows, rows[100:])
+        result = self.engine.sync()
+        self.assertEqual((result["processed"], result["pending_deferred"],
+                          result["pending_scanned"], result["pages_scanned"]), (35, 100, 135, 2))
+        self.assertEqual(store.pages, [None, rows[99]["task_key"]])
+        self.assertEqual(len(store.receipts), 35)
+        self.assertTrue(all(not r["payload"]["consumer_confirmed"] for r in store.receipts.values()))
+        # Repair the earlier dependencies: next run starts at head again.
+        self.ready(rows[:100])
+        result = self.engine.sync()
+        self.assertEqual(result["processed"], 100)
+        self.assertEqual(len(store.receipts), 135)
+        self.assertEqual(self.engine.sync()["processed"], 0)
+
+    def test_scan_budget_preserves_all_unresolved_events(self):
+        rows = events(430)
+        store = self.set_queue(rows)
+        result = self.engine.sync()
+        self.assertEqual(result["pending_scanned"], 400)
+        self.assertEqual(result["pending_deferred"], 400)
+        self.assertEqual(result["pages_scanned"], 4)
+        self.assertTrue(result["scan_budget_reached"])
+        self.assertEqual(store.attempts, 0)
+        self.assertFalse(store.receipts)
+
+    def test_dispatch_attempt_budget_includes_concurrent_receipts(self):
+        rows = events(250)
+        store = self.set_queue(rows, rows)
+        store.concurrent = True
+        result = self.engine.sync()
+        self.assertEqual(result["dispatch_attempts"], 100)
+        self.assertEqual(result["processed"], 0)
+        self.assertEqual(len(store.receipts), 100)
+        self.assertEqual(result["pages_scanned"], 1)
+        store.concurrent = False
+        self.assertEqual(self.engine.sync()["processed"], 100)
+        self.assertEqual(self.engine.sync()["processed"], 50)
+
+    def test_mixed_page_budget_remains_100_dispatch_attempts(self):
+        rows = events(300)
+        store = self.set_queue(rows, rows[65:])
+        result = self.engine.sync()
+        self.assertEqual(result["processed"], 100)
+        self.assertEqual(result["pending_scanned"], 165)
+        self.assertEqual(store.attempts, 100)
+
+    def test_invalid_identity_in_later_page_fails_closed(self):
+        rows = events(101)
+        rows[100]["payload"]["event_id"] = "invalid"
+        store = self.set_queue(rows)
+        with self.assertRaisesRegex(LedgerUnavailable, "Invalid shared event identity"):
+            self.engine.sync()
+        self.assertEqual(store.receipts, {})
+
+
+class PostgresPageQueryTests(unittest.TestCase):
+    def test_cursor_is_parameterized_and_preserves_revision_guard(self):
+        ledger = MagicMock()
+        conn = MagicMock()
+        ledger._connect.return_value.__enter__.return_value = conn
+        ledger._driver.Error = type("FakeDriverError", (Exception,), {})
+        store = PostgresTaskCheckpoints(ledger)
+        key = "knowledge-event:evt:" + "a" * 24
+        conn.execute.return_value.fetchall.return_value = [(key, 1, {"type": "test"})]
+        with patch.dict("os.environ", {"VERCEL_ENV": "qa"}):
+            self.assertEqual(store.pending_knowledge_events(1)[0]["task_key"], key)
+            self.assertEqual(conn.execute.call_args.args[1], (1,))
+            store.pending_knowledge_events(11, after_key=key)
+            sql, params = conn.execute.call_args.args
+            self.assertIn("e.task_key>%s", sql)
+            self.assertIn("e.revision>1", sql)
+            self.assertIn("NOT EXISTS", sql)
+            self.assertNotIn(key, sql)
+            self.assertEqual(params, (key, key, 11))
+            conn.execute.return_value.fetchall.return_value = [(key, 2, {})]
+            with self.assertRaisesRegex(LedgerUnavailable, "Invalid shared event revision"):
+                store.pending_knowledge_events(after_key=key)
+            with self.assertRaises(ValueError):
+                store.pending_knowledge_events(after_key="arbitrary")
+            with self.assertRaises(ValueError):
+                store.pending_knowledge_events(limit=101)

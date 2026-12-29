@@ -101,11 +101,24 @@ class PostgresTaskCheckpoints:
         except self._ledger._driver.Error:
             raise LedgerUnavailable("Could not read checkpoint batch") from None
 
-    def pending_knowledge_events(self, limit=100):
-        """Bounded replay of immutable events without a committed dispatch receipt."""
+    def pending_knowledge_events(self, limit=100, *, after_key=None):
+        """Read a bounded pending page, optionally after a validated event key.
+
+        Cursor movement is a scan hint only: the missing dispatch receipt,
+        not the cursor, determines whether an event remains pending.
+        """
         self._check_environment()
         if type(limit) is not int or not 1 <= limit <= 100:
             raise ValueError("Invalid event replay limit")
+        if after_key is not None:
+            import re
+            if not isinstance(after_key, str) or not re.fullmatch(r"knowledge-event:evt:[0-9a-f]{24}", after_key):
+                raise ValueError("Invalid event replay cursor")
+        # Keep the original first-page query for pressure probes. Include
+        # any unexpected later revision of the boundary key rather than
+        # silently skipping an invalid immutable event.
+        boundary = "" if after_key is None else "AND (e.task_key>%s OR (e.task_key=%s AND e.revision>1)) "
+        parameters = (limit,) if after_key is None else (after_key, after_key, limit)
         try:
             with self._ledger._connect() as conn:
                 conn.execute("SET TRANSACTION READ ONLY")
@@ -116,7 +129,7 @@ class PostgresTaskCheckpoints:
                     "WHERE e.task_key LIKE 'knowledge-event:%%' "
                     "AND NOT EXISTS (SELECT 1 FROM hdvia_knowledge.task_checkpoint_revision r "
                     "WHERE r.task_key='knowledge-dispatch:' || substring(e.task_key from 17)) "
-                    "ORDER BY e.task_key,e.revision LIMIT %s", (limit,)
+                    + boundary + "ORDER BY e.task_key,e.revision LIMIT %s", parameters
                 ).fetchall()
                 if any(rev != 1 or not isinstance(payload, dict) for _,rev,payload in rows):
                     raise LedgerUnavailable("Invalid shared event revision")

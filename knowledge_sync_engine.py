@@ -264,47 +264,78 @@ class KnowledgeSyncEngine:
         append_event_row(out, record)
         receipt_ids.add(receipt_id)
 
-    def _sync_shared(self):
+    def _dispatch_shared_event(self, item):
         from knowledge_claims import has_public_evidence
         from knowledge_ledger import LedgerUnavailable, configured_postgres
-        pending = self._shared.pending_knowledge_events()
-        processed = 0
-        for item in pending:
-            event = item["payload"]
-            kind, payload = event.get("type"), event.get("payload")
-            if kind not in {"KNOWLEDGE_VERIFIED", "KNOWLEDGE_UPDATED"} or not isinstance(payload, dict):
-                raise LedgerUnavailable("Invalid shared event payload")
-            event_id = KnowledgeEventBus.identity(kind, payload)
-            if event.get("event_id") != event_id or item["task_key"] != "knowledge-event:" + event_id:
-                raise LedgerUnavailable("Invalid shared event identity")
-            claim_id, revision = payload.get("knowledge_id"), payload.get("revision")
-            ready = False
-            state = "UPDATE_NOTIFICATION_ONLY" if kind == "KNOWLEDGE_UPDATED" else "HOLD_SCOPE_OR_REVISION_REVIEW"
-            if kind == "KNOWLEDGE_VERIFIED" and type(revision) is int and revision > 0 and isinstance(claim_id, str) and claim_id and has_public_evidence(payload):
-                current = configured_postgres().current(claim_id)
-                ready = current == payload and has_public_evidence(current)
-                if ready:
-                    state = "READY_FOR_DOWNSTREAM_CONSUMPTION"
-                elif current and current["revision"] >= revision:
-                    state = "SUPERSEDED_OR_REVOKED_OR_CONFLICT"
-                else:
-                    # An out-of-order event must remain pending for recovery.
-                    continue
-            receipt = {"event_id":event_id,"knowledge_id":claim_id,
-                       "revision":revision if type(revision) is int and revision > 0 else None,
-                       "entity_id":payload.get("entity_id"),"topic_id":payload.get("topic_id"),
-                       "related_entity_id":payload.get("related_entity_id"),"domain":payload.get("domain"),
-                       "status":state,"consumer_confirmed":False,
-                       "targets":["KNOWLEDGE_GRAPH","RAG","JOURNEY","MEDIA","CONVERSATION"] if ready else []}
-            key = "knowledge-dispatch:" + event_id
-            outcome = self._shared.append(key, receipt, expected_revision=0)
-            if outcome == "COMMITTED":
-                processed += 1
+        event = item["payload"]
+        kind, payload = event.get("type"), event.get("payload")
+        if kind not in {"KNOWLEDGE_VERIFIED", "KNOWLEDGE_UPDATED"} or not isinstance(payload, dict):
+            raise LedgerUnavailable("Invalid shared event payload")
+        event_id = KnowledgeEventBus.identity(kind, payload)
+        if event.get("event_id") != event_id or item["task_key"] != "knowledge-event:" + event_id:
+            raise LedgerUnavailable("Invalid shared event identity")
+        claim_id, revision = payload.get("knowledge_id"), payload.get("revision")
+        ready = False
+        state = "UPDATE_NOTIFICATION_ONLY" if kind == "KNOWLEDGE_UPDATED" else "HOLD_SCOPE_OR_REVISION_REVIEW"
+        if kind == "KNOWLEDGE_VERIFIED" and type(revision) is int and revision > 0 and isinstance(claim_id, str) and claim_id and has_public_evidence(payload):
+            current = configured_postgres().current(claim_id)
+            ready = current == payload and has_public_evidence(current)
+            if ready:
+                state = "READY_FOR_DOWNSTREAM_CONSUMPTION"
+            elif current and current["revision"] >= revision:
+                state = "SUPERSEDED_OR_REVOKED_OR_CONFLICT"
             else:
-                existing = self._shared.current(key)
-                if not existing or existing["revision"] != 1 or existing["payload"].get("event_id") != event_id:
-                    raise LedgerUnavailable("Could not confirm dispatch receipt")
-        return {"ok":True,"version":self.VERSION,"processed":processed,"pending_scanned":len(pending),
+                # An out-of-order event must remain pending for recovery.
+                return "DEFERRED"
+        receipt = {"event_id":event_id,"knowledge_id":claim_id,
+                   "revision":revision if type(revision) is int and revision > 0 else None,
+                   "entity_id":payload.get("entity_id"),"topic_id":payload.get("topic_id"),
+                   "related_entity_id":payload.get("related_entity_id"),"domain":payload.get("domain"),
+                   "status":state,"consumer_confirmed":False,
+                   "targets":["KNOWLEDGE_GRAPH","RAG","JOURNEY","MEDIA","CONVERSATION"] if ready else []}
+        key = "knowledge-dispatch:" + event_id
+        outcome = self._shared.append(key, receipt, expected_revision=0)
+        if outcome == "COMMITTED":
+            return "COMMITTED"
+        else:
+            existing = self._shared.current(key)
+            if not existing or existing["revision"] != 1 or existing["payload"].get("event_id") != event_id:
+                raise LedgerUnavailable("Could not confirm dispatch receipt")
+        return "ALREADY_DISPATCHED"
+
+    def _sync_shared(self):
+        """Scan beyond a blocked prefix without acknowledging deferred events.
+
+        Up to four pages / 400 events examined, and at most 100 dispatch
+        attempts per call. Revisit the head on every call: cursor is not an
+        acknowledgement, so a repaired dependency becomes eligible again.
+        This reduces bounded head-of-line blocking; it does not guarantee
+        fairness when more than 400 earlier keys remain deferred.
+        """
+        processed = attempted = deferred = scanned = pages = 0
+        cursor = None
+        for _ in range(4):
+            pending = (self._shared.pending_knowledge_events() if cursor is None
+                       else self._shared.pending_knowledge_events(after_key=cursor))
+            pages += 1
+            for item in pending:
+                outcome = self._dispatch_shared_event(item)
+                scanned += 1
+                cursor = item["task_key"]
+                if outcome == "DEFERRED":
+                    deferred += 1
+                else:
+                    attempted += 1
+                    if outcome == "COMMITTED":
+                        processed += 1
+                if attempted == 100:
+                    break
+            if attempted == 100 or len(pending) < 100:
+                break
+        return {"ok":True,"version":self.VERSION,"processed":processed,
+                "pending_scanned":scanned,"pending_deferred":deferred,
+                "dispatch_attempts":attempted,"pages_scanned":pages,
+                "scan_budget_reached":pages == 4 and len(pending) == 100 and attempted < 100,
                 "shared":True,"consumer_confirmed":False}
 
     def confirm_research_consumption(self, task, promotion, sync):
