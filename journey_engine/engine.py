@@ -1430,6 +1430,7 @@ class JourneyIntelligenceEngine:
             weather=weather_for_visits
         from official_hazard_alerts import active_alerts, apply_to_risk, read_reviewed_snapshot
         alert_snapshot = read_reviewed_snapshot()
+        alert_now = datetime.now(timezone.utc)
         for p in places:
             name = p["name"]
             if not operations and name not in weather:
@@ -1453,7 +1454,7 @@ class JourneyIntelligenceEngine:
             alert_dates=([str(first+timedelta(days=d["day"]-1)) for d in days
                           if any(point["name"]==p["name"] for point in d["places"])]
                          if first else ([] if operations else None))
-            r=apply_to_risk(r,active_alerts(p,dates=alert_dates,snapshot=alert_snapshot))
+            r=apply_to_risk(r,active_alerts(p,dates=alert_dates,snapshot=alert_snapshot,now=alert_now))
             risk_map[p["name"]]=r
             if r["level"] in ("HIGH","MEDIUM") or (r.get("historical_context") or {}).get("matched_comparable_window"):
                 risks.append({"place":p["name"],**r})
@@ -1564,7 +1565,7 @@ class JourneyIntelligenceEngine:
             day_places=d["places"]
             if day_places:
                 alert_date = (first + timedelta(days=d["day"]-1)).isoformat() if first else None
-                day_alerts = ([active_alerts(p,dates=[alert_date],snapshot=alert_snapshot)
+                day_alerts = ([active_alerts(p,dates=[alert_date],snapshot=alert_snapshot,now=alert_now)
                                for p in day_places if (risk_map.get(p["name"]) or {}).get("official_alerts")]
                               if alert_date else [])
                 official = [alert for row in day_alerts for alert in row["alerts"]]
@@ -1618,7 +1619,7 @@ class JourneyIntelligenceEngine:
                         "incomplete":point_evidence["incomplete"],"signals":point_evidence["signals"],
                         "missing":point_evidence["missing"],"official_bulletin_ids":bulletin_ids,
                         "safety_clearance":False})
-                transfer_review=transfer_endpoint_review(supplied_segments.get(d["day"],[]),point_risk_evidence,alert_date)
+                transfer_review=transfer_endpoint_review(supplied_segments.get(d["day"],[]),point_risk_evidence,alert_date,official_alerts=official)
                 weather_impact.append({"day":d["day"],"level":impact,"max_rain_probability":maxima["rain"],"max_wind_kmh":maxima["wind"],
                     "max_temperature_c": maxima["tmax"], "forecast_status": forecast_status,
                     "forecast_updated_at": forecast_updated_at,

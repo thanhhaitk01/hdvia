@@ -624,7 +624,8 @@ def operational_followup(query, journey, *, current_route_review=False, party=No
                                          if isinstance(entry, dict) and entry.get("day") == n
                                          for row in entry.get("official_alerts", [])
                                          if isinstance(row, dict) and isinstance(row.get("source_url"), str) and row["source_url"]))
-            risk_result = {"intent":"PLAN_B","data_status":"REFERENCE","answer":lead + "\n".join(lines),"sources":sources}
+            risk_result = {"intent":"PLAN_B","data_status":"REFERENCE","answer":lead + "\n".join(lines),
+                           "sources":list(dict.fromkeys([*sources,*guidance.get("official_sources",[])]))}
         else:
             lines = ["Đây là tình huống giả định, không phải xác nhận đang xảy ra." if conditional else
                      "Theo hồ sơ đã lưu, chưa phải cập nhật trực tiếp tại thời điểm hỏi."]

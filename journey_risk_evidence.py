@@ -44,7 +44,7 @@ def forecast_risk_evidence(rows):
             "official_warning": False, "safety_clearance": False}
 
 
-def transfer_endpoint_review(segments, points, target_date):
+def transfer_endpoint_review(segments, points, target_date, *, official_alerts=()):
     """Attach exact identity/date endpoint evidence; never extrapolate to a road."""
     if len(segments) > 256:
         return {"state": "SCOPE_LIMIT", "legs": [], "corridor_coverage_verified": False}
@@ -57,6 +57,7 @@ def transfer_endpoint_review(segments, points, target_date):
         if eid in indexed and indexed[eid] != point:
             ambiguous.add(eid)
         indexed[eid] = point
+    from journey_alert_overlap import review_alert_windows
     legs = []
     for segment in segments:
         ends = []
@@ -75,6 +76,8 @@ def transfer_endpoint_review(segments, points, target_date):
                      "date": target_date, "modes": segment.get("modes", []),
                      "choice": bool(segment.get("choice")), "endpoints": ends,
                      "screening_level": max(levels, key=LEVELS.index),
+                     "official_window_matches": review_alert_windows(segment,target_date,official_alerts,
+                         {x["entity_id"] for x in ends if x["entity_id"] and x["official_bulletin_ids"]}),
                      "endpoint_scope_complete": not any(x["incomplete"] for x in ends),
                      "corridor_coverage_verified": False, "hourly_overlap_verified": False,
                      "service_availability_verified": False, "safety_clearance": False})
