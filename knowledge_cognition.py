@@ -18,7 +18,7 @@ from answer_focus import (CAUSAL_BACKGROUND_NOTICE, CAUSAL_GAP, FOOD_MENU_CUES, 
                           split_food_request, geographic_followups, local_requirement_clauses,
                           requirement_waiver, local_topic_waived)
 from guide_structure import (VERSION as GUIDE_STRUCTURE_VERSION, guide_output_format,
-    guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_request_profile,
+    guide_topic_order, guide_topic_rank, guide_transition, guide_default_facets, guide_delivery_profile, guide_duration_target, GUIDE_ESTIMATED_UNITS_PER_MINUTE,
     guide_context_bridge, guide_reflection_prompt, guide_theme_opening, guide_interpretive_cue,
     guide_story_opening, guide_story_lens, guide_focused_opening,
     guide_chronology_prefix, guide_content_class, guide_mode_request, LEGEND_LABEL)
@@ -1062,7 +1062,7 @@ def plan_query(query, recognition, primary, *, typed_view=None):
     if ("topic:26" in facets and _phrase(masked,"nguồn gốc")
             and "topic:26/origin" not in facets and "topic:26/origin" not in excluded):
         facets.append("topic:26/origin")
-    delivery=guide_request_profile(query) if script else {}
+    delivery=guide_delivery_profile(query) if script else {}
     # Leave ordinary one-domain legacy responses unchanged in this first
     # cognition rollout, except quantitative/precise requests and typed entities.
     # A full province name may trigger the legacy administrative intent even
@@ -1414,7 +1414,7 @@ def _facet_value(row, job, year, *, for_guide=False):
 GUIDE_RUBRIC={"accuracy":25,"depth":15,"storytelling":15,"language":15,"logic":10,"audience":10,"duration":5,"highlights":5}
 # Linguistic estimates count whitespace-separated Vietnamese units, not
 # measured speaking time. Human reviewers must assess spoken delivery.
-GUIDE_UNITS_PER_MINUTE=180
+GUIDE_UNITS_PER_MINUTE=GUIDE_ESTIMATED_UNITS_PER_MINUTE
 GUIDE_TOPIC_ORDER=("overview","topic:10","topic:01","topic:02","topic:09","topic:11","topic:12","topic:16","topic:27","topic:18","topic:20","topic:19","topic:23","topic:24","topic:25","topic:26")
 GUIDE_TRANSITIONS={
     "topic:09":"Để hiểu thêm về chủ đề này, chúng ta cùng tìm về lịch sử.",
@@ -1511,6 +1511,10 @@ def build_guide_narrative(plan, sections):
         budget = seconds * GUIDE_UNITS_PER_MINUTE // 60
     elif type(minutes) is int and minutes > 0:
         budget = minutes * GUIDE_UNITS_PER_MINUTE
+    target_seconds = seconds if type(seconds) is int and seconds > 0 else minutes*60 if type(minutes) is int and minutes > 0 else None
+    if output_format == "SPOKEN" and target_seconds:
+        report["duration_target"] = guide_duration_target(target_seconds,0)
+        report["duration_fit"] = False
     short_spoken = output_format == "SPOKEN" and type(seconds) is int and 0 < seconds <= 60
     foreign=any(code!="vi" for code in delivery.get("output_languages",[]))
     report["output_language_state"]="HOLD_TRANSLATION_REVIEW" if foreign else "LOCAL_DRAFT_ONLY"
@@ -1667,14 +1671,23 @@ def build_guide_narrative(plan, sections):
     active_subjects=set()
     active_facets=set()
 
+    five_minute_spoken = output_format == "SPOKEN" and target_seconds == 300
+    facet_reserve = {}
+    if five_minute_spoken:
+        for row in candidates:
+            k=(row["subject"],row["facet"])
+            facet_reserve[k]=max(facet_reserve.get(k,0),len(row["transition"].split()))
+
     def narration_cost(row, *, first_facet, first_subject):
         cost = len(row["sentence"].split())
         if first_facet:
-            cost += len(row["transition"].split())
+            cost += (facet_reserve[(row["subject"],row["facet"])] if five_minute_spoken
+                     else len(row["transition"].split()))
         elif row["trace"]["content_class"] == "FOLKLORE":
             cost += len(LEGEND_LABEL.split())
         if first_subject:
-            cost += len(subject_lines[row["subject"]].split())
+            heading=subject_lines[row["subject"]]
+            cost += max(len(heading.split()),len(f"Câu chuyện bắt đầu với {row['subject'][1]}.".split())) if five_minute_spoken and heading and mode=="ON_ROUTE" else len(heading.split())
         return cost
 
     def admit(i):
@@ -1769,6 +1782,26 @@ def build_guide_narrative(plan, sections):
         for slot,i in zip(sorted(selected),planned):
             delivery_order[slot]=i
         report["causal_ordering"]=ordering
+    if five_minute_spoken:
+        # Admission is deliberately conservative; use the actual selected
+        # order to recompute mandatory text before spending on optional cues.
+        used=opening_and_closing_units
+        prior_subject=prior_facet=None
+        for i in delivery_order:
+            if i not in selected:
+                continue
+            row=candidates[i]
+            subject,facet=row["subject"],row["facet"]
+            if subject!=prior_subject:
+                heading=subject_lines[subject]
+                if heading and mode=="ON_ROUTE" and prior_subject is None:
+                    heading=f"Câu chuyện bắt đầu với {subject[1]}."
+                used+=len(heading.split())
+                prior_facet=None
+            transition=row["transition"] if facet!=prior_facet else (LEGEND_LABEL if row["trace"]["content_class"]=="FOLKLORE" else "")
+            used+=len(row["sentence"].split())+len(transition.split())
+            prior_subject,prior_facet=subject,facet
+        report["duration_budget_policy"]="CONSERVATIVE_FACET_RESERVATION_ACTUAL_ORDER_V1"
     report["duration_selection_policy"]="FACET_COVERAGE_FIRST" if budget is not None else "ALL_DISTINCT_FACTS"
     report["coverage_anchor_policy"] = coverage_anchor_policy
     report["detail_allocation_policy"]=detail_policy if budget is not None else "ALL_DISTINCT_FACTS"
@@ -1920,10 +1953,10 @@ def build_guide_narrative(plan, sections):
         if (facet==last_facet and not transition and not cue and prefix
                 and sentence.startswith(plain)
                 and row.get("generated_year_prefix") is True
-                and (budget is None or used+1<=budget)):
+                and (budget is None or used+len(prefix.split())-len(plain.split())<=budget)):
             sentence=prefix+" "+sentence[len(plain):]
             chronological_from=last_year
-            used+=1
+            used+=len(prefix.split())-len(plain.split())
             report["chronology_link_count"]+=1
         paragraph=(transition+" " if transition else "")+(cue+" " if cue else "")+sentence
         # The generated answer starts with its title and a blank line,
@@ -1986,7 +2019,11 @@ def build_guide_narrative(plan, sections):
     report["spoken_units"]=report["body_editorial"]["spoken_units"]
     report["estimated_minutes"]=round(report["spoken_units"]/GUIDE_UNITS_PER_MINUTE,2)
     if budget is not None:
-        report["duration_fit"]=0.8*budget<=report["spoken_units"]<=budget
+        if output_format == "SPOKEN":
+            report["duration_target"] = guide_duration_target(target_seconds,report["spoken_units"])
+            report["duration_fit"] = report["duration_target"]["state"] == "FIT_ESTIMATE"
+        else:
+            report["duration_fit"]=0.8*budget<=report["spoken_units"]<=budget
     if synthesis_state == "SOURCE_EXCERPT":
         heading_note = " — trích dữ kiện tiếng Việt để chuẩn bị" if foreign else " — trích dữ kiện để chuẩn bị"
     elif synthesis_state == "MIXED_EVIDENCE_DRAFT":
@@ -2006,6 +2043,11 @@ def build_guide_narrative(plan, sections):
             lines.append(f"{timer_label} khoảng {estimated_seconds} giây. Cần đọc thử để xác nhận.")
         else:
             lines.append(f"{timer_label} khoảng {report['estimated_minutes']:.1f} phút. Cần đọc thử để xác nhận.")
+    target = report.get("duration_target")
+    if target and target["state"] == "BELOW_TARGET":
+        lines.append(f"Chưa đạt thời lượng mục tiêu: còn thiếu khoảng {target['missing_units']} đơn vị lời dẫn theo tốc độ đọc ước tính; cần thêm nội dung có chứng cứ hoặc biên tập lại, không lặp dữ kiện để kéo dài.")
+    if target and target["state"] == "OVER_BUDGET":
+        lines.append("Bản nháp dài hơn thời lượng ước tính mục tiêu; cần biên tập hoặc đọc thử trước khi sử dụng.")
     if report["omitted_for_duration"]:
         lines.append("Một số dữ kiện được lược bỏ để phù hợp giới hạn thời lượng.")
     reference_rows=source_references

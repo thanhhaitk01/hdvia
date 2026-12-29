@@ -145,8 +145,8 @@ def guide_request_profile(query):
     import re
     import unicodedata
     q=unicodedata.normalize("NFC",str(query or "")[:8192]).casefold()
-    minute_units = {"phút", "phut", "minute", "minutes"}
-    unit = r"(phút|phut|minutes?|giây|giay|seconds?)(?!\w)"
+    minute_units = {"phút", "phut", "minute", "minutes", "p"}
+    unit = r"(phút|phut|minutes?|giây|giay|seconds?|p)(?!\w)"
     matches = re.findall(rf"(?<![\w.,])([+-]?[0-9]{{1,6}})\s*{unit}", q.replace("−", "-"))
     minutes = {int(value) for value, kind in matches if kind in minute_units}
     seconds = {int(value) for value, kind in matches if kind not in minute_units}
@@ -207,6 +207,35 @@ def guide_request_profile(query):
             "language_state":"REVIEW_REQUIRED" if len(languages)>1 else
                 "EXPLICIT" if languages else "NOT_SPECIFIED",
             "translation_executed":False,"semantic_quality_verified":False}
+
+
+GUIDE_DEFAULT_MINUTES = 5
+GUIDE_ESTIMATED_UNITS_PER_MINUTE = 180
+
+def guide_delivery_profile(query):
+    """Apply the five-minute target only to full spoken scripts.
+
+    Explicit durations, articles, brief requests and ambiguous requests are
+    preserved. No claim about actual reading speed is made.
+    """
+    profile = guide_request_profile(query)
+    if guide_output_format(query) != "SPOKEN":
+        return profile
+    brief = request_phrase(query, "ngắn gọn", "thật ngắn", "tóm tắt", "vài câu", "súc tích", "ngắn thôi")
+    if profile["duration_state"] == "NOT_SPECIFIED" and not brief:
+        profile.update(duration_state="DEFAULT", duration_minutes=GUIDE_DEFAULT_MINUTES)
+    return profile
+
+def guide_duration_target(seconds, units):
+    """Five-minute scripts must reach 90% of budget; other lengths keep 80%."""
+    if type(seconds) is not int or seconds <= 0 or type(units) is not int or units < 0:
+        return None
+    budget = seconds * GUIDE_ESTIMATED_UNITS_PER_MINUTE // 60
+    minimum = (budget * (90 if seconds == 300 else 80) + 99) // 100
+    return {"target_seconds":seconds, "min_units":minimum, "max_units":budget,
+            "estimated_units":units, "missing_units":max(0,minimum-units),
+            "state":"BELOW_TARGET" if units < minimum else "OVER_BUDGET" if units > budget else "FIT_ESTIMATE",
+            "actual_speaking_time_verified":False}
 
 
 def guide_topic_order(mode, default_order):
@@ -832,7 +861,7 @@ def guide_delivery_review(query, requested, result):
     mode = guide_mode_request(q)
     expected_mode = "BOTH_REVIEW_REQUIRED" if coach and site else mode if mode != "GENERAL" else None
     expected_format=guide_output_format(q)
-    delivery=guide_request_profile(q)
+    delivery=guide_delivery_profile(q)
     cognition=result.get("cognition") if isinstance(result,dict) else None
     cognition=cognition if isinstance(cognition,dict) else {}
     report=cognition.get("guide_quality")
@@ -865,16 +894,20 @@ def guide_delivery_review(query, requested, result):
         gaps.append("AUDIENCE_MISMATCH")
     if delivery["style_state"]=="REVIEW_REQUIRED":
         gaps.append("STYLE_SCOPE_REVIEW")
-    elif delivery["style_state"]=="EXPLICIT" and report.get("style")!=delivery["guide_style"]:
+    elif delivery["style_state"] in {"EXPLICIT","DEFAULT"} and report.get("style")!=delivery["guide_style"]:
         gaps.append("STYLE_MISMATCH")
     if delivery["duration_state"]=="REVIEW_REQUIRED":
         gaps.append("DURATION_SCOPE_REVIEW")
-    elif delivery["duration_state"] == "EXPLICIT":
+    elif delivery["duration_state"] in {"EXPLICIT","DEFAULT"}:
         duration_field = "duration_seconds" if delivery["duration_seconds"] is not None else "duration_minutes"
         rendered_delivery = report.get("delivery_request")
         observed = cognition.get(duration_field)
         if duration_field == "duration_seconds" and isinstance(rendered_delivery, dict):
             observed = rendered_delivery.get(duration_field)
+        expected_seconds = delivery[duration_field] * (60 if duration_field == "duration_minutes" else 1)
+        target = guide_duration_target(expected_seconds, report.get("spoken_units"))
+        if expected_format == "SPOKEN" and target != report.get("duration_target"):
+            gaps.append("DURATION_TARGET_MISMATCH")
         if observed != delivery[duration_field] or report.get("duration_fit") is not True:
             gaps.append("DURATION_NOT_CONFIRMED")
     if delivery["language_state"]=="REVIEW_REQUIRED":
