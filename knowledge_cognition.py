@@ -855,6 +855,9 @@ def plan_query(query, recognition, primary, *, typed_view=None):
             return {"version": VERSION, "action": "LOOKUP", "topics": [job["facet"]],
                     "excluded_topics": [], "scope_mode": "EXACT_DETAIL", "duration_minutes": None,
                     "jobs": [job], "specialist_detail_scope": True, "shared_qualified_gap_scope": True}
+    from site_event_detail import site_detail_plan
+    if site_detail := site_detail_plan(query, recognition):
+        return {"version": VERSION, **site_detail}
     if historical := heritage_plan(query, masked, recognition):
         return {"version": VERSION, **historical}
     rich=_rich_overview_plan(masked,subjects,recognition,primary)
@@ -1281,12 +1284,17 @@ def _facet_value(row, job, year, *, for_guide=False):
     # A relation-specific assertion needs an explicit pair request. Ordinary
     # facet jobs have no second identity, even if their primary entity matches.
     if row.get("related_entity_id"): return ""
+    if job.get("site_detail"):
+        from site_event_detail import supports_site_detail
+        if not supports_site_detail(row, job):
+            return ""
     if job["facet"] == "topic:27":
         # A location ID does not resolve a conflicting printed subject or domain.
         # An annotated excerpt needs both. Legacy background may omit a label.
         annotated = "architecture_annotations" in row
         if ((annotated or "entity" in row) and row.get("entity") != job["entity"].get("name")
-                or (annotated or "domain" in row) and row.get("domain") != "ARCHITECTURE"):
+                or ((annotated or "domain" in row) and row.get("domain") != "ARCHITECTURE"
+                    and not job.get("site_detail"))):
             return ""
     if (job["facet"] == "topic:26" and "food_annotation" in row
             and (row.get("entity") != job["entity"].get("name")
@@ -2118,6 +2126,10 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         if job.get("local_detail"):
             from local_detail_scope import unique_question
             if not unique_question(rows, job):
+                rows = ()
+        if job.get("site_detail"):
+            from site_event_detail import unique_site_question
+            if not unique_site_question(rows, job):
                 rows = ()
         if plan.get("time_unresolved") or job.get("hold"):
             facts, conflicts = [], []

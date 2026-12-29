@@ -1619,6 +1619,25 @@ class ConversationIntelligenceEngine:
             answer["scope_resolution"] = {"state": "UNRESOLVED_IDENTITY",
                                           "unresolved_subjects": recognition["unresolved_geographic_mentions"]}
             return answer
+        # Explicit site/event detail is narrower than a geographic overview
+        # or generic heritage claim. Preserve the exact gap even when the
+        # warehouse is missing or the verified reader is unavailable.
+        from site_event_detail import site_detail_plan
+        if detail_plan := site_detail_plan(q, recognition):
+            from knowledge_cognition import VERSION, _synthesize_facets
+            from knowledge_ledger import LedgerUnavailable
+
+            detail_plan["version"] = VERSION
+            primary = detail_plan["site_detail_intent"]
+            intents = [primary, *(intent for intent in intents if intent != primary)]
+            if _published_cognition_enabled() and shared_knowledge_authority():
+                try:
+                    result = synthesize(detail_plan)
+                except (LedgerUnavailable, ValueError, OSError):
+                    result = _synthesize_facets(detail_plan, {}, allow_catalog=False)
+            else:
+                result = _synthesize_facets(detail_plan, {}, allow_catalog=False)
+            return response(result=result, subjects=entities)
         if not compared and primary in {"SERVICE", "ACCESSIBILITY"}:
             from answer_focus import visitor_detail
             detail = visitor_detail(q, recognition)
