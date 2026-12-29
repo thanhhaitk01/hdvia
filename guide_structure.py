@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.20-structure"
+VERSION = "1.21-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -777,6 +777,36 @@ def guide_render_review(answer, report, evidence):
     return gaps
 
 
+def guide_source_coverage(report, evidence, render_gaps):
+    """Count distinct ledger claim IDs represented in checked paragraphs.
+
+    This is an audit of trace coverage, not FActScore. A record may contain
+    several atomic assertions and source quality still needs independent
+    verification. Never assign factual precision from these counters.
+    """
+    def ids(rows, evidence_only=False):
+        result=set()
+        if not isinstance(rows,list):
+            return result
+        for row in rows:
+            if not isinstance(row,dict) or (evidence_only and
+                    (row.get("status")!="VERIFIED" or not row.get("source_urls"))):
+                continue
+            values=row.get("claim_ids")
+            if isinstance(values,list):
+                result.update(value for value in values if isinstance(value,str) and value)
+        return result
+    available=ids(evidence,True)
+    rendered=ids(report.get("rendered_claims"))
+    matched=available & rendered
+    return {"policy":"GUIDE_LEDGER_COVERAGE_NOT_ATOMIC_PRECISION_V1",
+            "available_claim_ids":len(available),"rendered_claim_ids":len(rendered),
+            "matched_claim_ids":len(matched),"unmatched_claim_ids":len(rendered-available),
+            "unrendered_claim_ids":len(available-rendered),
+            "selected_trace_review_pass":bool(rendered and matched==rendered and render_gaps==[]),
+            "atomic_factual_precision":None,"truth_verified":False,"human_source_review_required":True}
+
+
 def guide_delivery_review(query, requested, result):
     """Check the delivery contract of a guide script, not its factual truth.
 
@@ -800,6 +830,7 @@ def guide_delivery_review(query, requested, result):
     report=cognition.get("guide_quality")
     report=report if isinstance(report,dict) else {}
     gaps=[]
+    source_coverage=None
     if not report:
         gaps.append("GUIDE_TRACE_MISSING")
     else:
@@ -817,7 +848,9 @@ def guide_delivery_review(query, requested, result):
         if type(report.get("fact_count")) is not int or report["fact_count"]<=0:
             gaps.append("NO_RENDERED_FACTS")
         if report.get("trace_policy")=="RENDER_EVIDENCE_AND_PARAGRAPH_V1":
-            gaps.extend(guide_render_review(result.get("answer"),report,result.get("knowledge_evidence")))
+            render_gaps=guide_render_review(result.get("answer"),report,result.get("knowledge_evidence"))
+            gaps.extend(render_gaps)
+            source_coverage=guide_source_coverage(report,result.get("knowledge_evidence"),render_gaps)
     if delivery["audience_state"]=="REVIEW_REQUIRED":
         gaps.append("AUDIENCE_SCOPE_REVIEW")
     elif delivery["audience_state"]=="EXPLICIT" and report.get("audience")!=delivery["guide_audience"]:
@@ -846,7 +879,7 @@ def guide_delivery_review(query, requested, result):
             "expected_mode":expected_mode,"expected_format":expected_format,
             "synthesis_state": synthesis_state,
             "estimated_composed_duration_fit": report.get("duration_fit") if synthesis_state == "CONTROLLED_NARRATIVE" else None,
-            "gaps":gaps,"independent_editorial_review_required":True,
+            "gaps":gaps,"source_coverage":source_coverage,"independent_editorial_review_required":True,
             "actual_speaking_time_verified":False,"truth_verified":False,
             "execution_authorized":False,"publication_authorized":False}
 

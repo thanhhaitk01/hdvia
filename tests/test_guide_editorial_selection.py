@@ -1,6 +1,6 @@
 """Editorial selection never upgrades evidence and never rewrites source text."""
 import unittest
-from guide_editorial_selection import ranked_details, lexical_profile, POLICY
+from guide_editorial_selection import ranked_details, lexical_profile, POLICY, plan_coherent_order, coherence_anchors
 from guide_structure import guide_request_profile, guide_delivery_review
 from test_phase2_narration import answer as conversation_answer, subject, claim
 from knowledge_cognition import build_guide_narrative
@@ -42,6 +42,48 @@ class EditorialSelectionTests(unittest.TestCase):
         self.assertNotEqual(lexical_profile("Mốc năm 1902."),lexical_profile("Mốc năm 1903."))
         choices=[row("Bến có mái."),row("Bến không có mái.")]
         self.assertEqual(ranked_details([1],choices,{0}),[1])
+
+    def test_graph_link_priority_retains_role_coverage(self):
+        a=row("Hoạt động giao thương Bến Mẫu suy giảm vì luồng cảng bị bồi lắng nhiều năm.",["CAUSE"])
+        linked=row("Nhiều công trình gỗ Bến Mẫu được bảo tồn vì hoạt động giao thương Bến Mẫu suy giảm.",["CAUSE"])
+        unrelated=row("Vai trò bến khác suy giảm vì bờ sông bị xói mòn nhiều năm.",["CAUSE"])
+        process=row("Tư liệu mẫu mô tả cách sửa nhà gỗ.",["PROCESS"])
+        for i,item in enumerate([a,linked,unrelated,process]):
+            item["trace"].update(entity_id="qa:x",facet="topic:09",claim_ids=[str(i)],event_year=None)
+        self.assertEqual(ranked_details([2,1],[a,linked,unrelated,process],{0}),[1,2])
+        self.assertEqual(ranked_details([1,2,3],[a,linked,unrelated,process],{0})[0],3)
+
+    def test_coherence_order_and_hard_boundaries(self):
+        choices=[row("Nhà gỗ sử dụng kết cấu khung gỗ.",facet="topic:27"),
+                 row("Mái ngói có hoa văn trang trí.",["SIGNIFICANCE"],facet="topic:27"),
+                 row("Kết cấu khung gỗ có các cấu kiện liên kết.",["PROCESS"],facet="topic:27")]
+        planned,p=plan_coherent_order(choices,[0,1,2])
+        self.assertEqual(planned,[0,2,1]); self.assertGreater(p["score_after"],p["score_before"])
+        for changed in (row("Kết cấu khung gỗ có từ năm 1888.",["PROCESS"],facet="topic:27"),
+                        row("Kết cấu khung gỗ có các cấu kiện liên kết.",["CAUSE"],facet="topic:27"),
+                        row("Những cấu kiện này có chi tiết liên kết.",facet="topic:27"),
+                        row("Kết cấu khung gỗ có các cấu kiện liên kết.",facet="topic:09"),
+                        row("Kết cấu khung gỗ có các cấu kiện liên kết.",facet="topic:27",entity="qa:y")):
+            self.assertEqual(plan_coherent_order(choices[:2]+[changed],[0,1,2])[0],[0,1,2])
+        self.assertEqual(coherence_anchors("Bến Mẫu có nhà gỗ.","Bến Mẫu"),{("nhà","gỗ")})
+        self.assertEqual(plan_coherent_order(choices*3,list(range(9)))[1]["bounded_fallback_runs"],1)
+
+    def test_runtime_coherence_retains_evidence_and_permutation(self):
+        place=subject("coherence","Bến Mẫu")
+        entries=[("a","Nhà gỗ sử dụng kết cấu khung gỗ.",None),
+                 ("b","Mái ngói có hoa văn trang trí.","SIGNIFICANCE"),
+                 ("c","Kết cấu khung gỗ có các cấu kiện liên kết.","PROCESS")]
+        rows=[]
+        for cid,raw,role in entries:
+            note=[{"aspect":role,"target_key":cid,"request_keys":["kiến trúc"],"excerpt":raw,
+                   "review_status":"ANNOTATED_EXISTING_REVIEWED_CLAIM"}] if role else []
+            rows.append(claim(place,cid,"topic:27",raw,claim_slot=cid,explanation_annotations=note))
+        q="Soạn lời thuyết minh sinh động tại điểm về kiến trúc Bến Mẫu"
+        result,p=conversation_answer(q,[place],rows,via_conversation=True)
+        self.assertEqual(p["fact_count"],3)
+        self.assertEqual(p["coherence_ordering"]["moved_claims"],2)
+        self.assertEqual([t["claim_ids"][0] for t in p["rendered_claims"]],["qa:a","qa:c","qa:b"])
+        self.assertFalse(any("MISMATCH" in g for g in guide_delivery_review(q,["script"],result)["gaps"]))
 
     def test_negative_style_directives(self):
         for query in ("Soạn bài thuyết minh không sinh động", "Đừng viết quá sinh động",

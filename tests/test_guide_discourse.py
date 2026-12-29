@@ -100,7 +100,8 @@ class GuideDiscourseTests(unittest.TestCase):
         self.assertIsNone(render_vivid_clause(text,"topic:09",None))
         self.assertEqual(render_vivid_clause(text,"topic:09",None,reviewed_aspects=["CAUSE"]),
             ("VIVID_REVIEWED_CAUSE_QA","Vì sao vai trò của bến mẫu suy giảm? Vì luồng tàu bị bồi lắng nhiều năm."))
-        self.assertIsNone(render_vivid_clause(text,"topic:09",None,output_format="ARTICLE",reviewed_aspects=["CAUSE"]))
+        self.assertEqual(render_vivid_clause(text,"topic:09",None,output_format="ARTICLE",reviewed_aspects=["CAUSE"]),
+                         ("VIVID_REVIEWED_CAUSE_ARTICLE","Vì luồng tàu bị bồi lắng nhiều năm, vai trò của bến mẫu suy giảm."))
         self.assertIsNone(render_vivid_clause(text.replace("suy giảm","có thể suy giảm"),"topic:09",None,reviewed_aspects=["CAUSE"]))
         self.assertIsNone(render_vivid_clause(text,"topic:09",None,reviewed_aspects=None))
 
@@ -182,7 +183,7 @@ class GuideDiscourseTests(unittest.TestCase):
                         second.replace("suy giảm","không suy giảm")):
             self.assertIsNone(render_linked_cause(first,altered,previous_trace=a,current_trace=b))
         self.assertIsNone(render_linked_cause(second,first,previous_trace=b,current_trace=a))
-        self.assertIsNone(render_linked_cause(first,second,previous_trace=a,current_trace=b,output_format="ARTICLE"))
+        self.assertEqual(render_linked_cause(first,second,previous_trace=a,current_trace=b,output_format="ARTICLE"),expected)
 
     def test_runtime_causal_chain_validity_and_tamper(self):
         place=subject("chain","Bến Mẫu")
@@ -260,6 +261,30 @@ class GuideDiscourseTests(unittest.TestCase):
         self.assertEqual(p["fact_count"],3)
         self.assertEqual([row["claim_ids"][0] for row in p["rendered_claims"]],["qa:c-first","qa:b-second","qa:a-third"])
         self.assertFalse(any("MISMATCH" in g for g in guide_delivery_review(q,["script"],r)["gaps"]))
+        q="Soạn bài viết thuyết minh sinh động về lịch sử Bến Mẫu"
+        r,p=answer(q,[place],rows,via_conversation=True)
+        self.assertEqual(p["format"],"ARTICLE")
+        self.assertEqual(p["discourse_profile"]["reviewed_causal_chain_steps"],2)
+        self.assertIn("Vì luồng cảng bị bồi lắng nhiều năm, hoạt động giao thương Bến Mẫu suy giảm.",r["answer"])
+        self.assertNotIn("Vì sao",r["answer"])
+        self.assertFalse(any("MISMATCH" in g for g in guide_delivery_review(q,["script"],r)["gaps"]))
+
+    def test_source_coverage_does_not_claim_atomic_precision(self):
+        place=subject("coverage","Bến Mẫu")
+        raw="Nhà phố có kết cấu gỗ và mái ngói; đây là những chi tiết được ghi lại."
+        q="Soạn lời thuyết minh sinh động tại điểm về kiến trúc Bến Mẫu"
+        r,p=answer(q,[place],[claim(place,"source","topic:27",raw)],via_conversation=True)
+        audit=guide_delivery_review(q,["script"],r)
+        coverage=audit["source_coverage"]
+        self.assertEqual(coverage["matched_claim_ids"],1)
+        self.assertTrue(coverage["selected_trace_review_pass"])
+        self.assertIsNone(coverage["atomic_factual_precision"])
+        self.assertFalse(coverage["truth_verified"])
+        changed=deepcopy(r)
+        changed["cognition"]["guide_quality"]["rendered_claims"][0]["claim_ids"]=["qa:forged"]
+        coverage=guide_delivery_review(q,["script"],changed)["source_coverage"]
+        self.assertFalse(coverage["selected_trace_review_pass"])
+        self.assertEqual(coverage["unmatched_claim_ids"],1)
 
     def test_requested_heritage_and_exclusion(self):
         place=subject("heritage","Bến Mẫu")

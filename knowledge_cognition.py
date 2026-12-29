@@ -1759,8 +1759,11 @@ def build_guide_narrative(plan, sections):
         for i in range(len(candidates)):
             admit(i)
     delivery_order=list(range(len(candidates)))
-    if style=="VIVID" and output_format=="SPOKEN":
+    if style=="VIVID":
         planned,ordering=plan_reviewed_causal_order(candidates,selected)
+        from guide_editorial_selection import plan_coherent_order
+        planned,coherence=plan_coherent_order(candidates,planned)
+        report["coherence_ordering"]=coherence
         # Keep unselected indices in their original slots for the existing
         # duration-omission accounting. Selected indices alone are reordered.
         for slot,i in zip(sorted(selected),planned):
@@ -1888,7 +1891,7 @@ def build_guide_narrative(plan, sections):
         vivid_bridge=None
         chained=None
         if (style=="VIVID" and last_rendered_row is not None and not transition and not cue
-                and row["trace"].get("composition_operation")=="VIVID_REVIEWED_CAUSE_QA"):
+                and row["trace"].get("composition_operation") in {"VIVID_REVIEWED_CAUSE_QA","VIVID_REVIEWED_CAUSE_ARTICLE"}):
             chained=render_linked_cause(last_rendered_row["key"][1],row["key"][1],
                     previous_trace=last_rendered_row["trace"],current_trace=row["trace"],output_format=output_format)
             if chained:

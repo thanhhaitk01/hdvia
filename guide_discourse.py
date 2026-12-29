@@ -61,7 +61,7 @@ def render_vivid_clause(canonical, facet, year, *, output_format="SPOKEN", revie
     # explicit causal clause, complete effect and reason are accepted.
     causal=_CAUSAL.fullmatch(text)
     roles=reviewed_aspects if isinstance(reviewed_aspects,(list,tuple)) else ()
-    if (output_format=="SPOKEN" and "CAUSE" in roles
+    if ("CAUSE" in roles
             and causal and text.casefold().count(" vì ")==1
             and not _UNSAFE_RELATION.search(text)):
         effect,reason=causal.group("effect","reason")
@@ -69,6 +69,8 @@ def render_vivid_clause(canonical, facet, year, *, output_format="SPOKEN", revie
                 and _EFFECT_VERB.search(effect)):
             if effect.startswith(("Vai trò ","Hoạt động ","Quá trình ","Việc ","Sự ","Ngôi nhà ","Nhiều ","Một số ","Các ","Những ")):
                 effect=effect[0].lower()+effect[1:]
+            if output_format=="ARTICLE":
+                return "VIVID_REVIEWED_CAUSE_ARTICLE",f"Vì {reason}, {effect}."
             return "VIVID_REVIEWED_CAUSE_QA",f"Vì sao {effect}? Vì {reason}."
     # Explicit temporal scope + unambiguous shared trade actor. Repeating
     # the literal actor is only allowed for this restricted verb family.
@@ -142,7 +144,7 @@ def render_linked_cause(previous, current, *, previous_trace, current_trace, out
     Both source assertions survive. Matching text is not an equivalence
     algorithm, proof of truth or permission to make a transitive claim.
     """
-    if output_format!="SPOKEN" or not isinstance(previous_trace,dict) or not isinstance(current_trace,dict):
+    if output_format not in {"SPOKEN","ARTICLE"} or not isinstance(previous_trace,dict) or not isinstance(current_trace,dict):
         return None
     a,b=previous_trace,current_trace
     if (not a.get("entity_id") or a.get("entity_id")!=b.get("entity_id")
@@ -194,7 +196,7 @@ def plan_reviewed_causal_order(candidates, selected):
             "semantic_quality_verified":False}
     def eligible(i):
         row=candidates[i]; trace=row["trace"]; text=row["key"][1]
-        if (trace.get("composition_operation")!="VIVID_REVIEWED_CAUSE_QA"
+        if (trace.get("composition_operation") not in {"VIVID_REVIEWED_CAUSE_QA","VIVID_REVIEWED_CAUSE_ARTICLE"}
                 or trace.get("valid_from") or _PLAN_TIME.search(text)):
             return False
         return _causal_parts(text,trace.get("facet"),trace.get("event_year"),trace.get("reviewed_aspects",[])) is not None
