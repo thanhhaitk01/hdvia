@@ -8,7 +8,7 @@ import os, time, json, hashlib, threading, copy
 from collections import OrderedDict
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from provider_budget import remaining
+from provider_budget import remaining, bounded_timeout, submit_with_budget
 from forecast_recovery import fetch_forecast
 from weather_tour_analysis import (
     FIELDS as FORECAST_FIELDS, LOCAL, align_forecast_slots, daily_rows, forecast_daily, planning_metric,
@@ -143,6 +143,7 @@ class OpenAPIAdapter:
                     return out
                 self._cache.pop(key, None)
             try:
+                bounded_timeout(1.0)
                 out = fn()
                 if not isinstance(out, dict):
                     out = {"ok": False, "error": "invalid_response"}
@@ -394,9 +395,14 @@ class OpenAPIAdapter:
 
         out: Dict[str, Any] = {}
         with ThreadPoolExecutor(max_workers=len(checks)) as ex:
-            futures = {ex.submit(timed_check, name, fn): name for name, fn in checks.items()}
+            futures = {submit_with_budget(ex, timed_check, name, fn): name for name, fn in checks.items()}
             for future in as_completed(futures):
-                out[futures[future]] = future.result()
+                name = futures[future]
+                try:
+                    out[name] = future.result()
+                except TimeoutError as exc:
+                    out[name] = {"status":"ERROR","ok":False,"provider":name,
+                                 "response_ms":0.0,**provider_failure(exc)}
         live = sum(1 for v in out.values() if v.get("ok"))
         total = len(out)
         return {

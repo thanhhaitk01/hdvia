@@ -134,6 +134,34 @@ def _retry_delay(error: urllib.error.HTTPError, attempt: int) -> float:
     return min(0.5 * (2 ** attempt), 4.0)
 
 
+# Explicit long Retry-After windows must survive distinct requests in one
+# worker, not just the original retry loop. No distributed quota guarantee.
+_HOST_COOLDOWN_LOCK = threading.Lock()
+_HOST_COOLDOWN_UNTIL: dict[str, float] = {}
+
+
+def _cooldown_remaining(url):
+    host = urllib.parse.urlsplit(url).hostname or ""
+    with _HOST_COOLDOWN_LOCK:
+        now = time.monotonic()
+        for key in list(_HOST_COOLDOWN_UNTIL):
+            if _HOST_COOLDOWN_UNTIL[key] <= now:
+                del _HOST_COOLDOWN_UNTIL[key]
+        return max(0.0, _HOST_COOLDOWN_UNTIL.get(host, 0.0) - now)
+
+
+def _retain_long_retry_after(url, error, attempt):
+    if error.code not in (429, 503) or not error.headers or not error.headers.get("Retry-After"):
+        return
+    delay = _retry_delay(error, attempt)
+    if delay <= 8.0:
+        return
+    host = urllib.parse.urlsplit(url).hostname or ""
+    with _HOST_COOLDOWN_LOCK:
+        _HOST_COOLDOWN_UNTIL[host] = max(_HOST_COOLDOWN_UNTIL.get(host, 0.0),
+                                         time.monotonic() + delay)
+
+
 _RETRYABLE_HTTP_CODES = {429, 502, 503, 504, 520, 521, 522, 523, 524, 529, 629}
 
 
@@ -181,6 +209,14 @@ class PublicProvider:
             try:
                 bounded_timeout(timeout)
                 _throttle_public_host(url)
+                if (wait := _cooldown_remaining(url)) > 0:
+                    return {"ok": False, "provider": self.name,
+                            "failure_class": "RATE_LIMIT_COOLDOWN",
+                            "error": "RATE_LIMIT_COOLDOWN", "status_code": None,
+                            "error_type": "ProviderCooldown", "attempts": attempt,
+                            "retry_after_seconds": wait, "attribution": self.attribution,
+                            "latency_ms": round((time.perf_counter()-started)*1000, 1),
+                            "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
                 open_request = urllib.request.urlopen if follow_redirects else urllib.request.build_opener(NoRedirectPublicAPI()).open
                 with open_request(req, timeout=bounded_timeout(timeout)) as resp:
                     raw = resp.read(2_000_001)
@@ -193,6 +229,7 @@ class PublicProvider:
                             "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
             except urllib.error.HTTPError as exc:
                 error = exc
+                _retain_long_retry_after(url, exc, attempt)
                 exc.close()
                 if exc.code in _RETRYABLE_HTTP_CODES and attempt + 1 < max_attempts:
                     delay = _retry_delay(exc, attempt)
