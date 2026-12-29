@@ -15,11 +15,12 @@ class Element {
   get childNodes() {return this.children;}
   constructor(tag='div') {this.tag=tag;this.dataset={};this.children=[];this.hidden=false;this.isConnected=true;this.listeners={};}
   append(...children) {for(const c of children)this.appendChild(c);}
-  appendChild(c){this.children.push(c);if(typeof c==='object')c.parent=this;return c;}
+  appendChild(c){if(typeof c==='object'){c.remove();c.parent=this;}this.children.push(c);return c;}
+  insertBefore(c,anchor){c.remove();const i=this.children.indexOf(anchor);assert.ok(i>=0);this.children.splice(i,0,c);c.parent=this;return c;}
   replaceChildren(){this.children=[];}
   remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this);}
   querySelectorAll(s){return this.children.filter(c=>typeof c==='object'&&(s.startsWith('.')?c.className===s.slice(1):c.tag===s));}
-  querySelector(s){return this.querySelectorAll(s)[0]||null;}
+  querySelector(s){return this.querySelectorAll(s)[0]||this.children.filter(c=>c instanceof Element).map(c=>c.querySelector(s)).find(Boolean)||null;}
   addEventListener(name,fn){this.listeners[name]=fn;}
   focus(){this.focused=true;}
   dispatchEvent(e){this.event=e.type;}
@@ -41,7 +42,38 @@ function card(dataset={},decode=async()=>{}) {
   return {n,img,icon,source};
 }
 const curated={imageUrl:good.image_url,imageSource:good.source_url,imageArtist:good.artist,imageLicense:good.provenance.license};
-test('curated image retains attribution and avoids fetch',async()=>{const h=harness(),c=card(curated);await h.api.resolveImage(c.n);assert.equal(h.calls.length,0);assert.equal(c.img.hidden,false);assert.equal(c.source.hidden,false);assert.equal(c.source.children[1].href,good.source_url);assert.ok(c.source.children.join(' ').includes('CC BY 4.0'));});
+test('curated image is the only visible credit link, retains attribution and avoids fetch',async()=>{
+  const h=harness(),c=card(curated);await h.api.resolveImage(c.n);
+  assert.equal(h.calls.length,0); assert.equal(c.img.hidden,false);
+  const link=c.n.querySelector('.journey-image-link');
+  assert.equal(link.children[0],c.img); assert.equal(link.href,good.source_url);
+  assert.equal(link.target,'_blank');assert.equal(link.rel,'noopener noreferrer');
+  assert.equal(link.hidden,false);assert.equal(c.source.hidden,true);
+  assert.equal(link['aria-describedby'],c.source.id);
+  assert.ok(c.source.textContent.includes(good.artist)); assert.ok(c.source.textContent.includes('CC BY 4.0'));
+  assert.equal(link.children.length,1);assert.equal(c.icon.hidden,true);
+});
+test('long creator credit stays hidden and failure hides the old photo link',async()=>{
+  const h=harness(),c=card(curated);
+  await h.api.applyImage(c.n,{...good,artist:'Fixture author '.repeat(100)});
+  const link=c.n.querySelector('.journey-image-link');
+  assert.equal(c.source.hidden,true);assert.ok(c.source.textContent.length>1000);
+  c.img.decode=async()=>{throw Error('decode failure');};
+  assert.equal(await h.api.applyImage(c.n,good),false);
+  assert.equal(link.hidden,true);assert.equal(link.href,undefined);
+  assert.equal(c.source.hidden,true);assert.equal(c.img.hidden,true);
+});
+test('separate images receive distinct credit descriptions',async()=>{
+  const h=harness(),a=card(curated),b=card(curated);
+  await Promise.all([h.api.resolveImage(a.n),h.api.resolveImage(b.n)]);
+  assert.notEqual(a.source.id,b.source.id);
+  assert.equal(a.n.querySelector('.journey-image-link')['aria-describedby'],a.source.id);
+  assert.equal(b.n.querySelector('.journey-image-link')['aria-describedby'],b.source.id);
+});
+test('source link containing credentials is rejected',async()=>{
+  const h=harness(async()=>({ok:true,json:async()=>({...good,source_url:'https://user:pass@example.invalid/source'})})),c=card();
+  await h.api.resolveImage(c.n);assert.equal(c.img.hidden,true);assert.equal(c.n.querySelector('.journey-image-link'),null);
+});
 test('decode failure falls back to API',async()=>{const h=harness(),c=card({...curated,imageUrl:'https://example.invalid/broken.jpg'});c.img.decode=async()=>{if(c.img.src.includes('broken'))throw Error('decode');};await h.api.resolveImage(c.n);assert.equal(h.calls.length,1);assert.equal(c.img.src,good.image_url);assert.equal(c.img.hidden,false);});
 test('missing license never displays an image',async()=>{const h=harness(async()=>({ok:true,json:async()=>({...good,provenance:{}})})),c=card();await h.api.resolveImage(c.n);assert.equal(c.img.hidden,true);assert.equal(c.source.hidden,true);assert.equal(c.icon.hidden,false);});
 test('non-HTTPS image is rejected',async()=>{const h=harness(async()=>({ok:true,json:async()=>({...good,image_url:'http://example.invalid/a.jpg'})})),c=card();await h.api.resolveImage(c.n);assert.equal(c.img.hidden,true);});
@@ -122,7 +154,8 @@ test('legacy station URLs on city cards fall back to a valid image and its attri
     await h.api.resolveImage(c.n);
     assert.equal(h.calls.length, 1);
     assert.equal(c.img.src, good.image_url);
-    assert.equal(c.source.querySelector('a').href, good.source_url);
+    assert.equal(c.n.querySelector('.journey-image-link').href, good.source_url);
+    assert.equal(c.source.hidden, true);
   }
 });
 test('an explicitly rejected saved image is never decoded', async () => {
@@ -145,7 +178,7 @@ test('requested transport locations and genuine city photos stay visible', async
     await h.api.resolveImage(c.n);
     assert.equal(h.calls.length, 0);
     assert.equal(c.img.hidden, false);
-    assert.equal(c.source.hidden, false);
+    assert.equal(c.source.hidden, true);
   }
 });
 

@@ -109,12 +109,19 @@
   function norm(value) {
     return String(value || "").trim().toLocaleLowerCase("vi").replace(/\s+/g, " ");
   }
+  let imageCreditSequence = 0;
   function revealIcon(node) {
     const img = node.querySelector("img");
     const icon = node.querySelector(".journey-place-icon");
     const source = node.querySelector(".journey-image-source");
+    const imageLink = node.querySelector(".journey-image-link");
     if (img) img.hidden = true;
     if (icon) icon.hidden = false;
+    if (imageLink) {
+      imageLink.hidden = true;
+      imageLink.removeAttribute("href");
+      imageLink.removeAttribute("aria-describedby");
+    }
     if (source) {
       source.textContent = "";
       source.hidden = true;
@@ -174,7 +181,9 @@
     const link = httpsUrl(data && data.source_url);
     const license = data && (data.provenance || {}).license;
     const img = node.querySelector("img");
-    if (!url || !link || !license || !img || transportPhotoOnCityCard(node, data.title, url, link)) return false;
+    const source = node.querySelector(".journey-image-source");
+    if (!url || !link || url.username || url.password || link.username || link.password ||
+        !license || !img || !source || transportPhotoOnCityCard(node, data.title, url, link)) return false;
 
     revealIcon(node);
     // Load eagerly once the viewport queue picks this card up.
@@ -194,15 +203,27 @@
     }
     if (!node.isConnected) return false;
     const icon = node.querySelector(".journey-place-icon");
-    const source = node.querySelector(".journey-image-source");
+    // The image itself is the source link. Do not consume chat space with
+    // captions or icons; retain attribution for assistive technology and
+    // let a tap/click on the image open the original source and license.
+    let imageLink = node.querySelector(".journey-image-link");
+    if (!imageLink) {
+      imageLink = make("a", "journey-image-link");
+      node.insertBefore(imageLink, img);
+      imageLink.append(img);
+    }
+    source.id = source.id || "journey-image-credit-" + (++imageCreditSequence);
+    source.textContent = ["Ảnh: " + (data.source || link.hostname), data.artist, license]
+      .filter(Boolean).join(" · ");
+    source.hidden = true;
+    imageLink.href = link.href;
+    imageLink.target = "_blank";
+    imageLink.rel = "noopener noreferrer";
+    imageLink.setAttribute("aria-label", (img.alt || "Ảnh điểm đến") + " — mở nguồn ảnh");
+    imageLink.setAttribute("aria-describedby", source.id);
+    imageLink.hidden = false;
     img.hidden = false;
     if (icon) icon.hidden = true;
-    if (source) {
-      const anchor = make("a", "", data.source || link.hostname);
-      anchor.href = link.href;
-      source.append("Ảnh: ", anchor, data.artist ? " · " + data.artist : "", " · " + license);
-      source.hidden = false;
-    }
     return true;
   }
   function fetchImageData(node, query) {
