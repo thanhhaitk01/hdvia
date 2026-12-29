@@ -213,7 +213,7 @@ def describe_impact(rows):
     rain=[r for r in rows if (v:=planning_metric(r,"rain")) is not None and v>=70]
     wind=[r for r in rows if (v:=planning_metric(r,"wind")) is not None and v>=30]
     heat=[r for r in rows if (v:=planning_metric(r,"tmax")) is not None and v>=35]
-    storm=[r for r in rows if r.get("code") in {95,96,99}]
+    storm=[r for r in rows if planning_metric(r,"code") in {95,96,99}]
     lines=[]
     if rain:
         lines.append("Ngày "+dates(rain)+": xác suất mưa cao; nên chuẩn bị phương án tham quan trong nhà và kiểm tra lại lịch ngoài trời.")

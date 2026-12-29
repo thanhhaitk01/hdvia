@@ -18,6 +18,7 @@ from weather_tour_analysis import (
     FORECAST_DAYS, LOCAL, PLANNING_METRICS, align_forecast_slots, complete_planning_metrics,
     daily_rows, has_forecast_values, planning_metric,
 )
+from journey_risk_evidence import forecast_risk_evidence, transfer_endpoint_review
 from journey_operations import (
     DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
     normalize_tour_layout, ordered_activity_places, visit_text, resolve_departure, _coord, valid_leg_geometry,
@@ -635,7 +636,7 @@ class JourneyIntelligenceEngine:
             out=[]
             for row in rows:
                 code=row.get("code",-1)
-                out.append({**row,**({"source_url":live["source_url"]} if live.get("provider")=="visual_crossing" else {}),"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
+                out.append({**row,"provider":live.get("provider"),**({"source_url":live["source_url"]} if live.get("provider")=="visual_crossing" else {}),"condition":WEATHER_CODES.get(code,"Không rõ"),"code":code,
                             "rain_mm":row.get("rain_mm"),"tmin":row.get("tmin"),"tmax":row.get("tmax"),
                             "rain":row.get("rain"),"wind":row.get("wind"),"provider_state":state,
                             **({"fetched_at": fetched_at} if isinstance(fetched_at, str) else {})})
@@ -671,28 +672,19 @@ class JourneyIntelligenceEngine:
         return []
 
     def risk(self,w):
-        rows=w if isinstance(w,list) else []
-        inputs=[{key:planning_metric(row,key) for key in PLANNING_METRICS} for row in rows]
-        rain=max((x["rain"] for x in inputs if x["rain"] is not None),default=None)
-        wind=max((x["wind"] for x in inputs if x["wind"] is not None),default=None)
-        severe=any(x["code"] in {65, 67, 75, 82, 86, 95, 96, 99} for x in inputs)
-        hot=any(x["tmax"] is not None and x["tmax"]>=35 for x in inputs)
-        incomplete=not inputs or any(value is None for x in inputs for value in x.values())
-        if severe or (wind is not None and wind>=45) or (rain is not None and rain>=70):
-            level="HIGH"
-        elif (wind is not None and wind>=30) or (rain is not None and rain>=45) or hot:
-            level="MEDIUM"
-        elif incomplete:
-            return {"level":"UNKNOWN","reason":"Chưa đủ dữ liệu thời tiết.","action":"Kiểm tra lại trước tour."}
-        else:
-            level="LOW"
+        evidence=forecast_risk_evidence(w)
+        level=evidence["level"]
+        incomplete=evidence["incomplete"]
+        if level=="UNKNOWN":
+            return {"level":"UNKNOWN","reason":"Chưa đủ dữ liệu thời tiết.","action":"Kiểm tra lại trước tour.",
+                    "risk_evidence":evidence}
         action={"HIGH":"Chuẩn bị Plan B và thông báo HDV/khách.",
                 "MEDIUM":"Theo dõi sát, dành thời gian dự phòng và chuẩn bị phương án thay thế.",
                 "LOW":"Theo dõi thông thường."}[level]
         reason="Mưa/gió/nhiệt độ có thể ảnh hưởng hoạt động ngoài trời."
         if incomplete:
             reason+=" Một số chỉ số dự báo còn thiếu; chưa thể đánh giá đầy đủ."
-        return {"level":level,"reason":reason,"action":action}
+        return {"level":level,"reason":reason,"action":action,"risk_evidence":evidence}
 
     def _parse_start_date(self, start_date):
         if not start_date:
@@ -1583,7 +1575,8 @@ class JourneyIntelligenceEngine:
                 values = [row for rows in day_forecasts.values() for row in rows if has_forecast_values(row)]
                 maxima = {key: max((value for row in values if (value := planning_metric(row, key)) is not None), default=None)
                           for key in ("rain", "wind", "tmax")}
-                levels = {name: self.risk(rows)["level"] for name, rows in day_forecasts.items()}
+                day_risks = {name: self.risk(rows) for name, rows in day_forecasts.items()}
+                levels = {name: risk["level"] for name, risk in day_risks.items()}
                 impact = max(levels.values(), key=("LOW", "UNKNOWN", "MEDIUM", "HIGH").index)
                 affected = [name for name, level in levels.items() if level in {"MEDIUM", "HIGH"}]
                 action = {
@@ -1613,13 +1606,27 @@ class JourneyIntelligenceEngine:
                 incomplete_only=[name for name in incomplete_metric_places if name not in forecast_missing_places]
                 if incomplete_only:
                     action += " Thiếu chỉ số thời tiết tại: " + ", ".join(incomplete_only) + "."
+                point_risk_evidence=[]
+                for point in day_places:
+                    name=point["name"]
+                    exact_rows=[row for row in day_forecasts.get(name, []) if alert_date and row.get("date")==alert_date]
+                    point_evidence=forecast_risk_evidence(exact_rows)
+                    bulletin_ids=[a["bulletin_id"] for a in official if a.get("entity_id")==point.get("entity_id")
+                                  and point.get("entity_id")]
+                    point_risk_evidence.append({"name":name,"entity_id":point.get("entity_id"),"date":alert_date,
+                        "level":"HIGH" if bulletin_ids else point_evidence["level"],
+                        "incomplete":point_evidence["incomplete"],"signals":point_evidence["signals"],
+                        "missing":point_evidence["missing"],"official_bulletin_ids":bulletin_ids,
+                        "safety_clearance":False})
+                transfer_review=transfer_endpoint_review(supplied_segments.get(d["day"],[]),point_risk_evidence,alert_date)
                 weather_impact.append({"day":d["day"],"level":impact,"max_rain_probability":maxima["rain"],"max_wind_kmh":maxima["wind"],
                     "max_temperature_c": maxima["tmax"], "forecast_status": forecast_status,
                     "forecast_updated_at": forecast_updated_at,
                     "affected_places":affected,"forecast_dates":forecast_dates,"forecast_missing_places":forecast_missing_places,
                     "incomplete_metric_places":incomplete_metric_places,
                     "forecast_basis":"calendar_date" if calendar_weather else "forecast_slot","action":action,
-                    "official_alerts":official,"official_messages":official_messages})
+                    "official_alerts":official,"official_messages":official_messages,
+                    "point_risk_evidence":point_risk_evidence,"transfer_weather_review":transfer_review})
                 briefing.append({"day":d["day"],"title":f"Ngày {d['day']} — {day_places[0]['name']}",
                     "talking_points":[f"Giới thiệu bối cảnh và điểm nổi bật của {p['name']}." for p in day_places[:3]],
                     "hdv_check":"Kiểm tra thời tiết, thời gian di chuyển và nhu cầu khách trước khi khởi hành."})

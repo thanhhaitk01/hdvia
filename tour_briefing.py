@@ -60,6 +60,10 @@ def day_operational_guidance(result, day):
     else:
         backups = _texts(v for x in (day.get("operational_profile") or {}).get("alternatives", []) for v in (x.get("plan_b"), x.get("plan_c")))
     actions = _texts(x.get("action") for x in exact if complete or x.get("level") in {"HIGH", "MEDIUM"}) if not official_present else []
+    if valid_date and not official_present:
+        from journey_risk_evidence import risk_evidence_messages
+        actions = _texts([*actions, *(message for forecast in forecasts
+                                      for message in risk_evidence_messages(forecast, target))])
     return {"official": official, "complete": complete, "actions": actions,
             "backups": backups, "review": not complete or official_present or risky, "risky": risky,
             "forecast_contingency": forecast_contingency}
