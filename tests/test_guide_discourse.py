@@ -23,6 +23,55 @@ class GuideDiscourseTests(unittest.TestCase):
             "Bài nghiên cứu của đơn vị bảo tồn mô tả mắt cửa có mô típ trang trí.","topic:20",None),
             ("VIVID_ATTRIBUTION_FRONT","Theo bài nghiên cứu của đơn vị bảo tồn, mắt cửa có mô típ trang trí."))
 
+    def test_explicit_association_peak_and_description(self):
+        pairs=[
+          ("Tư liệu của cơ quan bảo tồn gắn sự phát triển thương cảng dưới triều Mẫu với việc mở rộng giao thương.",
+           "VIVID_EXPLICIT_ASSOCIATION","Theo tư liệu của cơ quan bảo tồn, sự phát triển thương cảng dưới triều Mẫu gắn với việc mở rộng giao thương."),
+          ("Giai đoạn cuối thế kỷ XVI đến đầu thế kỷ XVIII là thời kỳ thương cảng Bến Mẫu đặc biệt phát triển, đón thương nhân từ nhiều vùng.",
+           "VIVID_EXPLICIT_PEAK","Từ cuối thế kỷ XVI đến đầu thế kỷ XVIII, thương cảng Bến Mẫu đặc biệt phát triển, đón thương nhân từ nhiều vùng."),
+          ("Một dạng nhà phố được mô tả trong hồ sơ mẫu có bố cục theo chiều sâu gồm các khối nhà.",
+           "VIVID_BOUNDED_DESCRIPTION","Theo hồ sơ mẫu, một dạng nhà phố có bố cục theo chiều sâu gồm các khối nhà."),
+          ("Nghiên cứu của cơ quan bảo tồn ghi nhận dưới thời Mẫu có cộng đồng cư dân sinh sống.",
+           "VIVID_ATTRIBUTION_FRONT","Theo nghiên cứu của cơ quan bảo tồn, dưới thời Mẫu có cộng đồng cư dân sinh sống.")]
+        for raw,operation,expected in pairs:
+            with self.subTest(operation=operation):
+                for output_format in ("SPOKEN","ARTICLE"):
+                    self.assertEqual(render_vivid_clause(raw,"topic:09",None,output_format=output_format),
+                                     (operation,expected))
+                self.assertIsNone(render_vivid_clause(raw,"topic:24",None))
+        self.assertIsNone(render_vivid_clause(pairs[0][0].replace("gắn sự","có thể gắn sự"),"topic:09",None))
+        self.assertIsNone(render_vivid_clause(pairs[1][0].replace("đặc biệt phát triển","có thể đặc biệt phát triển"),"topic:09",None))
+        self.assertIsNone(render_vivid_clause(pairs[2][0].replace("Một dạng","Mọi"),"topic:27",None))
+
+    def test_peak_breath_groups_by_audience_and_trace(self):
+        place=subject("peak-audience","Bến Mẫu")
+        raw="Giai đoạn cuối thế kỷ XVI đến đầu thế kỷ XVIII là thời kỳ thương cảng Bến Mẫu đặc biệt phát triển, đón thương nhân từ nhiều vùng."
+        rows=[claim(place,"peak","topic:09",raw)]
+        q="Soạn lời thuyết minh sinh động về lịch sử Bến Mẫu cho gia đình"
+        result,report=answer(q,[place],rows,via_conversation=True)
+        self.assertEqual(report["audience"],"FAMILY")
+        self.assertEqual(report["rendered_claims"][0]["composition_operation"],"VIVID_PEAK_BREATH_GROUPS")
+        self.assertIn("đặc biệt phát triển. Thương cảng Bến Mẫu đón thương nhân",result["answer"])
+        self.assertFalse(any("MISMATCH" in g for g in guide_delivery_review(q,["script"],result)["gaps"]))
+        changed=deepcopy(result)
+        changed["cognition"]["guide_quality"]["audience"]="SPECIALIST"
+        self.assertIn("SYNTHESIS_RECONSTRUCTION_MISMATCH",guide_delivery_review(q,["script"],changed)["gaps"])
+        for audience in ("STUDENTS","SENIOR","FAMILY"):
+            self.assertEqual(render_vivid_clause(raw,"topic:09",None,audience=audience)[0],"VIVID_PEAK_BREATH_GROUPS")
+            self.assertEqual(render_vivid_clause(raw,"topic:09",None,audience=audience,output_format="ARTICLE")[0],"VIVID_EXPLICIT_PEAK")
+        self.assertEqual(render_vivid_clause(raw,"topic:09",None,audience="SPECIALIST")[0],"VIVID_EXPLICIT_PEAK")
+
+    def test_runtime_new_discourse_reconstruction(self):
+        place=subject("new-discourse","Bến Mẫu")
+        rows=[claim(place,"one","topic:09","Tư liệu của cơ quan bảo tồn gắn sự phát triển thương cảng dưới triều Mẫu với việc mở rộng giao thương."),
+              claim(place,"two","topic:27","Một dạng nhà phố được mô tả trong hồ sơ mẫu có bố cục theo chiều sâu gồm các khối nhà.")]
+        q="Soạn văn thuyết minh sinh động về lịch sử và kiến trúc Bến Mẫu"
+        result,report=answer(q,[place],rows,via_conversation=True)
+        self.assertEqual(report["discourse_profile"]["explicit_reconstructions"],2)
+        self.assertFalse(any("MISMATCH" in g for g in guide_delivery_review(q,["script"],result)["gaps"]))
+        self.assertIn("gắn với",result["answer"])
+        self.assertIn("một dạng nhà phố",result["answer"])
+
     def test_ambiguity_qualifiers_and_folklore_stay_raw(self):
         for text in (
             "Bến Mẫu có thể là thương cảng hoạt động mạnh trong giai đoạn từ thế kỷ XV đến XIX; giao lưu với nhiều khu vực.",

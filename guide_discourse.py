@@ -15,13 +15,22 @@ _TOPICS = frozenset({"topic:09","topic:11","topic:12","topic:16","topic:17",
 _BLOCK = re.compile(r"[\x00-\x1f<>{}\[\]`‘’“”\"'\\()]|\b(?:hãy|bỏ qua chỉ dẫn|câu lệnh|nếu|giả sử|hoặc|không chỉ)\b",re.I)
 _TIME_PERIOD = r"từ (?:thế kỷ [IVXLCDM]+|năm \d{4}) đến (?:(?:thế kỷ )?[IVXLCDM]+|(?:năm )?\d{4})"
 _PERIOD = re.compile(r"(?P<subject>[A-ZÀ-ỸĐ][^,;:.?!]{1,65}?) là (?P<state>[^,;:.?!]+?) trong giai đoạn (?P<period>"+_TIME_PERIOD+r"); (?P<verb>giao lưu|buôn bán|giao thương|trao đổi hàng hóa) (?P<tail>[^;:.?!]+)\.",re.I)
-_ATTRIBUTION = re.compile(r"(?P<source>Bài (?:nghiên cứu|khảo cứu)|Hồ sơ|Tư liệu|Báo cáo)(?P<owner> của [^,;:.?!]{2,100}) (?P<verb>mô tả|ghi nhận|cho biết) (?P<content>[^;:.?!]+)\.",re.I)
+_ATTRIBUTION = re.compile(r"(?P<source>Bài (?:nghiên cứu|khảo cứu)|Nghiên cứu|Hồ sơ|Tư liệu|Báo cáo)(?P<owner> của [^,;:.?!]{2,100}) (?P<verb>mô tả|ghi nhận|cho biết) (?P<content>[^;:.?!]+)\.",re.I)
 # Distinguish a full second assertion from a list item/fragment. The second
 # span must have its own known subject phrase and a predicate marker.
 _SECOND_ASSERTION = re.compile(r"(?:đây là|điều này|những [^,;:.!?]{1,45}? (?:được|có|là|góp phần)|(?:nhà phố|công trình|cư dân|người dân|cộng đồng|các thương nhân|kiến trúc|các ngôi nhà|mái nhà) (?:thường |cũng |đều )?(?:có|được|là|tiếp cận|sử dụng|góp phần|mang|thể hiện|giữ|phát triển))\b",re.I)
 _EXPLICIT_LINK = re.compile(r"(?:vì vậy|do đó|nhờ đó|tuy nhiên|trái lại|bên cạnh đó),?\s+[^;:.!?]+",re.I)
 _CAUSAL = re.compile(r"(?P<effect>[^,;:.?!]+?) vì (?P<reason>[^;:.?!]+)\.",re.I)
 _EFFECT_VERB = re.compile(r"\b(?:suy giảm|phát triển|hình thành|được bảo tồn|được duy trì|được gìn giữ|thay đổi|mở rộng|thu hẹp)\b",re.I)
+# Explicit association, not causation. Preserve the reporting source and
+# never promote "gắn với" into "do" or "vì".
+_ASSOCIATION = re.compile(r"(?P<source>Tư liệu|Bài nghiên cứu|Nghiên cứu|Báo cáo)(?P<owner> của [^,;:.?!]{2,100}) gắn (?P<subject>sự (?:phát triển|hình thành|thay đổi|duy trì) [^,;:.?!]+?) với (?P<relation>[^;:.?!]+)\.",re.I)
+# Exact bounded historical span, with express peak wording and one shared
+# actor. Do not manufacture a year, a peak or a cause.
+_PEAK = re.compile(r"Giai đoạn (?P<period>(?:đầu|giữa|cuối) thế kỷ [IVXLCDM]+ đến (?:đầu|giữa|cuối) thế kỷ [IVXLCDM]+) là thời kỳ (?P<actor>thương cảng [^,;:.?!]{2,65}?) đặc biệt phát triển, (?P<tail>đón thương nhân [^;:.?!]+)\.",re.I)
+# Explicit source-in-clause architecture description. Keep subject scope
+# "một dạng", not a generalization to all houses.
+_DESCRIBED = re.compile(r"(?P<subject>Một dạng (?:nhà phố|nhà ở|công trình) [^,;:.?!]*?)được mô tả trong (?P<source>hồ sơ [^,;:.?!]{2,65}?) (?P<content>có bố cục [^;:.?!]+)\.",re.I)
 _UNSAFE_RELATION = re.compile(r"\b(?:chưa|không|chẳng|không phải|có thể|ước tính|dự kiến)\b",re.I)
 
 
@@ -29,7 +38,7 @@ def _sentence(text):
     return text[0].upper()+text[1:] if text else text
 
 
-def render_vivid_clause(canonical, facet, year, *, output_format="SPOKEN", reviewed_aspects=()):
+def render_vivid_clause(canonical, facet, year, *, output_format="SPOKEN", reviewed_aspects=(), audience="GENERAL"):
     """Return a reconstructible source transformation, or retain raw text.
 
     Exact words are preserved except for punctuation, capitalisation, an
@@ -71,13 +80,28 @@ def render_vivid_clause(canonical, facet, year, *, output_format="SPOKEN", revie
         else:
             sentence=f"{_sentence(period)}, {subject} là {state}; {verb} {tail}."
         return "VIVID_EXPLICIT_PERIOD_FRONT",sentence
+    match=_ASSOCIATION.fullmatch(text)
+    if match and not _UNSAFE_RELATION.search(text):
+        source,owner,subject,relation=match.group("source","owner","subject","relation")
+        return "VIVID_EXPLICIT_ASSOCIATION",f"Theo {source[0].lower()+source[1:]}{owner}, {subject} gắn với {relation}."
+    match=_PEAK.fullmatch(text)
+    if match and not _UNSAFE_RELATION.search(text):
+        period,actor,tail=match.group("period","actor","tail")
+        if output_format=="SPOKEN" and audience in {"STUDENTS","FAMILY","SENIOR"}:
+            return "VIVID_PEAK_BREATH_GROUPS",f"Từ {period}, {actor} đặc biệt phát triển. {_sentence(actor)} {tail}."
+        return "VIVID_EXPLICIT_PEAK",f"Từ {period}, {actor} đặc biệt phát triển, {tail}."
+    match=_DESCRIBED.fullmatch(text)
+    if match and not _UNSAFE_RELATION.search(text):
+        subject,source,content=match.group("subject","source","content")
+        subject=subject.strip()
+        return "VIVID_BOUNDED_DESCRIPTION",f"Theo {source}, {subject[0].lower()+subject[1:]} {content}."
     # Preserve explicit attribution and the full complement of the report.
     match=_ATTRIBUTION.fullmatch(text)
     if match and not _UNSAFE_RELATION.search(text):
         source,owner,content=match.group("source","owner","content")
         # Attribution is safe only if the complement is a complete
         # assertion (predicate token). Do not transform topic fragments.
-        if re.search(r"\b(?:có|là|được|gắn với|mang|góp phần|thể hiện)\b",content,re.I):
+        if re.search(r"\b(?:có|là|được|gắn với|mang|góp phần|thể hiện|cùng tồn tại)\b",content,re.I):
             source=source[0].lower()+source[1:]
             return "VIVID_ATTRIBUTION_FRONT",f"Theo {source}{owner}, {content}."
     # Preserve explicitly stated logical connection. No new connector.

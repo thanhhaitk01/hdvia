@@ -1447,7 +1447,7 @@ def build_guide_narrative(plan, sections):
                 compiled = render_guide_clause(fact["value"], facet, fact.get("event_year"))
                 if not compiled and style=="VIVID":
                     compiled=render_vivid_clause(fact["value"],facet,fact.get("event_year"),
-                                                  output_format=output_format,
+                                                  output_format=output_format,audience=audience,
                                                   reviewed_aspects=fact.get("reviewed_aspects") or [])
                 entry = (facet, section["label"], fact, compiled)
                 grouped[subject].append(entry)

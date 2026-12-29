@@ -5,7 +5,7 @@ certify a route, an observation, a causal relationship or literary quality.
 """
 from answer_focus import request_phrase
 
-VERSION = "1.16-structure"
+VERSION = "1.17-structure"
 
 COACH_ORDER = ("overview", "topic:01", "topic:02", "topic:03", "topic:04",
                "topic:05", "topic:06", "topic:08", "topic:10", "topic:09",
@@ -531,7 +531,7 @@ def guide_render_review(answer, report, evidence):
                     def reconstruct(raw):
                         if isinstance(operation,str) and operation.startswith("VIVID_"):
                             return (render_vivid_clause(raw,k[1],k[4],output_format=report.get("format"),
-                                                       reviewed_aspects=source_roles[k][0])
+                                                       reviewed_aspects=source_roles[k][0],audience=report.get("audience"))
                                     if report.get("style")=="VIVID" and source_roles.get(k)
                                     and all(roles==source_roles[k][0] for roles in source_roles[k]) else None)
                         return render_guide_clause(raw,k[1],k[4])
