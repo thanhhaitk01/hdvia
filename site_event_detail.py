@@ -66,6 +66,18 @@ _SCENT_MATERIAL = re.compile(
     rf"(?P<site>hương {_NAME}) (?:ở|tại) (?P<local>{_NAME}) có mùi thơm đặc trưng từ đâu")
 
 
+# Interpretation questions require the named object/group and the specific
+# relation. Parent-topic rows without this scope cannot answer them.
+_DESIGN_INSPIRATION = re.compile(rf"(?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) lấy cảm hứng từ hình tượng nào")
+_FUNDING_PURPOSE = re.compile(rf"ai (?:đã )?góp tiền xây (?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) và để làm gì")
+_CRAFT_DUAL_USE = re.compile(rf"(?P<site>tranh {_NAME}) (?:ở|tại) (?P<local>{_NAME}) chỉ dùng để thờ cúng hay còn dùng để trang trí")
+_PERFORMANCE_STAGES = re.compile(rf"một cuộc (?P<site>(?:hát|múa) {_NAME}) (?:ở|tại) (?P<local>{_NAME}) thường có những chặng nào")
+_LIVELIHOOD_TOURISM = re.compile(rf"một số ngư dân (?P<group>{_NAME}) trên (?P<local>{_NAME}) có sinh kế gì gắn với du lịch")
+_ROOF_MATERIAL = re.compile(rf"người (?P<group>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) dùng loại ngói nào lợp nhà sàn truyền thống")
+_INTERPRETATION_KINDS = {"DESIGN_INSPIRATION", "FUNDING_PURPOSE", "CRAFT_DUAL_USE", "PERFORMANCE_STAGES", "LIVELIHOOD_TOURISM", "ROOF_MATERIAL"}
+_UNRESOLVED_VALUE = re.compile(r"\b(?:nào|gì|ai|chưa rõ|không rõ|nơi khác|đang chờ|tạm ghi|vân vân|bất kỳ|bất cứ|này|đó|kia)\b")
+
+
 def _contains(text, name):
     return bool(name and re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", text))
 
@@ -86,7 +98,10 @@ def site_detail_plan(query, recognition):
             or not entity.get("entity_id") or spans[0]["entity_id"] != entity["entity_id"]):
         return None
     question = normalize(query)
-    if _NEGATION.search(question):
+    # The one explicit either/both use contract asks for both roles; it is
+    # not permission to treat other alternatives as definite factual claims.
+    if _NEGATION.search(question) and not (_CRAFT_DUAL_USE.fullmatch(question)
+            and not _NEGATION.search(question.replace(" hay còn dùng để trang trí", ""))):
         return None
     matched = None
     for kind, pattern, facet, intent, label in (
@@ -108,7 +123,13 @@ def site_detail_plan(query, recognition):
             ("FOUNDING_PURPOSE", _FOUNDING_PURPOSE, "topic:12", "HISTORY", "thời gian và mục đích thành lập"),
             ("FOUNDING_ROLE", _FOUNDING_ROLE, "topic:12", "HISTORY", "vai trò khi tổ chức thành lập"),
             ("HISTORICAL_PRESS", _HISTORICAL_PRESS, "topic:12", "HISTORY", "tên ấn phẩm lịch sử"),
-            ("SCENT_MATERIAL", _SCENT_MATERIAL, "topic:25", "CULTURE", "nguồn nguyên liệu tạo hương")):
+            ("SCENT_MATERIAL", _SCENT_MATERIAL, "topic:25", "CULTURE", "nguồn nguyên liệu tạo hương"),
+            ("DESIGN_INSPIRATION", _DESIGN_INSPIRATION, "topic:27", "ARCHITECTURE", "hình tượng tạo cảm hứng kiến trúc"),
+            ("FUNDING_PURPOSE", _FUNDING_PURPOSE, "topic:15", "PEOPLE", "người góp tiền và mục đích xây dựng"),
+            ("CRAFT_DUAL_USE", _CRAFT_DUAL_USE, "topic:18", "CULTURE", "công dụng thờ cúng và trang trí"),
+            ("PERFORMANCE_STAGES", _PERFORMANCE_STAGES, "topic:22", "CULTURE", "trình tự các chặng diễn xướng"),
+            ("LIVELIHOOD_TOURISM", _LIVELIHOOD_TOURISM, "topic:17", "PEOPLE", "sinh kế du lịch của nhóm ngư dân"),
+            ("ROOF_MATERIAL", _ROOF_MATERIAL, "topic:27", "ARCHITECTURE", "loại ngói lợp nhà sàn")):
         if match := pattern.fullmatch(question):
             matched = (kind, match.groupdict(), facet, intent, label)
             break
@@ -118,7 +139,10 @@ def site_detail_plan(query, recognition):
     name = normalize(entity.get("name"))
     scope = parts.get("local") or parts.get("site") or ""
     if not _contains(scope, name):
-        return None
+        # A qualified exact landmark may be recognized with its city as
+        # one span. Still bind the canonical landmark, not the city alone.
+        if kind not in {"DESIGN_INSPIRATION", "FUNDING_PURPOSE"} or parts.get("site") != name:
+            return None
     # Never allow a list or an alternative site/locality to be silently reduced.
     if any(re.search(r"\b(?:và|hoặc|hay)\b", value) for value in parts.values()):
         return None
@@ -197,6 +221,8 @@ def supports_site_detail(row, job):
     if _NEGATION.search(value) or re.search(r"[?？]", raw):
         return False
     kind = detail["kind"]
+    if kind in _INTERPRETATION_KINDS:
+        return _interpretation_assertion(row, job, raw, value, kind, parts)
     # Do not join unrelated sentences into a positive claim. The built-
     # heritage format has exactly two affirmative sentences; the historical
     # event formats each have just one.
@@ -377,4 +403,51 @@ def supports_site_detail(row, job):
         return (actual.isoformat() == detail["date"] and _contains(venue, parts["local"])
                 and venue != parts["local"] and row.get("event_date") in (None, detail["date"])
                 and row.get("event_year") in (None, actual.year))
+    return False
+
+
+def _interpretation_assertion(row, job, raw, value, kind, parts):
+    """Check complete source statements; no inferred facts or facet relabeling."""
+    if row.get("event_year") is not None or row.get("event_date") is not None:
+        return False
+    checked = value.replace("trong đó có", "") if kind == "PERFORMANCE_STAGES" else value
+    if _UNRESOLVED_VALUE.search(checked) or re.search(r"[!?;\n]", raw):
+        return False
+    site, local, group = (re.escape(parts.get(k, "")) for k in ("site", "local", "group"))
+    domain = row.get("domain")
+    sentences = re.split(r"\.\s+", raw.removesuffix("."))
+    if kind == "PERFORMANCE_STAGES":
+        if domain != "CULTURE" or len(sentences) != 4:
+            return False
+        first, second, third, fourth = map(normalize, sentences)
+        if not re.fullmatch(rf"một cuộc {site}(?: truyền thống)? (?:ở|tại) {local} có ba chặng", first):
+            return False
+        start = re.fullmatch(rf"mở đầu là (?P<stage>{_NAME})", second)
+        middle = re.fullmatch(rf"tiếp đến là (?P<stage>{_NAME}?)(?: trong đó có {_NAME}(?: và {_NAME})?)?", third)
+        end = re.fullmatch(rf"cuối cùng là (?P<stage>{_NAME})", fourth)
+        return bool(start and middle and end and len({m["stage"].removeprefix("phần ") for m in (start, middle, end)}) == 3)
+    if len(sentences) != 1:
+        return False
+    if kind == "DESIGN_INSPIRATION":
+        if domain not in {"DESTINATION", "ARCHITECTURE"} or "architecture_annotations" in row:
+            return False
+        match = re.fullmatch(rf"hình dáng {site}(?: bắc qua sông {_NAME})? (?:ở|tại) {local} "
+                             rf"(?:được )?lấy cảm hứng từ (?P<motif>{_NAME})", value)
+        return bool(match and match["motif"] not in (parts["site"], parts["local"], "hình tượng", "một hình tượng", "hình tượng khác"))
+    if kind == "FUNDING_PURPOSE":
+        return domain == "PEOPLE" and bool(re.fullmatch(
+            rf"(?:ở|tại) {local} (?:ông|bà) {_NAME} góp tiền (?:dựng|xây) {site} để "
+            rf"(?:người dân|dân làng|khách|lữ khách) (?:dễ |có thể )?"
+            rf"(?:qua sông|qua suối|đi lại|qua lại|đi qua cầu|nghỉ chân)(?: và có chỗ nghỉ chân)?", value))
+    if kind == "CRAFT_DUAL_USE":
+        return domain == "CULTURE" and bool(re.fullmatch(
+            rf"(?:ở|tại) {local} {site} có cả loại dùng (?:trong|để) thờ cúng và loại dùng để trang trí", value))
+    if kind == "LIVELIHOOD_TOURISM":
+        return domain == "PEOPLE" and bool(re.fullmatch(
+            rf"một số (?:gia đình )?ngư dân {group} làm nghề {_NAME} đưa khách tham quan làng chài trên {local}", value))
+    if kind == "ROOF_MATERIAL":
+        if domain not in {"DESTINATION", "ARCHITECTURE"} or "architecture_annotations" in row:
+            return False
+        match = re.fullmatch(rf"người {group} (?:ở|tại) {local} dùng ngói (?P<material>{_NAME}) để lợp mái nhà sàn truyền thống", value)
+        return bool(match and match["material"] not in {"loại ngói", "một loại ngói", "khác", "thường"})
     return False

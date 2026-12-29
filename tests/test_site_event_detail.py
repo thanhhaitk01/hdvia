@@ -1,6 +1,7 @@
 """Fictional site/event evidence: narrow, explicit and source-bound."""
 from copy import deepcopy
 import unittest
+import re
 from collections import defaultdict
 from unittest.mock import patch
 
@@ -74,7 +75,28 @@ HISTORY_CRAFT_EXAMPLES = (
      "Hương Mẫu ở Huế có mùi thơm từ hỗn hợp thảo mộc, trong đó có lá A.",
      "topic:25", "CULTURE", "dst:hue", "Huế"),
 )
-EXAMPLES = EXAMPLES + STABLE_EXAMPLES + HISTORY_CRAFT_EXAMPLES
+# Variable subjects/places; invented fixtures, not facts about real sites.
+INTERPRETATION_EXAMPLES = (
+    ("Cầu Mẫu ở Hội An lấy cảm hứng từ hình tượng nào?",
+     "Hình dáng Cầu Mẫu bắc qua sông A ở Hội An được lấy cảm hứng từ chim thời Mẫu.",
+     "topic:27", "DESTINATION", "dst:hoi-an", "Hội An"),
+    ("Ai đã góp tiền xây cầu Mẫu ở Hội An và để làm gì?",
+     "Ở Hội An, bà Mẫu góp tiền dựng cầu Mẫu để người dân dễ qua sông và có chỗ nghỉ chân.",
+     "topic:15", "PEOPLE", "dst:hoi-an", "Hội An"),
+    ("Tranh làng Mẫu ở Huế chỉ dùng để thờ cúng hay còn dùng để trang trí?",
+     "Ở Huế, tranh làng Mẫu có cả loại dùng trong thờ cúng và loại dùng để trang trí.",
+     "topic:18", "CULTURE", "dst:hue", "Huế"),
+    ("Một cuộc hát Mẫu ở Hội An thường có những chặng nào?",
+     "Một cuộc hát Mẫu truyền thống ở Hội An có ba chặng. Mở đầu là hát A. Tiếp đến là hát B, trong đó có bài ca mùa. Cuối cùng là phần giao lưu.",
+     "topic:22", "CULTURE", "dst:hoi-an", "Hội An"),
+    ("Một số ngư dân Mẫu trên vịnh Hạ Long có sinh kế gì gắn với du lịch?",
+     "Một số gia đình ngư dân Mẫu làm nghề chèo đò đưa khách tham quan làng chài trên vịnh Hạ Long.",
+     "topic:17", "PEOPLE", "rec:6b47a29bc2d37589f2b7", "Vịnh Hạ Long"),
+    ("Người Mẫu ở làng A, Huế dùng loại ngói nào lợp nhà sàn truyền thống?",
+     "Người Mẫu ở làng A, Huế dùng ngói mẫu để lợp mái nhà sàn truyền thống.",
+     "topic:27", "DESTINATION", "dst:hue", "Huế"),
+)
+EXAMPLES = EXAMPLES + STABLE_EXAMPLES + HISTORY_CRAFT_EXAMPLES + INTERPRETATION_EXAMPLES
 
 
 def example_row(case):
@@ -203,6 +225,29 @@ class SiteEventDetailTests(unittest.TestCase):
                 self.assertFalse(supports_site_detail(dict(row,event_year=2999),job))
                 if "1901" in row["value"]:
                     self.assertFalse(supports_site_detail(dict(row,value=row["value"].replace("1901","2999")),job))
+
+    def test_interpretation_fields_require_specific_complete_assertions(self):
+        alterations = (
+            ("chim thời Mẫu", "hình tượng nào"),
+            ("để người dân dễ qua sông và có chỗ nghỉ chân", "để làm gì"),
+            ("và loại dùng để trang trí", ""),
+            ("Cuối cùng là phần giao lưu.", "Cuối cùng là hát A."),
+            ("Một số gia đình", "Mọi gia đình"),
+            ("ngói mẫu", "loại ngói nào"),
+        )
+        for case, (old, new) in zip(INTERPRETATION_EXAMPLES, alterations):
+            row = example_row(case)
+            job, = site_detail_plan(row["question"], recognize(row["question"]))["jobs"]
+            # A place/shape with no actual answer is not sufficient.
+            bad = row["value"].replace(old, new)
+            with self.subTest(question=row["question"]):
+                self.assertFalse(supports_site_detail(dict(row, value=bad), job))
+                self.assertFalse(supports_site_detail(dict(row, event_year=1901), job))
+                self.assertFalse(supports_site_detail(dict(row, value=row["value"] + " Có thể."), job))
+                self.assertFalse(supports_site_detail(dict(row, value=re.sub(re.escape(case[-1]), "Địa phương Khác", row["value"], flags=re.IGNORECASE)), job))
+            if case == INTERPRETATION_EXAMPLES[1]:
+                self.assertFalse(supports_site_detail(dict(row,value=row["value"].replace(
+                    "người dân dễ qua sông và có chỗ nghỉ chân", "người dân")), job))
 
     def test_independent_construction_date_requires_an_active_site_bound_assertion(self):
         from answer_requirements import requested_details, unsupported_details
