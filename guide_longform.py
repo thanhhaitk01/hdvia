@@ -16,6 +16,26 @@ CHAPTERS = (
 )
 CHAPTER_IDS = tuple(s for s,_ in CHAPTERS)+("OTHER_REQUESTED",)
 BROAD_FACETS = ("overview","topic:01","topic:09","topic:17","topic:31/migration","topic:16","topic:27","topic:20","topic:18","topic:25","topic:26","topic:36")
+# Optional stable narrative facets supplement a genuinely broad long-form
+# request only when this exact entity has eligible reviewed records. Never
+# expand into numerical/deep/operational facets or borrow an adjacent place.
+AVAILABLE_BROAD_FACETS = (
+    "topic:02", "topic:04", "topic:05", "topic:06", "topic:08",
+    "topic:10", "topic:11", "topic:12", "topic:13", "topic:15",
+    "topic:19", "topic:21", "topic:22", "topic:23", "topic:24",
+    "topic:29",
+)
+
+def available_broad_facets(entity_id, index):
+    """Only plan exact reviewed, non-relational subject/facet pairs."""
+    from knowledge_claims import has_public_evidence
+    return tuple(facet for facet in AVAILABLE_BROAD_FACETS
+                 if any(row.get("entity_id") == entity_id
+                        and row.get("topic_id") == facet
+                        and not row.get("related_entity_id")
+                        and has_public_evidence(row)
+                        for row in index.get((entity_id, facet), ())))
+
 FACET_CHAPTER = {f:s for s,facets in CHAPTERS for f in facets}
 
 def chapter(facet):

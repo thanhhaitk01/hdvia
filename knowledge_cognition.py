@@ -1044,13 +1044,20 @@ def plan_query(query, recognition, primary, *, typed_view=None):
     # named years and multi-subject routes retain their original scope.
     long_broad = False
     if script and len(subjects)==1 and subjects[0].get("is_geographic") and not exclusion and not year and not time_unresolved and set(facets)<={"overview"}:
-        from guide_longform import BROAD_FACETS
+        from guide_longform import BROAD_FACETS, available_broad_facets, longform_enabled
         delivery_candidate=guide_delivery_profile(query)
         seconds_candidate=delivery_candidate.get("duration_seconds") or (delivery_candidate.get("duration_minutes") or 0)*60
         long_broad=(1800<=seconds_candidate<=3600 and guide_output_format(query)=="SPOKEN"
                     and guide_mode!="ON_ROUTE" and not any(_phrase(masked,phrase) for phrase in ("bao nhiêu","số liệu","chính xác","năm nào","ngày nào","ai là","ai đã","nguồn gốc","thành lập năm")))
         if long_broad:
             facets=[f for f in BROAD_FACETS if f in BY_ID]
+            delivery_style = ("VIVID" if delivery_candidate.get("style_state") == "NOT_SPECIFIED"
+                              else delivery_candidate.get("guide_style", "STORY"))
+            foreign = any(code != "vi" for code in delivery_candidate.get("output_languages", []))
+            if longform_enabled(seconds_candidate, guide_mode, "SPOKEN", delivery_style, 1, foreign):
+                _, reviewed_index = index_view()
+                facets.extend(f for f in available_broad_facets(subjects[0]["entity_id"], reviewed_index)
+                              if f in BY_ID and f not in facets)
     if (script and guide_mode in {"ON_COACH","ON_SITE"} and subjects
             and all(e.get("is_geographic") for e in subjects) and not exclusion
             and not year and not time_unresolved and set(facets) <= {"overview"}

@@ -56,6 +56,39 @@ class LongformTests(unittest.TestCase):
         self.assertEqual(default["duration_minutes"],30)
         self.assertEqual(default["guide_style"],"VIVID")
         self.assertEqual(default["topics"],broad["topics"])
+    def test_broad_longform_reuses_exact_reviewed_optional_facets(self):
+        from guide_longform import AVAILABLE_BROAD_FACETS
+        from knowledge_cognition import plan_query
+        from unittest.mock import patch
+        place=self.place
+        rec={"purpose":"GUIDE_SCRIPT","entities":[place],"mention_spans":[],"ambiguities":[],"unresolved_specific":[]}
+        other=subject("other","Nơi Khác")
+        valid=[claim(place,f"optional-{i}",f,"Tư liệu mẫu ghi nhận một dữ kiện riêng biệt.",
+                     claim_slot=f"unique_{i}") for i,f in enumerate(AVAILABLE_BROAD_FACETS)]
+        rows={(place["entity_id"],r["topic_id"]):[r] for r in valid}
+        # Broad selection requires an exact current subject and public evidence.
+        rows[(place["entity_id"],"topic:12")]=[
+            claim(other,"wrong-id","topic:12","Sai địa phương."),
+            claim(place,"withdrawn","topic:12","Đã thu hồi.",status="REVOKED"),
+            claim(place,"relation","topic:12","Quan hệ.",related_entity_id=other["entity_id"]),
+        ]
+        rows[(place["entity_id"],"topic:31/population_total")]=[claim(place,"numeric","topic:31/population_total","Không phải dữ liệu số.")]
+        with patch("knowledge_cognition._typed_index",return_value=({place["entity_id"]},rows)):
+            broad=plan_query("Soạn lời thuyết minh sinh động trên xe 30 phút về Bến Mẫu",rec,"GUIDE_SCRIPT")
+            for f in AVAILABLE_BROAD_FACETS:
+                with self.subTest(facet=f):
+                    self.assertEqual(f in broad["topics"],f!="topic:12")
+            self.assertNotIn("topic:31/population_total",broad["topics"])
+            for q in ("Soạn lời thuyết minh 30 phút về lịch sử Bến Mẫu",
+                      "Soạn lời thuyết minh sinh động trên xe 5 phút về Bến Mẫu"):
+                with self.subTest(query=q):
+                    self.assertFalse(set(plan_query(q,rec,"GUIDE_SCRIPT")["topics"]) & set(AVAILABLE_BROAD_FACETS))
+        result,report=answer("Soạn lời thuyết minh sinh động trên xe 60 phút về Bến Mẫu",
+                             [place], [claim(place,"history-event","topic:12","Biên bản mẫu ghi lại việc khai trương bến vào năm 1919.",claim_slot="opening"),claim(place,"food","topic:26","Món mẫu được phục vụ tại bến.")],via_conversation=True)
+        self.assertEqual({t["facet"] for t in report["rendered_claims"]},{"topic:12","topic:26"})
+        self.assertFalse(any("MISMATCH" in g for g in guide_delivery_review("Soạn lời thuyết minh sinh động trên xe 60 phút về Bến Mẫu",["script"],result)["gaps"]))
+        self.assertEqual(report["duration_target"]["state"],"BELOW_TARGET")
+
     def test_long_speech_segment_order(self):
         parts=[f"Đoạn thứ {i} có văn bản nguồn riêng." for i in range(500)]
         r=speech_segment_drafts(parts)
