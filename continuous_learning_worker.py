@@ -14,7 +14,7 @@ from knowledge_change_detector import KnowledgeChangeDetector
 from learning_priority_engine import LearningPriorityEngine
 from knowledge_layer import load_current_ledger
 from research_completion_ledger import ResearchCompletionLedger
-from research_brain import FOLLOWUP_FIELDS, requested_claim_scopes
+from research_brain import FOLLOWUP_FIELDS, requested_claim_scopes, claim_qualifiers, CLAIM_QUALIFIER_FIELDS
 from knowledge_claims import requires_curator_review
 
 _REVIEW_FIELDS = ("entity_id", "candidate_id", "candidate_status", "identity_resolution_status",
@@ -68,6 +68,7 @@ def _carry_review_fields(task, record):
                 task[key] = record[key]
         if _scope_incomplete(record):
             task["scope_incomplete"] = True
+    task.update(claim_qualifiers(record))
     scopes = requested_claim_scopes(record)
     if scopes:
         task.update(required_claim_scopes=scopes, scope_incomplete=True,
@@ -232,6 +233,7 @@ def _verified_current_for_task(task, root=None, *, lookup=None):
                and (record.get("related_entity_id") or None) == (task.get("related_entity_id") or None)
                and all(not task.get(field) or record.get(field) == task[field]
                        for field in ("topic_id", "question_id", "parent_task_id"))
+               and all(record.get(field)==value for field,value in claim_qualifiers(task).items())
                for record in index.get(key, ()))
 
 
@@ -289,7 +291,8 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
             return
         identity={k:task[k] for k in ("task_id","entity_id","entity","place","question","domain",
             "candidate_id","identity_resolution_status","curator_approved_for_publication",
-            "topic_id","related_entity_id","question_id","parent_task_id","required_claim_scopes")
+            "topic_id","related_entity_id","question_id","parent_task_id","required_claim_scopes",
+            "recognition_gap_key",*CLAIM_QUALIFIER_FIELDS)
             if k in task}
         quality_reviews[pending["completion_id"]]={"identity":identity,"review":pending}
 
@@ -321,7 +324,8 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
                   "publication_authorized")
         return (isinstance(prior, dict)
                 and all(prior.get(k) == record.get(k) for k in fields)
-                and requested_claim_scopes(prior) == requested_claim_scopes(record))
+                and requested_claim_scopes(prior) == requested_claim_scopes(record)
+                and claim_qualifiers(prior) == claim_qualifiers(record))
 
     def verified_for_cycle(task):
         nonlocal verified_lookup
@@ -518,6 +522,11 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
     payload["quality_review"]={"count":len(quality_reviews),
         "pending":[v["review"] for v in quality_reviews.values()][:cap],
         "external_calls":0,"publication_authorized":False}
+    # Quality review scheduling is separate from candidate execution.
+    if quality_reviews and cap > 0:
+        from adaptive_learning_review import quality_curriculum
+        payload["quality_review"]["curriculum"] = quality_curriculum(
+            [v["review"] for v in quality_reviews.values()],limit=min(cap,5000))
     save(state_path,payload)
     return payload
 
@@ -525,13 +534,22 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
 def _task_key(task):
     """Stable identity for a learning task across 3-minute cycles."""
     national = _national_scope(task)
+    qualifiers=claim_qualifiers(task)
+    scopes=requested_claim_scopes(task)
+    # Legacy unqualified keys stay stable. Existing scoped records are
+    # re-indexed from fields, never inferred from a historical hash.
+    def scoped_suffix(base, *, include_scopes=False):
+        extra = {}
+        if qualifiers: extra["qualifiers"]=qualifiers
+        if include_scopes and scopes: extra["scopes"]=scopes
+        return base + (":constraints:" + hashlib.sha256(json.dumps(extra,ensure_ascii=False,sort_keys=True).encode()).hexdigest()[:24] if extra else "")
     if national:
         # Namespace held national work separately from legacy tasks, even
         # when a refresh shares a knowledge key with another scope.
         identity = [task.get(key) for key in ("task_type", "knowledge_key", "entity_id",
                     "domain", "question", "question_id", "topic_id", "related_entity_id", "parent_task_id")]
-        return "national-held:" + hashlib.sha256(json.dumps(
-            [national, identity], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
+        return scoped_suffix("national-held:" + hashlib.sha256(json.dumps(
+            [national, identity], ensure_ascii=False).encode("utf8")).hexdigest()[:24], include_scopes=True)
     if task.get("task_type") == "KNOWLEDGE_REFRESH":
         base = "refresh:" + str(task.get("knowledge_key", ""))
         scope = [task.get(k) for k in ("entity_id", "entity", "domain", "question",
@@ -542,8 +560,8 @@ def _task_key(task):
             base += ":scope:" + hashlib.sha256(json.dumps(
                 scope, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
         if requires_curator_review(task):
-            return base + ":review:" + hashlib.sha256(json.dumps([task.get(k) for k in _REVIEW_FIELDS if k != "stale"], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
-        return base
+            base += ":review:" + hashlib.sha256(json.dumps([task.get(k) for k in _REVIEW_FIELDS if k != "stale"], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
+        return scoped_suffix(base, include_scopes=True)
     if task.get("task_type") == "KNOWLEDGE_GAP":
         identity = [str(task.get("entity_id") or task.get("entity") or task.get("place") or ""),
                     str(task.get("question") or ""), str(task.get("domain") or "GENERAL"),
@@ -563,7 +581,7 @@ def _task_key(task):
             identity.append(["typed-scope-v1", *scope])
         if task.get("required_claim_scopes"):
             identity.append(["required-claim-scopes-v1", requested_claim_scopes(task)])
-        return "gap:" + hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
+        return scoped_suffix("gap:" + hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf8")).hexdigest()[:24])
     return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
 
 def main():

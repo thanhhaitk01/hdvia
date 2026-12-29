@@ -52,7 +52,10 @@ class AutonomousLearningMemory:
                  ("topic_id", "related_entity_id", "question_id", "parent_task_id")]
         if any(scope):
             identity = json.dumps(["typed-scope-v1", identity, scope], ensure_ascii=False)
-        from research_brain import claim_qualifiers
+        from research_brain import claim_qualifiers, requested_claim_scopes
+        required = requested_claim_scopes(task)
+        if required:
+            identity=json.dumps(["required-claim-scopes-v1",identity,required],ensure_ascii=False,sort_keys=True)
         qualifiers=claim_qualifiers(task)
         if qualifiers:
             identity=json.dumps(["qualified-scope-v1",identity,qualifiers],ensure_ascii=False,sort_keys=True)
@@ -83,8 +86,8 @@ class AutonomousLearningMemory:
                     "decision": evaluation.get("decision")}
         for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
             expected[key] = task.get(key) or None
-        from research_brain import claim_qualifiers
-        if (row["revision"] != 1 or payload.get("claim_qualifiers",{})!=claim_qualifiers(task)
+        from research_brain import claim_qualifiers, requested_claim_scopes
+        if (row["revision"] != 1 or payload.get("required_claim_scopes",[])!=requested_claim_scopes(task) or payload.get("claim_qualifiers",{})!=claim_qualifiers(task)
                 or any(payload.get(k) != v for k, v in expected.items())
                 or "source_stats" not in payload):
             raise LedgerUnavailable("Invalid retained research memory")
@@ -103,7 +106,10 @@ class AutonomousLearningMemory:
         for key in ("topic_id", "related_entity_id", "question_id", "parent_task_id"):
             if task.get(key):
                 rec[key] = task[key]
-        from research_brain import claim_qualifiers
+        from research_brain import claim_qualifiers, requested_claim_scopes
+        required=requested_claim_scopes(task)
+        if required:
+            rec["required_claim_scopes"]=required
         qualifiers=claim_qualifiers(task)
         if qualifiers:
             rec["claim_qualifiers"]=qualifiers
