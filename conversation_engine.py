@@ -1675,7 +1675,7 @@ class ConversationIntelligenceEngine:
                                 subjects=entities)
         from festival_outcomes import (commemoration_request, detail_locality, edition_detail,
                                        festival_dialogue_scope, festival_outcome, festival_outcome_request,
-                                       reviewed_commemoration, ritual_profile_request)
+                                       reviewed_commemoration, ritual_profile_fields, ritual_profile_request)
         from festival_outcomes import an_vinh_context, an_vinh_reading_request, reviewed_an_vinh_reading
         if primary == "FESTIVAL" and an_vinh_reading_request(q) and an_vinh_context(recognition):
             from answer_recovery import _enabled
@@ -1694,7 +1694,7 @@ class ConversationIntelligenceEngine:
             answer["answer_scope_gaps"] = ["người đọc văn tế", "ý nghĩa của nghi thức đọc văn tế"]
             return answer
         if primary == "FESTIVAL" and (commemoration_request(q) or ritual_profile_request(q)):
-            profile_request = ritual_profile_request(q)
+            profile_fields = ritual_profile_fields(q)
             from answer_recovery import _enabled
             from knowledge_layer import load_typed_claims
             from qa.frozen_answer_scope import stopped_review_enabled
@@ -1705,16 +1705,21 @@ class ConversationIntelligenceEngine:
                 if result := reviewed_commemoration(entities[0], load_typed_claims()):
                     # A reviewed example of a rite does not establish a complete
                     # list of ceremonies. Preserve that distinction.
-                    if profile_request:
+                    if "nghi thức" in profile_fields:
                         result = {**result, "data_status": "PARTIAL",
                                   "answer_scope_gaps": ["danh mục đầy đủ các nghi thức"],
                                   "answer": result["answer"] + " HDVIA chưa xác nhận được danh mục đầy đủ các nghi thức."}
                     return response(result=result, subjects=entities)
-            if profile_request:
-                answer = response("HDVIA chưa có nguồn đã kiểm chứng đủ để giải thích ý nghĩa "
-                                  "và các nghi thức của Lễ Khao lề thế lính Hoàng Sa tại địa phương được hỏi.",
-                                  subjects=entities)
-                answer["answer_scope_gaps"] = ["ý nghĩa", "nghi thức"]
+            if profile_fields:
+                missing = " và ".join(profile_fields)
+                if not entities:
+                    message = ("Bạn muốn tìm hiểu " + missing + " của Lễ Khao lề thế lính Hoàng Sa "
+                               "ở địa phương nào? HDVIA cần xác định đúng phạm vi để đối chiếu nguồn.")
+                else:
+                    message = ("HDVIA chưa có nguồn đã kiểm chứng đủ để giải thích " + missing +
+                               " của Lễ Khao lề thế lính Hoàng Sa tại địa phương được hỏi.")
+                answer = response(message, subjects=entities)
+                answer["answer_scope_gaps"] = list(profile_fields)
                 return answer
             ritual = "nghi " in normalize_recognition(q, fold=True)
             gap = ("Về Lễ Khao lề thế lính Hoàng Sa ở Lý Sơn, HDVIA chưa có nguồn đã kiểm chứng "

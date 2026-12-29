@@ -342,3 +342,51 @@ def test_named_ritual_profile_keeps_locality_and_partial_evidence(answer_frozen)
     assert "danh mục đầy đủ các nghi thức" in result["answer_scope_gaps"]
     assert answer_frozen(province, [row])["data_status"] == "UNKNOWN"
     assert answer_frozen(island, [row | {"publication_authorized": False}])["data_status"] == "UNKNOWN"
+
+
+@pytest.mark.parametrize(("question", "fields"), [
+    ("Lễ Khao lề thế lính Hoàng Sa ở Quảng Ngãi có ý nghĩa và những nghi thức gì?", {"ý nghĩa", "nghi thức"}),
+    ("Ý nghĩa và nghi thức của Lễ Khao lề thế lính Hoàng Sa là gì?", {"ý nghĩa", "nghi thức"}),
+    ("Lễ Khao lề thế lính Hoàng Sa ở Lý Sơn có ý nghĩa gì?", {"ý nghĩa"}),
+    ("Nghi thức của lễ Khao lề thế lính Hoàng Sa ở Lý Sơn gồm những gì?", {"nghi thức"}),
+    ("Ý nghĩa của lễ Khao lề thế lính Hoàng Sa tại Lý Sơn là gì?", {"ý nghĩa"}),
+    ("Lễ hội Khao lề thế lính Hoàng Sa tại Lý Sơn có các nghi lễ nào?", {"nghi thức"}),
+    ("Nghi lễ và ý nghĩa của lễ Khao lề thế lính Hoàng Sa tại đảo Lý Sơn là gì?", {"ý nghĩa", "nghi thức"}),
+    ("Nghi thuc cua le Khao le the linh Hoang Sa o Ly Son gom nhung gi?", {"nghi thức"}),
+])
+def test_named_ritual_profile_respects_requested_facets(answer_frozen, question, fields):
+    result = answer_frozen(question, [])
+    assert result["intent"] == "FESTIVAL"
+    assert result["data_status"] == "UNKNOWN"
+    assert set(result["answer_scope_gaps"]) == fields
+    assert not result["knowledge_evidence"]
+    if not result["subjects"]:
+        assert "địa phương nào" in result["answer"]
+
+
+@pytest.mark.parametrize("question", [
+    "Lễ Khao lề thế lính Hoàng Sa ở Lý Sơn có ý nghĩa gì? Hoàng Sa thuộc nước nào?",
+    "Nghi thức của lễ Khao lề thế lính Hoàng Sa ở Lý Sơn gồm những gì, và Trường Sa thuộc nước nào?",
+    "Lễ Khao lề thế lính Hoàng Sa ở Lý Sơn năm 2025 có nghi thức gì?",
+    "Lễ Khao lề thế lính Hoàng Sa ở Lý Sơn có chủ quyền của nước nào?",
+    "Lễ Khao lề thế lính Hoàng Sa ở địa điểm khác có ý nghĩa gì?",
+])
+def test_named_ritual_profile_does_not_swallow_other_requests(question):
+    from festival_outcomes import ritual_profile_request
+    assert not ritual_profile_request(question)
+
+
+def test_named_ritual_profile_never_infers_missing_location(answer_frozen):
+    entity = recognize("Lễ Khao lề thế lính Hoàng Sa tại Lý Sơn có ý nghĩa gì?")["entities"][0]
+    row = claim("local:ceremony", entity["entity_id"], "Lý Sơn", "topic:19", "FESTIVAL",
+                "Lễ Khao lề thế lính Hoàng Sa tại Lý Sơn nhằm tưởng nhớ các hùng binh Hoàng Sa. "
+                "Một nghi thức tiêu biểu là đọc văn tế.") | {"festival_evidence_kind": "CULTURAL_PROFILE"}
+    for question in (
+        "Ý nghĩa và nghi thức của Lễ Khao lề thế lính Hoàng Sa là gì?",
+        "Lễ Khao lề thế lính Hoàng Sa ở Quảng Ngãi có ý nghĩa và những nghi thức gì?",
+    ):
+        result = answer_frozen(question,[row])
+        assert result["data_status"] == "UNKNOWN"
+        assert not result["knowledge_evidence"]
+    result = answer_frozen("Nghi thức của lễ Khao lề thế lính Hoàng Sa ở Lý Sơn gồm những gì?",[row])
+    assert result["data_status"] == "PARTIAL" and result["knowledge_evidence"]

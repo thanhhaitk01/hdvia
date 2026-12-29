@@ -292,27 +292,48 @@ def commemoration_request(question):
     return bool(_COMMEMORATION.fullmatch(normalize(question, fold=True)))
 
 
-def ritual_profile_request(question):
-    """Recognize a closed meaning-and-rites request, not a sovereignty query."""
+def ritual_profile_fields(question):
+    """Closed title + requested facets; no implicit locality or extra clauses.
+
+    The name contains Hoàng Sa, but the actual action asks for cultural
+    interpretation. Keep entity resolution and publication gates separate.
+    """
     if not isinstance(question, str) or len(question) > 220:
-        return False
+        return ()
     from knowledge_recognition import normalize
 
     text = normalize(question)
-    patterns = (
-        r"lễ (?:hội )?khao lề thế lính hoàng sa (?:ở|tại) "
-        r"(?:tỉnh quảng ngãi|(?:đảo |đặc khu )?lý sơn(?: tỉnh quảng ngãi)?) "
-        r"(?:có )?ý nghĩa(?: gì)? và (?:những |các )?nghi (?:thức|lễ) (?:gì|nào)",
-        r"ý nghĩa và (?:những |các )?nghi (?:thức|lễ) của "
-        r"lễ (?:hội )?khao lề thế lính hoàng sa (?:ở|tại) "
-        r"(?:tỉnh quảng ngãi|(?:đảo |đặc khu )?lý sơn(?: tỉnh quảng ngãi)?)(?: là gì)?",
+    title = (r"lễ (?:hội )?khao lề thế lính hoàng sa"
+             r"(?: (?:ở|tại) (?:tỉnh quảng ngãi|quảng ngãi|"
+             r"(?:đảo |đặc khu )?lý sơn(?: (?:tỉnh )?quảng ngãi)?))?")
+    meaning = r"ý nghĩa"
+    rites = r"(?:những |các )?nghi (?:thức|lễ)"
+    question_end = r"(?:gì|nào|những gì|như thế nào)"
+    prefix = (
+        (("ý nghĩa", "nghi thức"), rf"{meaning} và {rites}|{rites} và {meaning}"),
+        (("ý nghĩa",), meaning),
+        (("nghi thức",), rites),
     )
+    patterns = [
+        (fields, rf"(?:{facet}) của {title}(?: (?:là|gồm|bao gồm) {question_end})?")
+        for fields, facet in prefix
+    ] + [
+        (("ý nghĩa", "nghi thức"), rf"{title} (?:có )?{meaning}(?: gì)? và {rites} (?:gồm |bao gồm )?{question_end}"),
+        (("ý nghĩa", "nghi thức"), rf"{title} (?:có )?{rites} {question_end} và {meaning}(?: gì)?"),
+        (("ý nghĩa",), rf"{title} (?:có )?{meaning} (?:là )?{question_end}"),
+        (("nghi thức",), rf"{title} (?:có )?{rites} (?:gồm |bao gồm |là )?{question_end}"),
+    ]
     if question.isascii():
-        # Fold the regex literals without removing regex metacharacters.
-        patterns = tuple("".join(c for c in unicodedata.normalize("NFD", p)
-                                 if unicodedata.category(c) != "Mn").replace("đ", "d")
-                         for p in patterns)
-    return any(re.fullmatch(pattern, text) for pattern in patterns)
+        # Fold literals without removing regex metacharacters.
+        patterns = [(fields, "".join(c for c in unicodedata.normalize("NFD", pattern)
+                                    if unicodedata.category(c) != "Mn").replace("đ", "d"))
+                    for fields, pattern in patterns]
+    return next((fields for fields, pattern in patterns if re.fullmatch(pattern, text)), ())
+
+
+def ritual_profile_request(question):
+    """Do not intercept a genuine sovereignty or dated-edition question."""
+    return bool(ritual_profile_fields(question))
 
 
 def reviewed_commemoration(entity, rows):
