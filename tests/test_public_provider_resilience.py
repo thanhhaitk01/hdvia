@@ -7,6 +7,12 @@ from public_apis import PublicProvider, _throttle_public_host
 
 
 class PublicProviderResilienceTest(unittest.TestCase):
+    def setUp(self):
+        # A provider cooldown persists for a worker, not between unrelated fixtures.
+        cooldown = patch("public_apis._HOST_COOLDOWN_UNTIL", {})
+        cooldown.start()
+        self.addCleanup(cooldown.stop)
+
     def test_retries_transient_rate_limit_then_succeeds(self):
         provider = PublicProvider("test", "https://api.example.test", "test")
         response = type("Response", (), {
@@ -73,7 +79,8 @@ class PublicProviderResilienceTest(unittest.TestCase):
             self.assertNotIn(sensitive, str(result))
             self.assertTrue(error.fp.closed)
 
-        with patch("public_apis.urllib.request.urlopen", side_effect=URLError(sensitive)):
+        with patch("public_apis._HOST_COOLDOWN_UNTIL", {}), \
+             patch("public_apis.urllib.request.urlopen", side_effect=URLError(sensitive)):
             result = PublicProvider("test", "https://api.example.test", "test").get(max_attempts=1)
         self.assertEqual(result["failure_class"], "NETWORK_ERROR")
         self.assertNotIn(sensitive, str(result))
@@ -104,6 +111,12 @@ class PublicProviderResilienceTest(unittest.TestCase):
 
 
 class ProviderBudgetRegressionTest(unittest.TestCase):
+    def setUp(self):
+        # A provider cooldown persists for a worker, not between unrelated fixtures.
+        cooldown = patch("public_apis._HOST_COOLDOWN_UNTIL", {})
+        cooldown.start()
+        self.addCleanup(cooldown.stop)
+
     def test_exhausted_scope_does_not_call_network(self):
         from provider_budget import provider_budget
         provider = PublicProvider("test", "https://api.example.test", "test")

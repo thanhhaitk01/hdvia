@@ -133,3 +133,74 @@ def reconcile_worklists(worklists, inventory, *, now):
     order={"SOURCE_DISCOVERY_REVIEW":0,"EXISTING_SOURCE_SCOPE_REVIEW":1,
            "EDITORIAL_RECOVERY_REVIEW":2,"MIXED_DELIVERY_REVIEW":3,"DEPTH_RESEARCH_REVIEW":4}
     return sorted(result,key=lambda r:(order[r["lane"]],-r["estimated_depth_units_max"],r["entity_id"],r["topic_id"]))
+
+
+def coverage_review_batches(scopes, *, batch_size=50):
+    """Wide-first, bounded offline review schedule over reconciled scopes.
+
+    Each round gives every subject with outstanding work one selection before
+    another round starts. Within a subject, missing evidence precedes depth;
+    within the highest-priority lane, prefer less represented topics and
+    then the larger estimated deficit.
+    No task is dropped, executed, or granted any permission.
+    """
+    from collections import Counter
+    from knowledge_claims import explicit_topic_id
+    if type(batch_size) is not int or not 1 <= batch_size <= 100:
+        raise ValueError("Invalid review batch size")
+    if not isinstance(scopes, (list, tuple)) or len(scopes) > 10000:
+        raise ValueError("Invalid review scopes")
+    lane_order = {"SOURCE_DISCOVERY_REVIEW": 0, "EXISTING_SOURCE_SCOPE_REVIEW": 1,
+                  "EDITORIAL_RECOVERY_REVIEW": 2, "MIXED_DELIVERY_REVIEW": 3,
+                  "DEPTH_RESEARCH_REVIEW": 4}
+    grouped = defaultdict(list)
+    seen = set()
+    for row in scopes:
+        if not isinstance(row, dict):
+            raise ValueError("Invalid review scope")
+        eid, topic = row.get("entity_id"), row.get("topic_id")
+        lane, estimate = row.get("lane"), row.get("estimated_depth_units_max")
+        if (not isinstance(eid,str) or not 1 <= len(eid) <= 256
+                or not explicit_topic_id(topic) or not isinstance(lane,str) or lane not in lane_order
+                or type(estimate) is not int or estimate < 0
+                or row.get("review_only") is not True
+                or any(row.get(k) is not False for k in
+                       ("source_read_authorized", "execution_authorized", "publication_authorized"))
+                or (eid,topic) in seen):
+            raise ValueError("Invalid or duplicate review scope")
+        seen.add((eid,topic))
+        grouped[eid].append({"entity_id":eid,"topic_id":topic,"lane":lane,
+                             "estimated_depth_units_max":estimate,
+                             "review_only":True,"source_read_authorized":False,
+                             "execution_authorized":False,"publication_authorized":False})
+    queues = {eid:sorted(rows,key=lambda r:(lane_order[r["lane"]],
+                        -r["estimated_depth_units_max"],r["topic_id"]))
+              for eid,rows in grouped.items()}
+    ordered = []
+    while queues:
+        used_topics = Counter()
+        # Entity order prioritizes missing scopes and larger deficits;
+        # topic novelty is evaluated only within that entity's best lane.
+        entities = sorted(queues,key=lambda eid:(lane_order[queues[eid][0]["lane"]],
+                          -queues[eid][0]["estimated_depth_units_max"],eid))
+        for eid in entities:
+            queue=queues[eid]
+            best_lane=queue[0]["lane"]
+            index=min((i for i,r in enumerate(queue) if r["lane"]==best_lane),
+                      key=lambda i:(used_topics[queue[i]["topic_id"]],
+                                    -queue[i]["estimated_depth_units_max"],queue[i]["topic_id"]))
+            chosen=queue.pop(index)
+            ordered.append(chosen)
+            used_topics[chosen["topic_id"]]+=1
+            if not queue:
+                del queues[eid]
+    batches=[]
+    for start in range(0,len(ordered),batch_size):
+        rows=ordered[start:start+batch_size]
+        batches.append({"batch":len(batches)+1,"scopes":rows,
+                        "entity_count":len({r["entity_id"] for r in rows}),
+                        "topic_count":len({r["topic_id"] for r in rows})})
+    return {"policy":"HDVIA_WIDE_FIRST_REVIEW_V1","scope_count":len(ordered),
+            "entity_count":len(grouped),"batch_size":batch_size,"batches":batches,
+            "review_only":True,"source_read_authorized":False,
+            "execution_authorized":False,"publication_authorized":False}

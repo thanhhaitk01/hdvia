@@ -253,6 +253,10 @@ def summary(checks):
     ranking = ranked_review_worklist(scoped_checks)
     if ranking["covered_failed_rows"]:
         result["ranked_review_worklist"] = ranking
+    from qa.scope_flow_metrics import scope_flow_metrics
+    flow = scope_flow_metrics(scoped_checks)
+    if flow["unique_scopes"]:
+        result["scope_flow_metrics"] = flow
     return result
 
 

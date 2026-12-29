@@ -81,6 +81,8 @@ def test_provider_honors_long_retry_after(monkeypatch):
     import public_apis
 
     for header in ("120", formatdate(time.time() + 120, usegmt=True)):
+        # Independent header-format scenario; cross-request behavior has its own test.
+        monkeypatch.setattr(public_apis, "_HOST_COOLDOWN_UNTIL", {})
         calls = []
         waits = []
 
@@ -102,6 +104,7 @@ def test_provider_honors_long_retry_after(monkeypatch):
 def test_provider_honors_short_retry_after(monkeypatch):
     import urllib.error
     import public_apis
+    monkeypatch.setattr(public_apis, "_HOST_COOLDOWN_UNTIL", {})
 
     calls = []
     waits = []
