@@ -1879,6 +1879,7 @@ def build_guide_narrative(plan, sections):
     last_label=None
     last_year=None
     last_rendered_row=None
+    historical_name_rows=[]
     used_cues=set()
     for i in delivery_order:
         row=candidates[i]
@@ -1943,6 +1944,7 @@ def build_guide_narrative(plan, sections):
         # now reconstructed from the preceding *rendered* topic, not data
         # guessed about the site. It has its own duration and trace.
         vivid_bridge=None
+        historical_bridge=None
         chained=None
         is_payoff=arc is not None and i==arc_index
         if (not is_payoff and style=="VIVID" and last_rendered_row is not None and not transition and not cue
@@ -1955,6 +1957,19 @@ def build_guide_narrative(plan, sections):
                     used+=delta
                 else:
                     chained=None
+        if (not is_payoff and not chained and not short_spoken and not foreign and not transition and not cue
+                and row["trace"].get("composition_operation")=="VIVID_TANGIBLE_HERITAGE_STORY"):
+            from guide_narrative_scene import historical_object_bridge
+            matches=[(prior,historical_object_bridge(prior["key"][1],row["key"][1],
+                           earlier_trace=prior["trace"],current_trace=row["trace"],output_format=output_format))
+                     for prior in historical_name_rows]
+            matches=[(prior,bridge) for prior,bridge in matches if bridge]
+            if len(matches)==1:
+                prior,bridge=matches[0]
+                if budget is None or used+len(bridge.split())<=budget:
+                    transition=bridge
+                    historical_bridge={"from":prior["trace"]["value_sha256"],"text":bridge}
+                    used+=len(bridge.split())
         if (not is_payoff and not chained and style=="VIVID" and not short_spoken and not transition and not cue
                 and row["trace"].get("composition_operation","").startswith("VIVID_")
                 and facet!=last_facet):
@@ -1988,10 +2003,13 @@ def build_guide_narrative(plan, sections):
                **({"composition_operation":chained[0],"causal_chain_from":last_rendered_row["trace"]["value_sha256"]} if chained else {}),
                **({"interpretive_cue":cue} if cue else {}),
                **({"vivid_context_bridge":vivid_bridge} if vivid_bridge else {}),
+               **({"historical_object_bridge":historical_bridge} if historical_bridge else {}),
                **({"chronology_link_from":chronological_from} if chronological_from is not None else {}),
                "paragraph_sha256":sha256(paragraph.encode("utf-8")).hexdigest()}
         spoken.append(paragraph)
         last_rendered_row=row
+        if trace.get("composition_operation")=="VIVID_HISTORICAL_NAME_STORY":
+            historical_name_rows.append(row)
         last_facet=facet
         last_year=year
         last_label=row["label"]

@@ -614,6 +614,27 @@ def guide_render_review(answer, report, evidence):
                                     if report.get("style")=="VIVID" and source_roles.get(k)
                                     and all(roles==source_roles[k][0] for roles in source_roles[k]) else None)
                         return render_guide_clause(raw,k[1],k[4])
+                    historical=trace.get("historical_object_bridge")
+                    historical_valid=historical is None
+                    if historical is not None:
+                        from guide_narrative_scene import historical_object_bridge
+                        matches=[]
+                        if (isinstance(historical,dict) and operation=="VIVID_TANGIBLE_HERITAGE_STORY"
+                                and report.get("style")=="VIVID" and not trace.get("vivid_context_bridge")
+                                and trusted_chain_trace(k) and excerpts):
+                            for previous_trace in traces[:trace_index]:
+                                previous_key=key(previous_trace)
+                                if (previous_key not in available or previous_trace.get("composition_operation")!="VIVID_HISTORICAL_NAME_STORY"
+                                        or not trusted_chain_trace(previous_key)):
+                                    continue
+                                previous_raw=source_text.get(previous_key,[])
+                                if not previous_raw or not all(sha256(" ".join(item.split()).encode("utf-8")).hexdigest()==previous_key[3] for item in previous_raw):
+                                    continue
+                                expected=historical_object_bridge(" ".join(previous_raw[0].split())," ".join(excerpts[0].split()),
+                                    earlier_trace=trusted_chain_trace(previous_key),current_trace=trusted_chain_trace(k),output_format=report.get("format"))
+                                if expected:
+                                    matches.append({"from":previous_key[3],"text":expected})
+                        historical_valid=(len(matches)==1 and matches[0]==historical and lines[index].startswith(matches[0]["text"]+" "))
                     bridge=trace.get("vivid_context_bridge")
                     expected_bridge=None
                     if bridge is not None and trace_index>0 and isinstance(traces[trace_index-1],dict):
@@ -628,13 +649,15 @@ def guide_render_review(answer, report, evidence):
                     if bridge is not None and valid_bridge:
                         vivid_bridge_count+=1
                     display=lines[index][len(bridge)+1:] if bridge is not None and valid_bridge else lines[index]
-                    valid = valid_bridge and bool(excerpts) and all(
+                    if historical is not None and historical_valid:
+                        display=display[len(historical["text"])+1:]
+                    valid = historical_valid and valid_bridge and bool(excerpts) and all(
                         sha256(" ".join(raw.split()).encode("utf-8")).hexdigest() == k[3]
                         and reconstruct(raw) == (operation, display) for raw in excerpts)
                     if not valid and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
                         gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
                 else:
-                    if (trace.get("vivid_context_bridge") is not None or trace.get("causal_chain_from") is not None) and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
+                    if (trace.get("vivid_context_bridge") is not None or trace.get("causal_chain_from") is not None or trace.get("historical_object_bridge") is not None) and "SYNTHESIS_RECONSTRUCTION_MISMATCH" not in gaps:
                         gaps.append("SYNTHESIS_RECONSTRUCTION_MISMATCH")
                     valid=bool(excerpts) and all(
                         " ".join(raw.split()) in " ".join(lines[index].split())

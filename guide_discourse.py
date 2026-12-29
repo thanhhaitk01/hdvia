@@ -56,6 +56,10 @@ def render_vivid_clause(canonical, facet, year, *, output_format="SPOKEN", revie
     # Require final full stop; don't rewrite incomplete fragments or quotes.
     if not text.endswith(".") or re.search(r"[?!…]",text):
         return None
+    from guide_narrative_scene import render_narrative_scene
+    scene=render_narrative_scene(text,facet,output_format=output_format,audience=audience)
+    if scene:
+        return scene
     # A source-reviewed cause can become a real question-and-answer beat,
     # not a question followed by an invented explanation. Only a single
     # explicit causal clause, complete effect and reason are accepted.
