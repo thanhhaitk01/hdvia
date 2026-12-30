@@ -5,11 +5,20 @@
   "next_stage_authorized": false,
   "authority": "main SHA == deployed production SHA == request SHA; fail closed on STOP or mismatch",
   "native_campaign": {
-    "schedule_cron_utc": "5 * * * *",
-    "initial_max_cases_per_tick": 12,
-    "mode": "read-only authenticated evaluation",
+    "schedule_cron_utc": "*/5 * * * *",
+    "mode": "resumable read-only authenticated evaluation with artifact checkpoint",
     "budget_seconds": 8,
-    "dedup": "sha256 stable case_id; archive receipts, distinguish canonical and paraphrase"
+    "dedup": "compact exact family bitmasks from stable claim/revision/question/template contract; bootstrap prior verified receipt; no duplicate count across releases/cohorts",
+    "initial_request_cases": 4,
+    "max_cases_per_request": 12,
+    "max_steps_per_runner": 24,
+    "worker_budget_seconds": 200,
+    "exhausted_recheck_seconds": 3600,
+    "backpressure_seconds": 1800,
+    "cohort_size": 1000000,
+    "auto_rollover": true,
+    "quality_gate": "30 distinct claim families in each split and Wilson 95% lower bound >=0.80 before harder level",
+    "state_storage": "same-workflow immutable artifacts; fail closed if checkpoint missing/invalid; no runtime DB DDL"
   },
   "province_codes": [
     "01",
