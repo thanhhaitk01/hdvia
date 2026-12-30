@@ -81,8 +81,12 @@ elif name=='self-update':
             result={'ok':False,'status':'DEGRADED','reason':'OIDC_OR_REMOTE_CALL_FAILED',
                     'error_type':type(exc).__name__,'phase':phase,
                     'http_status':code,'recovery_action':action}
-elif name=='online-review':
-    from online_learning_review import valid_receipt, MAX_CASES
+elif name in ('online-review','adaptive-review'):
+    adaptive=name=='adaptive-review'
+    if adaptive:
+        from online_adaptive_review import valid_receipt, MAX_CASES
+    else:
+        from online_learning_review import valid_receipt, MAX_CASES
     # The old production handler would not understand this read-only mode.
     # Never send the POST unless /__version matches this exact reviewed SHA.
     sha=os.getenv("GITHUB_SHA","").lower()
@@ -103,12 +107,21 @@ elif name=='online-review':
         if not token:
             raise ValueError("missing OIDC identity")
         phase="LIVE_ENGINE_REVIEW"
-        result=call_json(base_url,token,path,{"mode":"online_review","limit":limit,"expected_sha":sha},
-                         timeout=40,retries=0,validate=lambda payload: valid_receipt(payload,sha,limit))
+        result=call_json(base_url,token,path,{"mode":"adaptive_review" if adaptive else "online_review",
+                         "limit":limit,"expected_sha":sha},timeout=40,retries=0,
+                         validate=lambda payload: valid_receipt(payload,sha,limit))
         payload=result.pop("response",None)
         if result.get("ok") is True:
-            result["receipt"]={key:payload[key] for key in
-                ("status","sha","evidence_mode","evaluated","cases","release_authorized","publication_authorized")}
+            if adaptive:
+                # Only aggregate observations leave the authenticated server.
+                # Never print claim/entity IDs, question/answer text, or sources.
+                result["receipt"]={key:payload[key] for key in
+                  ("status","sha","slot","snapshot_sha256","receipt_id","evaluated",
+                   "totals","by_split","release_authorized","publication_authorized")}
+                result["receipt"]["development_worklist_count"]=len(payload["development_worklist"])
+            else:
+                result["receipt"]={key:payload[key] for key in
+                    ("status","sha","evidence_mode","evaluated","cases","release_authorized","publication_authorized")}
         else:
             result.update(phase=phase,recovery_action="REVIEW_REMOTE_RESULT_BEFORE_RETRY")
     except Exception as exc:
@@ -118,10 +131,10 @@ else:
     token=os.getenv('HDVIA_SELF_UPDATE_CRON_TOKEN','')
     result=call_json(base_url,token,path,{'limit':limit},timeout=20,retries=2)
 status=result.get('status','DEGRADED')
-save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name in ('weather-watch','self-update','online-review') else 'RESILIENT_REMOTE_REFRESH')
+save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name in ('weather-watch','self-update','online-review','adaptive-review') else 'RESILIENT_REMOTE_REFRESH')
 print(json.dumps(result,ensure_ascii=False))
 summary=os.getenv('GITHUB_STEP_SUMMARY')
-if summary and name in ('weather-watch','self-update','online-review'):
+if summary and name in ('weather-watch','self-update','online-review','adaptive-review'):
     with open(summary, 'a', encoding='utf8') as stream:
         stream.write(f"`{name}` → `{status}`")
         if result.get('recovery_action'):
