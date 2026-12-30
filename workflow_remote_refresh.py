@@ -27,7 +27,7 @@ elif name=='weather-watch':
         oidc_error=type(exc).__name__
     else:
         oidc_error=None
-    result=call_json(base_url,token,path,{'limit':limit},timeout=20,validate=valid_weather_refresh)
+    result=call_json(base_url,token,path,{'limit':limit,**({'expected_sha':os.environ['GITHUB_SHA']} if os.getenv('HDVIA_REQUIRE_EXACT_VERSION')=='1' else {})},timeout=20,validate=valid_weather_refresh)
     # The public workflow needs counters only, never tracked place names.
     payload = result.pop("response", None)
     if result.get("ok") is True:
@@ -56,7 +56,7 @@ elif name=='self-update':
                 raise ValueError('missing_oidc_identity')
             phase='SELF_UPDATE_REQUEST'
             opener=urllib.request.build_opener(NoRedirect())
-            req=urllib.request.Request(base_url+path,data=json.dumps({'limit':limit}).encode('utf-8'),method='POST',headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'HDVIA-Workflow/1.0'})
+            req=urllib.request.Request(base_url+path,data=json.dumps({'limit':limit,**({'expected_sha':os.environ['GITHUB_SHA']} if os.getenv('HDVIA_REQUIRE_EXACT_VERSION')=='1' else {})}).encode('utf-8'),method='POST',headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'HDVIA-Workflow/1.0'})
             with opener.open(req,timeout=40) as response:
                 payload=json.loads(response.read(100000).decode('utf-8'))
                 if not isinstance(payload, dict):
@@ -81,9 +81,12 @@ elif name=='self-update':
             result={'ok':False,'status':'DEGRADED','reason':'OIDC_OR_REMOTE_CALL_FAILED',
                     'error_type':type(exc).__name__,'phase':phase,
                     'http_status':code,'recovery_action':action}
-elif name in ('online-review','adaptive-review'):
+elif name in ('online-review','adaptive-review','campaign-review'):
     adaptive=name=='adaptive-review'
-    if adaptive:
+    campaign=name=='campaign-review'
+    if campaign:
+        from online_training_campaign import valid_receipt, MAX_CASES
+    elif adaptive:
         from online_adaptive_review import valid_receipt, MAX_CASES
     else:
         from online_learning_review import valid_receipt, MAX_CASES
@@ -102,17 +105,33 @@ elif name in ('online-review','adaptive-review'):
             version=json.loads(reply.read(4096).decode("utf-8"))
         if not isinstance(version,dict) or version.get("commit") != sha:
             raise ValueError("deployed commit mismatch")
+        if campaign:
+            with opener.open(base_url+"/health?learning=1",timeout=10) as reply:
+                health=json.loads(reply.read(65536).decode("utf-8"))
+            learning=health.get("learning",health)
+            if not all(learning.get(k) is True for k in ("enabled","model_ready","national_ready","language_ready","probe")):
+                raise ValueError("learning health not ready")
         phase="OIDC_TOKEN"
         token=github_actions_oidc_token("hdvia-self-update")
         if not token:
             raise ValueError("missing OIDC identity")
         phase="LIVE_ENGINE_REVIEW"
-        result=call_json(base_url,token,path,{"mode":"adaptive_review" if adaptive else "online_review",
+        result=call_json(base_url,token,path,{"mode":"campaign_review" if campaign else "adaptive_review" if adaptive else "online_review",
                          "limit":limit,"expected_sha":sha},timeout=40,retries=0,
                          validate=lambda payload: valid_receipt(payload,sha,limit))
         payload=result.pop("response",None)
         if result.get("ok") is True:
-            if adaptive:
+            if campaign:
+                phase="VERSION_POSTFLIGHT"
+                with opener.open(base_url+"/__version",timeout=10) as reply:
+                    if json.loads(reply.read(4096).decode("utf-8")).get("commit")!=sha:
+                        raise ValueError("deployed commit changed")
+                result["receipt"]={key:payload[key] for key in
+                    ("status","program","target","sha","slot","snapshot_sha256","pool_size",
+                     "eligible_claims","source_host_count","province_codes_with_claims","province_codes_missing",
+                     "cases","evaluated","totals","by_split","receipt_id","release_authorized",
+                     "publication_authorized","model_weights_updated","next_stage_authorized")}
+            elif adaptive:
                 # Only aggregate observations leave the authenticated server.
                 # Never print claim/entity IDs, question/answer text, or sources.
                 result["receipt"]={key:payload[key] for key in
@@ -131,10 +150,10 @@ else:
     token=os.getenv('HDVIA_SELF_UPDATE_CRON_TOKEN','')
     result=call_json(base_url,token,path,{'limit':limit},timeout=20,retries=2)
 status=result.get('status','DEGRADED')
-save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name in ('weather-watch','self-update','online-review','adaptive-review') else 'RESILIENT_REMOTE_REFRESH')
+save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name in ('weather-watch','self-update','online-review','adaptive-review','campaign-review') else 'RESILIENT_REMOTE_REFRESH')
 print(json.dumps(result,ensure_ascii=False))
 summary=os.getenv('GITHUB_STEP_SUMMARY')
-if summary and name in ('weather-watch','self-update','online-review','adaptive-review'):
+if summary and name in ('weather-watch','self-update','online-review','adaptive-review','campaign-review'):
     with open(summary, 'a', encoding='utf8') as stream:
         stream.write(f"`{name}` → `{status}`")
         if result.get('recovery_action'):

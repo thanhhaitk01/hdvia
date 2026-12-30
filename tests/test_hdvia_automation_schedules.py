@@ -15,12 +15,19 @@ class ScheduleTests(unittest.TestCase):
             raw=(ROOT/".github/workflows"/f"hdvia-{slug}.yml").read_text()
             self.assertIn(f"cron: '{cron}'", raw)
             self.assertIn(command, raw)
-            self.assertIn(f"github.event_name == 'schedule' && vars.HDVIA_{mode}_MODE == 'scheduled'", raw)
+            if mode == "SELF_UPDATE":
+                self.assertIn("cron: '5 * * * *'", raw)
+                self.assertIn("campaign-review /api/v1/self-update/run 12", raw)
+                self.assertIn("github.event.schedule == '17 1 * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'", raw)
+                self.assertIn("github.event.schedule == '5 * * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'", raw)
+                self.assertEqual(raw.count("python production_version_gate.py --learning"), 3)
+            else:
+                self.assertIn(f"github.event_name == 'schedule' && vars.HDVIA_{mode}_MODE == 'scheduled'", raw)
             self.assertIn(f"vars.HDVIA_{mode}_MODE == 'manual'", raw)
             if mode in ("SELF_UPDATE", "WEATHER"):
                 targets = [line.strip() for line in raw.splitlines()
                            if line.strip().startswith("HDVIA_SELF_UPDATE_URL:")]
-                self.assertEqual(targets, ["HDVIA_SELF_UPDATE_URL: https://hdvia.vn"])
+                self.assertEqual(targets, ["HDVIA_SELF_UPDATE_URL: https://hdvia.vn"] * (2 if mode == "SELF_UPDATE" else 1))
             if mode == "LEARNING":
                 self.assertLess(raw.index("vars.HDVIA_REVIEW_CERT_PEM"), raw.index("learning_candidate_ledger claim"))
                 self.assertLess(raw.index("learning_candidate_ledger claim"), raw.index("run: python coordinate_acquisition.py"))
@@ -35,8 +42,19 @@ class ScheduleTests(unittest.TestCase):
         for slug, mode in (("weather-watch", "WEATHER"), ("self-update", "SELF_UPDATE"),
                            ("continuous-knowledge-media", "LEARNING")):
             text = (ROOT/".github/workflows"/f"hdvia-{slug}.yml").read_text()
-            gate, = [line.strip() for line in text.splitlines() if line.startswith("    if: ")]
+            gates = [line.strip() for line in text.splitlines() if line.startswith("    if: ")]
             key = f"vars.HDVIA_{mode}_MODE"
+            if mode == "SELF_UPDATE":
+                prefix = ("if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' "
+                          "&& github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' ")
+                self.assertEqual(gates, [
+                    prefix + f"&& ((github.event_name == 'workflow_dispatch' && inputs.lane != 'campaign' && ({key} == 'manual' || {key} == 'scheduled')) || (github.event_name == 'schedule' && github.event.schedule == '17 1 * * *' && {key} == 'scheduled'))",
+                    prefix + f"&& ((github.event_name == 'schedule' && github.event.schedule == '5 * * * *' && {key} == 'scheduled') || (github.event_name == 'workflow_dispatch' && inputs.lane == 'campaign' && ({key} == 'manual' || {key} == 'scheduled')))"
+                ])
+                self.assertEqual(text.count("group: hdvia-self-update-${{ github.ref }}"),2)
+                self.assertNotIn("self-update /api/v1/self-update/run 1",text.split("  campaign:",1)[1])
+                continue
+            gate, = gates
             self.assertEqual(gate, "if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' "
                              "&& github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' "
                              f"&& ((github.event_name == 'workflow_dispatch' && ({key} == 'manual' || {key} == 'scheduled')) "

@@ -22,9 +22,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Require current main and Production
+        run: python production_version_gate.py
       - name: Refresh tracked Journey points using GitHub OIDC
         env:
           HDVIA_SELF_UPDATE_URL: https://hdvia.vn
+          HDVIA_REQUIRE_EXACT_VERSION: "1"
         run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh 3
 
       - name: Record non-content result

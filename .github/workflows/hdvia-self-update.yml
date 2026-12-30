@@ -2,13 +2,21 @@ name: HDVIA Self-Update
 "on":
   schedule:
     - cron: '17 1 * * *'
+    - cron: '5 * * * *'
   workflow_dispatch:
+    inputs:
+      lane:
+        type: choice
+        options:
+          - self-update
+          - campaign
+        default: self-update
 permissions:
   contents: read
   id-token: write
 jobs:
   self-update:
-    if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && (vars.HDVIA_SELF_UPDATE_MODE == 'manual' || vars.HDVIA_SELF_UPDATE_MODE == 'scheduled')) || (github.event_name == 'schedule' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'))
+    if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && inputs.lane != 'campaign' && (vars.HDVIA_SELF_UPDATE_MODE == 'manual' || vars.HDVIA_SELF_UPDATE_MODE == 'scheduled')) || (github.event_name == 'schedule' && github.event.schedule == '17 1 * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'))
     concurrency:
       group: hdvia-self-update-${{ github.ref }}
       cancel-in-progress: false
@@ -16,6 +24,7 @@ jobs:
     timeout-minutes: 3
     env:
       HDVIA_SELF_UPDATE_URL: https://hdvia.vn
+      HDVIA_REQUIRE_EXACT_VERSION: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,6 +32,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Require current main and Production before live operations
+        run: python production_version_gate.py --learning
+
       - name: Run native online review on exact deployed SHA
         run: python workflow_remote_refresh.py online-review /api/v1/self-update/run 4
 
@@ -39,6 +51,9 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      - name: Recheck version before candidate update
+        run: python production_version_gate.py --learning
+
       - name: Run controlled HDVIA knowledge update using GitHub OIDC
         run: python workflow_remote_refresh.py self-update /api/v1/self-update/run 1
 
@@ -47,3 +62,32 @@ jobs:
         env:
           RESULT: ${{ job.status }}
         run: echo "self-update $GITHUB_SHA $RESULT" >> "$GITHUB_STEP_SUMMARY"
+
+  campaign:
+    if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'schedule' && github.event.schedule == '5 * * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled') || (github.event_name == 'workflow_dispatch' && inputs.lane == 'campaign' && (vars.HDVIA_SELF_UPDATE_MODE == 'manual' || vars.HDVIA_SELF_UPDATE_MODE == 'scheduled')))
+    concurrency:
+      group: hdvia-self-update-${{ github.ref }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      HDVIA_SELF_UPDATE_URL: https://hdvia.vn
+      HDVIA_REQUIRE_EXACT_VERSION: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require current main and Production
+        run: python production_version_gate.py --learning
+      - name: Evaluate one bounded national campaign tick on exact deployed SHA
+        run: python workflow_remote_refresh.py campaign-review /api/v1/self-update/run 12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-training-campaign
+          path: data/system/workflow_state/campaign-review.json
+          retention-days: 7
+          if-no-files-found: ignore
