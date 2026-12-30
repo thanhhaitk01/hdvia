@@ -96,6 +96,9 @@ jobs:
       - name: Verify single-owner scheduling and storage readiness contracts
         run: python -m unittest discover -s tests -p 'test_production_storage_preflight.py'
 
+      - name: Require exact current main and Production before candidate acquisition
+        run: python production_version_gate.py --learning
+
       - name: Claim durable learning run before acquisition
         id: learning_claim
         env:
