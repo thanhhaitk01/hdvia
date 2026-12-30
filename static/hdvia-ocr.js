@@ -67,9 +67,15 @@
     const ctx=c.getContext("2d",{alpha:false});if(!ctx)throw error("Trình duyệt không hỗ trợ xử lý ảnh.");
     ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);return {c,ctx};
   }
+  // Some WebKit builds advertise SIMD but trap while recognizing a page.
+  // Keep the same local worker, language data, LSTM model and time budget.
+  function corePath(userAgent){
+    const webkit=/AppleWebKit\//i.test(userAgent) && !/(?:Chrome|Chromium)\//i.test(userAgent);
+    return BASE + (webkit ? "core/tesseract-core-lstm.wasm.js" : "core/");
+  }
   async function newWorker(j,progress){
     const engine=await j.wait(loadTesseract());
-    return j.wait(engine.createWorker(["vie","eng"],1,{workerPath:BASE+"worker.min.js",corePath:BASE+"core/",langPath:BASE+"lang/",workerBlobURL:false,cacheMethod:"none",logger:m=>{if(m.status==="recognizing text"&&typeof m.progress==="number")progress?.(Math.round(m.progress*100));}}).then(w=>{j.add(()=>w.terminate());return w;}));
+    return j.wait(engine.createWorker(["vie","eng"],1,{workerPath:BASE+"worker.min.js",corePath:corePath(root.navigator?.userAgent),langPath:BASE+"lang/",workerBlobURL:false,cacheMethod:"none",logger:m=>{if(m.status==="recognizing text"&&typeof m.progress==="number")progress?.(Math.round(m.progress*100));}}).then(w=>{j.add(()=>w.terminate());return w;}));
   }
   async function recognize(j,worker,c,page){
     // Encode explicitly before invoking OCR. Avoid relying on the library's
@@ -129,6 +135,6 @@
       return {text:composePages(pages),confidence:confidence.every(Number.isFinite)?Math.min(...confidence):null};
     }finally{j.close();}
   }
-  const api={readImage,readPdf,LIMIT,validate,imageDimensions,rasterSize,checkedText,composePages};
+  const api={readImage,readPdf,corePath,LIMIT,validate,imageDimensions,rasterSize,checkedText,composePages};
   if(typeof module==="object"&&module.exports)module.exports=api;else root.HDVIAOCR=Object.freeze(api);
 })(globalThis);
