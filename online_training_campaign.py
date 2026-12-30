@@ -22,20 +22,37 @@ def current_slot():
     return int(datetime.now(timezone.utc).timestamp() // 3600)
 
 def geography(rows):
-    # Use exact entity identity and explicit province fields; no name substring guess.
+    # Match exact IDs only. build_index returns (alias index, first-token index);
+    # False selects the accent-preserving map *inside* the alias index.
+    claims = {row["knowledge_id"]: row["entity_id"] for row in rows}
+    requested = set(claims.values())
     by_id = defaultdict(set)
-    for aliases in build_index()[False].values():
+    index, _ = build_index()
+    for aliases in index[False].values():
         for eid, entry in aliases.items():
-            p = resolve_province(entry.get("province") or entry.get("admin_unit"))
-            if p:
-                by_id[eid].add(str(p["code"]))
+            if eid not in requested:
+                continue
+            codes = by_id[eid]
+            if (entry.get("is_geographic") is False or
+                    entry.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+                codes.add(None)
+                continue
+            # Keep disagreement and invalid declarations as blockers, including
+            # when two aliases point at inconsistent metadata for the same ID.
+            for field in ("province_code", "admin_code"):
+                code = entry.get(field)
+                if code is not None and code != "":
+                    codes.add(str(code) if str(code) in PROVINCES else None)
+            for field in ("province", "admin_unit"):
+                if entry.get(field):
+                    province = resolve_province(entry[field])
+                    codes.add(str(province["code"]) if province else None)
     result = {}
-    for row in rows:
-        eid = row["entity_id"]
-        codes = set(by_id.get(eid, ()))
+    for claim_id, eid in claims.items():
+        codes = by_id[eid]
         if eid.startswith("adm:") and eid[4:] in PROVINCES:
             codes.add(eid[4:])
-        result[row["knowledge_id"]] = next(iter(codes)) if len(codes) == 1 else "UNMAPPED"
+        result[claim_id] = next(iter(codes)) if len(codes) == 1 and None not in codes else "UNMAPPED"
     return result
 
 def make_pool(rows, sha):

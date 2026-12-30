@@ -45,13 +45,24 @@ def _body(query):
     return body.strip()
 
 
-def _match(question, rows):
+def _plain_key(value):
+    # Keep word order, punctuation and every token. Only strip marks used in
+    # Vietnamese. This key is a retrieval hint, never an identity or evidence.
+    key = unicodedata.normalize("NFD", reviewed_question_key(value))
+    return key.translate(_VI_PLAIN)
+
+
+_VI_PLAIN = str.maketrans("đ", "d", "\u0300\u0301\u0303\u0309\u0323\u0302\u0306\u031b")
+
+
+def _match(question, rows, *, plain=False):
     key=reviewed_question_key(question)
     if not key:
         return None
     # Include competing/held records in the uniqueness check, not just
     # eligible candidates. The caller supplies the current public view.
-    matches=[r for r in rows if isinstance(r,dict) and reviewed_question_key(r.get("question"))==key]
+    candidate_key = _plain_key if plain else reviewed_question_key
+    matches=[r for r in rows if isinstance(r,dict) and candidate_key(r.get("question"))==key]
     if len(matches)!=1:
         return None
     row=matches[0]
@@ -68,6 +79,36 @@ def _match(question, rows):
     return row
 
 
+def _same_subject(recognition, row):
+    entities = recognition.get("entities", ())
+    return (recognition.get("purpose") == "LOOKUP" and not recognition.get("ambiguities")
+            and not recognition.get("unresolved_geographic_mentions")
+            and not recognition.get("unresolved_specific") and len(entities) == 1
+            and entities[0].get("entity_id") == row.get("entity_id")
+            and entities[0].get("name") == row.get("entity"))
+
+
+def _retry_plain(query, base, row, answer, recognize, confirm):
+    # One ordinary, research-disabled replay. Fail closed on homographs,
+    # conflicting place recognition, incomplete evidence or another revision.
+    if (base.get("answer_scope_gaps")
+            or base.get("scope_incomplete") or not _same_subject(recognize(query), row)
+            or not _same_subject(recognize(row["question"]), row)):
+        return None
+    result = answer(row["question"])
+    if eligible_base(result):
+        result = _curated_exact(row["question"], result, row, recognize, confirm)
+    if (not isinstance(result, dict) or result.get("ok") is not True
+            or result.get("scope_incomplete") or result.get("answer_scope_gaps")
+            or result.get("operational_evidence") or result.get("route_alternatives")
+            or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")
+            or not traceable(result, row)):
+        return None
+    return {**result, "query": query, "adaptive_route": {
+        "strategy": "REVIEWED_UNACCENTED_RETRY", "previous_status": "UNKNOWN",
+        "jobs": 1, "additional_plans": 1, "new_identity_created": False}}
+
+
 def eligible_base(base):
     return (isinstance(base,dict) and base.get("ok") is True and base.get("data_status")=="UNKNOWN"
             and base.get("intent") in STABLE_INTENTS and not base.get("knowledge_evidence")
@@ -79,9 +120,14 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
     if not eligible_base(base):
         return None
     body=_body(query)
-    row=_match(body or query,rows)
+    plain = (active and body is None and isinstance(query, str) and query.isascii()
+            and len(query) <= 260 and len(query.split()) >= 4
+            and re.fullmatch(r"[a-zA-Z0-9 ,.'-]+[?]?", query.strip()) is not None)
+    row=_match(body or query,rows,plain=plain)
     if row is None:
         return None
+    if plain and not row["question"].isascii():
+        return _retry_plain(query, base, row, answer, recognize, confirm)
     if body is not None:
         result=answer(body)
         # Never pass a merely definitive but different answer through.
@@ -89,7 +135,11 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
             return {**result,"adaptive_route":{"strategy":"REVIEWED_EXACT_QUESTION_RETRY",
                                                "previous_status":"UNKNOWN","jobs":1,
                                                "additional_plans":1,"new_identity_created":False}}
-    if (not active or row["domain"] not in DIRECT_DOMAINS or row.get("topic_id")=="overview"
+    return _curated_exact(body or query, base, row, recognize, confirm) if active else None
+
+
+def _curated_exact(question, base, row, recognize, confirm):
+    if (row["domain"] not in DIRECT_DOMAINS or row.get("topic_id")=="overview"
             or row.get("curator_approved_for_publication") is not True
             or row.get("identity_resolution_status")!="SAME_ENTITY_CONFIRMED"
             or row.get("rights_status")!="ORIGINAL_FACT_SUMMARY_WITH_ATTRIBUTION"
@@ -97,12 +147,7 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
             or not row["scope"].strip() or base.get("scope_incomplete")
             or base.get("answer_scope_gaps")):
         return None
-    recognition=recognize(body or query)
-    entities=recognition.get("entities",())
-    if (recognition.get("purpose")!="LOOKUP" or recognition.get("ambiguities")
-            or recognition.get("unresolved_geographic_mentions") or recognition.get("unresolved_specific")
-            or len(entities)!=1 or entities[0].get("entity_id")!=row.get("entity_id")
-            or entities[0].get("name")!=row.get("entity")):
+    if not _same_subject(recognize(question), row):
         return None
     result=reviewed_answer(row)
     if not result or not traceable(result,row):

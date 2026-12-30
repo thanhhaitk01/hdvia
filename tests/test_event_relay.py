@@ -29,6 +29,18 @@ def fixture(**extra):
                    "receipt": {k:v for k,v in r.items() if k!="ok"}, "new_countable": 4}]
 
 class RelayTests(unittest.TestCase):
+    def test_manual_hold_does_not_starve_intake_or_increase_budgets(self):
+        s, q, r = fixture(gap_pending=16, gap_staged=2, public_candidates=127, held_geo=125)
+        s["status"]="HOLD_QUALITY_GATE_OR_NEW_EVIDENCE"
+        d = decide(s,q,r,SHA,RUN,now=NOW)
+        self.assertEqual(d["intake_backlog"], 4)
+        self.assertEqual(d["actions"]["intake"]["cap"], 1)
+        self.assertEqual(set(d["actions"]), {"curator_review", "intake"})
+        self.assertFalse(d["publication_authorized"])
+        self.assertEqual(d["development_review"]["priorities"], [])
+        for changes in (dict(held_geo=113),dict(gap_retest=16),dict(db_ms=1800)):
+            s,q,r=fixture(**{**dict(gap_pending=16,gap_staged=2,public_candidates=127,held_geo=125),**changes})
+            self.assertNotIn("intake",decide(s,q,r,SHA,RUN,now=NOW)["actions"])
     def test_progress_routes_intake_and_training(self):
         s, q, r = fixture(gap_pending=2)
         d = decide(s, q, r, SHA, RUN, now=NOW)
