@@ -120,3 +120,47 @@ class MixedSpellingTests(TestCase):
         self.native.assert_not_called()
         self.assertIsNone(self.lookup(rows=[self.row] + [{}]*1024))
         self.native.assert_not_called()
+
+    def test_one_neutral_introduction_keeps_the_original_query_and_evidence(self):
+        for prefix in ("Cho tôi hỏi, ", "xin hoi ", "Bạn cho mình hỏi: ",
+                       "Một vị khách đặt câu hỏi: ", "Anh chi trong doan muon biet: ",
+                       "Khách đang tham quan thắc mắc: "):
+            with self.subTest(prefix=prefix):
+                query = unicodedata.normalize("NFD", prefix + self.query)
+                result = self.lookup(query)
+                self.assertTrue(traceable(result, self.row))
+                self.assertEqual(result["query"], query)
+                self.assertEqual(result["knowledge_evidence"], self.result["knowledge_evidence"])
+                self.native.assert_called_once_with(self.row["question"])
+                self.confirm.assert_called_once()
+
+    def test_introduction_cannot_hide_an_extra_request_or_wrong_diacritic(self):
+        for prefix in ("Xin giải thích và cho biết nguồn tham khảo: ", "Xìn hỏi ",
+                       "Một ví khách đặt câu hỏi: ", "Cho tôi hỏi, xin hỏi ", "Xın hỏi ",
+                       "Cho tôi hỏi ngày mai, ", "Xin hỏi,\n", "Xin hỏi: \u200b"):
+            self.assertIsNone(self.lookup(prefix + self.query))
+            self.native.assert_not_called()
+        for suffix in (" Có mở cửa?", " và ai xây?", " hay năm sau?"):
+            self.assertIsNone(self.lookup("Cho tôi hỏi " + self.query + suffix))
+            self.native.assert_not_called()
+
+    def test_wrapped_query_checks_outer_and_inner_identity_and_revision(self):
+        query = "Cho tôi hỏi, " + self.query
+        for target in (query, self.query, self.row["question"]):
+            def recognize(q):
+                return {**self.rec, "ambiguities":["other"]} if q == target else self.rec
+            self.assertIsNone(self.lookup(query, rec=recognize))
+            self.native.assert_not_called()
+        self.assertIsNone(self.lookup(query, confirm=False))
+        self.confirm.assert_called_once()
+        held = {**self.row, "publication_authorized":False,
+                "question":self.row["question"].replace("Huế", "Huề")}
+        self.assertIsNone(self.lookup(query, rows=[self.row, held]))
+        self.native.assert_not_called()
+        full = {**held, "question":"Cho tôi hỏi, " + self.row["question"]}
+        self.assertIsNone(self.lookup(query, rows=[self.row, full]))
+        self.native.assert_not_called()
+        self.assertIsNone(self.lookup(query, base={**UNKNOWN, "answer_scope_gaps":["năm"]}))
+        self.native.assert_not_called()
+        self.assertIsNone(self.lookup(query, active=False))
+        self.native.assert_not_called()

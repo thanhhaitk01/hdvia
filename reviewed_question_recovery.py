@@ -218,16 +218,27 @@ def _mixed_question(query, base, rows):
     return row
 
 
-def _mixed_replay(query, row, answer, recognize, confirm):
+_INTRO_PHRASES = ("một vị khách đặt câu hỏi", "khách đang tham quan thắc mắc",
+                  "anh chị trong đoàn muốn biết")
+_NEUTRAL_INTROS = frozenset(_INTRO_PHRASES).union(map(_plain_key, _INTRO_PHRASES))
+
+
+def _mixed_replay(query, row, answer, recognize, confirm, *, body=None):
     """Keep the native answer and evidence. No retry on failure or selection of a second row."""
     def roles(rec):
         return [(x.get("entity_id"), x.get("name"), x.get("admin_code")) for x in rec.get("entities", ())]
     typed, stored = recognize(query), recognize(row["question"])
     if not typed.get("entities") or roles(typed) != roles(stored):
         return None
-    if museum_intro(row) and not museum_evidence(row, typed, stored):
+    checks = [typed]
+    if body is not None:
+        inner = recognize(body)
+        if roles(inner) != roles(typed):
+            return None
+        checks.append(inner)
+    if museum_intro(row) and not all(museum_evidence(row, rec, stored) for rec in checks):
         return None
-    for rec in (typed, stored):
+    for rec in (*checks, stored):
         if not (_same_subject(rec, row) or contextual_subject(rec, row, recognize)):
             return None
     result = answer(row["question"])
@@ -303,6 +314,21 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
                 if selected is not None:
                     return selected
         if not eligible_base(base):
+            return None
+        if row is None and body is not None:
+            # One presentation prefix only. A request for additional sources
+            # is not a neutral prefix. Do not discard it or a changed mark.
+            # Ignore-case matching also accepts Unicode lookalikes of i/s.
+            if not reviewed_question_key(query) or re.search("[ıİſ]", query):
+                return None
+            if not polite and reviewed_question_key(query.partition(":")[0]) not in _NEUTRAL_INTROS:
+                return None
+            mixed = _mixed_question(body, base, rows)
+            if mixed:
+                full = _plain_key(query)
+                if any(_plain_key(r.get("question")) == full for r in rows if isinstance(r, dict)):
+                    return None
+                return _mixed_replay(query, mixed, answer, recognize, confirm, body=body)
             return None
         if row is None and body is None:
             from reviewed_suggestions import suggest
