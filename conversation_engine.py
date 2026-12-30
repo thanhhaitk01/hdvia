@@ -2617,19 +2617,19 @@ class ConversationIntelligenceEngine:
         question = unwrap_question_envelope(query) if journey is None else query
         result = self._answer_request(question, journey=journey, allow_inline_research=allow_inline_research)
         if journey is None and _published_cognition_enabled() and shared_knowledge_authority():
-            from reviewed_question_recovery import eligible_base, recover
-            if eligible_base(result):
-                from knowledge_layer import load_typed_claims
-                from knowledge_sync_engine import confirm_cognition_selection
-                try:
+            from reviewed_question_recovery import can_review, recover
+            try:
+                if can_review(result, active=os.getenv("HDVIA_AUTOMATION_STOP") == "0"):
+                    from knowledge_layer import load_typed_claims
+                    from knowledge_sync_engine import confirm_cognition_selection
                     improvement = recover(question, result, load_typed_claims(),
                         lambda body: self._answer_request(body, allow_inline_research=False),
                         recognize=self.recognition, active=os.getenv("HDVIA_AUTOMATION_STOP") == "0",
                         confirm=confirm_cognition_selection)
                     if improvement:
                         result = {**improvement, "query": query}
-                except (ValueError, TypeError, KeyError, OSError, RuntimeError, AttributeError):
-                    pass  # Preserve the original answer on a failed bounded review.
+            except (ValueError, TypeError, KeyError, OSError, RuntimeError, AttributeError):
+                pass  # Preserve the original answer on a failed bounded review.
         # Keep the actual public request in the reply. Evidence, missing
         # fields and reliability come only from the original answer pipeline.
         if question != query and isinstance(result, dict):

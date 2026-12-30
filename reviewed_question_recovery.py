@@ -72,7 +72,8 @@ def _match(question, rows, *, plain=False):
     row=matches[0]
     try:
         validate_ledger_record(row)
-        if (row.get("domain") not in STABLE_DOMAINS or row.get("publication_authorized") is not True
+        if (row.get("conflicts") or row.get("conflict_count")
+                or row.get("domain") not in STABLE_DOMAINS or row.get("publication_authorized") is not True
                 or row.get("publication_status")!="APPROVED_FOR_PUBLICATION"
                 or type(row.get("revision")) is not int or row.get("related_entity_id")
                 or not isinstance(row.get("value"),str) or not row["value"].strip()
@@ -98,14 +99,35 @@ def _supported_subject(question, row, recognize):
     return _same_subject(recognition, row) or contextual_subject(recognition, row, recognize)
 
 
+def _specific_replay(base, row):
+    # Only retry a single explicit, stable attribute. A successful replay
+    # must supply the fully verified answer for the exact reviewed question.
+    gaps = base.get("answer_scope_gaps")
+    if (base.get("scope_incomplete") or not scoped_record(row)
+            or not isinstance(gaps, list) or len(gaps) != 1):
+        return False
+    labels = {"trình tự các phần diễn xướng": ("topic:22", r"những chặng nào$"),
+              "các bộ phận của công trình": ("topic:27", r"những bộ phận nào$"),
+              "tên các dòng sông được hỏi": ("topic:01", r"giữa hai (?:dòng|con) sông nào$")}
+    rule = labels.get(gaps[0])
+    return bool(rule and row["topic_id"] == rule[0]
+                and re.search(rule[1], normalize(row["question"])))
+
+
 def _retry_plain(query, base, row, answer, recognize, confirm):
     # One ordinary, research-disabled replay. Fail closed on homographs,
     # conflicting place recognition, incomplete evidence or another revision.
-    if (not consistent_citations(row) or not retryable_details(query, base)
-            or not _supported_subject(query, row, recognize)
-            or not _supported_subject(row["question"], row, recognize)):
+    from reviewed_static_fields import legacy_site_scope
+    specific = _specific_replay(base, row)
+    if not consistent_citations(row) or not (retryable_details(query, base) or specific):
+        return None
+    legacy = legacy_site_scope(query, row, recognize)
+    if not legacy and (not _supported_subject(query, row, recognize)
+                       or not _supported_subject(row["question"], row, recognize)):
         return None
     result = answer(row["question"])
+    if (specific or legacy) and (not isinstance(result, dict) or not traceable(result, row)):
+        return None
     if eligible_base(result):
         result = _curated_exact(row["question"], result, row, recognize, confirm)
     elif reviewed_excerpt(result, row):
@@ -144,8 +166,45 @@ def _polite_body(query):
     return None
 
 
+def can_review(base, *, active):
+    if eligible_base(base):
+        return True
+    if not active or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1":
+        return False
+    from reviewed_static_fields import eligible_misroute
+    return eligible_misroute(base)
+
+
+def _rephrase(query, base, rows, answer, recognize, confirm):
+    """Only unambiguous whole-question equivalents may enter a single native replay."""
+    from reviewed_paraphrase import _frame
+    if (not eligible_base(base) or base.get("answer_scope_gaps") or base.get("scope_incomplete")
+            or not isinstance(rows, (list, tuple)) or len(rows) > 1024 or not (frame := _frame(query))):
+        return None
+    matches = [r for r in rows if isinstance(r, dict) and _frame(r.get("question")) == frame]
+    if len(matches) != 1:
+        return None
+    row = _match(matches[0]["question"], rows)
+    if (not row or row["question"] == query or not scoped_record(row)
+            or row.get("domain") not in DIRECT_DOMAINS
+            or not _supported_subject(query, row, recognize)
+            or not _supported_subject(row["question"], row, recognize)):
+        return None
+    result = answer(row["question"])
+    if (not isinstance(result, dict) or result.get("ok") is not True or result.get("scope_incomplete")
+            or result.get("answer_scope_gaps") or result.get("operational_evidence")
+            or result.get("route_alternatives") or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")
+            or not traceable(result, row) or unsupported_details(requested_details(query), result["knowledge_evidence"])
+            or len(result["knowledge_evidence"]) != 1
+            or not confirm(row["entity_id"], row["topic_id"], result["knowledge_evidence"][0])):
+        return None
+    return {**result, "query": query, "adaptive_route": {
+        "strategy": "REVIEWED_EQUIVALENT_QUESTION", "previous_status": "UNKNOWN",
+        "jobs": 1, "additional_plans": 1, "new_identity_created": False}}
+
+
 def recover(query,base,rows,answer,*,recognize,active,confirm):
-    if not eligible_base(base) or (not active and base.get("intent") == "NATURE"):
+    if not can_review(base, active=active) or (not active and base.get("intent") == "NATURE"):
         return None
     polite = _polite_body(query) if active else None
     body = polite or _body(query)
@@ -154,9 +213,27 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
              and len(lookup.split()) >= 4
              and re.fullmatch(r"""[a-zA-Z0-9 ,.'/()“”"–-]+[?]?""", lookup.strip()) is not None)
     row = _match(lookup, rows, plain=plain)
-    if (row is None and active and body is None and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1"):
-        from reviewed_suggestions import suggest
-        return suggest(query, base, rows, recognize, STABLE_DOMAINS)
+    if active and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1":
+        if (row is not None and body is None and scoped_record(row)
+                and (not eligible_base(base) or base.get("answer_scope_gaps")
+                     or (plain and row["domain"] in {"HERITAGE", "HISTORY"}))):
+            from reviewed_static_fields import static_relation, resolve_static
+            if (static_relation(row) is not None and _supported_subject(lookup, row, recognize)
+                    and (not plain or _supported_subject(row["question"], row, recognize))):
+                selected = resolve_static(base, row, confirm)
+                if selected is not None:
+                    return selected
+        if not eligible_base(base):
+            return None
+        if row is None and body is None:
+            from reviewed_suggestions import suggest
+            key = reviewed_question_key(query)
+            if not any(reviewed_question_key(r.get("question")) == key
+                       for r in rows if isinstance(r, dict)):
+                equivalent = _rephrase(query, base, rows, answer, recognize, confirm)
+                if equivalent:
+                    return equivalent
+            return suggest(query, base, rows, recognize, STABLE_DOMAINS)
     if row is None or (polite and (not scoped_record(row) or base.get("answer_scope_gaps")
                                    or base.get("scope_incomplete"))):
         return None
