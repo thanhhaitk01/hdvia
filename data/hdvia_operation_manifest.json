@@ -1,0 +1,87 @@
+{
+  "program": "HDVIA-NATIONAL-1000000-V1",
+  "target_distinct_cases": 1000000,
+  "next_stage_target": 10000000,
+  "next_stage_authorized": false,
+  "authority": "main SHA == deployed production SHA == request SHA; fail closed on STOP or mismatch",
+  "native_campaign": {
+    "schedule_cron_utc": "5 * * * *",
+    "initial_max_cases_per_tick": 12,
+    "mode": "read-only authenticated evaluation",
+    "budget_seconds": 8,
+    "dedup": "sha256 stable case_id; archive receipts, distinguish canonical and paraphrase"
+  },
+  "province_codes": [
+    "01",
+    "04",
+    "08",
+    "11",
+    "12",
+    "14",
+    "15",
+    "19",
+    "20",
+    "22",
+    "24",
+    "25",
+    "31",
+    "33",
+    "37",
+    "38",
+    "40",
+    "42",
+    "44",
+    "46",
+    "48",
+    "51",
+    "52",
+    "56",
+    "66",
+    "68",
+    "75",
+    "79",
+    "80",
+    "82",
+    "86",
+    "91",
+    "92",
+    "96"
+  ],
+  "source_policy": "authoritative and independent source families; host count is not independence; missing evidence held",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "coordinator_hours": {
+    "training": [
+      1,
+      7,
+      13,
+      19
+    ],
+    "intake": [
+      2,
+      8,
+      14,
+      20
+    ],
+    "review": [
+      3,
+      9,
+      15,
+      21
+    ],
+    "recheck": [
+      4,
+      10,
+      16,
+      22
+    ],
+    "field_check": [
+      5,
+      11,
+      17,
+      23
+    ]
+  },
+  "coordinator_minute": 24,
+  "no_new_service": true,
+  "publication_authorized": false
+}
