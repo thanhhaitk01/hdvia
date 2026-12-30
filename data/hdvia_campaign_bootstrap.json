@@ -1,0 +1,177 @@
+{
+  "status": "LIVE_CAMPAIGN_REVIEW_COMPLETE",
+  "program": "HDVIA-NATIONAL-1000000-V1",
+  "target": 1000000,
+  "sha": "a3164cd05296981b7f580246e57f3252a32f004c",
+  "slot": 499617,
+  "snapshot_sha256": "9fac79b7b29f4e64627175d76579bc3dd4ff08ed8e3b82c5c6e152ea40f1e7d3",
+  "pool_size": 6624,
+  "eligible_claims": 276,
+  "source_host_count": 116,
+  "province_codes_with_claims": [
+    "01",
+    "04",
+    "08",
+    "11",
+    "12",
+    "14",
+    "15",
+    "19",
+    "20",
+    "22",
+    "24",
+    "25",
+    "31",
+    "33",
+    "37",
+    "38",
+    "40",
+    "42",
+    "44",
+    "46",
+    "48",
+    "51",
+    "52",
+    "56",
+    "66",
+    "68",
+    "75",
+    "79",
+    "80",
+    "82",
+    "86",
+    "91",
+    "92",
+    "96"
+  ],
+  "province_codes_missing": [],
+  "cases": [
+    {
+      "canonical": false,
+      "case_id": "c3b9070d8fdd2f7f0c03fef7af069f0bf68899a346b0126f24586f627c01dd08",
+      "countable": true,
+      "development_result": "PARTIAL",
+      "domain": "DESTINATION",
+      "province_code": "56",
+      "split": "development"
+    },
+    {
+      "canonical": false,
+      "case_id": "239b80d8ddb9c80ca24b0cf5435f58ebcee7193ad03a457ac40376e0cb3c0576",
+      "countable": true,
+      "development_result": null,
+      "domain": "DESTINATION",
+      "province_code": "24",
+      "split": "acceptance"
+    },
+    {
+      "canonical": false,
+      "case_id": "9417e239de97afb0f7f8ccd25db6aa6b46f157768fa209220ef328c5e5a3c073",
+      "countable": true,
+      "development_result": "PARTIAL",
+      "domain": "DESTINATION",
+      "province_code": "66",
+      "split": "development"
+    },
+    {
+      "canonical": false,
+      "case_id": "6a1ec2105f6b8afdb67ae5ffca4a25c11f3c05a7b481cd3f281fe7f1aff9653e",
+      "countable": true,
+      "development_result": null,
+      "domain": "DESTINATION",
+      "province_code": "37",
+      "split": "acceptance"
+    },
+    {
+      "canonical": false,
+      "case_id": "8261d9ae1fda41e018991aad3696db686d4def27309d7a03e218e586600c64fd",
+      "countable": true,
+      "development_result": "PARTIAL",
+      "domain": "DESTINATION",
+      "province_code": "75",
+      "split": "development"
+    },
+    {
+      "canonical": false,
+      "case_id": "be0bb9de842d576e0e7559502b96305cbbdea85ed8a6f2389d6e22ec4be85396",
+      "countable": true,
+      "development_result": null,
+      "domain": "DESTINATION",
+      "province_code": "40",
+      "split": "acceptance"
+    },
+    {
+      "canonical": false,
+      "case_id": "7f78b61dc323158a0682ee94a462d98adf337a3f78bef147623fa3ab0d3d30de",
+      "countable": true,
+      "development_result": "PARTIAL",
+      "domain": "DESTINATION",
+      "province_code": "80",
+      "split": "development"
+    },
+    {
+      "canonical": false,
+      "case_id": "19958c8f10b7014407d38330a4408c536d5342af2b826a43923d1a23eec5de56",
+      "countable": true,
+      "development_result": null,
+      "domain": "DESTINATION",
+      "province_code": "48",
+      "split": "acceptance"
+    },
+    {
+      "canonical": false,
+      "case_id": "3527fd2698654e1fbabf54a682e976209b365f573c6aac3b9c9bc3a6b061518e",
+      "countable": true,
+      "development_result": "PARTIAL",
+      "domain": "DESTINATION",
+      "province_code": "82",
+      "split": "development"
+    },
+    {
+      "canonical": false,
+      "case_id": "c12f67330b754648dd638772fddcbad261339bfb4b9f91c359ab905513a6de57",
+      "countable": true,
+      "development_result": "PARTIAL",
+      "domain": "DESTINATION",
+      "province_code": "86",
+      "split": "development"
+    },
+    {
+      "canonical": false,
+      "case_id": "bf0db96f31cf098e6a682815eb84421b6e98ef1b6183043a77b4caa623603173",
+      "countable": true,
+      "development_result": "PARTIAL",
+      "domain": "DESTINATION",
+      "province_code": "92",
+      "split": "development"
+    },
+    {
+      "canonical": false,
+      "case_id": "fad6d996f4172e4ad214637059151df037649743e3ab3af500fa51dd6eb1aa6f",
+      "countable": true,
+      "development_result": "PARTIAL",
+      "domain": "DESTINATION",
+      "province_code": "96",
+      "split": "development"
+    }
+  ],
+  "evaluated": 12,
+  "totals": {
+    "GAP": 1,
+    "PARTIAL": 11
+  },
+  "by_split": {
+    "acceptance": {
+      "GAP": 1,
+      "PARTIAL": 3
+    },
+    "development": {
+      "PARTIAL": 8
+    }
+  },
+  "receipt_id": "ca6b361b14c0c8a09a37ad44e0143541e476d2687c85f8896a8c9368202bb493",
+  "release_authorized": false,
+  "publication_authorized": false,
+  "model_weights_updated": false,
+  "next_stage_authorized": false
+}

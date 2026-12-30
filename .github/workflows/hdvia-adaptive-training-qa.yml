@@ -4,6 +4,9 @@ on:
     paths:
       - 'qa/adaptive_training.py'
       - 'online_training_campaign.py'
+      - 'campaign_rollover.py'
+      - 'campaign_rollover_worker.py'
+      - 'tests/test_campaign_rollover.py'
       - 'production_version_gate.py'
       - 'tests/test_online_training_campaign.py'
       - 'tests/test_adaptive_training_engine.py'
@@ -14,6 +17,9 @@ on:
     paths:
       - 'qa/adaptive_training.py'
       - 'online_training_campaign.py'
+      - 'campaign_rollover.py'
+      - 'campaign_rollover_worker.py'
+      - 'tests/test_campaign_rollover.py'
       - 'production_version_gate.py'
       - 'tests/test_online_training_campaign.py'
       - 'tests/test_adaptive_training_engine.py'
@@ -59,4 +65,5 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_adaptive_training_engine.py' -v
           python -m unittest discover -s tests -p 'test_online_training_campaign.py' -v
+          python -m unittest discover -s tests -p 'test_campaign_rollover.py' -v
           python -m qa.adaptive_training_postgres_test -v

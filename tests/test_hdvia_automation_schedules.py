@@ -16,10 +16,13 @@ class ScheduleTests(unittest.TestCase):
             self.assertIn(f"cron: '{cron}'", raw)
             self.assertIn(command, raw)
             if mode == "SELF_UPDATE":
-                self.assertIn("cron: '5 * * * *'", raw)
-                self.assertIn("campaign-review /api/v1/self-update/run 12", raw)
+                self.assertIn("cron: '*/5 * * * *'", raw)
+                self.assertIn("run: python campaign_rollover_worker.py", raw)
+                self.assertIn("name: hdvia-training-rollover-state", raw)
+                self.assertIn("name: hdvia-training-rollover-receipts", raw)
+                self.assertIn("actions: read",raw)
                 self.assertIn("github.event.schedule == '17 1 * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'", raw)
-                self.assertIn("github.event.schedule == '5 * * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'", raw)
+                self.assertIn("github.event.schedule == '*/5 * * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'", raw)
                 self.assertEqual(raw.count("python production_version_gate.py --learning"), 3)
             else:
                 self.assertIn(f"github.event_name == 'schedule' && vars.HDVIA_{mode}_MODE == 'scheduled'", raw)
@@ -49,7 +52,7 @@ class ScheduleTests(unittest.TestCase):
                           "&& github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' ")
                 self.assertEqual(gates, [
                     prefix + f"&& ((github.event_name == 'workflow_dispatch' && inputs.lane != 'campaign' && ({key} == 'manual' || {key} == 'scheduled')) || (github.event_name == 'schedule' && github.event.schedule == '17 1 * * *' && {key} == 'scheduled'))",
-                    prefix + f"&& ((github.event_name == 'schedule' && github.event.schedule == '5 * * * *' && {key} == 'scheduled') || (github.event_name == 'workflow_dispatch' && inputs.lane == 'campaign' && ({key} == 'manual' || {key} == 'scheduled')))"
+                    prefix + f"&& ((github.event_name == 'schedule' && github.event.schedule == '*/5 * * * *' && {key} == 'scheduled') || (github.event_name == 'workflow_dispatch' && inputs.lane == 'campaign' && ({key} == 'manual' || {key} == 'scheduled')))"
                 ])
                 self.assertEqual(text.count("group: hdvia-self-update-${{ github.ref }}"),2)
                 self.assertNotIn("self-update /api/v1/self-update/run 1",text.split("  campaign:",1)[1])

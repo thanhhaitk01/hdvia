@@ -4244,10 +4244,15 @@ def self_update_run():
     def enabled():
         return os.environ.get("HDVIA_AUTOMATION_STOP") == "0"
 
-    if body.get("mode") in ("online_review", "adaptive_review", "campaign_review"):
+    if body.get("mode") in ("online_review", "adaptive_review", "campaign_review", "campaign_plan", "campaign_step"):
         adaptive = body.get("mode") == "adaptive_review"
         campaign = body.get("mode") == "campaign_review"
-        if campaign:
+        rollover = body.get("mode") in ("campaign_plan", "campaign_step")
+        if rollover and not oidc_ok:
+            return jsonify({"ok":False,"status":"HOLD_WORKFLOW_IDENTITY_REQUIRED","count":0}),403
+        if rollover:
+            from campaign_rollover import plan, step, hold, MAX_CASES, PAGE
+        elif campaign:
             from online_training_campaign import review, hold, MAX_CASES, current_slot
         elif adaptive:
             from online_adaptive_review import review, hold, MAX_CASES, current_slot
@@ -4270,7 +4275,8 @@ def self_update_run():
             return jsonify(hold("HOLD_DISABLED")), 503
         if not sha or body.get("expected_sha") != sha:
             return jsonify(hold("HOLD_VERSION_MISMATCH")), 409
-        if type(limit) is not int or not 1 <= limit <= MAX_CASES:
+        cap = PAGE if rollover and body["mode"]=="campaign_plan" else MAX_CASES
+        if type(limit) is not int or not 1 <= limit <= cap:
             return jsonify(hold("HOLD_INVALID_LIMIT")), 400
         if not research_review_lock.acquire(blocking=False):
             return jsonify(hold("HOLD_TICK_BUSY")), 409
@@ -4284,6 +4290,17 @@ def self_update_run():
                     # a very short cooperative provider budget limits network work.
                     with provider_budget(0.05):
                         return conversation_engine.answer(question, allow_inline_research=False)
+                if rollover:
+                    if body["mode"]=="campaign_plan":
+                        result=plan(sha=sha,expected_sha=body.get("expected_sha"),approved_rows=rows,
+                                    enabled=live_enabled,cursor=body.get("cursor"),limit=limit)
+                    else:
+                        ids=body.get("case_ids")
+                        if not isinstance(ids,list) or len(ids)!=limit:
+                            return jsonify(hold("HOLD_INVALID_CASES")),400
+                        result=step(sha=sha,expected_sha=body.get("expected_sha"),approved_rows=rows,
+                                    enabled=live_enabled,answer=answer,snapshot=body.get("snapshot"),case_ids=ids)
+                    return jsonify(result),200 if result["ok"] else 503
                 options = {"slot": current_slot()} if adaptive or campaign else {}
                 result = review(sha=sha, expected_sha=body.get("expected_sha"),
                                 approved_rows=rows, answer=answer, enabled=live_enabled, limit=limit,
