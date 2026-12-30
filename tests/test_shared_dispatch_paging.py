@@ -233,6 +233,67 @@ class SharedDispatchPagingTests(unittest.TestCase):
         self.assertEqual(store.cursor_writes, 0)
         self.assertEqual(store.attempts, 30)
 
+    def test_continuous_head_load_reserves_capacity_for_tail(self):
+        rows = events(600)
+        store = self.set_queue(rows[300:], rows[300:])
+        self.assertEqual(self.engine.sync()["processed"], 100)
+        self.assertEqual(store.cursor["payload"]["after_key"], rows[399]["task_key"])
+        for start in (0, 100, 200):
+            newcomers = rows[start:start+100]
+            store.rows = sorted(store.rows + newcomers, key=lambda row: row["task_key"])
+            self.ready(newcomers)
+            self.restart(store)
+            result = self.engine.sync()
+            self.assertTrue(result["tail_quota_reserved"])
+            self.assertEqual(result["head_dispatch_attempts"], 50)
+            self.assertEqual(result["tail_dispatch_attempts"], 50)
+            self.assertEqual(result["processed"], 100)
+            self.assertLessEqual(result["pending_scanned"], 400)
+        # Despite adding 300 new low-key events, 250 of the initial 300
+        # have been dispatched, including the far tail.
+        self.assertEqual(sum("knowledge-dispatch:" + row["payload"]["event_id"] in store.receipts
+                             for row in rows[300:]), 250)
+
+    def test_tail_wrap_returns_unused_capacity_to_head(self):
+        rows = events(200)
+        store = self.set_queue(rows[100:], rows[100:])
+        self.assertEqual(self.engine.sync()["processed"], 100)
+        store.rows = sorted(store.rows + rows[:100], key=lambda row: row["task_key"])
+        self.ready(rows[:100])
+        result = self.engine.sync()
+        self.assertEqual(result["head_dispatch_attempts"], 50)
+        self.assertEqual(result["tail_dispatch_attempts"], 0)
+        self.assertEqual(result["wrap_fill_attempts"], 50)
+        self.assertEqual(result["processed"], 100)
+        self.assertEqual(result["pending_scanned"], 100)
+        self.assertEqual(result["replay_cursor_status"], "WRAPPED")
+        self.assertEqual(len(store.receipts), 200)
+        self.assertIsNone(store.cursor["payload"]["after_key"])
+
+    def test_active_cursor_does_not_reprocess_tail_overlap(self):
+        rows = events(250)
+        store = self.set_queue(rows, rows)
+        store.cursor = {"revision": 1, "payload": {
+            "schema": KnowledgeSyncEngine.REPLAY_CURSOR_SCHEMA,
+            "after_key": rows[59]["task_key"]}}
+        result = self.engine.sync()
+        self.assertEqual(result["processed"], 100)
+        self.assertEqual(result["head_dispatch_attempts"], 50)
+        self.assertEqual(result["tail_dispatch_attempts"], 50)
+        self.assertEqual(len(store.receipts), 100)
+        self.assertEqual(store.cursor["payload"]["after_key"], rows[109]["task_key"])
+        self.assertFalse(any("knowledge-dispatch:" + row["payload"]["event_id"] in store.receipts
+                             for row in rows[50:60]))
+
+    def test_failed_cursor_validation_prevents_full_head_dispatch(self):
+        rows = events(100)
+        store = self.set_queue(rows, rows)
+        store.cursor = {"revision": 1, "payload": {"schema": "bad", "after_key": None}}
+        with self.assertRaisesRegex(LedgerUnavailable, "Invalid shared replay cursor checkpoint"):
+            self.engine.sync()
+        self.assertFalse(store.receipts)
+        self.assertEqual(store.cursor_writes, 0)
+
 
 class PostgresPageQueryTests(unittest.TestCase):
     def test_cursor_is_parameterized_and_preserves_revision_guard(self):

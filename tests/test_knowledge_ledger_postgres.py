@@ -4861,3 +4861,52 @@ def test_phase1_independent_official_fixture_adapters_and_scoped_comparison(post
     monkeypatch.setenv("VERCEL_ENV","production")
     with pytest.raises(RuntimeError):
         collector.collect(task)
+
+
+def test_shared_dispatch_quota_real_postgres(postgres_dsn, tmp_path, monkeypatch):
+    """Exercise cursor SQL, CAS, quota and restart on a disposable DB only."""
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from task_checkpoint_store import configured_task_checkpoints
+
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch = conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    store = configured_task_checkpoints()
+    bus = KnowledgeEventBus(tmp_path / "producer")
+    kind = "KNOWLEDGE_UPDATED"
+    payloads = [{"knowledge_id": f"qa:dispatch-quota-{i}", "revision": 1} for i in range(250)]
+    payloads.sort(key=lambda payload: bus.identity(kind, payload))
+    def key(payload):
+        return "knowledge-dispatch:" + bus.identity(kind, payload)
+
+    for payload in payloads[100:]:
+        bus.publish(kind, payload)
+    first = KnowledgeSyncEngine(tmp_path / "first").sync()
+    assert first["processed"] == 100
+    cursor = store.current(KnowledgeSyncEngine.REPLAY_CURSOR_KEY)
+    assert cursor["revision"] == 1
+    assert cursor["payload"]["after_key"] == "knowledge-event:" + bus.identity(kind, payloads[199])
+    for payload in payloads[:100]:
+        bus.publish(kind, payload)
+    second = KnowledgeSyncEngine(tmp_path / "restart").sync()
+    assert second["processed"] == 100
+    assert second["head_dispatch_attempts"] == second["tail_dispatch_attempts"] == 50
+    assert second["tail_quota_reserved"]
+    assert all(store.current(key(payload)) is not None for payload in payloads[200:])
+    assert len(store.pending_knowledge_events()) == 50
+    third = KnowledgeSyncEngine(tmp_path / "finish").sync()
+    assert third["processed"] == 50
+    assert store.pending_knowledge_events() == []
+    receipts = store.current_many([key(payload) for payload in payloads])
+    assert len(receipts) == 250
+    assert all(row["revision"] == 1 and row["payload"]["consumer_confirmed"] is False
+               and row["payload"]["status"] == "UPDATE_NOTIFICATION_ONLY"
+               and not row["payload"]["targets"] for row in receipts.values())
+    assert ledger.snapshot() == ()

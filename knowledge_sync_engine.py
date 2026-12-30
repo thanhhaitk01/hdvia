@@ -341,60 +341,97 @@ class KnowledgeSyncEngine:
             return "CONCURRENT"
         raise LedgerUnavailable("Could not confirm shared replay cursor")
 
-    def _sync_shared(self):
-        """Revisit the head and rotate a durable tail scan across replays.
+    REPLAY_DISPATCH_BUDGET = 100
+    REPLAY_HEAD_QUOTA = 50
+    REPLAY_PAGE_BUDGET = 4
 
-        At most four pages / 400 examined events, 100 dispatch attempts,
-        and one cursor CAS. The head page is always revisited, then a
-        retained tail cursor advances through a finite blocked prefix.
-        A cursor is a scheduling hint, NOT an acknowledgement: the
-        pending query always excludes events only by dispatch receipt.
+    def _sync_shared(self):
+        """Recheck the head while reserving capacity for a saved tail cursor.
+
+        A saturated head cannot spend the entire dispatch budget once a
+        rotation is active. Unused tail capacity is returned to the buffered
+        head on wrap, without acknowledging or selecting any event twice.
+        The cursor remains a scheduling hint, never a dispatch receipt.
         """
-        processed = attempted = deferred = scanned = pages = 0
-        cursor = None
-        previous = None
-        cursor_revision = None
+        processed = attempted = deferred = scanned = 0
         cursor_status = "NOT_NEEDED"
-        exhausted = False
-        for page in range(4):
-            pending = (self._shared.pending_knowledge_events() if cursor is None
-                       else self._shared.pending_knowledge_events(after_key=cursor))
-            pages += 1
+        cursor_revision = None
+        previous = None
+        tail_exhausted = False
+        pages = 1
+
+        def consume(items, attempt_cap):
+            nonlocal processed, attempted, deferred, scanned
             examined = 0
-            for item in pending:
+            last = None
+            for item in items:
+                if attempted >= attempt_cap:
+                    break
                 outcome = self._dispatch_shared_event(item)
                 scanned += 1
                 examined += 1
-                cursor = item["task_key"]
+                last = item["task_key"]
                 if outcome == "DEFERRED":
                     deferred += 1
                 else:
                     attempted += 1
                     if outcome == "COMMITTED":
                         processed += 1
-                if attempted == 100:
+            return examined, last
+
+        head = self._shared.pending_knowledge_events()
+        if len(head) == 100:
+            # A full head is a lower bound on load, not proof that more
+            # events exist. Save a hint even if every head item is ready.
+            cursor_revision, previous = self._read_replay_cursor()
+        head_cap = (self.REPLAY_HEAD_QUOTA if previous is not None
+                    else self.REPLAY_DISPATCH_BUDGET)
+        head_examined, cursor = consume(head, head_cap)
+        head_attempts = attempted
+        tail_attempts = 0
+        wrap_fill_attempts = 0
+        last_page_full = len(head) == 100
+
+        if len(head) == 100 and attempted < self.REPLAY_DISPATCH_BUDGET:
+            # Only skip forward for this scan; the pending predicate and
+            # the next head/wrap continue to cover unacknowledged keys.
+            if previous is not None and previous > cursor:
+                cursor = previous
+            tail_start = cursor
+            for _ in range(self.REPLAY_PAGE_BUDGET - 1):
+                pending = self._shared.pending_knowledge_events(after_key=cursor)
+                pages += 1
+                before = attempted
+                examined, last = consume(pending, self.REPLAY_DISPATCH_BUDGET)
+                tail_attempts += attempted - before
+                if last is not None:
+                    cursor = last
+                last_page_full = len(pending) == 100
+                tail_exhausted = not last_page_full and examined == len(pending)
+                if attempted == self.REPLAY_DISPATCH_BUDGET or tail_exhausted:
                     break
-            # A short page is exhausted only if we examined it in full.
-            # If the dispatch budget stopped midway, resume after the
-            # last examined key rather than skipping the unexamined tail.
-            exhausted = len(pending) < 100 and examined == len(pending)
-            if attempted == 100 or exhausted:
-                break
-            if page == 0:
-                # Only read the metadata when the head is full and still
-                # has deferred work. Normal short replays cost no cursor I/O.
-                cursor_revision, previous = self._read_replay_cursor()
-                if previous is not None and previous > cursor:
-                    cursor = previous
+
+            if tail_exhausted and attempted < self.REPLAY_DISPATCH_BUDGET:
+                # Only buffered head items below the initial tail boundary
+                # were skipped. Never re-examine a row from the tail scan.
+                remainder = [item for item in head[head_examined:]
+                             if item["task_key"] <= tail_start]
+                before = attempted
+                consume(remainder, self.REPLAY_DISPATCH_BUDGET)
+                wrap_fill_attempts = attempted - before
+
         if cursor_revision is not None:
-            # Wrap at end of queue. An uncommitted or concurrently changed
-            # cursor only risks re-scanning; it cannot lose an event.
-            next_key = None if exhausted else cursor
+            next_key = None if tail_exhausted else cursor
             cursor_status = self._write_replay_cursor(cursor_revision, previous, next_key)
         return {"ok":True,"version":self.VERSION,"processed":processed,
                 "pending_scanned":scanned,"pending_deferred":deferred,
                 "dispatch_attempts":attempted,"pages_scanned":pages,
-                "scan_budget_reached":pages == 4 and len(pending) == 100 and attempted < 100,
+                "head_dispatch_attempts":head_attempts,
+                "tail_dispatch_attempts":tail_attempts,
+                "wrap_fill_attempts":wrap_fill_attempts,
+                "tail_quota_reserved":previous is not None,
+                "scan_budget_reached":pages == self.REPLAY_PAGE_BUDGET
+                                      and last_page_full and attempted < self.REPLAY_DISPATCH_BUDGET,
                 "replay_cursor_status":cursor_status,
                 "shared":True,"consumer_confirmed":False}
 
