@@ -34,16 +34,22 @@ class CapacityTests(unittest.TestCase):
     def test_read_only_bounded_and_closed(self):
         c=Mock(backend="postgres")
         a=Mock();a.fetchone.return_value={"gap_pending":1,"gap_staged":0,"gap_retest":0,"gap_failed":0}
-        b=Mock();b.fetchone.return_value={"public_candidates":1,"approved_candidates":2}
+        b=Mock();b.fetchone.return_value={"public_candidates":1,"approved_candidates":2,"held_geo":1}
         c.execute.side_effect=[None,None,None,a,b]
         p=read_snapshot(lambda:c,sha=SHA,enabled=lambda:True)
         self.assertTrue(valid_snapshot(p,SHA))
+        self.assertEqual(p["snapshot"]["held_geo"],1)
         self.assertEqual(c.execute.call_count,5)
         sqls=[call.args[0] for call in c.execute.call_args_list]
         self.assertEqual(sqls[0],"SET TRANSACTION READ ONLY")
         self.assertTrue(all("LIMIT 128" in sql for sql in sqls[3:]))
         c.rollback.assert_called_once();c.close.assert_called_once()
         self.assertFalse(read_snapshot(lambda:c,sha=SHA,enabled=lambda:False)["ok"])
+    def test_held_subset_is_optional_and_bounded(self):
+        for n in (True, -1, 3, "2", 1.0):
+            self.assertFalse(valid_snapshot(response(public_candidates=2, held_geo=n), SHA))
+        self.assertEqual(intake_backlog(response(public_candidates=2)["snapshot"]), 2)
+        self.assertFalse(valid_snapshot(response(extra_count=1), SHA))
     def test_consumer_requires_digest_and_exact_sha(self):
         p=make_plan(response(),SHA,101,elapsed=1)
         import json

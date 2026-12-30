@@ -12,6 +12,7 @@ from production_version_gate import verify
 from workflow_resilience import call_json
 from qa.adaptive_training import digest
 from capacity_control import make_plan, valid_snapshot
+from development_review_queue import prepare_review, validate_review
 
 ROOT=Path(__file__).resolve().parent
 STATE_PATH=ROOT/"data/system/workflow_state/campaign-rollover-state.json.gz"
@@ -83,6 +84,7 @@ def validate_state(s, *, target=TARGET):
                 or any(not HEX64.fullmatch(f) or v is not True for f,v in q["families"].items())
                 or type(q["pass"]) is not int or not 0<=q["pass"]<=len(q["families"])):
                 raise ValueError("invalid quality")
+    validate_review(s)
     return s
 
 def migrate_legacy(s,c):
@@ -299,6 +301,7 @@ def main():
         snapshot=first["snapshot_sha256"]
         if (s["scope_sha"],s["snapshot"])!=(sha,snapshot):
             s.update(scope_sha=sha,snapshot=snapshot,cursor=0,quality={},level_cap=2,batch=4)
+            s.pop("development_review",None)
         save(s,receipts)
         pages=0;steps=0;p=None
         while time.monotonic()-start<BUDGET and steps<max_steps and pages<max_steps:
@@ -333,6 +336,7 @@ def main():
             r=remote({"mode":"campaign_step","limit":len(ids),"snapshot":snapshot,"case_ids":ids},
                      lambda p:valid_step(p,sha,snapshot,ids))
             latency=time.monotonic()-t;steps+=1
+            review=prepare_review(s,wanted,r)
             new=0;stage_before=s["stage"]
             for i,case in enumerate(r["cases"]):
                 c=wanted[i]
@@ -342,6 +346,7 @@ def main():
                 new+=record(s,c)
                 s["cursor"]=positions[i]+1
                 if qflag:qgroup(s,c)["families"][c["family"]]=True
+            s["development_review"]=review
             if qflag:
                 for split,g in r["by_split"].items():
                     s["quality"][str(level)][split]["pass"]+=g.get("PASS",0)

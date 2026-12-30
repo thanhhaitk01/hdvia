@@ -11,7 +11,8 @@ from campaign_rollover_worker import (
     REPO, CAP_BYTES, MAX_WIRE, validate_state, gh, STATE_PATH, RECEIPTS_PATH, CAPACITY_PATH,
 )
 from campaign_rollover import valid_step
-from capacity_control import valid_capacity_plan
+from capacity_control import intake_backlog, valid_capacity_plan
+from development_review_queue import review_summary
 from production_version_gate import verify
 
 WORKFLOW = "hdvia-self-update.yml"
@@ -68,6 +69,8 @@ def decide(s, plan, receipts, sha, run_id, *, now=None):
     if out["new_countable"] > s["total"]:
         raise ValueError("inconsistent checkpoint")
     sample, caps = plan["snapshot"], plan["caps"]
+    out["intake_backlog"] = intake_backlog(sample)
+    out["development_review"] = review_summary(s, limit=8)
     # This is a routing signal, not approval to change lifecycle or publish.
     if sample["public_candidates"] or sample["gap_staged"]:
         out["actions"]["curator_review"] = {"status": "READY_FOR_AUTHORIZED_REVIEW",
@@ -79,7 +82,7 @@ def decide(s, plan, receipts, sha, run_id, *, now=None):
         out["actions"]["field"] = {"status": "READY_FOR_AUTHORIZED_FIELD_REVIEW",
                                     "cap": caps["field"]}
     if (sample["gap_pending"] and caps["intake"] and plan["pressure"] == "GREEN"
-        and sample["public_candidates"] + sample["gap_staged"] < 16
+        and out["intake_backlog"] < 16
         and sample["gap_retest"] < 16
         and s["status"] in {"RESUME_NEXT_WATCHDOG", "HOLD_QUALITY_GATE_OR_NEW_EVIDENCE",
                             "HOLD_WAITING_FOR_NEW_APPROVED_CASES"}):

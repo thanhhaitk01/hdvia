@@ -30,13 +30,24 @@ def valid_snapshot(p, sha):
     if p["ok"] is not True or p["contract"] != CONTRACT or p["sha"] != sha:
         return False
     s = p["snapshot"]
-    return (isinstance(s, dict) and set(s) == {*KEYS, "db_ms", "sample_limit"}
+    required = {*KEYS, "db_ms", "sample_limit"}
+    return (isinstance(s, dict) and set(s) in (required, required | {"held_geo"})
             and s["sample_limit"] == SAMPLE
             and all(type(s[k]) is int and 0 <= s[k] <= SAMPLE for k in KEYS)
+            and type(s.get("held_geo", 0)) is int
+            and 0 <= s.get("held_geo", 0) <= s["public_candidates"]
             and sum(s[k] for k in KEYS[:4]) <= SAMPLE
             and s["public_candidates"] + s["approved_candidates"] <= SAMPLE
             and type(s["db_ms"]) in (int, float) and 0 <= s["db_ms"] <= 30000
             and math.isfinite(s["db_ms"]))
+
+def intake_backlog(s):
+    """Only an explicitly held manual batch may be excluded from intake routing.
+
+    Keep both the gross sample for capacity limits and all staged jobs. Legacy
+    snapshots have no exclusion and retain the original conservative behavior.
+    """
+    return s["public_candidates"] - s.get("held_geo", 0) + s["gap_staged"]
 
 def read_snapshot(connect, *, sha, enabled):
     def hold():
@@ -62,13 +73,28 @@ def read_snapshot(connect, *, sha, enabled):
               FROM recent WHERE left(question,14)='[HDVIA_GAP_V1|'""").fetchone()
         candidates = c.execute("""WITH recent AS MATERIALIZED (
                 SELECT status, job_id, payload_json FROM public.knowledge_candidates ORDER BY id DESC LIMIT 128
+            ), parsed AS MATERIALIZED (
+                SELECT status, payload_json IS JSON OBJECT WITH UNIQUE KEYS AS unique_keys,
+                    CASE WHEN payload_json IS JSON OBJECT
+                    THEN payload_json::jsonb END AS p
+                FROM recent WHERE job_id IS NULL
             ) SELECT count(*) FILTER (WHERE status='CANDIDATE') AS public_candidates,
-                     count(*) FILTER (WHERE status='APPROVED') AS approved_candidates
-              FROM recent WHERE job_id IS NULL AND
-                (CASE WHEN payload_json IS JSON OBJECT THEN payload_json::jsonb->>'origin'
-                      ELSE NULL END) IN ('national_practice', 'van_manual_review')""").fetchone()
+                     count(*) FILTER (WHERE status='APPROVED') AS approved_candidates,
+                     count(*) FILTER (WHERE status='CANDIDATE' AND unique_keys
+                       AND p @> '{"origin":"van_manual_review","review_only":true,
+                                "manual_review_required":true,"publication_authorized":false,
+                                "execution_authorized":false,"import_authorized":false,
+                                "verified":false,"rights_status":"PENDING_REVIEW",
+                                "publication_status":"REVIEW_REQUIRED"}'::jsonb
+                       AND ((p->>'intake_batch'='van-20261227-l05'
+                             AND p->>'candidate_id' ~ '^candidate:van:20261227:l05-[0-9]{6}$')
+                         OR (p->>'intake_batch'='van-20261227-l06'
+                             AND p->>'candidate_id' ~ '^candidate:van:20261227:l06-[0-9]{6}$'))
+                     ) AS held_geo
+              FROM parsed WHERE p->>'origin' IN ('national_practice', 'van_manual_review')""").fetchone()
         snapshot = {k: int(jobs[k]) for k in KEYS[:4]}
         snapshot.update({k: int(candidates[k]) for k in KEYS[4:]})
+        snapshot["held_geo"] = int(candidates["held_geo"])
         snapshot.update(db_ms=round((time.monotonic()-start)*1000, 2), sample_limit=SAMPLE)
         p = {"ok": True, "contract": CONTRACT, "sha": sha, "snapshot": snapshot}
         return p if enabled() and valid_snapshot(p, sha) else hold()
