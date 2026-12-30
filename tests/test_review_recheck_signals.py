@@ -66,3 +66,32 @@ class RecheckSignals(TestCase):
     def test_reject_conflicting_explicit_pin(self):
         with self.assertRaises(ValueError):
             self.index(dict(provenance=[_source("s")], original_pack_sha256="f"*64))
+
+    def test_fact_offsets_distinguish_context_and_snippets(self):
+        refs = [dict(_source("?item=2"),source_number=1),
+                dict(_source("?item=3"),source_number=2,read_scope="INDEX_SNIPPET_ONLY"),
+                dict(_source("?item=4"),source_number=3)]
+        item = dict(**HOLD, fact="PRIVATE", source_numbers=[2,1], other_context=[3])
+        pack = dict(provenance=refs, fact_checks=[item])
+        data = self.index(dict(provenance=[_source("?item=5")]), pack)
+        draft, = data["items"]
+        fact, = draft["recheck"]["fact_links"]
+        self.assertEqual(fact["support_at"], [3,2])
+        self.assertEqual(fact["context_at"], [4])
+        self.assertEqual(fact["reopen_at"], [3])
+        self.assertEqual(fact["index"], 0)
+        self.assertEqual(data["summary"]["fact_links"],1)
+        self.assertNotIn("PRIVATE",str(data))
+        self.assertNotIn("example.org",str(data))
+
+    def test_reject_bad_positions_and_promotion_in_fact(self):
+        refs = [dict(_source("?item=2"),source_number=1),dict(_source("?item=3"),source_number=2)]
+        for invalid in (dict(source_numbers=[0]),dict(source_numbers=[True]),dict(source_numbers=[1,1]),
+                        dict(source_numbers=[3]),dict(source_numbers=[]),dict(other_context=[1]),
+                        dict(publication_authorized=True),dict(verified=True),dict(score_credit=1),
+                        dict(direct_section_numbers=[2])):
+            fact = {**HOLD,"fact":"text","source_numbers":[1],"other_context":[],**invalid}
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                self.index(dict(provenance=refs,fact_checks=[fact]))
+        with self.assertRaises(ValueError):
+            self.index(dict(provenance=refs[::-1],fact_checks=[dict(**HOLD,fact="text",source_numbers=[1])]))

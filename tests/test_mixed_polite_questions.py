@@ -84,3 +84,19 @@ class MixedPoliteQuestions(TestCase):
         self.assertIsNone(self.ask(q,confirm=False))
         self.confirm.assert_called_once()
         self.assertIsNone(self.ask(q,reply={**self.response,"data_status":"PARTIAL"}))
+
+    def test_terminal_case_and_keyboard_spacing_preserve_identity(self):
+        for suffix in (" Ạ?", " NHỈ ?", " Vậy  ạ ?", " vậy  Ạ?", " VẬY Ạ?"):
+            q = self.stem + suffix
+            with self.subTest(q=q):
+                got = self.ask(q)
+                self.assertTrue(traceable(got, self.row))
+                self.assertEqual(got["query"], q)
+                self.native.assert_called_once_with(self.row["question"])
+                self.confirm.assert_called_once()
+        for suffix in (" A ?", " Vậy Á?", " Ạ? AI?", " Ạ ??", " vậy  Ạ Ạ?", " Vậy\nẠ?"):
+            self.assertFalse(traceable(self.ask(self.stem + suffix), self.row))
+            self.native.assert_not_called()
+        held = dict(self.row, question=self.stem+" vậy ạ?", publication_authorized=False)
+        self.assertIsNone(self.ask(self.stem+" VẬY  Ạ?", rows=[self.row,held]))
+        self.native.assert_not_called()

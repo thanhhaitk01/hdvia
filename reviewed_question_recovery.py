@@ -343,7 +343,7 @@ def _mixed_replay(query, row, answer, recognize, confirm, *, body=None,
 
 
 _FINAL_INTERROGATIVES = frozenset(("gì", "nào", "đâu", "ai", "sao", "nhiêu"))
-_POLITE_END = re.compile(r" (?:vậy ạ|ạ|nhỉ|vay a)\??$")
+_POLITE_END = re.compile(r" +(?:vậy +ạ|ạ|nhỉ|vay +a) *\??$", re.I)
 
 
 def _suffix_match(query, lookup, base, rows):

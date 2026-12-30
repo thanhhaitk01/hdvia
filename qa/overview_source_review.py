@@ -215,6 +215,44 @@ def _separate_review(file_id, index, row, ledger, slots):
                 different_target=row.get("requested_entity_id", key[0]) != key[0])
 
 
+def _fact_links(row, start, pointers):
+    """Bind one-based references to this recheck only, keeping context separate.
+
+    The first source pointer identifies the pack and row. The index identifies
+    a fact within that row. These positions are leads for manual review only.
+    """
+    facts = row.get("fact_checks", [])
+    _require(isinstance(facts, list))
+    if not facts:
+        return []
+    refs = row["provenance"]
+    for number, ref in enumerate(refs, 1):
+        _require(type(ref.get("source_number")) is int and ref["source_number"] == number)
+
+    def positions(values):
+        _require(isinstance(values, list) and all(type(v) is int and 1 <= v <= len(refs)
+                                                  for v in values) and len(set(values)) == len(values))
+        return [start + v - 1 for v in values]
+
+    links = []
+    for index, fact in enumerate(facts):
+        _held(fact, optional=True)
+        _require(isinstance(fact.get("fact"), str) and fact["fact"].strip()
+                 and type(fact.get("score_credit", 0)) is int and fact.get("score_credit", 0) == 0)
+        support = positions(fact.get("source_numbers"))
+        context = positions(fact.get("other_context", []))
+        _require(support and set(support).isdisjoint(context))
+        snippets = [i for i in support if pointers[i]["excerpt_only"]]
+        if "indexed_only_numbers" in fact:
+            _require(set(positions(fact["indexed_only_numbers"])) == set(snippets))
+        if "direct_section_numbers" in fact:
+            _require(set(positions(fact["direct_section_numbers"])) == set(support) - set(snippets))
+        reopen = [i for i in support if i in snippets or refs[i - start].get("requires_reopen")]
+        links.append(dict(index=index, row_at=start, support_at=support, context_at=context,
+                          reopen_at=reopen, requires_reopen=bool(reopen or fact.get("requires_reopen"))))
+    return links
+
+
 def _recheck_signals(pointers, packs):
     """Return positions in the item pointer list, never untrusted note text.
 
@@ -224,7 +262,7 @@ def _recheck_signals(pointers, packs):
     """
     known = {p["document_sha256"] for p in pointers if p["section"] != "existing_source_recheck"}
     seen, documents, reopen = set(), set(), set()
-    notes, attention = [], []
+    notes, attention, links = [], [], []
     for offset, p in enumerate(pointers):
         if p["section"] != "existing_source_recheck":
             continue
@@ -236,11 +274,12 @@ def _recheck_signals(pointers, packs):
             reopen.add(p["document_sha256"])
         if key not in seen:
             seen.add(key)
+            links.extend(_fact_links(row, offset, pointers))
             if row.get("notes") or row.get("review_notes"):
                 notes.append(offset)
             if row.get("attention"):
                 attention.append(offset)
-    return dict(records=len(seen), additional_documents=len(documents - known),
+    return dict(records=len(seen), fact_links=links, additional_documents=len(documents - known),
                 documents_to_reopen=len(reopen), notes_at=notes, attention_at=attention)
 
 
@@ -303,6 +342,9 @@ def review_index(rows, sha, packs):
     return dict(**_HOLD, private=True, split="development", target_sha=sha, separate_reviews=separate,
                 schema="hdvia-overview-review-index-v1", development_snapshot=gaps["development_snapshot"],
                 summary=dict(open_scopes=len(slots), drafts_linked=len(items),
+                             fact_links=sum(len(r["recheck"]["fact_links"]) for r in items),
+                             facts_to_reopen=sum(f["requires_reopen"] for r in items
+                                                 for f in r["recheck"]["fact_links"]),
                              drafts_rechecked=sum(bool(r["recheck"]["records"]) for r in items),
                              drafts_to_reopen=sum(bool(r["recheck"]["documents_to_reopen"]) for r in items),
                              drafts_with_recheck_notes=sum(bool(r["recheck"]["notes_at"]) for r in items),
