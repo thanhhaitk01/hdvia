@@ -82,6 +82,13 @@ def _same_scope(subject, draft, *, recheck=False):
     _require(not any(subject.get(k) for k in ("related_entity_id", "national_scope_id", "claim_slot")))
 
 
+def _document_digest(ref):
+    # Retain item selectors but never return raw URLs.
+    identity = _document_key(ref.get("url"))
+    _require(identity is not None)
+    return _hash(json.dumps(identity, separators=(",", ":")))
+
+
 def _pointer(pack, section, index, position, ref, draft):
     _same_scope(ref, draft)
     _held(ref, optional=True)
@@ -91,13 +98,9 @@ def _pointer(pack, section, index, position, ref, draft):
     _require(relation in ("UNSPECIFIED", "REVIEW_LEAD_ONLY", "CONTRARY"))
     day = date.fromisoformat(ref["accessed_at"])
     _require(day.isoformat() == ref["accessed_at"] and day <= date.today())
-    # Registry locators intentionally strip query strings. Use the document
-    # identity instead, retaining item selectors but never returning raw URLs.
-    identity = _document_key(ref.get("url"))
-    _require(identity is not None)
     return dict(pack_sha256=pack, section=section, index=index, source_index=position,
                 contrary=relation == "CONTRARY",
-                document_sha256=_hash(json.dumps(identity, separators=(",", ":"))),
+                document_sha256=_document_digest(ref),
                 excerpt_only=ref.get("read_scope") in ("INDEXED_EXCERPT_ONLY", "INDEX_SNIPPET_ONLY"))
 
 
@@ -299,18 +302,38 @@ def _supplement_flags(inputs, entries):
     return flags
 
 
+def _failed_reads(row, draft):
+    """Failed attempts can flag an existing document but cannot supply evidence."""
+    attempts = row.get("failed_reopens", [])
+    _require(isinstance(attempts, list))
+    for attempt in attempts:
+        _held(attempt)
+        _same_scope(attempt, draft, recheck=True)
+        _require(attempt.get("outcome") == "FULL_TEXT_UNAVAILABLE"
+                 and attempt.get("requires_reopen", True) is True)
+        timestamp = attempt.get("attempted_at")
+        _require(isinstance(timestamp, str))
+        day = date.fromisoformat(timestamp)
+        _require(day.isoformat() == timestamp and day <= date.today())
+        yield _document_digest(attempt)
+
+
 def _source_alerts(pointers, links, inputs, flags):
     """Keep every locator and its role even when the document repeats.
 
     Compare only within this draft. Shared document keys indicate possible
     reuse. Different document keys do not establish source independence.
     """
-    documents = {}
+    documents, failed = {}, set()
+    origin = pointers[0]
+    draft = inputs[origin["pack_sha256"]]["proposals"][origin["index"]]
     limited, reopen = [], []
     contrary = {i for link in links for i in link["contrary_at"]}
     for offset, pointer in enumerate(pointers):
         documents.setdefault(pointer["document_sha256"], []).append(offset)
         row = inputs[pointer["pack_sha256"]][pointer["section"]][pointer["index"]]
+        if pointer["section"] == "existing_source_recheck" and pointer["source_index"] == 0:
+            failed.update(_failed_reads(row, draft))
         ref = row if pointer["source_index"] is None else row["provenance"][pointer["source_index"]]
         if pointer["excerpt_only"] or ref.get("requires_reopen"):
             reopen.append(offset)
@@ -318,8 +341,11 @@ def _source_alerts(pointers, links, inputs, flags):
             limited.append(offset)
         if pointer["contrary"]:
             contrary.add(offset)
+    # All rechecks have been indexed, even when pack order differs from read order.
+    _require(failed.issubset(documents))
+    failed_at = sorted(i for key in failed for i in documents[key])
     return dict(contrary_at=sorted(contrary), review_flags=flags, supplement_limits_at=limited,
-                reopen_at=reopen,
+                failed_reopen_at=failed_at, reopen_at=sorted(set(reopen).union(failed_at)),
                 same_document_at=[group for group in documents.values() if len(group) > 1])
 
 

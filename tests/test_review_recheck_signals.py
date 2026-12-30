@@ -294,3 +294,43 @@ class RecheckSignals(TestCase):
                     dict(fact="PRIVATE", source_numbers=[1], requires_reopen=bad)]))
             with self.subTest(where="source", bad=bad), self.assertRaises(ValueError):
                 self.index(dict(provenance=[dict(ref, requires_reopen=bad)]))
+
+    def failure(self, **changes):
+        return {**HOLD, "url":_source("?item=1")["url"], "attempted_at":"2020-01-01",
+                "outcome":"FULL_TEXT_UNAVAILABLE", "score_credit":0, **changes}
+
+    def test_failed_read_points_back_without_new_evidence_or_credit(self):
+        failed = self.failure(url=_source("?item=1&utm_source=sample#part")["url"])
+        row = dict(provenance=[_source("?item=2")], failed_reopens=[failed, failed])
+        later = dict(provenance=[_source("?item=1")])
+        data = self.index(row, later)
+        item, = data["items"]
+        self.assertEqual(item["source_alerts"]["failed_reopen_at"], [0, 2])
+        self.assertEqual(item["source_alerts"]["reopen_at"], [0, 2])
+        self.assertEqual(data["summary"]["drafts_to_reopen"], 1)
+        self.assertEqual(data["summary"]["pointers"], 3)
+        self.assertEqual(item["recheck"]["additional_documents"], 1)
+        self.assertEqual(item["recheck"]["documents_to_reopen"], 0)
+        self.assertNotIn("example.org", str(data))
+        self.assertFalse(item["publication_authorized"])
+
+    def test_failed_reopen_can_link_an_earlier_check_without_an_original_match(self):
+        first = dict(provenance=[dict(_source("?item=2"), requires_reopen=True)])
+        second = dict(provenance=[_source("?item=3")],
+                      failed_reopens=[self.failure(url=_source("?item=2")["url"])])
+        item, = self.index(first, second)["items"]
+        self.assertEqual(item["source_alerts"]["failed_reopen_at"], [1])
+        self.assertEqual(item["source_alerts"]["reopen_at"], [1])
+
+    def test_failed_reopen_requires_a_matching_document_scope_date_and_hold(self):
+        for change in (dict(url=_source("?item=9")["url"]), dict(url=None),
+                       dict(outcome="SUCCESS"), dict(attempted_at="2999-12-31"),
+                       dict(attempted_at="invalid"), dict(attempted_at=None),
+                       dict(requires_reopen=False), dict(entity_id="dst:other"),
+                       dict(topic_id="topic:26"), dict(domain="FOOD"), dict(approved=True),
+                       dict(score_credit=True), dict(publication_authorized=True)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.index(dict(provenance=[_source("?item=2")], failed_reopens=[self.failure(**change)]))
+        for bad in (None, {}, [None]):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.index(dict(provenance=[_source("?item=2")], failed_reopens=bad))
