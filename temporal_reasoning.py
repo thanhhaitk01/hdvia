@@ -16,11 +16,18 @@ _TYPES = ("bảo tàng", "nhà thờ", "nhà hát", "cầu", "đền", "chùa", 
           "văn thánh miếu", "công trình", "dinh", "tháp", "nhà cổ")
 _SITE = rf"(?P<site>(?:{'|'.join(_TYPES)}) [^.;!?]+?)"
 _PLAIN_SITE = rf"(?P<site>(?:{'|'.join(normalize(s, fold=True) for s in _TYPES)}) [a-z ]+?)"
-_PLAIN_PAIR = re.compile(_PLAIN_SITE + r" (?:duoc )?khoi cong va khanh thanh (?:vao )?(?:nhung )?nam nao")
+# A shared final year question and a year question on each verb request
+# the same two events. Keep the title, conjunction and second verb explicit.
+_PAIR = (r" (?:được )?khởi công(?: xây dựng)?(?: (?:vào )?năm nào)?"
+         r" và khánh thành (?:vào )?(?:những )?năm nào")
+_PLAIN_PAIR = re.compile(_PLAIN_SITE +
+                         r" (?:duoc )?khoi cong(?: xay dung)?(?: (?:vao )?nam nao)?"
+                         r" va khanh thanh (?:vao )?(?:nhung )?nam nao")
+_PAIR_MODIFIER = re.compile(r"\b(?:có thể|sẽ|đã|khởi công|khánh thành|năm nào)$")
 _YEAR = r"[1-9][0-9]{3}"
 _ROUTES = (
     ("MILESTONES", rf"vì sao lịch sử {_SITE} có cả mốc (?P<y1>{_YEAR}) lẫn (?P<y2>{_YEAR})"),
-    ("MILESTONES", rf"{_SITE} (?:được )?khởi công và khánh thành (?:vào )?(?:những )?năm nào"),
+    ("MILESTONES", _SITE + _PAIR),
     ("DIFFERENCE", rf"từ năm khởi công đến năm khánh thành {_SITE} cách nhau bao nhiêu năm"),
     ("EXPANSION_REASON", rf"vì sao {_SITE} được mở rộng vào giữa thập niên (?P<decade>{_YEAR})"),
 )
@@ -59,6 +66,8 @@ def temporal_plan(query, recognize):
     else:
         return None
     site=match["site"]
+    if kind == "MILESTONES" and not match.groupdict().get("y1") and _PAIR_MODIFIER.search(site):
+        return None
     recognition=recognize(query)
     if (_BAD_SITE.search(site) or not re.fullmatch(r"[^\W\d_]+(?: [^\W\d_]+){1,17}",site)
             or recognition.get("purpose")!="LOOKUP" or recognition.get("ambiguities")
