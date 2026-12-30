@@ -87,3 +87,61 @@ class MuseumLocatorTests(TestCase):
         with patch.dict("os.environ", {"HDVIA_ANSWER_RECOVERY":"0"}):
             self.assertIsNone(self.lookup())
             self.native.assert_not_called()
+
+    def direct(self, row, recognition=None, title=None):
+        from answer_recovery import reviewed_subject
+        with patch.dict("os.environ", {"HDVIA_AUTOMATION_STOP":"0"}):
+            return reviewed_subject(title or self.row["question"], recognition or self.rec, lambda: [row])
+
+    def test_both_routes_require_the_whole_museum_title_or_joint_landmark(self):
+        for value in ("Bảo tàng Huế Đông trưng bày gốm.",
+                      "Bảo tàng Huế - Đông trưng bày gốm.",
+                      "Bảo tàng Huế đông trưng bày gốm.",
+                      "Bảo tàng Hoa Mai ở Huế trưng bày gốm.",
+                      "Bảo tàng cạnh di tích nhà in Huế trưng bày gốm.",
+                      "Bảo tàng Huế không phải là Bảo tàng Huế Đông."):
+            for unknown in ([], ["bảo tàng"]):
+                rec = {**self.rec,"unresolved_specific":unknown}
+                row = {**self.row, "value":value}
+                with self.subTest(value=value, unknown=unknown, path="direct"):
+                    self.assertIsNone(self.direct(row, rec))
+                with self.subTest(value=value, unknown=unknown, path="plain"):
+                    self.assertIsNone(self.lookup(rows=[row], recognition=rec, result={**UNKNOWN, **reviewed_answer(row)}))
+                    self.native.assert_not_called()
+
+    def test_direct_museum_validates_provenance_and_location(self):
+        self.assertTrue(traceable(self.direct(self.row), self.row))
+        self.assertTrue(traceable(self.direct(self.row, title="Kể về Bảo tàng Huế tại Huế?"), self.row))
+        citations = [self.row["provenance"][0], {**self.row["provenance"][1],
+                     "locator":"Khu di tích nhà in và bảo tàng thành phố Huế"}]
+        for row in ({**self.row, "provenance":citations}, {**self.row, "conflict_count":1},
+                    {**self.row, "scope":""}, {**self.row, "rights_status":"HOLD"}):
+            self.assertIsNone(self.direct(row))
+        for changes in ({"unresolved_geographic_mentions":["other"]},
+                        {"entities":[{**self.subject,"admin_code":""}]}):
+            self.assertIsNone(self.direct(self.row, {**self.rec, **changes}))
+
+    def test_explicit_full_title_still_works_in_both_spellings(self):
+        row = {**self.row, "value":"Bảo tàng Huế trưng bày trang phục truyền thống."}
+        self.assertTrue(traceable(self.direct(row), row))
+        self.assertTrue(traceable(self.lookup(rows=[row], result={**UNKNOWN, **reviewed_answer(row)}), row))
+
+    def test_curated_metadata_does_not_turn_a_prefix_into_the_site(self):
+        rec = {**self.rec, "unresolved_specific":[]}
+        row = record(self.row["question"], "Bảo tàng Huế Đông trưng bày gốm.", "Bảo tàng Huế")
+        self.assertIsNone(self.direct(row, rec))
+        for query in (row["question"], self.query, "Giới thiệu về Bao tang Huế o Huế?"):
+            with self.subTest(query=query):
+                result = self.lookup(rows=[row], query=query, recognition=rec,
+                                     result={**UNKNOWN, **reviewed_answer(row)})
+                self.assertFalse(traceable(result, row))
+                self.native.assert_not_called()
+
+    def test_legacy_locality_never_substitutes_a_different_code(self):
+        rec = {**self.rec, "unresolved_specific":[]}
+        wrong = {**rec, "entities":[{**self.subject,"admin_code":"47"}]}
+        native = Mock(return_value={**UNKNOWN, **reviewed_answer(self.row)})
+        result = recover(self.query, UNKNOWN, [self.row], native, active=True,
+                         recognize=lambda text: rec if text == self.query else wrong, confirm=Mock(return_value=True))
+        self.assertIsNone(result)
+        native.assert_not_called()

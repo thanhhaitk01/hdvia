@@ -13,6 +13,7 @@ import re
 import unicodedata
 from knowledge_claims import has_public_evidence, validate_ledger_record
 from knowledge_recognition import normalize
+from reviewed_static_fields import museum_intro, museum_evidence
 from learning_recheck import reviewed_answer, traceable
 from answer_requirements import requested_details, unsupported_details
 from reviewed_question_support import (additional_domain, consistent_citations, contextual_subject,
@@ -96,6 +97,8 @@ def _same_subject(recognition, row):
 
 def _supported_subject(question, row, recognize):
     recognition = recognize(question)
+    if museum_intro(row) and not museum_evidence(row, recognition):
+        return False
     return _same_subject(recognition, row) or contextual_subject(recognition, row, recognize)
 
 
@@ -122,6 +125,8 @@ def _retry_plain(query, base, row, answer, recognize, confirm):
     if not consistent_citations(row) or not (retryable_details(query, base) or specific):
         return None
     legacy = legacy_site_scope(query, row, recognize)
+    if museum_intro(row) and not museum_evidence(row, recognize(query), recognize(row["question"])):
+        return None
     if legacy and os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1":
         return None
     if not legacy and (not _supported_subject(query, row, recognize)
@@ -219,6 +224,8 @@ def _mixed_replay(query, row, answer, recognize, confirm):
         return [(x.get("entity_id"), x.get("name"), x.get("admin_code")) for x in rec.get("entities", ())]
     typed, stored = recognize(query), recognize(row["question"])
     if not typed.get("entities") or roles(typed) != roles(stored):
+        return None
+    if museum_intro(row) and not museum_evidence(row, typed, stored):
         return None
     for rec in (typed, stored):
         if not (_same_subject(rec, row) or contextual_subject(rec, row, recognize)):

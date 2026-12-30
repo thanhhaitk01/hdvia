@@ -278,6 +278,31 @@ def _museum_by_landmark(row, site, plain, explicit):
         for item in citations))
 
 
+def museum_intro(row):
+    """A museum with the same title as its parent locality needs site evidence."""
+    if row.get("topic_id") != "topic:18":
+        return False
+    name = normalize(row.get("entity"))
+    return (bool(name)
+            and normalize(row.get("question")) in {
+                f"giới thiệu về bảo tàng {name} ở {name}",
+                f"giới thiệu về bảo tàng {name} tại {name}"})
+
+
+def museum_evidence(row, recognition, canonical=None):
+    """Do not infer a museum from the parent locality alone, even for a direct title."""
+    from reviewed_question_support import consistent_citations, scoped_record
+    if (row.get("domain") != "CULTURE" or row.get("conflicts") or row.get("conflict_count")
+            or not consistent_citations(row)
+            or (any(key in row for key in ("scope", "curator_approved_for_publication",
+                                          "identity_resolution_status", "rights_status"))
+                and not scoped_record(row))):
+        return False
+    name = row["entity"]
+    return _site_readings(row, "Bảo tàng " + name, recognition,
+                          recognition if canonical is None else canonical)
+
+
 def legacy_site_scope(query, row, recognize):
     """Require identical geographic roles before replaying a historical site FAQ.
 
@@ -294,13 +319,19 @@ def legacy_site_scope(query, row, recognize):
     asked = re.fullmatch(r"Giới thiệu về ([^,;.!?]+) ở " + re.escape(name) + r"\??", canonical)
     if not asked or not _contains(row["value"], name):
         return False
-    plain, explicit = recognize(query), recognize(canonical)
+    return _site_readings(row, asked[1], recognize(query), recognize(canonical))
+
+
+def _site_readings(row, site, plain, explicit):
+    name = row["entity"]
+
     def subjects(rec):
         if (rec.get("purpose") != "LOOKUP" or rec.get("ambiguities")
                 or rec.get("unresolved_geographic_mentions")):
             return []
         entities = rec.get("entities") or []
-        if any(not e.get("is_geographic") or not e.get("admin_code")
+        if any(not e.get("is_geographic") or not e.get("admin_code") or not e.get("entity_id")
+               or not e.get("name")
                or e.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION" for e in entities):
             return []
         return [(e["entity_id"], e["name"], e["admin_code"]) for e in entities]
@@ -308,7 +339,6 @@ def legacy_site_scope(query, row, recognize):
     if (not roles or subjects(plain) != roles or roles[-1][:2] != (row["entity_id"], name)
             or len(roles) > 2):
         return False
-    site = asked[1]
     if site == "làng nghề":
         permitted = {"lang"}
         valid = (row["topic_id"] == "topic:25" and len(roles) == 1
@@ -318,8 +348,16 @@ def legacy_site_scope(query, row, recognize):
         valid = (_contains(row["value"], site)
                  and (len(roles) == 2 and roles[0][1] == site and roles[0][2] == roles[1][2]
                       or len(roles) == 1 and site == "Bảo tàng " + name))
-        if not valid and len(roles) == 1:
-            valid = _museum_by_landmark(row, site, plain, explicit)
+        if site == "Bảo tàng " + name:
+            # A space after the locality is not a title boundary. Require a
+            # predicate about this museum or the exact joint landmark record.
+            text = unicodedata.normalize("NFC", row["value"])
+            named = re.match(re.escape(site) + r" (?:trưng bày|lưu giữ|giới thiệu|là nơi|tọa lạc|nằm ở|nằm tại) ", text)
+            if len(re.findall(r"\bbảo tàng\b", text, re.I)) != 1:
+                return False
+            valid = bool(valid and named)
+            if not valid and len(roles) == 1:
+                valid = _museum_by_landmark(row, site, plain, explicit)
     return bool(valid and all(
         normalize(tag, fold=True) in permitted
         for rec in (plain, explicit) for tag in rec.get("unresolved_specific", ())))
