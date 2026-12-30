@@ -34,7 +34,7 @@ _NOTES = (
               "Bà con tạ ơn thần lúa và thần đất đã phù hộ cho mùa màng bội thu.",
               "Bộ Văn hóa, Thể thao và Du lịch", "https://bvhttdl.gov.vn/dak-lak-bao-ton-va-phat-huy-gia-tri-le-hoi-truyen-thong-cua-dan-toc-e-de-20251115161717823.htm"),
     FieldNote("hue.citadel-bank", "DESTINATION", "Kinh thành Huế",
-              ("kinh thanh hue", "song huong", "bo nao|ben nao|phia nao|bo bac|bo nam|phia bac|phia nam|ben bo|bo song"),
+              ("kinh thanh hue", "song huong", "bo nao|ben nao|phia nao|bo bac|bo nam|phia bac|phia nam"),
               "kinh thanh hue nam ben bo song huong bac phia thuoc ban do hay vi tri nao",
               "Kinh thành Huế nằm ở bờ bắc sông Hương.",
               "Cơ sở dữ liệu ngành Du lịch", "https://csdl.vietnamtourism.gov.vn/dest/?item=84"),
@@ -56,6 +56,8 @@ _FRAME = frozenset(("mot vi khach dang xem ban do va hoi nghi thay nghe noi rang
 _INDEX = tuple((note, tuple(re.compile(r"\b(?:" + a + r")\b") for a in note.anchors),
                 _FRAME.union(note.vocabulary.split())) for note in _NOTES)
 _DATE = re.compile(r"\b0?6 (?:thang )?12 (?:nam )?1953\b")
+_TIME_REQUEST = re.compile(r"\b(?:nam (?:nao|may|bao nhieu)|khi nao|luc nao|thoi diem|bao gio)\b")
+_REASON_REQUEST = re.compile(r"\b(?:sao|ly do|nguyen nhan|vi dau|de lam gi)\b")
 
 
 def field_reference_answer(query):
@@ -64,9 +66,19 @@ def field_reference_answer(query):
     raw = unicodedata.normalize("NFC", query).casefold()
     if re.search(r"\b(?:vé|ảnh|giá|bão|lũ|giờ|đường|sóng)\b|https?://", raw):
         return None
+    # Keep the explicit clock meaning before diacritic folding maps it to Đông Hồ.
+    if re.search(r"\bđồng[\W_]+hồ\b", raw):
+        return None
     q = " ".join(re.findall(r"\w+", fold(raw)))
     for note, required, vocabulary in _INDEX:
         if not all(pattern.search(q) for pattern in required):
+            continue
+        # A named river bank may be the premise of a question. Neither
+        # the location nor the paper recipe establishes an origin date.
+        # Leave the whole request to normal routing if a facet is missing.
+        if note.key in {"hue.citadel-bank", "dong-ho.paper"} and _TIME_REQUEST.search(q):
+            continue
+        if note.key == "hue.citadel-bank" and _REASON_REQUEST.search(q):
             continue
         words = _DATE.sub("", q, count=1) if note.key == "tin-keo.decision" else q
         if set(words.split()) - vocabulary:

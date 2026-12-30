@@ -48,6 +48,39 @@ class FieldReferences(unittest.TestCase):
             with self.subTest(q=q):
                 self.assertIn(case[2], field_reference_answer(q)["answer"])
 
+    def test_location_note_does_not_answer_year_or_reason(self):
+        for q in ("Kinh thành Huế nằm bên bờ sông Hương từ năm nào?",
+                  "Kinh thành Huế nằm ở bờ bắc sông Hương từ năm nào?",
+                  "Từ năm nào Kinh thành Huế nằm bên bờ sông Hương?",
+                  "Vì sao Kinh thành Huế nằm ở bờ bắc sông Hương?",
+                  "Tại sao Kinh thành Huế nằm bên bờ bắc sông Hương?",
+                  "Vi sao Kinh thanh Hue o bo bac song Huong?",
+                  "Kinh thanh Hue nam o bo bac song Huong tu nam nao?",
+                  "Kinh thành Huế nằm bên bờ sông Hương"):
+            with self.subTest(q=q):
+                self.assertIsNone(field_reference_answer(q))
+        for q in ("Kinh thành Huế nằm bên bờ nào của sông Hương?",
+                  "Kinh thanh Hue nam o bo bac hay bo nam song Huong?"):
+            self.assertIn("bờ bắc", field_reference_answer(q)["answer"])
+
+    def test_time_and_second_facet_stay_on_normal_route(self):
+        for q in ("Tranh Đông Hồ làm bằng chất liệu gì và có từ khi nào?",
+                  "Giấy điệp Đông Hồ làm bằng chất liệu gì và có từ khi nào?",
+                  "Kinh thành Huế nằm ở bờ nào sông Hương và có từ năm nào?",
+                  "Tranh Đông Hồ có từ khi nào và làm bằng vật liệu gì?",
+                  "Vì sao Kinh thành Huế ở bờ bắc sông Hương và từ năm nào?"):
+            with self.subTest(q=q):
+                self.assertIsNone(field_reference_answer(q))
+
+    def test_clock_is_not_the_dong_ho_printmaking_village(self):
+        for q in ("Tranh đồng hồ làm bằng chất liệu gì?", "Tranh đồng hồ có chất liệu gì?",
+                  "Tranh đồng hồ làm bằng vật liệu gì?", "Tranh ĐỒNG-HỒ có chất liệu gì?"):
+            for form in ("NFC", "NFD"):
+                with self.subTest(q=q, form=form):
+                    self.assertIsNone(field_reference_answer(unicodedata.normalize(form, q)))
+        for q in ("Vì sao giấy điệp Đông Hồ óng ánh?", "Tranh Dong Ho lam bang chat lieu gi?"):
+            self.assertIn("vỏ sò điệp", field_reference_answer(q)["answer"])
+
     def test_distinct_facets_and_compound_queries_stay_on_normal_route(self):
         for q in ("Quan họ Bắc Ninh có nguồn gốc thế nào?", "Tranh Đông Hồ có từ khi nào?",
                   "Kinh thành Huế ở bờ nào sông Hương và giá vé hôm nay?",

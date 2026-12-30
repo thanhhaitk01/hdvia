@@ -16,7 +16,28 @@ DAY = re.compile(r"(?im)^" + DAY_PREFIX + ORDINAL_DAY_NUMBER + DAY_SUFFIX)
 DAY_MARKER = re.compile(r"(?i)(?:^|[\n;|,:])" + DAY_PREFIX + ORDINAL_DAY_NUMBER + DAY_SUFFIX)
 DURATION = re.compile(r"\b(?P<days>\d{1,3})[ \t]*(?:ngày\b(?:[ \t]*\d{1,3}[ \t]*đêm\b)?|days?\b(?:[ \t]*\d{1,3}[ \t]*nights?\b)?|n[ \t]*\d{1,3}[ \t]*đ\b)", re.I)
 TOUR_REQUEST = re.compile(r"^(?:(?:hãy|vui lòng|xin)\s+)?(?:(?:lập|tạo|gợi ý|thiết kế|lên|xây dựng)\s+|cho\s+(?:anh|chị|tôi|em|mình|bạn)\s+)(?:lịch trình|hành trình|tour)\b", re.I)
-TOUR_REVIEW = re.compile(r"^(?:(?:hãy|vui lòng)\s+)?(?:phân tích|đánh giá|kiểm tra)\s+(?:lịch trình|hành trình|tour)\b", re.I)
+TOUR_REVIEW = re.compile(
+    r"^(?:(?:hãy|vui lòng|xin|tôi muốn|mình muốn)\s+)?(?:(?:cho|giúp)\s+(?:anh|chị|tôi|em|mình|bạn)\s+)?"
+    r"(?:phân tích|đánh giá|kiểm tra)\s+(?:(?:giúp|cho)\s+(?:anh|chị|tôi|em|mình|bạn)\s+)?"
+    r"(?:về\s+)?(?:lịch trình|hành trình|tour)\b", re.I)
+_TOUR_LABEL = re.compile(r"^(?:tour|lịch trình|hành trình)\b", re.I)
+_DEPARTURE_TAIL = re.compile(
+    r"\b(?:khởi hành|xuất phát|bắt đầu|ngày đi)\s+(?:(?:từ|vào)\s+)?"
+    r"(?:ngày mai|mai|hôm nay|(?:ngày\s+)?(?:\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{4}-\d{2}-\d{2}))"
+    r"(?:\s+(?:nhé|nha|giúp tôi|ạ))?[.!?]*\s*$", re.I)
+
+
+def route_prefix(line):
+    """Return the match on the original text so stop positions remain exact."""
+    return TOUR_REQUEST.match(line) or TOUR_REVIEW.match(line) or _TOUR_LABEL.match(line)
+
+
+def route_end(line):
+    """Keep a trailing departure separate from stops, including duration-first briefs."""
+    tail = _DEPARTURE_TAIL.search(line)
+    return len(line[:tail.start()].rstrip(" ,;")) if tail else len(line)
+
+
 ROUTE_SEPARATOR = re.compile(r"\s*(?:→|->|>)\s*|[ \t]+[-–—][ \t]+")
 CLOCK = r"([01]?\d|2[0-3])[:h]([0-5]\d)"
 SLOT = re.compile(r"^\s*" + CLOCK + r"(?:\s*[-–—]\s*" + CLOCK + r")?\s*(?:trở đi)?\s*(?:\([^)\n]{1,120}\))?\s*[:：]\s*", re.I)
@@ -136,16 +157,31 @@ def supplied_tour(raw):
 def explicit_tour_request(text):
     """Recognize direct creation and self-contained layouts before chat follow-up."""
     text = (text or "").strip()
-    duration = DURATION.search(text)
-    tail_is_duration = duration and not text[duration.end():].strip(" .!")
-    # A range of forecast/comparison days is not an instruction to create a trip.
-    non_tour_lead = re.match(r"^(?:thời tiết|thoi tiet|dự báo|du bao|so sánh|so sanh|khoảng cách|khoang cach)\b", text, re.I)
-    compact_route = tail_is_duration and not non_tour_lead and (
-        ROUTE_SEPARATOR.search(text) or re.fullmatch(r"[^,:;?]+(?:,\s*[^,:;?]+)+", text[:duration.start()].strip())
-    )
+    if TOUR_REQUEST.match(text):
+        return True
+    end = route_end(text)
+    prefix = route_prefix(text)
+    route = text[prefix.end() if prefix else 0:end].strip(" :")
+    duration = DURATION.search(route)
+    compact_route = False
+    if duration and int(duration["days"]) > 0:
+        before = route[:duration.start()].strip(" ,:")
+        after = route[duration.end():].strip(" .!?,:")
+        # Do not treat a forecast window, cost or a follow-up as a new itinerary.
+        stops = before if not after else (after if prefix and not before else "")
+        non_tour = re.search(r"\b(?:thời tiết|thoi tiet|dự báo|du bao|so sánh|so sanh|khoảng cách|khoang cach|"
+                             r"(?:tour|lịch trình|hành trình|lịch)\s+(?:này|cũ|trên|đã lưu)|giá vé|(?<!đánh )giá tour|"
+                             r"(?:xem|tham khảo|hỏi|báo) giá|chi phí|bao nhiêu|bao xa|có nên|đổi ngày|đã đặt|"
+                             r"ảnh|hình ảnh|bản tin|lịch sử|thuyết minh|cảnh báo|rủi ro|dự tính tiền)\b", text, re.I)
+        if stops and not non_tour and "\n" not in stops and not re.match(r"^(?:giá|vé|mưa|bão|ảnh|tin tức)\b", text, re.I):
+            parts = ROUTE_SEPARATOR.split(stops) if ROUTE_SEPARATOR.search(stops) else stops.split(",")
+            compact_route = len(parts) > 1 and all(re.search(r"[^\W\d_]", part) for part in parts)
+            if not compact_route and len(parts) == 1 and prefix and end < len(text):
+                # A one-stop review needs a concrete departure and a named destination.
+                from coverage_registry import RECOGNIZED_PLACES, _norm
+                compact_route = _norm(stops) in RECOGNIZED_PLACES
     return bool(
-        TOUR_REQUEST.match(text)
-        or len({int(m[1]) for m in DAY_MARKER.finditer(normalize_tour_layout(text))}) >= 2
+        len({int(m[1]) for m in DAY_MARKER.finditer(normalize_tour_layout(text))}) >= 2
         or compact_route
     )
 
@@ -1200,6 +1236,11 @@ def proposal_schedule_text(result):
     if not selected:
         return ""
     lines = ["Lịch đề xuất theo thứ tự thực hiện, thời lượng dùng để lập kế hoạch."]
+    try:
+        start = date.fromisoformat(result.get("start_date"))
+    except (ValueError, TypeError):
+        start = None
+    impacts = {row["day"]: row for row in result.get("weather_impact") or [] if row.get("day")}
     for day in selected.get("daily_plan", []):
         items = []
         for item in day.get("activities", []):
@@ -1224,8 +1265,20 @@ def proposal_schedule_text(result):
             details.append(f"{budget['planned_activity_minutes']} phút hoạt động dự kiến, tổng ngày chờ xác nhận")
         elif budget.get("fixed_window_minutes") is not None:
             details.append(f"{budget['fixed_window_minutes']} phút theo các khung giờ cố định trong lịch gốc")
-        suffix = f". {' · '.join(details)}" if details else ""
-        lines.append(f"• Ngày {day['day']} — " + (" → ".join(items) if items else "chưa có điểm để phân bổ hoạt động") + suffix + ".")
+        suffix = f". {' · '.join(details).capitalize()}" if details else ""
+        number = day["day"]
+        visit = start + timedelta(days=number - 1) if start and isinstance(number, int) and 1 <= number <= 14 and (date.max - start).days >= number - 1 else None
+        when = f" ({visit:%d/%m/%Y})" if visit else ""
+        lines.append(f"• Ngày {number}{when} — " + (" → ".join(items) if items else "chưa có điểm để phân bổ hoạt động") + suffix + ".")
+        # Do not present a forecast slot, an unrelated date or missing data as clearance.
+        impact = impacts.get(number) or {}
+        if visit and impact:
+            if impact.get("official_alerts"):
+                lines.append("  Cảnh báo chính thức — " + str(impact.get("action") or "Đối chiếu bản tin tại điểm."))
+            elif visit.isoformat() in (impact.get("forecast_dates") or []) and impact.get("action"):
+                lines.append("  Thời tiết — " + impact["action"])
+            else:
+                lines.append("  Chưa có dự báo đúng ngày. Cần kiểm tra lại trước khi đi.")
         if alternative := day.get("conditional_alternative"):
             lines.append(f"  Dự phòng — {alternative['label']}. {alternative['condition']}")
     return "\n".join(lines)

@@ -20,7 +20,7 @@ from weather_tour_analysis import (
 )
 from journey_risk_evidence import forecast_risk_evidence, transfer_endpoint_review
 from journey_operations import (
-    DAY_MARKER, DURATION, ROUTE_SEPARATOR, TOUR_REQUEST, events, explicit_source_stop_labels, modes,
+    DAY_MARKER, DURATION, ROUTE_SEPARATOR, route_prefix, route_end, events, explicit_source_stop_labels, modes,
     normalize_tour_layout, ordered_activity_places, visit_text, resolve_departure, _coord, valid_leg_geometry,
     review_schedule, scoped_tour_weather, source_schedule_budget, supplied_tour, guest_pace_review, guest_accessibility_review,
 )
@@ -404,7 +404,7 @@ class JourneyIntelligenceEngine:
         if _administrative_area(text):
             return []
         line=(text or "").split("\n",1)[0]
-        prefix=TOUR_REQUEST.match(line)
+        prefix=route_prefix(line)
         start=prefix.end() if prefix else 0
         if prefix:
             leading_duration=DURATION.match(line,len(line)-len(line[start:].lstrip()))
@@ -417,13 +417,13 @@ class JourneyIntelligenceEngine:
             if qualifier:
                 start+=qualifier.end()
         duration=DURATION.search(line,start)
-        end=duration.start() if duration else len(line)
+        end=duration.start() if duration else route_end(line)
         if re.match(r"(?:bay|xe|tàu|phà|di chuyển)\s+(?:từ|đi|đến)\b",line[start:end],re.I) or re.search(r"[:;?!]",line[start:end]):
             return []
         separator=ROUTE_SEPARATOR
         if duration and _administrative_area(line[start:end]):
             return [_administrative_area(line[start:end])]
-        if duration and not separator.search(line,start,end):
+        if (duration or (prefix and DURATION.search(line,0,start))) and not separator.search(line,start,end):
             separator=re.compile(r"[ \t]*,[ \t]*")
         bounds=[(m.start(),m.end()) for m in separator.finditer(line,start,end)]
         if not bounds:
@@ -1488,7 +1488,12 @@ class JourneyIntelligenceEngine:
             route_state="NOT_REQUESTED"
             if route_ready and len(route_points)>1:
                 coords=";".join(f'{p["lon"]},{p["lat"]}' for p in route_points)
-                live=OPEN_API_ADAPTER.route(coords)
+                try:
+                    live=OPEN_API_ADAPTER.route(coords)
+                except (OSError, TimeoutError, ValueError):
+                    live=None
+                if not isinstance(live, dict):
+                    live={"ok": False, "freshness": {"state": "ERROR"}}
                 route_state=str((live.get("freshness") or {}).get("state") or ("LIVE" if live.get("ok") else "ERROR")).upper()
                 route_provider_status[d["day"]]={
                     "state":route_state,
