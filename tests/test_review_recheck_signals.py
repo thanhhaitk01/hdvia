@@ -197,3 +197,46 @@ class RecheckSignals(TestCase):
         self.assertEqual(item["pointers"][1]["index"],0)
         self.assertEqual(item["distinct_documents"],3)
         self.assertNotIn("PRIVATE",str(data))
+
+    def draft_index(self, **changes):
+        updated = {**self.proposal,**changes}
+        return review_index(self.rows,SHA,[_bytes(dict(self.pack,proposals=[updated]))])
+
+    def test_original_note_and_comparison_are_not_new_sources(self):
+        data = self.draft_index(review_notes=["PRIVATE_A","PRIVATE_B"],review_route="RECHECK_CONFLICT",
+                                queued_comparisons=[dict(id="PRIVATE_ID",subject="PRIVATE_SUBJECT")])
+        entry, = data["items"]
+        alerts = entry["draft_alerts"]
+        self.assertEqual(alerts["note_indices"],[0,1])
+        self.assertEqual(alerts["comparison_indices"],[0])
+        self.assertEqual(alerts["route"],"RECHECK_CONFLICT")
+        self.assertEqual(entry["scope_action"],"RESEARCH_MISSING")
+        self.assertEqual(data["summary"]["pointers"],1)
+        self.assertEqual(data["summary"]["drafts_with_notes"],1)
+        self.assertNotIn("PRIVATE",str(data))
+
+    def test_audit_indices_are_local_to_original_sources(self):
+        refs = [_source("?item=1"),_source("?item=2"),_source("?item=3")]
+        audit = dict(**HOLD, insufficient_sources=[2], pairs=[dict(pair=[1,3],flag=True)])
+        data = self.draft_index(provenance=refs,source_overlap_audit=audit)
+        entry, = data["items"]
+        alerts = entry["draft_alerts"]
+        self.assertEqual(alerts["insufficient_at"],[1])
+        self.assertEqual(alerts["overlap_at"],[[0,2]])
+        self.assertEqual(data["summary"]["drafts_with_overlap"],1)
+        self.assertEqual(data["summary"]["drafts_with_short_excerpts"],1)
+        self.assertEqual(entry["distinct_documents"],3)
+        self.assertFalse(entry["publication_authorized"])
+
+    def test_invalid_draft_notes_or_overlap_indices_are_rejected(self):
+        refs = [_source("?item=1"),_source("?item=2")]
+        for changes in (dict(review_route="PUBLISH"),dict(review_notes="PRIVATE"),
+                        dict(review_notes=[None]),dict(queued_comparisons=["PRIVATE"]),
+                        dict(score_credit=1),dict(source_overlap_audit=dict(approved=True)),
+                        dict(source_overlap_audit=dict(insufficient_sources=[0],pairs=[]))):
+            with self.subTest(changes=changes),self.assertRaises(ValueError):
+                self.draft_index(**changes)
+        for pair in ([1,True],[1,1],[0,1],[1,3],[1,2,3]):
+            audit = dict(insufficient_sources=[],pairs=[dict(pair=pair,flag=True)])
+            with self.subTest(pair=pair),self.assertRaises(ValueError):
+                self.draft_index(provenance=refs,source_overlap_audit=audit)

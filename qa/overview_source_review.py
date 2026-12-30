@@ -219,6 +219,49 @@ def _separate_review(file_id, index, row, ledger, slots):
                 different_target=row.get("requested_entity_id", key[0]) != key[0])
 
 
+def _draft_alerts(row):
+    """Carry the original triage into the private index without exposing text.
+
+    Notes and queued comparison indices address the original proposal. Audit
+    positions refer only to its provenance, at the front of the pointer list.
+    A suggested route cannot override the scope derived from the ledger.
+    """
+    route = row.get("review_route", "UNSPECIFIED")
+    notes = row.get("review_notes", [])
+    comparisons = row.get("queued_comparisons", [])
+    _require(route in ("UNSPECIFIED", "CHECK_NEW_FACT", "CHECK_EXISTING_SCOPE",
+                       "SAME_QUESTION_HOLD", "RECHECK_CONFLICT")
+             and isinstance(notes, list) and all(isinstance(n, str) and n.strip() for n in notes)
+             and isinstance(comparisons, list) and type(row.get("score_credit", 0)) is int
+             and row.get("score_credit", 0) == 0)
+    for comparison in comparisons:
+        _held(comparison, optional=True)
+    alerts = dict(route=route, note_indices=list(range(len(notes))),
+                  comparison_indices=list(range(len(comparisons))),
+                  insufficient_at=[], overlap_at=[])
+    if "source_overlap_audit" not in row:
+        return alerts
+    audit = row["source_overlap_audit"]
+    _held(audit, optional=True)
+    short, pairs = audit.get("insufficient_sources"), audit.get("pairs")
+    count = len(row["provenance"])
+
+    def offsets(values):
+        _require(isinstance(values, list) and all(type(n) is int and 1 <= n <= count for n in values)
+                 and len(values) == len(set(values)))
+        return [n - 1 for n in values]
+
+    alerts["insufficient_at"] = offsets(short)
+    _require(isinstance(pairs, list))
+    for pair in pairs:
+        _held(pair, optional=True)
+        positions = offsets(pair.get("pair"))
+        _require(len(positions) == 2 and type(pair.get("flag")) is bool)
+        if pair["flag"]:
+            alerts["overlap_at"].append(positions)
+    return alerts
+
+
 def _supplement_flags(inputs, entries):
     """Resolve separate editorial cautions even if no new URLs were added.
 
@@ -359,7 +402,8 @@ def review_index(rows, sha, packs):
             job = _draft(row, key, slot, name)
             entries[key] = dict(**_HOLD, entity_id=key[0], topic_id=key[1],
                                 scope_action=slot["action"], draft_sha256=row["draft_sha256"],
-                                job_sha256=job, pointers=_sources(file_id, "proposals", i, row, row))
+                                job_sha256=job, pointers=_sources(file_id, "proposals", i, row, row),
+                                draft_alerts=_draft_alerts(row))
 
     ledger = {r["knowledge_id"]: r for r in _development(rows)}
     separate = []
@@ -405,6 +449,12 @@ def review_index(rows, sha, packs):
     return dict(**_HOLD, private=True, split="development", target_sha=sha, separate_reviews=separate,
                 schema="hdvia-overview-review-index-v1", development_snapshot=gaps["development_snapshot"],
                 summary=dict(open_scopes=len(slots), drafts_linked=len(items),
+                             drafts_with_notes=sum(bool(r["draft_alerts"]["note_indices"]) for r in items),
+                             drafts_with_comparisons=sum(bool(r["draft_alerts"]["comparison_indices"])
+                                                         for r in items),
+                             drafts_with_short_excerpts=sum(bool(r["draft_alerts"]["insufficient_at"])
+                                                            for r in items),
+                             drafts_with_overlap=sum(bool(r["draft_alerts"]["overlap_at"]) for r in items),
                              drafts_with_review_flags=len(flags),
                              review_flag_count=sum(map(len, flags.values())),
                              drafts_with_contrary_sources=sum(bool(r["source_alerts"]["contrary_at"])
