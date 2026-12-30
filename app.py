@@ -3520,6 +3520,11 @@ def weather_watch_refresh():
         if not require_csrf():
             return jsonify({"ok":False,"error":"Yêu cầu không hợp lệ."}),400
     body = request.get_json(silent=True)
+    if isinstance(body,dict) and "expected_sha" in body:
+        from release_identity import deployment_commit
+        actual=deployment_commit()
+        if not actual or body["expected_sha"]!=actual:
+            return jsonify({"ok":False,"status":"HOLD_VERSION_MISMATCH","count":0}),409
     try:
         limit = max(1, min(50, int(body.get("limit", 25) if body is not None else 25)))
     except (AttributeError, TypeError, ValueError, OverflowError):
@@ -4229,14 +4234,22 @@ def self_update_run():
     body=request.get_json(silent=True) or {}
     if not isinstance(body,dict):
         return jsonify({"ok":False,"error":"Dữ liệu không hợp lệ."}),400
+    if "expected_sha" in body:
+        from release_identity import deployment_commit
+        actual=deployment_commit()
+        if not actual or body["expected_sha"]!=actual:
+            return jsonify({"ok":False,"status":"HOLD_VERSION_MISMATCH","count":0}),409
     if body.get("probe_only") is True:
         return jsonify({"ok":True,"status":"AUTHENTICATED","auth_mode":"GITHUB_OIDC" if oidc_ok else "OPERATOR_TOKEN" if cron_ok else "ADMIN","count":0})
     def enabled():
         return os.environ.get("HDVIA_AUTOMATION_STOP") == "0"
 
-    if body.get("mode") in ("online_review", "adaptive_review"):
+    if body.get("mode") in ("online_review", "adaptive_review", "campaign_review"):
         adaptive = body.get("mode") == "adaptive_review"
-        if adaptive:
+        campaign = body.get("mode") == "campaign_review"
+        if campaign:
+            from online_training_campaign import review, hold, MAX_CASES, current_slot
+        elif adaptive:
             from online_adaptive_review import review, hold, MAX_CASES, current_slot
         else:
             from online_learning_review import review, hold, MAX_CASES
@@ -4271,7 +4284,7 @@ def self_update_run():
                     # a very short cooperative provider budget limits network work.
                     with provider_budget(0.05):
                         return conversation_engine.answer(question, allow_inline_research=False)
-                options = {"slot": current_slot()} if adaptive else {}
+                options = {"slot": current_slot()} if adaptive or campaign else {}
                 result = review(sha=sha, expected_sha=body.get("expected_sha"),
                                 approved_rows=rows, answer=answer, enabled=live_enabled, limit=limit,
                                 **options)
