@@ -180,6 +180,73 @@ def can_review(base, *, active):
     return eligible_misroute(base)
 
 
+def _mixed_question(query, base, rows):
+    """Locate a scoped question with some whole syllables typed plain.
+
+    Fold for lookup only. Retain every supplied mark, every separator and
+    the original word order. Even a held homograph prevents recovery.
+    """
+    if (not eligible_base(base) or base.get("scope_incomplete") or base.get("answer_scope_gaps")
+            or not isinstance(rows, (list, tuple)) or not 0 < len(rows) <= 1024
+            or not isinstance(query, str) or len(query) > 260):
+        return None
+    key = reviewed_question_key(query)
+    folded = _plain_key(query)
+    # Valid Vietnamese combining sequences have already composed under NFC.
+    # Reject stray marks that tokenization could otherwise silently discard.
+    if (key == folded or len(key.split()) < 4
+            or any(unicodedata.category(c).startswith("M") for c in key)
+            or unicodedata.normalize("NFC", query).lower()
+            != unicodedata.normalize("NFC", query).casefold()
+            or not re.fullmatch(r"""[a-z0-9 ,.'/()“”"–-]+""", folded)):
+        return None
+    row = _match(folded, rows, plain=True)
+    if not row or not scoped_record(row) or row["domain"] not in DIRECT_DOMAINS:
+        return None
+    canonical = reviewed_question_key(row["question"])
+    requested, original = (re.findall(r"[^\W_]+", s) for s in (key, canonical))
+    if (key == canonical or len(requested) != len(original)
+            or any(word != source and word != _plain_key(source)
+                   for word, source in zip(requested, original))):
+        return None
+
+    return row
+
+
+def _mixed_replay(query, row, answer, recognize, confirm):
+    """Keep the native answer and evidence. No retry on failure or selection of a second row."""
+    def roles(rec):
+        return [(x.get("entity_id"), x.get("name"), x.get("admin_code")) for x in rec.get("entities", ())]
+    typed, stored = recognize(query), recognize(row["question"])
+    if not typed.get("entities") or roles(typed) != roles(stored):
+        return None
+    for rec in (typed, stored):
+        if not (_same_subject(rec, row) or contextual_subject(rec, row, recognize)):
+            return None
+    result = answer(row["question"])
+    # The supplied answer callback is the native request handler, before
+    # ordinary exact FAQ recovery. Apply that same check to an empty result
+    # only. A partial, conflicted or different answer is never replaced.
+    direct = eligible_base(result)
+    if direct:
+        result = _curated_exact(row["question"], result, row, recognize, confirm)
+    if (not isinstance(result, dict) or result.get("ok") is not True
+            or result.get("scope_incomplete") or result.get("answer_scope_gaps")
+            or result.get("operational_evidence") or result.get("route_alternatives")
+            or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")
+            or not traceable(result, row) or len(result["knowledge_evidence"]) != 1
+            or unsupported_details(requested_details(query), result["knowledge_evidence"])):
+        return None
+    fact = result["knowledge_evidence"][0]
+    if (fact.get("claim_ids") != [row["knowledge_id"]]
+            or fact.get("claim_revisions") != [{"knowledge_id":row["knowledge_id"],"revision":row["revision"]}]
+            or (not direct and not confirm(row["entity_id"], row["topic_id"], fact))):
+        return None
+    return {**result, "query": query, "adaptive_route": {
+        "strategy": "REVIEWED_MIXED_SPELLING_RETRY", "previous_status": "UNKNOWN",
+        "jobs": 1, "additional_plans": 1, "new_identity_created": False}}
+
+
 def _rephrase(query, base, rows, answer, recognize, confirm):
     """Only unambiguous whole-question equivalents may enter a single native replay."""
     from reviewed_paraphrase import _frame
@@ -235,6 +302,9 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
             key = reviewed_question_key(query)
             if not any(reviewed_question_key(r.get("question")) == key
                        for r in rows if isinstance(r, dict)):
+                mixed = _mixed_question(query, base, rows)
+                if mixed:
+                    return _mixed_replay(query, mixed, answer, recognize, confirm)
                 equivalent = _rephrase(query, base, rows, answer, recognize, confirm)
                 if equivalent:
                     return equivalent

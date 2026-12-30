@@ -1426,9 +1426,16 @@ class JourneyIntelligenceEngine:
             weather_targets=[p for p in weather_targets if p["name"] in eligible_names]
         if weather_targets:
             with ThreadPoolExecutor(max_workers=min(4, len(weather_targets))) as pool:
-                futures=[submit_with_budget(pool,fetch_weather,p) for p in weather_targets]
+                futures = {submit_with_budget(pool, fetch_weather, p): p["name"] for p in weather_targets}
                 for fut in as_completed(futures):
-                    name,w,state=fut.result(); weather[name]=w; weather_provider_status[name]=state
+                    try:
+                        name, w, state = fut.result()
+                    except TimeoutError:
+                        # A queued task can exhaust the budget before fetch_weather runs.
+                        # Keep other stops and the reviewed alert check without retrying.
+                        name, w, state = futures[fut], self._fallback_weather(), "ERROR"
+                    weather[name] = w
+                    weather_provider_status[name] = state
         weather_for_visits = scoped_tour_weather(weather, days, start_date)
         if operations:
             weather=weather_for_visits
