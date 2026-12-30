@@ -579,7 +579,8 @@ class SourceResearchEngine:
             return {"ok": False, "error": str(exc)[:300]}
 
     @staticmethod
-    def _normalized_claim(source: str, data: Any, domain: str, *, fetched_at=None) -> str | None:
+    def _normalized_claim(source: str, data: Any, domain: str, *, fetched_at=None,
+                          legacy_snapshot=False) -> str | None:
         """Normalize only provider fields that directly answer the same claim."""
         import json
         if not isinstance(data, dict) or data.get("error"):
@@ -639,7 +640,11 @@ class SourceResearchEngine:
         if source == "osrm" and domain == "ROUTE":
             import math
             routes = data.get("routes")
-            if (data.get("code") != "Ok" or not isinstance(routes, list)
+            # Old offline snapshots retained only the successful outer
+            # envelope. They have no fetch time and cannot satisfy live QA.
+            code_ok = data.get("code") == "Ok" or (
+                legacy_snapshot and fetched_at is None and "code" not in data)
+            if (not code_ok or not isinstance(routes, list)
                     or not routes or not isinstance(routes[0], dict)):
                 return None
             route_data = routes[0]
@@ -664,7 +669,8 @@ class SourceResearchEngine:
         if (result.get("ok") is True and result.get("provider", source) == source
                 and result.get("status_code", 200) == 200 and not result.get("error")):
             claim_value = SourceResearchEngine._normalized_claim(
-                source, data, domain, fetched_at=result.get("fetched_at"))
+                source, data, domain, fetched_at=result.get("fetched_at"),
+                legacy_snapshot=set(result) == {"ok", "data"})
         confidence = 0.85 if claim_value is not None else (
             0.65 if source in {"wikipedia", "wikidata", "openstreetmap"} else 0.55
         )

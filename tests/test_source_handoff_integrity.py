@@ -129,6 +129,24 @@ class SourceHandoffIntegrityTests(unittest.TestCase):
                     route = {**data["routes"][0], field: value}
                     self.assertIsNone(normalize("osrm", {**data, "routes": [route]}, "ROUTE"))
 
+    def test_legacy_route_has_no_live_authority_and_never_masks_explicit_failure(self):
+        task = {"entity": "Đà Nẵng", "question": "Đến Hội An", "domain": "ROUTE"}
+        data = {"routes": [{"distance": 12000, "duration": 1800}]}
+        def observe(response):
+            return SourceResearchEngine._observation(
+                "osrm", task["entity"], task["question"], response, domain="ROUTE")
+        snapshot = {"ok": True, "data": data}
+        row = observe(snapshot)
+        self.assertEqual(row["normalization"], "OSRM_ROUTE_METRICS_V1")
+        eligible, rejected = EvidenceEngine.partition_task_observations(
+            task, [row], requires_live=True, now=NOW)
+        self.assertFalse(eligible)
+        self.assertTrue(rejected)
+        for extra in ({"data": {**data, "code": "NoRoute"}}, {"ok": False},
+                      {"provider": "osrm"}, {"status_code": 200}, {"fetched_at": NOW.isoformat()}):
+            with self.subTest(extra=extra):
+                self.assertNotIn("claim_value", observe({**snapshot, **extra}))
+
 
 if __name__ == "__main__":
     unittest.main()
