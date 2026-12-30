@@ -132,3 +132,45 @@ def _literal_candidates(row, detail):
         return [" ".join(parts[i:i+2]) for i,t in enumerate(norm[:-1])
                 if re.fullmatch(entrance,t) and norm[i+1]=="ba mặt còn lại là cửa giả"]
     return []
+
+def _short_complement(text, field):
+    """The ordinary field parser allows long names; do not extend through a clause."""
+    if field == "RELOCATION":
+        name = re.search(r"\bhồ (?:thủy điện )?([^.,]+) tích nước\.$", text)
+        return bool(name and 1 <= len(name[1].split()) <= 4
+                    and all(w.isalpha() and w.istitle() for w in name[1].split()))
+    if field not in {"FISH_MATERIAL", "MATERIAL_JOIN"}:
+        return False
+    prefix = "là cá " if field == "FISH_MATERIAL" else "kết hợp với đá "
+    start, sep, name = text.removesuffix(".").partition(prefix)
+    if (not sep or not start or not name.islower() or not re.fullmatch(rf"{_WORD}(?: {_WORD})?", name)
+            or re.search(r"\b(?:ở|tại|từ|và|nhưng|chứ|có|đã|thì|của|hay|là|với|đến|này|đó|khác|"
+                         r"giả|theo|chỉ|trong|gần|nên|như|rồi|cũng|về|sang|để|mà|cần|do|nếu)\b", name)):
+        return False
+    return True
+
+
+def paired_field_text(row, detail, rows):
+    """Accept one short, entirely parsed paragraph, never concatenate records.
+
+    A second record in the same scope may dispute either field in prose
+    the parser cannot interpret. Do not assume it is independent.
+    """
+    lead = project_field(row, detail)
+    raw = row.get("value")
+    if not lead or not raw.startswith(lead + " "):
+        return None
+    if any(r is not row and r.get("entity_id") == row["entity_id"]
+           and r.get("topic_id") == row["topic_id"] for r in rows):
+        return None
+    tail = raw[len(lead) + 1:]
+    if not re.fullmatch(r"[\w ,]+\.", tail):
+        return None
+    for family, field, facet, _, _, _ in _QUERY_PATTERNS:
+        if family != detail["family"] or facet != detail["facet"] or field == detail["field"]:
+            continue
+        span = project_field(row, {**detail, "field":field})
+        # An anaphoric projection can include its own antecedent.
+        if span in (tail, raw) and _short_complement(tail, field):
+            return tail
+    return None

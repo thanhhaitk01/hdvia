@@ -176,13 +176,89 @@ def _polite_body(query):
     return None
 
 
+def _field_candidate(base):
+    """Check the native single-field rendering before loading the ledger."""
+    if (not isinstance(base, dict) or base.get("ok") is not True
+            or base.get("data_status") != "VERIFIED" or base.get("intent") not in STABLE_INTENTS
+            or base.get("scope_incomplete") or base.get("answer_scope_gaps")
+            or base.get("operational_evidence") or base.get("route_alternatives")
+            or base.get("reviewed_presentation") or base.get("adaptive_route")):
+        return False
+    cog = base.get("cognition")
+    if (not isinstance(cog, dict) or cog.get("action") != "LOOKUP" or cog.get("complete") is not True
+            or cog.get("scope_mode") != "EXACT_DETAIL" or cog.get("excluded_topics")
+            or cog.get("time_scope_unresolved") or cog.get("causal_scope_unresolved")
+            or cog.get("total") != 1 or cog.get("fulfilled") != 1):
+        return False
+    synthesis = cog.get("synthesis")
+    editorial = base.get("response_editorial_contract", {})
+    if (not isinstance(synthesis, dict) or synthesis.get("layout") != "SUBJECT"
+            or synthesis.get("facts") != 1 or synthesis.get("conflicts") != 0
+            or not isinstance(editorial, dict) or editorial.get("flags")):
+        return False
+    coverage, evidence = cog.get("coverage"), base.get("knowledge_evidence")
+    if any(not isinstance(seq, list) or len(seq) != 1 or not isinstance(seq[0], dict)
+           for seq in (coverage, evidence)):
+        return False
+    part, item = coverage[0], evidence[0]
+    if (not part.get("entity_id") or not isinstance(part.get("subject"), str) or not part["subject"]
+            or part.get("status") != "AVAILABLE" or part.get("fact_count") != 1
+            or part.get("conflict_count") != 0 or part.get("unconfirmed_fact_count") != 0
+            or part.get("reviewed_scope_incomplete") or item.get("status") != "VERIFIED"
+            or part.get("entity_id") != item.get("entity_id") or part.get("subject") != item.get("subject")
+            or part.get("topic_id") != item.get("claim_key") or cog.get("topics") != [part.get("topic_id")]):
+        return False
+    from reviewed_field_decomposition import parse_field
+    field = parse_field(base.get("query"))
+    return bool(field and field["intent"] == base["intent"] and field["facet"] == part["topic_id"]
+                and field["label"] == part.get("label") and isinstance(item.get("fact"), str)
+                and base.get("answer") == f'{part["subject"]}:\n• {part["label"]}: {item["fact"]}')
+
+
+def _paired_presentation(query, base, rows, recognize, confirm):
+    """Keep the selected field as evidence, align prose with the reviewed FAQ."""
+    if (query != base.get("query") or not isinstance(rows, (tuple, list)) or not 0 < len(rows) <= 1024
+            or not all(isinstance(r, dict) for r in rows)):
+        return None
+    from reviewed_field_decomposition import paired_field_text
+    from site_event_detail import site_detail_plan, site_field_projection
+    row = _match(query, rows)
+    if (not row or not reviewed_excerpt(base, row)
+            or _match(_plain_key(query), rows, plain=True) is not row):
+        return None
+    plan = site_detail_plan(query, recognize(query))
+    if not plan or len(plan["jobs"]) != 1:
+        return None
+    job, = plan["jobs"]
+    if job["site_detail"]["kind"] != "FIELD_BUNDLE":
+        return None
+    lead = site_field_projection(row, job)
+    fact = base["knowledge_evidence"][0]
+    if (not lead or fact["subject"] != row["entity"]
+            or fact["fact"] != lead + f' (phạm vi: {row["scope"]}).'):
+        return None
+    context = paired_field_text(row, job["site_detail"]["parts"], rows)
+    if not context:
+        return None
+    # Same scope, identity and revision recheck as the unaccented FAQ path.
+    # Preserve the native projection, explanation, source list and status.
+    full = _curated_exact(query, base, row, recognize, confirm)
+    if not full or full["knowledge_evidence"][0]["source_urls"] != fact["source_urls"]:
+        return None
+    return {**base, "answer": full["answer"],
+            "reviewed_presentation": {"mode": "SAME_REVISION_FIELD_PAIR",
+                                     "scope": row["scope"], "context": context,
+                                     "source_urls": fact["source_urls"],
+                                     "claim_revisions": fact["claim_revisions"]}}
+
+
 def can_review(base, *, active):
     if eligible_base(base):
         return True
     if not active or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1":
         return False
     from reviewed_static_fields import eligible_misroute
-    return eligible_misroute(base)
+    return eligible_misroute(base) or _field_candidate(base)
 
 
 def _mixed_question(query, base, rows):
@@ -331,6 +407,8 @@ def _rephrase(query, base, rows, answer, recognize, confirm):
 def recover(query,base,rows,answer,*,recognize,active,confirm):
     if not can_review(base, active=active) or (not active and base.get("intent") == "NATURE"):
         return None
+    if base.get('data_status') == 'VERIFIED':
+        return _paired_presentation(query, base, rows, recognize, confirm)
     polite = _polite_body(query) if active else None
     body = polite or _body(query)
     lookup = body or query
