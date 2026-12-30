@@ -30,6 +30,21 @@ def _kind(text):
     return next((key for key, expr in _KIND if re.search(r"\b(?:" + expr + r")\b", text)), None)
 
 
+# "What" can ask for different attributes of the same named subject.
+# Preserve all explicit attributes, including a second request after "và".
+_ATTRIBUTES = (
+    r"ten (?:la |goi |goi la )?gi|goi (?:la |bang ten )?gi|co ten nao",
+    r"y nghia|tuong trung|bieu trung|ham y",
+    r"chat lieu|vat lieu|lam bang gi|tac bang gi|duc bang gi",
+    r"(?:nam|thang|ngay|the ky|the ki) nao|bao gio|khi nao|nam bao nhieu",
+    r"bao nhieu (?:nam|thang|ngay)|bao lau",
+)
+
+
+def _attributes(text):
+    return tuple(bool(re.search(r"\b(?:" + pattern + r")\b", text)) for pattern in _ATTRIBUTES)
+
+
 def _best(query, rows):
     """Okapi BM25 over the request snapshot. Ties and weak margins abstain."""
     words = set(query.split()) - _STOP
@@ -83,6 +98,7 @@ def suggest(query, base, rows, recognize, allowed):
     row, candidate = best
     canonical = row["question"]
     if (not isinstance(canonical, str) or not re.fullmatch(r"[\w ,’-]{12,200}[?]", canonical)
+            or _attributes(candidate) != _attributes(text)
             or _kind(candidate) != kind or _LIVE.search(candidate) or _EXCLUDE.search(candidate)
             or re.findall(r"\d+", text) != re.findall(r"\d+", candidate)
             or row.get("domain") not in allowed or row.get("related_entity_id")

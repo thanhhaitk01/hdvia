@@ -49,3 +49,13 @@ class RelatedQuestionTests(TestCase):
             self.assertIsNone(self.probe(rows=[{**ROW,**changes}]))
         self.assertIsNone(self.probe(rows=[ROW,{**ROW,"status":"REVOKED"}]))
         self.assertIsNone(self.probe(rows=[ROW]*1025))
+
+    def test_name_meaning_and_material_are_distinct_even_when_asking_what(self):
+        row = record("Hoa văn trên mái đình Hương Trà ở Huế tên là gì?",
+                     "Ở Huế, hoa văn trên mái đình Hương Trà có tên là lá đề.",
+                     "Hoa văn mái đình Hương Trà")
+        match = self.probe("Ở Huế hoa văn trên mái đình Hương Trà gọi là gì nhỉ?", rows=[row])
+        self.assertEqual(match["related_question"], row["question"])
+        for detail in ("mang ý nghĩa gì", "làm bằng chất liệu gì", "gọi là gì và tượng trưng cho gì"):
+            with self.subTest(detail=detail):
+                self.assertIsNone(self.probe("Hoa văn trên mái đình Hương Trà ở Huế " + detail + "?", rows=[row]))
