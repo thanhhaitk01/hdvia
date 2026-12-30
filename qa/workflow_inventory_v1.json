@@ -11,6 +11,10 @@
   },
   "workflows": [
     {
+      "file": "hdvia-adaptive-training-qa.yml",
+      "group": "specialized_qa"
+    },
+    {
       "file": "hdvia-1-0-candidate-qa.yml",
       "group": "release_qa"
     },
