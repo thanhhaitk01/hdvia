@@ -145,6 +145,40 @@ class SpellingScopeTests(unittest.TestCase):
                             self.assertEqual(reported["knowledge_evidence"], direct["knowledge_evidence"])
                             self.assertEqual(reported["cognition"]["coverage"], direct["cognition"]["coverage"])
 
+    def test_conversational_overviews_cannot_bypass_missing_facets(self):
+        from test_overview_gap_inventory import claim
+        with isolated_engine(Manifest([claim()], "c"*40)) as engine:
+            for stop in ("0", "1"):
+                with patch.dict(os.environ, {"HDVIA_AUTOMATION_STOP": stop}):
+                    for prompt in ("Giới thiệu cho tôi về Huế", "Giới thiệu giúp em về Huế ạ",
+                                   "Bạn hãy giới thiệu về Huế", "Gioi thieu cho toi ve Hue",
+                                   "Cho mình biết tổng quan về Huế", "Giới thiệu về Huế nhé",
+                                   "Bạn có thể giới thiệu về Huế được không?"):
+                        with self.subTest(prompt=prompt, stop=stop), provider_budget(.05):
+                            answer = engine.answer(prompt, allow_inline_research=False)
+                            self.assertEqual(answer["query"], prompt)
+                            self.assertEqual(answer["data_status"], "PARTIAL")
+                            coverage = answer["cognition"]["coverage"]
+                            self.assertEqual([item["topic_id"] for item in coverage], TOPICS)
+                            self.assertEqual([item["status"] for item in coverage],
+                                             ["AVAILABLE"] + ["MISSING"] * 5)
+
+    def test_recipient_does_not_hide_an_exclusion_or_extra_place(self):
+        for prompt in ("Bạn hãy giới thiệu về Huế và Hà Nội ạ", "Giới thiệu cho tôi về Huế năm 2026",
+                       "Giới thiệu về Huế A", "Giới thiệu giúp tôi về Huế trừ ẩm thực nhé",
+                       "Cho mình biết tổng quan về giá vé ở Huế", "Giới thiệu về Huế không có lịch sử",
+                       "Giới thiệu về Huế được không hay Đà Nẵng?", "Bạn đừng giới thiệu về Huế nhé"):
+            with self.subTest(prompt=prompt):
+                plan = plan_query(prompt, recognize(prompt), "DESTINATION", typed_view=(frozenset(), {}))
+                self.assertFalse((plan or {}).get("rich_overview"))
+        message = "Bạn hãy giới thiệu cho mình thật ngắn về Huế"
+        self.assertFalse((plan_query(message, recognize(message), "DESTINATION",
+                                     typed_view=(frozenset(), {})) or {}).get("rich_overview"))
+        detailed = "Giới thiệu giúp mình chi tiết về Huế nhé"
+        plan = plan_query(detailed, recognize(detailed), "DESTINATION", typed_view=(frozenset(), {}))
+        self.assertTrue((plan or {}).get("rich_overview"))
+        self.assertEqual(len(plan["topics"]), 10)
+
     def test_polite_intro_does_not_remove_a_condition_or_an_extra_subject(self):
         for request in ("Giới thiệu về Huế trừ ẩm thực", "Giới thiệu về Huế và Hội An",
                         "Huế có gì nổi bật năm 2026", "Giới thiệu về Huế và giá vé",

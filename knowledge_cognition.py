@@ -560,34 +560,33 @@ def guide_faq_subject(query, recognition):
     return subjects[0]["entity_id"]
 
 
-_BROAD_INTRO = re.compile(
-    # A polite opener may precede either form, but the complete masked
-    # request must still match. Keep all constraints and names in place.
-    r"(?:(?:bạn )?(?:cho (?:tôi|mình|em|anh|chị) hỏi|xin hỏi) )?"
-    r"(?:(?:hãy |bạn có thể )?(?:giới thiệu(?: chi tiết| đầy đủ)?(?: về)?|"
-    r"tổng quan(?: về)?|tìm hiểu về|cho (?:tôi|mình) biết về|"
+_RECIPIENT = r"(?:tôi|mình|em|anh|chị)"
+_BROAD_INTRO = (
+    # Match complete requests after names have been masked. Never remove
+    # particles from the original text: a name can itself end in "Nhé".
+    rf"(?:(?:bạn )?(?:cho {_RECIPIENT} hỏi|xin hỏi) )?"
+    r"(?:(?:(?:bạn )?hãy |bạn có thể )?"
+    rf"(?:giới thiệu(?: (?:cho|giúp) {_RECIPIENT})?(?: chi tiết| đầy đủ)?(?: về)?|"
+    rf"(?:cho {_RECIPIENT} biết )?tổng quan(?: về)?|tìm hiểu về|cho (?:tôi|mình) biết về|"
     r"kể cho (?:tôi|mình) nghe về) SUBJECT(?: chi tiết| đầy đủ)?"
-    r"|SUBJECT (?:có gì đặc biệt|có gì nổi bật))")
+    r"|SUBJECT (?:có gì đặc biệt|có gì nổi bật))"
+    r"(?: được không)?(?: nhé| ạ)?")
 
 
 def _word_spellings(match):
     # Expand only literal words in our grammar. Folding the user's request
     # would make a different accented word (e.g. "thiêu") match "thiệu".
     word = match.group()
-    return word if word.isascii() else f"(?:{word}|{normalize(word, fold=True)})"
+    # A standalone "A" may identify a site or a section of a building.
+    return word if word.isascii() or word == "ạ" else f"(?:{word}|{normalize(word, fold=True)})"
 
 
-_MIXED_BROAD_INTRO = re.compile(re.sub(r"[^\W\d_]+", _word_spellings, _BROAD_INTRO.pattern))
+_MIXED_BROAD_INTRO = re.compile(re.sub(r"[^\W\d_]+", _word_spellings, _BROAD_INTRO))
 
 
 def is_place_overview(query, recognition):
     """Allow intent routing to use the exact same scoped grammar as synthesis."""
     entities = recognition.get("entities", ())
-    if (len(entities) != 1 or len(recognition.get("mention_spans", ())) != 1
-            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
-            or recognition.get("unresolved_geographic_mentions")
-            or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
-        return False
     return _rich_overview_plan(_without_names(query, recognition), entities, recognition,
                                "DESTINATION") is not None
 
@@ -599,6 +598,10 @@ def _rich_overview_plan(masked, subjects, recognition, primary):
     catalog-reference rules, rather than generating new factual content.
     """
     if (len(subjects)!=1 or not subjects[0].get("is_geographic")
+            or len(recognition.get("mention_spans", ())) != 1
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or recognition.get("unresolved_geographic_mentions")
+            or subjects[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"
             or recognition.get("purpose","LOOKUP")!="LOOKUP"):
         return None
     # A market name alone can trigger the shopping intent. The complete
@@ -611,14 +614,8 @@ def _rich_overview_plan(masked, subjects, recognition, primary):
     request=re.sub(r"\bzzsubjectboundaryzz(?: zzsubjectboundaryzz)*\b",
                    " SUBJECT ",masked)
     request=" ".join(request.split())
-    if not _BROAD_INTRO.fullmatch(request):
-        # A single unaccented word needs the same disambiguation as a
-        # completely unaccented request. Never change the recognized name.
-        if (len(recognition.get("mention_spans", ())) != 1
-                or recognition.get("ambiguities") or recognition.get("unresolved_specific")
-                or recognition.get("unresolved_geographic_mentions")
-                or not _MIXED_BROAD_INTRO.fullmatch(request)):
-            return None
+    if not _MIXED_BROAD_INTRO.fullmatch(request):
+        return None
     entity=subjects[0]
     entity_type=entity.get("entity_type")
     detailed=bool(re.search(r"\b(?:chi tiet|day du)\b", normalize(request, fold=True)))
