@@ -2613,6 +2613,17 @@ class ConversationIntelligenceEngine:
 
     @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
+        from guide_language import unwrap_question_envelope
+        question = unwrap_question_envelope(query) if journey is None else query
+        result = self._answer_request(question, journey=journey, allow_inline_research=allow_inline_research)
+        # Keep the actual public request in the reply. Evidence, missing
+        # fields and reliability come only from the original answer pipeline.
+        if question != query and isinstance(result, dict):
+            result = {**result, "query": query}
+        return result
+
+    def _answer_request(self, query: str, *, journey: Dict[str, Any] | None = None,
+                        allow_inline_research: bool = True) -> Dict[str, Any]:
         from answer_requirements import apply_detail_gaps, requested_details
 
         requirements = requested_details(query)
