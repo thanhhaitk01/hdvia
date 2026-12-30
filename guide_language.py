@@ -77,6 +77,34 @@ def ready():
         return False
 
 
+# A colon-delimited reporting or citation envelope is presentation, not
+# a geographic subject or domain cue. Match only complete known envelopes.
+# Never rewrite the body, infer a name, remove an extra condition, or enable
+# learned topic expansion while STOP is active.
+_QUESTION_ENVELOPES = re.compile(
+    r"(?:khach(?: trong doan)? hoi|du khach(?: trong doan)? hoi|"
+    r"cau hoi cua (?:du )?khach|"
+    r"(?:(?:xin|vui long) )?tra loi(?: dung trong tam)? va dan nguon cho cau hoi)"
+)
+
+
+def unwrap_question_envelope(query):
+    """Separate one explicit presentation envelope; keep all body text."""
+    if not isinstance(query, str) or len(query) > 260 or "\n" in query or "\r" in query:
+        return query
+    prefix, separator, body = query.partition(":")
+    if not separator or not body.strip() or not prefix.strip():
+        return query
+    import unicodedata
+    prefix = unicodedata.normalize("NFC", prefix.strip())
+    if any(not (c.isalpha() or c == " ") for c in prefix):
+        return query
+    from knowledge_recognition import normalize
+    if not _QUESTION_ENVELOPES.fullmatch(normalize(prefix, fold=True)):
+        return query
+    return body.strip()
+
+
 def canonical(q):
     if os.getenv("HDVIA_AUTOMATION_STOP") != "0":
         return q
