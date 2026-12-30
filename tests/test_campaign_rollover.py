@@ -73,7 +73,11 @@ class CampaignRolloverTests(TestCase):
     def test_worker_runs_multiple_microbatches_resumes_and_never_counts_twice(self):
         s=worker.empty_state();rlist=rows()
         def remote(url,credential,path,body,**kwargs):
-            if body["mode"]=="campaign_plan":
+            if body["mode"]=="capacity_snapshot":
+                from capacity_control import CONTRACT, KEYS
+                r={"ok":True,"contract":CONTRACT,"sha":SHA,
+                   "snapshot":{**dict.fromkeys(KEYS,0),"db_ms":30,"sample_limit":128}}
+            elif body["mode"]=="campaign_plan":
                 r=plan(sha=SHA,expected_sha=SHA,approved_rows=rlist,enabled=lambda:True,
                        cursor=body["cursor"],limit=body["limit"])
             else:
@@ -83,7 +87,8 @@ class CampaignRolloverTests(TestCase):
             return {"ok":True,"response":r}
         def restore(_):return s
         with tempfile.TemporaryDirectory() as d, patch.object(worker,"STATE_PATH",Path(d)/"state.json.gz"),\
-             patch.object(worker,"RECEIPTS_PATH",Path(d)/"receipts.json"),patch.object(worker,"restore",side_effect=restore),\
+             patch.object(worker,"RECEIPTS_PATH",Path(d)/"receipts.json"),\
+             patch.object(worker,"CAPACITY_PATH",Path(d)/"capacity.json"),patch.object(worker,"restore",side_effect=restore),\
              patch.object(worker,"verify",return_value=True),patch.object(worker,"token",return_value="test"),\
              patch.object(worker,"call_json",side_effect=remote),patch.object(worker,"MAX_STEPS",2),\
              patch.object(worker.time,"sleep"),patch.dict(os.environ,{"GITHUB_SHA":SHA,"GITHUB_RUN_ID":str(worker.ANCHOR_RUN+2),
