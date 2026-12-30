@@ -713,6 +713,40 @@ body .journey-page .journey-image-link:focus-visible {
   outline: 2px solid var(--hdvia-link);
   outline-offset: -3px;
 }
+#hdvia-chat-log .hdvia-answer-photo {
+  max-width: min(100%, 36rem);
+  margin: 1rem 0;
+}
+#hdvia-chat-log .hdvia-answer-photo > a {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+#hdvia-chat-log .hdvia-answer-photo img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 26rem;
+  border-radius: 12px;
+}
+#hdvia-chat-log .hdvia-answer-photo figcaption {
+  margin-top: .5rem;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: var(--hdvia-muted);
+  overflow-wrap: anywhere;
+}
+#hdvia-chat-log .hdvia-answer-photo figcaption span {
+  display: block;
+  color: var(--hdvia-ink);
+  font-weight: 600;
+}
+#hdvia-chat-log .hdvia-answer-photo figcaption a {
+  color: var(--hdvia-link);
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
 body .journey-page .ai-knowledge-item a[href],
 body .journey-page #hdvia-chat-log .is-assistant > :is(p, .guide-records, .hdvia-adaptive-section) a[href]:not(.btn) {
   color: var(--hdvia-link) !important;

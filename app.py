@@ -3331,6 +3331,11 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         departure_proposal = change_proposal = None
         context_token = ""
 
+    # Explicit empty list disables the legacy name-only profile image fallback.
+    illustrations = []
+    if not (withheld or archived or error or replace_workspace or departure_proposal or change_proposal):
+        from answer_photos import illustrate
+        result, illustrations = illustrate(message, result)
     reliability = answer_reliability_notice(result)
     archived_alerts = archived and any(row.get("official_alerts") for row in result.get("weather_impact", []))
     if archived_alerts:
@@ -3357,7 +3362,7 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
         "predicted_questions": result.get("predicted_questions") or [],
         "reliability_notice": reliability,
-        "answer_basis": basis,
+        "answer_basis": basis, "answer_illustrations": illustrations,
         "result": _journey_for_display(result), "workspace": workspace,
         "adaptive_content": adaptive_content(result, workspace, archived=archived),
         **({"departure_proposal": departure_proposal} if departure_proposal else {}),

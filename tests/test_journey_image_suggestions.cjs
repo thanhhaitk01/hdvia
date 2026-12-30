@@ -25,14 +25,16 @@ class Element {
   addEventListener(name,fn){this.listeners[name]=fn;}
   focus(){this.focused=true;}
   dispatchEvent(e){this.event=e.type;}
+  scrollIntoView(){}
+  after(item){this.parent.append(item);}
   setAttribute(k,v){this[k]=String(v);}
   removeAttribute(k){delete this[k];}
 }
 const good={ok:true,image_url:'https://example.invalid/photo.jpg',source_url:'https://example.invalid/file',artist:'Fixture author',provenance:{license:'CC BY 4.0'}};
-function harness(fetcher=async()=>({ok:true,json:async()=>good})) {
+function harness(fetcher=async()=>({ok:true,json:async()=>good}), globals={}) {
   const log=new Element(),input=new Element('textarea'),calls=[];
-  const ctx=vm.createContext({busy:false,document:{createElement:t=>new Element(t)},log,input,URL,URLSearchParams,AbortController,Event,setTimeout,clearTimeout,fetch:async (...args)=>{calls.push(args[0]);return fetcher(...args);}});
-  vm.runInContext('const imageRequests=new Map(); const MAX_IMAGE_REQUESTS=3; const imageQueue=[]; let activeImageRequests=0; let imageObserver=null;\n'+section('  function make(', '  function registerImages(')+section('  function showSuggestions(', '  const narrationRequest =')+'\nthis.api={applyImage,resolveImage,fetchImageData,enqueueImage,showSuggestions};',ctx);
+  const ctx=vm.createContext({busy:false,window:{},...globals,document:{createElement:t=>new Element(t)},log,input,URL,URLSearchParams,AbortController,Event,setTimeout,clearTimeout,fetch:async (...args)=>{calls.push(args[0]);return fetcher(...args);}});
+  vm.runInContext('const imageRequests=new Map(); const MAX_IMAGE_REQUESTS=3; const imageQueue=[]; let activeImageRequests=0; let imageObserver=null;\n'+section('  function make(', '  function registerImages(')+section('  function showSuggestions(', '  const narrationRequest =')+'\nthis.api={applyImage,resolveImage,fetchImageData,enqueueImage,showSuggestions,appendAnswerPhoto,allowProfilePhoto};',ctx);
   return {api:ctx.api,log,input,calls,setBusy:v=>{ctx.busy=v;}};
 }
 function card(dataset={},decode=async()=>{}) {
@@ -43,6 +45,134 @@ function card(dataset={},decode=async()=>{}) {
   return {n,img,icon,source};
 }
 const curated={imageUrl:good.image_url,imageSource:good.source_url,imageArtist:good.artist,imageLicense:good.provenance.license};
+function illustratedReply(overrides={}) {
+  const hash='a'.repeat(64);
+  return {ok:true,answer:'Dữ kiện mẫu.',result:{intent:'MEDIA',places:[{entity_id:'qa:bridge',name:'Cầu Mẫu'}]},
+    answer_illustrations:[{status:'REVIEWED_PHOTO',entity_id:'qa:bridge',entity_name:'Cầu Mẫu',
+      caption:'Cầu Mẫu nhìn từ bờ sông',year:2021,artist:'Tác giả QA',license:'CC BY-SA 4.0',
+      url:'/static/answer-photos/'+hash+'.jpg',asset_sha256:hash,
+      source_url:'https://commons.wikimedia.org/wiki/File:QA_bridge.jpg',
+      license_url:'https://creativecommons.org/licenses/by-sa/4.0/',...overrides}]};
+}
+test('reviewed photo-only and factual answers show one local photo with source and license',()=>{
+  for (const intent of ['MEDIA','HISTORY']) {
+    const h=harness(), data=illustratedReply(), photo=data.answer_illustrations[0];
+    data.result.intent=intent;
+    if(intent==='HISTORY'){data.result.subjects=data.result.places;delete data.result.places;}
+    h.api.appendAnswerPhoto(h.log,data);
+    assert.equal(h.api.allowProfilePhoto(data),false);
+    const img=h.log.querySelector('img'), credit=h.log.querySelector('figcaption');
+    assert.equal(img.src, photo.url);
+    assert.ok(img.alt.includes('Cầu Mẫu'));
+    assert.equal(h.log.querySelector('a').href,photo.source_url);
+    assert.ok(credit.querySelectorAll('a').some(a=>a.href===photo.license_url));
+    assert.equal(h.log.children.length,1);
+    assert.deepEqual(h.calls,[]);
+    img.listeners.error();
+    assert.equal(h.log.children.length,0);
+  }
+});
+test('invalid photo metadata cannot load a remote image or trigger a generic fallback',()=>{
+  for (const fields of [{status:'CANDIDATE'}, {entity_id:'qa:city'}, {entity_name:'Cầu khác'},
+    {url:good.image_url}, {url:'/static/answer-photos/../other.jpg'}, {asset_sha256:'f'.repeat(64)},
+    {source_url:'https://commons.wikimedia.org.attacker.invalid/wiki/File:QA.jpg'},
+    {source_url:'https://user@commons.wikimedia.org/wiki/File:QA.jpg'},
+    {license:'CC BY-NC 4.0'}, {license_url:'https://creativecommons.org/licenses/by/4.0/'},
+    {artist:''}, {year:'2022'}, {caption:''}, {publication_authorized:false}]) {
+    const h=harness(), data=illustratedReply(fields);
+    h.api.appendAnswerPhoto(h.log,data);
+    assert.equal(h.log.children.length,0,JSON.stringify(fields));
+    assert.equal(h.api.allowProfilePhoto(data),false);
+    assert.deepEqual(h.calls,[]);
+  }
+});
+test('CC BY 2.0 displays only the checked JPEG bytes and credits, never a redirected or changed asset',async()=>{
+  const {createHash,webcrypto}=require('node:crypto');
+  const bytes=Uint8Array.from([255,216,255,224,0,0,255,217]);
+  const hash=createHash('sha256').update(bytes).digest('hex');
+  const data=illustratedReply({asset_sha256:hash,url:'/static/answer-photos/'+hash+'.jpg',
+    artist:'David Bacon', license:'CC BY 2.0',license_url:'https://creativecommons.org/licenses/by/2.0/'});
+  class FileReader {
+    async readAsDataURL(blob) {
+      this.result='data:'+blob.type+';base64,'+Buffer.from(await blob.arrayBuffer()).toString('base64');
+      this.onload();
+    }
+  }
+  for (const mode of ['pass','mismatch','redirect','mime','unavailable']) {
+    const h=harness(async(url,options)=>{
+      assert.equal(options.redirect,'error');
+      assert.equal(options.mode,'same-origin');
+      assert.equal(options.credentials,'omit');
+      if(mode==='unavailable')throw new Error('offline');
+      return {ok:true,redirected:mode==='redirect',
+        headers:{get:key=>key==='Content-Type'?(mode==='mime'?'text/html':'image/jpeg'):null},
+        arrayBuffer:async()=>mode==='mismatch'?bytes.slice(1).buffer:bytes.buffer};
+    },{window:{crypto:webcrypto},FileReader,Blob});
+    await h.api.appendAnswerPhoto(h.log,data);
+    assert.deepEqual(h.calls,[data.answer_illustrations[0].url]);
+    if(mode==='pass'){
+      const image=h.log.querySelector('img');
+      assert.equal(image.src,'data:image/jpeg;base64,'+Buffer.from(bytes).toString('base64'));
+      image.listeners.load();
+      assert.equal(h.log.querySelector('figure').hidden,false);
+      assert.ok(h.log.querySelector('figcaption').children.includes('David Bacon · '));
+      assert.equal(h.log.querySelector('figcaption').children.at(-1).href,data.answer_illustrations[0].license_url);
+    }else assert.equal(h.log.children.length,0,mode);
+  }
+});
+test('ambiguous, archived, held and unbound media never select a place photo',()=>{
+  for(const update of [
+    d=>{d.result.scope_resolution={state:'UNRESOLVED_IDENTITY'};},
+    d=>{d.result.places.push({entity_id:'qa:city',name:'Cầu Mẫu'});},
+    d=>{d.result.subjects=[{entity_id:'qa:other',name:'Cầu Mẫu'}];},
+    d=>{d.adaptive_content={state:'ARCHIVED'};},
+    d=>{d.error='unavailable';},
+    d=>{d.answer_illustrations=[];},
+    d=>{delete d.answer_illustrations;d.result.media_evidence=[good];},
+  ]) {
+    const h=harness(), data=illustratedReply();update(data);
+    h.api.appendAnswerPhoto(h.log,data);
+    assert.equal(h.log.children.length,0);
+    assert.equal(h.api.allowProfilePhoto(data),false);
+  }
+  assert.equal(harness().api.allowProfilePhoto({result:{intent:'DESTINATION'}}),true);
+});
+test('an explicit image rejection cannot be retried by place name',async()=>{
+  for(const status of ['IMAGE_TRUTH_REJECTED','LICENSE_REJECTED','ATTRIBUTION_REQUIRED']){
+    const h=harness(),c=card({...curated,imageStatus:status});
+    await h.api.resolveImage(c.n);
+    assert.equal(c.img.src,undefined);
+    assert.equal(h.calls.length,0);
+  }
+});
+test('chat submit binds the photo to that answer only and never requests a replacement',async()=>{
+  const log=new Element(),form=new Element('form'),input=new Element('textarea'),calls=[];
+  Object.assign(input,{style:{},value:'Cho xem ảnh Cầu Mẫu',scrollHeight:45});
+  const data=illustratedReply();
+  data.result.destination_context=[{name:'Cầu Mẫu',overview:'Địa danh mẫu.',image_url:good.image_url}];
+  data.adaptive_content={schema_version:1,kind:'DESTINATION_PROFILE',state:'VERIFIED',
+    subjects:[{label:'Cầu Mẫu',type:'DESTINATION'}],sections:[]};
+  const document=new Element();
+  document.getElementById=id=>({'journey-chat-form':form,query:input,'hdvia-chat-log':log})[id];
+  document.createElement=t=>new Element(t);
+  const ctx=vm.createContext({document,window:{crypto:{randomUUID:()=> 'qa'},matchMedia:()=>({matches:true})},
+    navigator:{onLine:true},URL,AbortController,Event,CustomEvent:Event,setTimeout,clearTimeout,
+    requestAnimationFrame:f=>f(),fetch:async url=>{calls.push(url);return {ok:true,json:async()=>data};}});
+  vm.runInContext(src,ctx);
+  await form.listeners.submit({preventDefault(){}});
+  const first=log.children.at(-1), figure=first.querySelector('figure');
+  assert.equal(first.querySelector('p').textContent,data.answer);
+  assert.equal(figure.hidden,true);
+  figure.querySelector('img').listeners.load();
+  assert.equal(figure.hidden,false);
+  assert.equal(first.querySelector('.ai-knowledge-image-wrap'),null);
+  input.value='Ảnh một cầu khác';
+  data.answer_illustrations[0].entity_id='qa:another';
+  await form.listeners.submit({preventDefault(){}});
+  assert.equal(log.children.at(-1).querySelector('img'),null);
+  assert.equal(first.querySelector('figure'),figure);
+  assert.deepEqual(calls,['/api/v1/conversation','/api/v1/conversation']);
+});
 test('curated image is the only visible credit link, retains attribution and avoids fetch',async()=>{
   const h=harness(),c=card(curated);await h.api.resolveImage(c.n);
   assert.equal(h.calls.length,0); assert.equal(c.img.hidden,false);

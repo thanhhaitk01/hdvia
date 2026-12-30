@@ -44,6 +44,7 @@ def automation_status(db, env):
         "gate_open": env.get("HDVIA_AUTOMATION_STOP") == "0",
         "native_owner": report["native_owner"],
         "native_enabled": report["native_enabled"],
+        "native_preflight": report["native_preflight"],
         "weather_work": report["weather_work"],
         "receipt_state": report["tick_receipt"]["state"],
         "last_success_window": last_success_window,

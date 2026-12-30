@@ -155,6 +155,97 @@
     if (seen.size) parent.append(group);
   }
 
+  // A reviewed answer photo is scoped to this reply. A place-name lookup
+  // cannot replace a missing, rejected, stale or unreadable illustration.
+  function allowProfilePhoto(data) {
+    const result = data.result;
+    return data.answer_illustrations === undefined && result?.intent !== "MEDIA" &&
+      !result?.media_evidence && !result?.pending_clarification &&
+      result?.scope_resolution?.state !== "UNRESOLVED_IDENTITY" &&
+      data.adaptive_content?.state !== "ARCHIVED" && !data.error;
+  }
+  async function loadAnswerPhoto(image, photo) {
+    if (!window.crypto?.subtle) {
+      // Legacy WebViews still use the exact reviewed, same-origin asset.
+      image.src = photo.url;
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(photo.url, {
+        mode: "same-origin", credentials: "omit", redirect: "error", signal: controller.signal
+      });
+      const maxBytes = 12 * 1024 * 1024;
+      if (!response.ok || response.redirected ||
+          !/^image\/jpeg(?:;|$)/i.test(response.headers.get("Content-Type") || "") ||
+          Number(response.headers.get("Content-Length")) > maxBytes) throw new Error("Invalid photo response");
+      const bytes = await response.arrayBuffer();
+      if (!bytes.byteLength || bytes.byteLength > maxBytes) throw new Error("Invalid photo size");
+      const digest = new Uint8Array(await window.crypto.subtle.digest("SHA-256", bytes));
+      const hex = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+      if (hex !== photo.asset_sha256) throw new Error("Photo revision changed");
+      // Decode exactly the checked bytes. The app CSP permits data: images,
+      // and a second URL lookup could return a different revision.
+      const reader = new FileReader();
+      image.src = await new Promise((resolve, reject) => {
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reader.onabort = reject;
+        reader.readAsDataURL(new Blob([bytes], {type: "image/jpeg"}));
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  function appendAnswerPhoto(parent, data) {
+    const result = data.result;
+    const photo = Array.isArray(data.answer_illustrations) && data.answer_illustrations[0];
+    if (!photo || !result || data.ok !== true || data.error || result.pending_clarification ||
+        result.scope_resolution?.state === "UNRESOLVED_IDENTITY" ||
+        data.adaptive_content?.state === "ARCHIVED" || photo.status !== "REVIEWED_PHOTO" ||
+        photo.publication_authorized === false) return;
+    const text = value => typeof value === "string" && value.trim() && value.length <= 500;
+    if (![photo.entity_id, photo.entity_name, photo.caption, photo.artist].every(text) ||
+        !Number.isInteger(photo.year) || photo.year < 1800 || photo.year > new Date().getFullYear() ||
+        typeof photo.asset_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(photo.asset_sha256) ||
+        photo.url !== "/static/answer-photos/" + photo.asset_sha256 + ".jpg") return;
+    const groups = [result.subjects, result.places].filter(rows => rows != null && rows.length !== 0);
+    if (!groups.length || !groups.every(rows => Array.isArray(rows) && rows.length === 1 &&
+        rows[0]?.entity_id === photo.entity_id && typeof rows[0].name === "string" &&
+        norm(rows[0].name).normalize("NFC") === norm(photo.entity_name).normalize("NFC"))) return;
+    const license = typeof photo.license === "string" && /^CC (BY(?:-SA)?) ([234]\.0)$/.exec(photo.license);
+    if (!license || photo.license_url !== "https://creativecommons.org/licenses/" +
+        license[1].toLowerCase() + "/" + license[2] + "/") return;
+    const source = typeof photo.source_url === "string" && httpsUrl(photo.source_url);
+    if (!source || source.origin !== "https://commons.wikimedia.org" || source.username || source.password ||
+        !/^\/wiki\/File:.+/u.test(source.pathname) || source.search || source.hash) return;
+
+    const link = (url, label) => {
+      const a = make("a", "", label);
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      return a;
+    };
+    const figure = make("figure", "hdvia-answer-photo");
+    const original = link(source.href);
+    original.setAttribute("aria-label", photo.caption + " — mở nguồn ảnh");
+    const image = make("img");
+    image.alt = photo.caption;
+    image.decoding = "async";
+    image.referrerPolicy = "no-referrer";
+    figure.hidden = true;
+    image.addEventListener("load", () => { figure.hidden = false; }, { once: true });
+    image.addEventListener("error", () => figure.remove(), { once: true });
+    original.append(image);
+    const caption = make("figcaption");
+    caption.append(make("span", "", photo.caption + " · " + photo.year),
+      photo.artist + " · ", link(source.href, "Wikimedia Commons"), " · ", link(photo.license_url, photo.license));
+    figure.append(original, caption);
+    parent.append(figure);
+    return loadAnswerPhoto(image, photo).catch(() => figure.remove());
+  }
+
   // Saved profiles can predate the server's city image filter. Only consider
   // explicit transport subjects in titles or filenames, never host/query text.
   function transportPhotoOnCityCard(node, title, image, source) {
@@ -269,7 +360,8 @@
     const query = String(node.dataset.placeImage || "").trim();
     if (!query) return;
     const rejected = ["IMAGE_TRUTH_REJECTED", "LICENSE_REJECTED", "ATTRIBUTION_REQUIRED"];
-    if (!rejected.includes(node.dataset.imageStatus) && await applyImage(node, {
+    if (rejected.includes(node.dataset.imageStatus)) return;
+    if (await applyImage(node, {
       image_url: node.dataset.imageUrl, artist: node.dataset.imageArtist, title: node.dataset.imageTitle,
       source_url: node.dataset.imageSource, provenance: { license: node.dataset.imageLicense }
     })) {
@@ -337,12 +429,12 @@
     item.append(make("b", "", label), make("span", "", Array.isArray(value) ? value.join(" · ") : value));
     grid.appendChild(item);
   }
-  function renderKnowledge(result, root) {
+  function renderKnowledge(result, root, includePhoto = true) {
     const destinations = Array.isArray(result.destination_context) ? result.destination_context : [];
     if (!destinations.length) return;
     const grid = make("div", "ai-knowledge-results");
     destinations.forEach(function (d) {
-      if (!d?.name || !(d.overview || d.highlights?.length || d.culture || d.history || d.food || d.image_url)) return;
+      if (!d?.name || !(d.overview || d.highlights?.length || d.culture || d.history || d.food || (includePhoto && d.image_url))) return;
       const card = make("article", "ai-knowledge-item");
       card.appendChild(make("div", "ai-knowledge-item-title", "📍 " + (d.name || "Điểm đến")));
       if (d.region) card.appendChild(make("span", "ai-knowledge-region", d.region));
@@ -355,6 +447,8 @@
       if (d.culture) card.appendChild(make("p", "", "Văn hóa: " + d.culture));
       if (d.history) card.appendChild(make("p", "", "Lịch sử: " + d.history));
       if (d.food) card.appendChild(make("p", "", "Ẩm thực: " + d.food));
+      grid.appendChild(card);
+      if (!includePhoto) return;
       const imageWrap = make("div", "ai-knowledge-image-wrap");
       imageMetadata(imageWrap, d.name || "", d);
       const image = make("img");
@@ -367,7 +461,6 @@
       source.hidden = true;
       imageWrap.append(icon, image, source);
       card.appendChild(imageWrap);
-      grid.appendChild(card);
     });
     if (grid.childElementCount) root.appendChild(grid);
   }
@@ -751,7 +844,7 @@
     }
   }
 
-  function renderStructuredResult(result) {
+  function renderStructuredResult(result, includePhoto = true) {
     if (!result || typeof result !== "object") return null;
     const days = Array.isArray(result.days) ? result.days : [];
     const destinations = Array.isArray(result.destination_context) ? result.destination_context : [];
@@ -760,7 +853,7 @@
     if (days.length) {
       root.classList.add("analysis-result", "ai-itinerary-details", "ai-conversation-context");
       renderItinerary(result, root);
-    } else renderKnowledge(result, root);
+    } else renderKnowledge(result, root, includePhoto);
     return root.childElementCount ? root : null;
   }
 
@@ -1285,6 +1378,7 @@
           notice.setAttribute("role", "note");
           pending.appendChild(notice);
         }
+        appendAnswerPhoto(pending, data);
         appendVerifiedSources(pending, data.answer_basis);
         for (const reference of (data.answer_basis?.research_references || []).slice(0, 1)) {
           if (reference.verified !== false || reference.status !== "REVIEW_REQUIRED" ||
@@ -1336,7 +1430,8 @@
         const contentKind = data.adaptive_content?.kind;
         const destinationResult = contentKind === "DESTINATION_PROFILE";
         const chatAnswer = !replaceWorkspace && data.adaptive_content?.subjects?.length === 1 ? answer : null;
-        const structured = replaceWorkspace || destinationResult ? renderStructuredResult(profileForChat(data.result, chatAnswer)) : null;
+        const structured = replaceWorkspace || destinationResult
+          ? renderStructuredResult(profileForChat(data.result, chatAnswer), allowProfilePhoto(data)) : null;
         const itinerary = document.getElementById("workspace-itinerary-content");
         const knowledge = document.getElementById("workspace-knowledge-content");
         if (replaceWorkspace) {
@@ -1377,7 +1472,7 @@
           }
           if (knowledge) {
             knowledge.textContent = "";
-            renderKnowledge(data.result, knowledge);
+            renderKnowledge(data.result, knowledge, allowProfilePhoto(data));
             registerImages(knowledge);
           }
           document.dispatchEvent(new CustomEvent("hdvia:workspace-result", {detail: data.workspace || {}}));
