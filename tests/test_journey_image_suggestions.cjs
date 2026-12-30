@@ -98,19 +98,20 @@ test('CC BY 2.0 displays only the checked JPEG bytes and credits, never a redire
       this.onload();
     }
   }
-  for (const mode of ['pass','mismatch','redirect','mime','unavailable']) {
+  for (const mode of ['pass','preview','mismatch','redirect','mime','unavailable']) {
     const h=harness(async(url,options)=>{
       assert.equal(options.redirect,'error');
       assert.equal(options.mode,'same-origin');
-      assert.equal(options.credentials,'omit');
+      assert.equal(options.credentials,mode==='preview'?'same-origin':'omit');
       if(mode==='unavailable')throw new Error('offline');
       return {ok:true,redirected:mode==='redirect',
         headers:{get:key=>key==='Content-Type'?(mode==='mime'?'text/html':'image/jpeg'):null},
         arrayBuffer:async()=>mode==='mismatch'?bytes.slice(1).buffer:bytes.buffer};
     },{window:{crypto:webcrypto},FileReader,Blob});
+    if(mode==='preview') h.log.dataset.hdviaTrial='1';
     await h.api.appendAnswerPhoto(h.log,data);
     assert.deepEqual(h.calls,[data.answer_illustrations[0].url]);
-    if(mode==='pass'){
+    if(mode==='pass'||mode==='preview'){
       const image=h.log.querySelector('img');
       assert.equal(image.src,'data:image/jpeg;base64,'+Buffer.from(bytes).toString('base64'));
       image.listeners.load();
@@ -446,5 +447,64 @@ test('reviewed alternative providers need matching licences and an honest date l
       blocked.api.appendAnswerPhoto(blocked.log,illustratedReply({...fields,...bad}));
       assert.equal(blocked.log.children.length,0,JSON.stringify(bad));
     }
+  }
+});
+
+test('trial feedback stays local, covers an error and supports manual copying',async()=>{
+  const log=new Element(),form=new Element('form'),input=new Element('textarea'),calls=[],copies=[];
+  Object.assign(input,{style:{},value:'Riêng tư',scrollHeight:45});
+  const document=new Element();
+  document.getElementById=id=>({'journey-chat-form':form,query:input,'hdvia-chat-log':log})[id];
+  document.createElement=t=>new Element(t);
+  const navigator={onLine:true,clipboard:{writeText:async value=>{copies.push(value);}}};
+  const ctx=vm.createContext({document,window:{crypto:{randomUUID:()=> 'qa'},matchMedia:()=>({matches:true})},
+    navigator,URL,AbortController,Event,CustomEvent:Event,setTimeout,clearTimeout,
+    requestAnimationFrame:f=>f(),fetch:async url=>{calls.push(url);return {ok:calls.length!==3,
+      json:async()=>({ok:true,answer:'Bản trả lời riêng tư',result:{}})};}});
+  vm.runInContext(src,ctx);
+  const send=async()=>{
+    input.value='Thông tin của khách';
+    await form.listeners.submit({preventDefault(){}});
+    return log.children.at(-1);
+  };
+  assert.equal((await send()).querySelector('.hdvia-trial-panel'),null);
+  log.dataset.hdviaTrial='1';
+  for(const failure of [false,true]){
+    const article=await send(),panel=article.querySelector('.hdvia-trial-panel');
+    assert.ok(panel);
+    assert.equal(article.querySelector('summary').textContent,'Góp ý bản thử');
+    assert.equal(log.children.at(-2).querySelector('.hdvia-trial-panel'),null);
+    assert.equal(article.querySelector('p').textContent.includes('Chưa nhận được'),failure);
+    const [type,rating]=panel.querySelector('div').querySelectorAll('label').map(l=>l.querySelector('select'));
+    const note=panel.querySelector('label').querySelector('textarea'),manual=panel.querySelector('textarea');
+    const button=panel.querySelector('button');
+    assert.equal(button.type,'button');
+    type.value='';rating.value='';
+    await button.listeners.click();
+    assert.equal(type.focused,true);
+    assert.deepEqual(rating.children.map(c=>c.value),['','1','2','3','4','5']);
+    type.value='Hình ảnh';rating.value='4';note.value='  Cần thêm ảnh  ';
+    const expected='HDVIA · Góp ý bản thử\nHình ảnh\nMức độ hữu ích 4/5\nCần thêm ảnh';
+    if(failure){navigator.clipboard=undefined;manual.select=()=>{manual.selected=true;};}
+    await button.listeners.click();
+    assert.deepEqual(copies,[expected]);
+    assert.equal(manual.hidden,!failure);
+    if(failure){assert.equal(manual.value,expected);assert.equal(manual.selected,true);}
+    panel.listeners.input();assert.equal(manual.hidden,true);assert.equal(manual.value,'');
+  }
+  assert.deepEqual(calls,Array(3).fill('/api/v1/conversation'));
+});
+test('field reference links require exactly one approved host and reference status',()=>{
+  const ctx=vm.createContext({document:{createElement:t=>new Element(t)}});
+  vm.runInContext(section('  function make(', '  function norm('),ctx);
+  const url='https://csdl.vietnamtourism.gov.vn/dest/?item=84';
+  for(const [urls,status,ok] of [[[url],'REFERENCE',true],[[url,url],'REFERENCE',false],
+    [[url],'PENDING',false],[['https://bvhttdl.gov.vn.example.org/a'],'REFERENCE',false]]){
+    const node=new Element('p');
+    ctx.presentGuideAnswer(node,{result:{field_task:'FIELD_REFERENCE',data_status:status,
+      guide_sources:urls,guide_source_label:'Du lịch'}},'Thông tin');
+    const link=node.querySelector('a');
+    assert.equal(Boolean(link),ok);
+    if(ok){assert.equal(link.href,url);assert.equal(link.textContent,'Nguồn · Du lịch');}
   }
 });

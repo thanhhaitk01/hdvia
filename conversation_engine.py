@@ -1319,7 +1319,8 @@ class ConversationIntelligenceEngine:
         from heritage_scope import historical_safety_name_rank_request
         return historical_safety_name_rank_request(query, self.recognition(query))
 
-    def _query_contract(self, query: str, primary: str, places: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def _query_contract(self, query: str, primary: str, places: List[Dict[str, Any]],
+                        *, field_reference: bool = False) -> Dict[str, Any]:
         """Convert a natural-language request into a small executable contract.
 
         The contract is intentionally transparent and deterministic so the engine
@@ -1356,6 +1357,11 @@ class ConversationIntelligenceEngine:
                 requested.append("history")
         day_refs = sorted(set(int(x) for x in re.findall(r"ngày\s*(\d{1,2})", q)))
         duration = re.search(r"\b(\d{1,2})\s*(?:ngày|days?)\b", q)
+        if field_reference:
+            # The reference resolves a specific fact. Calendar dates in that
+            # fact are not tour days, and the guide's role is just context.
+            requested = [primary.lower()]
+            day_refs, duration = [], None
         from knowledge_lifecycle_policy import for_query
         dimensions=requested or [primary.lower()]
         from answer_focus import operational_focus
@@ -2708,6 +2714,16 @@ class ConversationIntelligenceEngine:
             return media or reference_answer(query, photo_subject)
         if not journey and (observation := site_observation(query, self.recognition)):
             return observation
+        if not journey:
+            # A specific field question can mention a guide or a parent place
+            # without requesting a service or a destination overview.
+            from guide_field_references import field_reference_answer
+            if reference := field_reference_answer(query):
+                primary = reference["intent"]
+                places = reference.get("places") or []
+                return {**reference, "engine": self.VERSION,
+                        "query_contract": self._query_contract(query, primary, places, field_reference=True),
+                        "routing": self._answer_scope(primary, places, query)}
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         if (not journey and len(q) <= 240 and primary in {"GENERAL_QA", "RELATIONSHIPS", "ECONOMY"}

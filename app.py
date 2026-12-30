@@ -2488,11 +2488,17 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
                      if not (explicit_tour or supplied or (chat_context or {}).get("journey_id")) else None)
     if photo_subject:
         primary_intent, intents = "MEDIA", ["MEDIA"]
-    places = [photo_subject] if photo_subject else conversation_engine.resolve_places(q)
+    # Resolve a narrowly scoped, sourced fact before a city or a generic word
+    # such as "hướng dẫn viên" can divert the request to operational services.
+    from guide_field_references import field_reference_answer
+    field = None if (photo_subject or explicit_tour or supplied or (chat_context or {}).get("journey_id")) else field_reference_answer(q)
+    if field:
+        primary_intent, intents = field["intent"], field["intents"]
+    places = [] if field else ([photo_subject] if photo_subject else conversation_engine.resolve_places(q))
     from guide_reference import reference_reply
     from guide_dialogue import spoken_reference
-    guide = None if explicit_tour or supplied else reference_reply(q) or reference_reply(spoken_reference(q))
-    if not guide and not explicit_tour and not supplied and not chat_context:
+    guide = None if explicit_tour or supplied or field else reference_reply(q) or reference_reply(spoken_reference(q))
+    if not field and not guide and not explicit_tour and not supplied and not chat_context:
         from guide_dialogue import destination_fallback
         from guide_vietnam import reference as vietnam_reference
         guide = vietnam_reference(q) or destination_fallback(q)
@@ -2578,6 +2584,8 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
             payload["central_nervous_system"] = cns
         return payload
+    if field:
+        return _attach_cns(_journey_ui_labels(field)), None
     if photo_subject:
         return _attach_cns(conversation_engine.answer(q, allow_inline_research=False)), None
     if guide and guide.get("guide_help"):
@@ -3023,6 +3031,7 @@ def journey(view=None, unified=False):
                 connection.close()
         response = app.make_response(render_template(
             "journey.html", recent_journey=recent, view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=_journey_for_display(result), journey_error=error,
+            hdvia_trial=os.environ.get("VERCEL_ENV") == "preview",
             assistant_mode=mode, assistant_active=True, index_page=False,
             assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
             workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),

@@ -98,7 +98,12 @@
       a.rel = "noopener noreferrer";
       return a;
     };
-    if (sources.includes(ticket) && text.includes(ticket)) {
+    if (data.result.field_task === "FIELD_REFERENCE") {
+      if (data.result.data_status === "REFERENCE" && sources.length === 1 && typeof sources[0] === "string" &&
+          /^https:\/\/(?:bacninh\.nssc|bvhttdl|csdl\.vietnamtourism|phandinhphung\.thainguyen)\.gov\.vn\//.test(sources[0])) {
+        node.append(make("br"), linkTo(sources[0], "Nguồn · " + (data.result.guide_source_label || "Xem tài liệu")));
+      }
+    } else if (sources.includes(ticket) && text.includes(ticket)) {
       const [before, ...rest] = text.split(ticket);
       node.textContent = before;
       node.append(linkTo(ticket, "trang vé chính thức"), make("span", "", rest.join(ticket)));
@@ -174,7 +179,10 @@
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
       const response = await fetch(photo.url, {
-        mode: "same-origin", credentials: "omit", redirect: "error", signal: controller.signal
+        // Only a protected preview needs its own access cookie. Asset URLs
+        // are exact same-origin digest paths, and redirects remain forbidden.
+        mode: "same-origin", credentials: log?.dataset?.hdviaTrial === "1" ? "same-origin" : "omit",
+        redirect: "error", signal: controller.signal
       });
       const maxBytes = 512 * 1024;
       if (!response.ok || response.redirected ||
@@ -1084,6 +1092,84 @@
     item.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     return item;
   }
+  // Preview only. The copy action reads just these controls, never the chat.
+  function appendTrialFeedback(reply) {
+    if (log?.dataset?.hdviaTrial !== "1" || !reply) return;
+    const details = make("details", "guide-records hdvia-trial-note");
+    const panel = make("div", "hdvia-trial-panel");
+    const fields = make("div");
+    const choose = (caption, options) => {
+      const label = make("label", "", caption);
+      const select = make("select");
+      select.autocomplete = "off";
+      for (const [value, text] of options) {
+        const option = make("option", "", text);
+        option.value = value;
+        select.append(option);
+      }
+      label.append(select);
+      fields.append(label);
+      return select;
+    };
+    const kind = choose("Loại góp ý", [["", "Chọn nội dung"],
+      ...["Thông tin và nguồn", "Hình ảnh", "Hành trình và cảnh báo", "Cách diễn đạt",
+          "Tốc độ hoặc lỗi", "Đề xuất khác"].map(value => [value, value])]);
+    const score = choose("Mức độ hữu ích", [["", "Chọn điểm"], ["1", "1 · Chưa hữu ích"],
+      ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5 · Rất hữu ích"]]);
+    const label = make("label", "", "Nhận xét (tùy chọn)");
+    const note = make("textarea");
+    note.autocomplete = "off";
+    note.maxLength = 1000;
+    note.rows = 3;
+    note.placeholder = "Bạn đã hỏi về điểm nào? Phần nào hữu ích hoặc cần sửa?";
+    label.append(note);
+    const copy = make("button", "btn primary", "Sao chép góp ý");
+    copy.type = "button";
+    const status = make("span");
+    status.setAttribute("role", "status");
+    const manual = make("textarea");
+    manual.setAttribute("aria-label", "Nội dung để sao chép thủ công");
+    manual.readOnly = true;
+    manual.rows = 5;
+    manual.hidden = true;
+    function clearReceipt() {
+      status.textContent = "";
+      manual.hidden = true;
+      manual.value = "";
+    }
+    panel.addEventListener("input", clearReceipt);
+    copy.addEventListener("click", async () => {
+      clearReceipt();
+      if (!kind.value || !score.value) {
+        status.textContent = "Hãy chọn loại góp ý và số điểm trước khi sao chép.";
+        (kind.value ? score : kind).focus();
+        return;
+      }
+      const content = ["HDVIA · Góp ý bản thử", kind.value, "Mức độ hữu ích " + score.value + "/5",
+                       note.value.trim()].filter(Boolean).join("\n");
+      copy.disabled = true;
+      try {
+        await navigator.clipboard.writeText(content);
+        status.textContent = "Đã sao chép. Hãy dán vào tin nhắn riêng cho Hải và kiểm tra trước khi gửi.";
+      } catch (_) {
+        status.textContent = "Hãy sao chép phần bên dưới rồi dán vào tin nhắn riêng cho Hải.";
+        manual.value = content;
+        manual.hidden = false;
+        manual.focus();
+        manual.select();
+      } finally {
+        copy.disabled = false;
+      }
+    });
+    panel.append(make("span", "", "HDVIA không tự gửi góp ý hay đính kèm hội thoại. Vui lòng bỏ thông tin cá nhân và thông tin của khách."),
+                 fields, label, copy, status, manual);
+    details.append(make("summary", "", "Góp ý bản thử"), panel);
+    reply.append(details);
+  }
+  if (log?.dataset?.hdviaTrial === "1") {
+    appendTrialFeedback(document.querySelector("#journey-assistant > .ai-live-answer"));
+    appendTrialFeedback(document.querySelector("#journey-assistant > .alert.danger"));
+  }
   function showSuggestions(items, collapsed = false) {
     log.querySelectorAll(".guide-suggestions").forEach(node => node.remove());
     log.querySelectorAll(".hdvia-chat-followups").forEach(node => node.remove());
@@ -1531,6 +1617,7 @@
         clearTimeout(timeout);
         busy = false;
         updateSend();
+        appendTrialFeedback(pending);
       }
     });
     if (form.dataset.initialQuery === "1" && input.value.trim()) {

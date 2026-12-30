@@ -1,0 +1,77 @@
+import unicodedata
+import unittest
+from unittest.mock import patch
+
+from guide_field_references import field_reference_answer
+from knowledge_claims import has_public_evidence, public_source_url
+
+
+CASES = (
+    ("Tại làng tranh Đông Hồ ở Bắc Ninh, khách thấy nền giấy óng ánh. Nghệ nhân dùng vật liệu gì để tạo hiệu ứng ấy trên giấy dó? Xin dẫn nguồn cụ thể.",
+     "CULTURE", "vỏ sò điệp", "bacninh.nssc.gov.vn"),
+    ("Một vị khách nghĩ lễ mừng lúa mới của người Ê Đê ở Đắk Lắk diễn ra trước lúc gieo hạt. Hướng dẫn viên nên giải thích lại thế nào trong hai câu? Xin kèm nguồn.",
+     "FESTIVAL", "sau khi thu hoạch", "bvhttdl.gov.vn"),
+    ("Khách đang xem bản đồ Huế và hỏi Kinh thành Huế nằm ở bờ bắc hay bờ nam sông Hương. Xin trả lời ngắn và dẫn nguồn cụ thể.",
+     "DESTINATION", "bờ bắc", "csdl.vietnamtourism.gov.vn"),
+    ("Khi thuyết minh tại đồi Tỉn Keo ở ATK Định Hóa, Thái Nguyên, tôi nên giải thích thế nào về quyết định của Bộ Chính trị ngày 6/12/1953? Xin dẫn nguồn cụ thể.",
+     "HISTORY", "mở Chiến dịch Điện Biên Phủ", "phandinhphung.thainguyen.gov.vn"),
+)
+
+
+class FieldReferences(unittest.TestCase):
+    def test_engine_exact_scope_and_public_source(self):
+        from conversation_engine import ConversationIntelligenceEngine
+        engine = ConversationIntelligenceEngine()
+        for q, intent, fact, host in CASES:
+            with self.subTest(intent=intent):
+                result = engine.answer(q, allow_inline_research=False)
+                self.assertEqual(result["intent"], intent)
+                self.assertEqual(result["data_status"], "REFERENCE")
+                self.assertIn(fact, result["answer"])
+                row, = result["knowledge_evidence"]
+                self.assertEqual(row["status"], "REFERENCE")
+                self.assertFalse(has_public_evidence(row))
+                self.assertEqual(row["source_urls"], result["guide_sources"])
+                url, = row["source_urls"]
+                self.assertTrue(public_source_url(url))
+                self.assertTrue(url.startswith("https://" + host + "/"))
+                self.assertEqual(field_reference_answer(unicodedata.normalize("NFD", q))["answer"], result["answer"])
+                if intent == "FESTIVAL":
+                    self.assertEqual(result["answer"].count("."), 2)
+                    self.assertIn("tạ ơn", result["answer"])
+
+    def test_short_queries(self):
+        for q, case in zip(("Giấy điệp Đông Hồ có chất liệu gì?",
+                            "Le mung lua moi cua nguoi E De to chuc khi nao?",
+                            "Kinh thành Huế ở bờ nào sông Hương?",
+                            "Đồi Tỉn Keo ngày 06-12-1953 có sự kiện gì?"), CASES):
+            with self.subTest(q=q):
+                self.assertIn(case[2], field_reference_answer(q)["answer"])
+
+    def test_distinct_facets_and_compound_queries_stay_on_normal_route(self):
+        for q in ("Quan họ Bắc Ninh có nguồn gốc thế nào?", "Tranh Đông Hồ có từ khi nào?",
+                  "Kinh thành Huế ở bờ nào sông Hương và giá vé hôm nay?",
+                  "Kinh thành Huế cách sông Hương bao xa?", "Cầu Trường Tiền ở bờ nào sông Hương?",
+                  "Ảnh Kinh thành Huế ở bờ bắc sông Hương", "Lễ mừng lúa mới của người Mạ diễn ra khi nào?",
+                  "Ê Đê có lễ mừng lúa mới khi nào năm 2027?", "Đồi Tỉn Keo 6/12/1954 có sự kiện gì?",
+                  "Chỉ đường tới ATK Định Hóa để xem nơi họp Bộ Chính trị ngày 6/12/1953",
+                  "Lễ mừng lúa mới của người Ê Đê khi nào và tranh Đông Hồ làm bằng vật liệu gì?",
+                  "Cho biết về bờ bắc sông Hương", "Hãy tìm dịch vụ hướng dẫn viên tại Đắk Lắk",
+                  "Huế hôm nay mưa, tới Kinh thành Huế ở bờ bắc sông Hương có an toàn không?"):
+            with self.subTest(q=q):
+                self.assertIsNone(field_reference_answer(q))
+
+    def test_flask_adapter_avoids_operational_lookup_and_does_not_promote_sources(self):
+        import app as web
+        with web.app.test_request_context("/"), patch.object(web, "_safe_journey_analyze", side_effect=AssertionError):
+            for q, intent, fact, _ in CASES:
+                with self.subTest(q=q):
+                    result, error = web._ai_query_analyze(q, chat_context={})
+                    self.assertFalse(error)
+                    payload = web._conversation_reply(q, result, None, "", False).get_json()
+                    self.assertEqual(payload["result"]["intent"], intent)
+                    self.assertEqual(payload["result"]["field_task"], "FIELD_REFERENCE")
+                    self.assertEqual(payload["answer_basis"]["data_status"], "REFERENCE")
+                    self.assertNotIn("verified_sources", payload["answer_basis"])
+                    self.assertIn(fact, payload["answer"])
+                    self.assertEqual(payload["answer_illustrations"], [])
