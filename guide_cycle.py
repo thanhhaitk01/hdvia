@@ -49,8 +49,16 @@ def review_gaps(rows, targets):
             yield {"entity_id": eid, "name": name, "topic_id": topic, "reason": reason}
 
 
-def coverage(rows):
+def answer_coverage(rows):
+    """Count gaps in evidence usable for the requested subjects and facets."""
     gaps = [(g["name"], g["topic_id"]) for g in review_gaps(rows, places())]
+    return {"missing": len(gaps), "next": gaps[:10]}
+
+
+def coverage(rows):
+    """Legacy scope inventory accepts ID pairs only. It cannot attest evidence."""
+    known = {(r["entity_id"], r["topic_id"]) for r in rows}
+    gaps = [(name, t) for name, eid in places() for t in TOPICS if (eid, t) not in known]
     return {"missing": len(gaps), "next": gaps[:10]}
 
 
@@ -60,7 +68,7 @@ def admin_report(inspect_rows=None):
         rows = load_typed_claims()
         if inspect_rows is not None:
             inspect_rows(rows)
-        return dict(coverage(rows), model_ready=bool(active()), evidence_available=bool(rows))
+        return dict(answer_coverage(rows), model_ready=bool(active()), evidence_available=bool(rows))
 
 
 def health():
