@@ -8,6 +8,10 @@ on:
       - 'campaign_rollover_worker.py'
       - 'capacity_control.py'
       - 'capacity_gate.py'
+      - 'event_relay.py'
+      - 'tests/test_event_relay.py'
+      - '.github/workflows/hdvia-self-update.yml'
+      - '.github/workflows/hdvia-continuous-knowledge-media.yml'
       - 'tests/test_capacity_control.py'
       - 'tests/test_campaign_rollover.py'
       - 'production_version_gate.py'
@@ -24,6 +28,10 @@ on:
       - 'campaign_rollover_worker.py'
       - 'capacity_control.py'
       - 'capacity_gate.py'
+      - 'event_relay.py'
+      - 'tests/test_event_relay.py'
+      - '.github/workflows/hdvia-self-update.yml'
+      - '.github/workflows/hdvia-continuous-knowledge-media.yml'
       - 'tests/test_capacity_control.py'
       - 'tests/test_campaign_rollover.py'
       - 'production_version_gate.py'
@@ -73,4 +81,6 @@ jobs:
           python -m unittest discover -s tests -p 'test_online_training_campaign.py' -v
           python -m unittest discover -s tests -p 'test_campaign_rollover.py' -v
           python -m unittest discover -s tests -p 'test_capacity_control.py' -v
+          python -m unittest discover -s tests -p 'test_event_relay.py' -v
+          python -m unittest discover -s tests -p 'test_hdvia_automation_schedules.py' -v
           python -m qa.adaptive_training_postgres_test -v

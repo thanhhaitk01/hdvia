@@ -237,7 +237,15 @@ def main():
     sha=os.environ["GITHUB_SHA"]; run_id=int(os.environ["GITHUB_RUN_ID"])
     if not SHA.fullmatch(sha) or os.getenv("GITHUB_REF")!="refs/heads/main" or os.getenv("GITHUB_REPOSITORY")!=REPO:
         raise ValueError("invalid runner identity")
+    expected=os.getenv("HDVIA_CONTINUATION_SHA","")
+    parent=os.getenv("HDVIA_CONTINUATION_PARENT","")
+    if expected and expected!=sha:
+        raise ValueError("stale continuation release")
+    if parent and (not parent.isdecimal() or not expected or not 0<int(parent)<run_id):
+        raise ValueError("invalid continuation parent")
     s=restore(run_id)
+    if parent and s["last_run"]!=int(parent):
+        raise ValueError("stale continuation checkpoint")
     waiting=s["scope_sha"]==sha and s["hold_until"]>time.time()
     receipts=[]
     start=time.monotonic()

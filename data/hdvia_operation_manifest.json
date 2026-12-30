@@ -18,7 +18,10 @@
     "cohort_size": 1000000,
     "auto_rollover": true,
     "quality_gate": "30 distinct claim families in each split and Wilson 95% lower bound >=0.80 before harder level",
-    "state_storage": "same-workflow immutable artifacts; fail closed if checkpoint missing/invalid; no runtime DB DDL"
+    "state_storage": "same-workflow immutable artifacts; fail closed if checkpoint missing/invalid; no runtime DB DDL",
+    "event_continuation": true,
+    "event_start_limit_utc_day": 96,
+    "schedule_role": "watchdog recovery; not primary handoff"
   },
   "province_codes": [
     "01",
@@ -59,12 +62,6 @@
   "source_policy": "authoritative and independent source families; host count is not independence; missing evidence held",
   "timezone": "Asia/Ho_Chi_Minh",
   "coordinator_hours": {
-    "training": [
-      1,
-      7,
-      13,
-      19
-    ],
     "intake": [
       2,
       8,
@@ -92,5 +89,15 @@
   },
   "coordinator_minute": 24,
   "no_new_service": true,
-  "publication_authorized": false
+  "publication_authorized": false,
+  "event_coordination": {
+    "contract": "HDVIA_EVENT_HANDOFF_V1",
+    "training": "successful receipt triggers next exact release runner; no progress or hold stops relay",
+    "intake": "bounded candidate-only on ready gap and capacity; at most one intake workflow start per UTC day",
+    "curator_review": "authorized external review consumes durable handoff; no automatic approval",
+    "recheck": "authorized external retest consumes durable handoff",
+    "field": "authorized external field review consumes durable handoff",
+    "watchdog": "existing cron and hourly supervisor remain fallback"
+  },
+  "training_monitor_minute": 54
 }
