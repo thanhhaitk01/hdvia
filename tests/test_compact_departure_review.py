@@ -21,6 +21,10 @@ class CompactDepartureTests(TestCase):
         engine = JourneyIntelligenceEngine(geocoder=lambda name: calls.append(name))
         for message in (
             QUESTION,
+            "Tour Đà Nẵng - Hội An - Huế 3 ngày khởi hành: 31/12/2026",
+            "Tour Đà Nẵng - Hội An - Huế 3 ngày khởi hành：ngày mai",
+            "Đánh giá tour Đà Nẵng - Hội An - Huế 3 ngày khởi hành: từ ngày mai",
+            "Đánh giá tour Đà Nẵng - Hội An - Huế 3 ngày bắt đầu: 2026-12-31",
             "Tôi muốn phân tích tour Đà Nẵng - Hội An - Huế 3 ngày khởi hành từ ngày mai ạ",
             "Phân tích giúp tôi hành trình Đà Nẵng → Hội An → Huế 3N2Đ, xuất phát ngày mai",
             "Đà Nẵng - Hội An - Huế 3 ngày khởi hành từ ngày mai",

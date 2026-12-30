@@ -1,18 +1,14 @@
 name: HDVIA 1.0 - 28 process control-loop integration QA
 on:
+  # Required status check: every PR must report controls, even when its paths
+  # do not touch the coordinator. The existing isolated STOP=1 test is unchanged.
   pull_request:
-    paths:
-      - 'qa/control_ci_inputs.py'
-      - 'data/province_catalog_2026.json'
-      - 'hdvia_automation_coordinator.py'
-      - 'hdvia_automation_control.py'
-      - 'auto_verification_policy.py'
-      - 'tests/test_hdvia_automation*.py'
-      - '.github/workflows/hdvia-26-process-control-qa.yml'
   push:
     branches: [main]
     paths:
       - 'qa/control_ci_inputs.py'
+      - 'hdvia_process_registry.py'
+      - '.github/workflows/hdvia-tourism-catalog-review.yml'
       - 'data/province_catalog_2026.json'
       - 'hdvia_automation_coordinator.py'
       - 'hdvia_automation_control.py'

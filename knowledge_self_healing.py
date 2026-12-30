@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
 
 from knowledge_expansion import KnowledgeExpansionEngine
-from smart_knowledge_acquisition import SmartKnowledgeAcquirer
+from smart_knowledge_acquisition import ALL_DOMAINS, SmartKnowledgeAcquirer
 from knowledge_learning_memory import learn as learn_memory
 
 BASE = Path(__file__).resolve().parent
@@ -83,15 +83,17 @@ class KnowledgeSelfHealingEngine:
             "history":"history", "culture":"culture", "food":"food", "nature":"nature",
             "people":"people", "relationships":"people", "economy":"economy",
             "tourism":"tourism", "destination":"tourism", "media":"tourism",
-            "guide_script":"guide_experience", "architecture":"culture",
-            "festival":"culture", "event":"culture", "shopping":"food",
-            "religion":"culture", "landmarks":"tourism", "general_qa":"general",
+            "guide_script":"tourism", "architecture":"culture",
+            "festival":"festival", "event":"festival", "shopping":"food",
+            "religion":"culture", "landmarks":"landmarks", "general_qa":"general",
         }
         requested_domain = mapping.get(requested_domain, requested_domain)
+        if requested_domain not in ALL_DOMAINS:
+            requested_domain = "general"
         block_domains = {str(b.get("domain") or "").lower() for b in (cached.get("knowledge_blocks") or []) if isinstance(b, dict)}
         requested_satisfied = bool(cached) and (requested_domain == "general" or requested_domain in block_domains)
         cached_deep = bool(cached and str(cached.get("research_depth", "")).upper() == "DEEP")
-        if cached and cached_deep and (not state["needs_acquisition"] or requested_satisfied):
+        if cached and cached_deep and requested_satisfied:
             try:
                 learned = learn_memory(destination=name, question=question, domain=domain, profile=cached) if question else {}
             except Exception:
@@ -99,7 +101,7 @@ class KnowledgeSelfHealingEngine:
             return {"ok": True, "changed": False, "state": state, "profile": cached, "learned_memory": learned, "status": "CACHE"}
 
         domains = [g.get("domain") if isinstance(g, dict) else g for g in (state.get("gaps") or [])]
-        if requested_domain != "general" and requested_domain in domains:
+        if requested_domain != "general":
             domains = [requested_domain] + [x for x in domains if x != requested_domain]
         domains = [str(x) for x in domains[:4] if x]
         acquired = self.acquirer.acquire(name, include_live=True, domains=domains, question=question, depth="deep")

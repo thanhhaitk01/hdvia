@@ -330,3 +330,14 @@ sync.main()
             self.assertEqual(snapshot["checkpoint"]["failures"], {"A": 1})
             self.assertEqual(snapshot["last_run"]["ok"], 0)
             self.assertEqual(snapshot["publication_policy"], "REFERENCE_ONLY")
+
+
+class AcquisitionPriorityTests(unittest.TestCase):
+    def test_requested_domain_precedes_generic_domains_in_deep_mode(self):
+        from smart_knowledge_acquisition import ALL_DOMAINS, ordered_research_domains
+        selected=ordered_research_domains(["lễ hội", "people", "festival"], "deep")
+        self.assertEqual(selected[:2], ["festival", "people"])
+        self.assertEqual(set(selected), set(ALL_DOMAINS))
+        self.assertEqual(len(selected), len(set(selected)))
+        self.assertEqual(ordered_research_domains(["food","history"], "bounded"), ["food","history"])
+        self.assertEqual(ordered_research_domains(["unknown"], "bounded"), ["history","culture","food","tourism"])

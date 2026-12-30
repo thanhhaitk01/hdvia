@@ -36,3 +36,28 @@ def test_self_healing_detects_gap_acquires_and_persists(monkeypatch, tmp_path):
 def test_reference_lines_are_answer_safe():
     lines=mod.reference_lines({"name":"Đà Nẵng","knowledge_blocks":[{"domain":"food","title":"Ẩm thực","extract":"Mì Quảng là món ăn tham khảo."}]},domain="FOOD")
     assert lines and "Mì Quảng" in lines[0]
+
+
+import unittest
+from unittest.mock import Mock, patch
+
+
+class SelfHealingPriorityTests(unittest.TestCase):
+    def test_deep_cache_missing_requested_facet_does_not_stop_research(self):
+        cached = {"research_depth": "DEEP", "knowledge_blocks": [{"domain": "history"}]}
+        acquire = Mock()
+        acquire.acquire.return_value = {"ok": False, "error": "synthetic_no_result"}
+        engine = mod.KnowledgeSelfHealingEngine(acquire)
+        with patch.object(engine, "inspect", return_value={"reference_profile": cached,
+                                                           "gaps": [{"domain": "food"}]}):
+            for domain, expected in (("FESTIVAL", "festival"), ("EVENT", "festival"),
+                                     ("LANDMARKS", "landmarks"), ("GUIDE_SCRIPT", "tourism")):
+                result = engine.ensure("Đà Nẵng", domain=domain)
+                self.assertFalse(result["ok"])
+                self.assertEqual(acquire.acquire.call_args.kwargs["domains"][0], expected)
+                self.assertEqual(acquire.acquire.call_args.kwargs["depth"], "deep")
+            result = engine.ensure("Đà Nẵng", domain="HISTORY")
+            self.assertEqual(result["status"], "CACHE")
+            result = engine.ensure("Đà Nẵng", domain="unrecognized")
+            self.assertEqual(result["status"], "CACHE")
+            self.assertEqual(acquire.acquire.call_count, 4)

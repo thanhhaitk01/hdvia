@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: 22
       - name: Check canonical site and preview origins without network access
-        run: node --test qa/browser-origin.test.cjs
+        run: node --test qa/browser-origin.test.cjs qa/browser-deployment-wait.test.cjs
       - name: Install application and prepare checked OCR assets
         run: |
           python -m pip install -r requirements.txt
@@ -119,39 +119,22 @@ jobs:
         env:
           HDVIA_REQUESTED_URL: ${{ inputs.target_url }}
           HDVIA_EXPECTED_SHA: ${{ github.sha }}
+          HDVIA_PREVIOUS_SHA: ${{ github.event_name == 'push' && github.event.before || '' }}
         run: |
           node - <<'NODE'
           const fs = require("fs");
           const base = require('./qa/browser/test-origin.cjs')(process.env.HDVIA_REQUESTED_URL);
           const sha = process.env.HDVIA_EXPECTED_SHA;
           const version = fs.readFileSync("VERSION", "utf8").trim();
-          if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("Missing expected commit.");
-          async function check() {
-            for (let i = 1; i <= 3; i++) {
-              try {
-                const res = await fetch(base + "/__version", {
-                  cache:"no-store", redirect:"error", signal:AbortSignal.timeout(8000)
-                });
-                const data = await res.json();
-                if (res.ok && data.service === "HDVIA" &&
-                    data.version === "HDVIA " + version && data.commit === sha) {
-                  fs.appendFileSync(process.env.GITHUB_ENV, "HDVIA_BASE_URL=" + base + "\n");
-                  console.log("EXACT_DEPLOYMENT_READY", sha);
-                  return;
-                }
-                if (res.ok && /^[a-f0-9]{40}$/.test(data.commit || "")) {
-                  throw new Error(`DEPLOYED_SHA_MISMATCH ${data.commit}`);
-                }
-                console.log("Deployment identity unavailable", i, res.status);
-              } catch (error) {
-                if (error.message.startsWith("DEPLOYED_SHA_MISMATCH ")) throw error;
-                console.log("Deployment check unavailable", i);
-              }
-              if (i < 3) await new Promise(r => setTimeout(r, 3000));
-            }
-            throw new Error("Exact deployment not verified; no browser QA on an older build.");
-          }
-          check().catch(err => { console.error(err.message); process.exitCode=1; });
+          const previous = !process.env.HDVIA_REQUESTED_URL && base === "https://hdvia.vn"
+            ? process.env.HDVIA_PREVIOUS_SHA || "" : "";
+          const {waitForExactDeployment} = require('./qa/browser/deployment-wait.cjs');
+          waitForExactDeployment({base, sha, version, previous, log: console.log})
+            .then(() => {
+              fs.appendFileSync(process.env.GITHUB_ENV, "HDVIA_BASE_URL=" + base + "\n");
+              console.log("EXACT_DEPLOYMENT_READY", sha);
+            })
+            .catch(err => { console.error(err.message); process.exitCode=1; });
           NODE
 
       - name: Bind the approved runtime before browser QA

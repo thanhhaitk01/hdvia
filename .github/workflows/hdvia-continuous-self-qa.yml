@@ -180,9 +180,11 @@ jobs:
           from unittest.mock import patch
           from conversation_engine import OPEN_API_ADAPTER
           from qa.selfqa_technical import observe_execution
+          from qa.selfqa_authority_coverage import summarize
           loop = SelfQALoop()
           weather_observations = []
           actual_answers = []
+          knowledge_observations = []
           route_observations = []
           current_query = [None]
           original_answer = loop.engine.answer
@@ -193,6 +195,7 @@ jobs:
               try:
                   result=original_answer(query, *args, **kwargs)
                   actual_answers.append(observe_execution(str(query), result))
+                  knowledge_observations.append(result.get("knowledge_input_diagnostics"))
                   route_state=result.get("route_diagnostics")
                   if isinstance(route_state,dict):
                       route_observations.append({"question":str(query),"state":route_state.get("state"),
@@ -270,6 +273,8 @@ jobs:
               "live_routing_enabled":OPEN_API_ADAPTER.live_routing,
               "observations":route_observations,"added_calls":0}
           print("SELF_QA_ROUTE_DIAGNOSTICS "+json.dumps({k:v for k,v in report["route_diagnostics"].items() if k!="observations"}))
+          report["knowledge_authority_coverage"] = summarize(knowledge_observations)
+          print("SELFQA_KNOWLEDGE_AUTHORITY " + json.dumps(report["knowledge_authority_coverage"]))
           report["target_sha"] = os.environ["SELFQA_TARGET_SHA"]
           report["target_tree"] = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
           from pathlib import Path
