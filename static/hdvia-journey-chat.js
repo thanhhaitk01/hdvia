@@ -844,7 +844,7 @@
     }
   }
 
-  function renderStructuredResult(result, includePhoto = true) {
+  function renderStructuredResult(result) {
     if (!result || typeof result !== "object") return null;
     const days = Array.isArray(result.days) ? result.days : [];
     const destinations = Array.isArray(result.destination_context) ? result.destination_context : [];
@@ -853,7 +853,7 @@
     if (days.length) {
       root.classList.add("analysis-result", "ai-itinerary-details", "ai-conversation-context");
       renderItinerary(result, root);
-    } else renderKnowledge(result, root, includePhoto);
+    } else renderKnowledge(result, root, result.includeProfilePhoto !== false);
     return root.childElementCount ? root : null;
   }
 
@@ -1431,7 +1431,10 @@
         const destinationResult = contentKind === "DESTINATION_PROFILE";
         const chatAnswer = !replaceWorkspace && data.adaptive_content?.subjects?.length === 1 ? answer : null;
         const structured = replaceWorkspace || destinationResult
-          ? renderStructuredResult(profileForChat(data.result, chatAnswer), allowProfilePhoto(data)) : null;
+          ? renderStructuredResult({
+              ...profileForChat(data.result, chatAnswer),
+              includeProfilePhoto: allowProfilePhoto(data),
+            }) : null;
         const itinerary = document.getElementById("workspace-itinerary-content");
         const knowledge = document.getElementById("workspace-knowledge-content");
         if (replaceWorkspace) {
