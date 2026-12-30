@@ -4244,6 +4244,21 @@ def self_update_run():
     def enabled():
         return os.environ.get("HDVIA_AUTOMATION_STOP") == "0"
 
+    if body.get("mode") == "capacity_snapshot":
+        if not oidc_ok:
+            return jsonify({"ok":False,"status":"HOLD_WORKFLOW_IDENTITY_REQUIRED"}),403
+        from release_identity import deployment_commit
+        from production_knowledge_reader import production_read_enabled
+        from capacity_control import read_snapshot
+        sha = deployment_commit()
+        if not sha or body.get("expected_sha") != sha:
+            return jsonify({"ok":False,"status":"HOLD_VERSION_MISMATCH"}),409
+        result = read_snapshot(db, sha=sha, enabled=lambda: (
+            enabled() and production_read_enabled()
+            and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1"
+            and os.environ.get("HDVIA_AI_AUTO_ENRICH", "0") == "0"))
+        return jsonify(result), 200 if result["ok"] else 503
+
     if body.get("mode") in ("online_review", "adaptive_review", "campaign_review", "campaign_plan", "campaign_step"):
         adaptive = body.get("mode") == "adaptive_review"
         campaign = body.get("mode") == "campaign_review"

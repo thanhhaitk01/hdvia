@@ -6,6 +6,9 @@ on:
       - 'online_training_campaign.py'
       - 'campaign_rollover.py'
       - 'campaign_rollover_worker.py'
+      - 'capacity_control.py'
+      - 'capacity_gate.py'
+      - 'tests/test_capacity_control.py'
       - 'tests/test_campaign_rollover.py'
       - 'production_version_gate.py'
       - 'tests/test_online_training_campaign.py'
@@ -19,6 +22,9 @@ on:
       - 'online_training_campaign.py'
       - 'campaign_rollover.py'
       - 'campaign_rollover_worker.py'
+      - 'capacity_control.py'
+      - 'capacity_gate.py'
+      - 'tests/test_capacity_control.py'
       - 'tests/test_campaign_rollover.py'
       - 'production_version_gate.py'
       - 'tests/test_online_training_campaign.py'
@@ -66,4 +72,5 @@ jobs:
           python -m unittest discover -s tests -p 'test_adaptive_training_engine.py' -v
           python -m unittest discover -s tests -p 'test_online_training_campaign.py' -v
           python -m unittest discover -s tests -p 'test_campaign_rollover.py' -v
+          python -m unittest discover -s tests -p 'test_capacity_control.py' -v
           python -m qa.adaptive_training_postgres_test -v

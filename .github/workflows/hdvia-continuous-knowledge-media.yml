@@ -98,6 +98,11 @@ jobs:
 
       - name: Require exact current main and Production before candidate acquisition
         run: python production_version_gate.py --learning
+      - name: Apply shared capacity budget
+        id: capacity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python capacity_gate.py
 
       - name: Claim durable learning run before acquisition
         id: learning_claim
@@ -110,7 +115,7 @@ jobs:
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-CoordinateAcquisition/2.0 (+https://hdvia.vn)'
           HDVIA_OPEN_API_TIMEOUT: '8'
-          HDVIA_COORDINATE_MAX_TARGETS: '3'
+          HDVIA_COORDINATE_MAX_TARGETS: ${{ steps.capacity.outputs.coordinate }}
           HDVIA_NOMINATIM_MIN_INTERVAL_SECONDS: '1.0'
         run: python coordinate_acquisition.py >/dev/null 2>&1
 
@@ -120,7 +125,7 @@ jobs:
       - name: Discover and collect external open data
         env:
           HDVIA_INGEST_USER_AGENT: 'HDVIA-ContinuousKnowledgeMedia/1.0 (+https://hdvia.vn)'
-          HDVIA_ACQ_MAX_RECORDS: '20'
+          HDVIA_ACQ_MAX_RECORDS: ${{ steps.capacity.outputs.open_data }}
         run: python open_data_agent.py >/dev/null 2>&1
 
       - name: Refresh verified representative media
@@ -139,12 +144,12 @@ jobs:
 
       - name: Run continuous-learning prioritization
         env:
-          HDVIA_LEARNING_TASK_CAP: '5'
+          HDVIA_LEARNING_TASK_CAP: ${{ steps.capacity.outputs.learning_tasks }}
         run: python continuous_learning_worker.py >/dev/null 2>&1
 
       - name: Run BETA 2.1 autonomous question and research brain
         env:
-          HDVIA_LEARNING_TASK_CAP: '5'
+          HDVIA_LEARNING_TASK_CAP: ${{ steps.capacity.outputs.learning_tasks }}
           HDVIA_RESEARCH_EXECUTION_CAP: '1'
           HDVIA_RESEARCH_SOURCE_LIMIT: '2'
         run: python autonomous_learning_loop.py >/dev/null 2>&1
