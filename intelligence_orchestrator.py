@@ -337,14 +337,20 @@ class IntelligenceOrchestrator:
                            "external_calls":0,"semantic_quality_verified":False}
   return cns
 
- def answer_feedback(self, typed, audit, entities, *, retain=False):
-  """Prepare review-only work; optional persistence is isolated QA only."""
+ def answer_feedback(self, typed, audit, entities, *, retain=False, on_demand=None):
+  """Prepare held work; production guide intake is separately bounded."""
   import os
   from research_task_admission import research_stopped
-  questions=self.research.answer_gap_questions(typed,audit,entities)
+  live_guide=callable(on_demand) and typed.get("action")=="GUIDE_SCRIPT" and os.environ.get("VERCEL_ENV")=="production"
+  questions=(self.research.answer_gap_questions(typed,audit,entities,guide_full_scope=True)
+             if live_guide else self.research.answer_gap_questions(typed,audit,entities))
   report={"state":"NO_EXACT_RESEARCH_SCOPE" if not questions else "REVIEW_PLAN_ONLY",
           "candidate_count":len(questions),"retained_count":0,"busy_count":0,
           "execution_authorized":False,"publication_authorized":False,"external_calls":0}
+  if questions and live_guide:
+   if research_stopped():
+    return {**report,"state":"HOLD_RESEARCH_STOP"}
+   return {**report,**on_demand(questions)}
   if not questions or not retain:
    return report
   shared=getattr(self.memory,"_shared",None)
@@ -384,12 +390,12 @@ class IntelligenceOrchestrator:
                    else "HOLD_FEEDBACK_RECONCILIATION")
   return report
 
- def finalize_user_answer(self,cns,query,primary,intents,places,result,*,gateway=None,retain_feedback=False):
+ def finalize_user_answer(self,cns,query,primary,intents,places,result,*,gateway=None,retain_feedback=False,on_demand=None):
   """Use the existing evaluator and exact-scope research handoff together."""
   from cognitive_control import attach
   completed=attach(cns,query,primary,intents,places,result,gateway=gateway,
                 feedback=lambda typed,audit,entities:self.answer_feedback(
-                    typed,audit,entities,retain=retain_feedback))
+                    typed,audit,entities,retain=retain_feedback,on_demand=on_demand))
   # Request-local observations are not receipts for the background research
   # executor, durable storage, or independent acceptance.
   from hdvia_process_registry import BRAIN_HANDOFFS
@@ -398,7 +404,8 @@ class IntelligenceOrchestrator:
   observed={("synthesis","evaluation"):"REQUEST_REVIEW_OBSERVED"}
   if feedback.get("state") in {"REVIEW_PLAN_ONLY","NO_EXACT_RESEARCH_SCOPE",
                               "HELD_FOR_REVIEW","HOLD_ISOLATED_FEEDBACK_REQUIRED",
-                              "HOLD_FEEDBACK_RECONCILIATION"}:
+                              "HOLD_FEEDBACK_RECONCILIATION","GAP_REVIEW_QUEUED","GAP_REVIEW_ALREADY_QUEUED",
+                              "HOLD_GAP_INTAKE_BUSY","HOLD_GAP_QUEUE_LIMIT","HOLD_RESEARCH_STOP","HOLD_GAP_INTAKE_UNAVAILABLE"}:
    observed[("evaluation","research")]="FEEDBACK_REVIEW_OBSERVED"
   elif feedback.get("state")=="HOLD_FEEDBACK_UNAVAILABLE":
    observed[("evaluation","research")]="HOLD_FEEDBACK_UNAVAILABLE"

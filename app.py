@@ -2577,8 +2577,18 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
                     "predicted_questions": guide["guide_choices"],
                 })
             try:
+                on_demand = None
+                if (os.environ.get("VERCEL_ENV") == "production"
+                        and has_request_context() and request.endpoint == "conversation_api"
+                        and session.get("uid") and shared_knowledge_authority()
+                        and not (supplied or explicit_tour or (chat_context or {}).get("journey_id"))
+                        and payload.get("data_status") in {"PARTIAL", "UNKNOWN", "REFERENCE"}
+                        and (payload.get("cognition") or {}).get("action") == "GUIDE_SCRIPT"):
+                    from on_demand_guide_research import run
+                    on_demand = lambda questions: run(questions, open_db=db)
                 hdvia21_orchestrator.finalize_user_answer(cns,q,primary_intent,intents,places,payload,
-                    gateway=ai_gateway,retain_feedback=os.environ.get("HDVIA_QA_ANSWER_FEEDBACK")=="1")
+                    gateway=ai_gateway,retain_feedback=os.environ.get("HDVIA_QA_ANSWER_FEEDBACK")=="1",
+                    on_demand=on_demand)
             except Exception:
                 # Observation only: never break an otherwise valid specialist response.
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
@@ -3358,7 +3368,16 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
     archived_alerts = archived and any(row.get("official_alerts") for row in result.get("weather_impact", []))
     if archived_alerts:
         reliability = "Cảnh báo dưới đây thuộc bản phân tích đã lưu. Kiểm tra bản tin hiện hành trước khi di chuyển."
-    profile = (result.get("central_nervous_system") or {}).get("language_profile") or {}
+    cns = result.get("central_nervous_system") or {}
+    feedback = (cns.get("cognitive_control") or {}).get("research_feedback") or {}
+    if not (archived or withheld or error):
+        if feedback.get("state") == "GAP_REVIEW_QUEUED" and feedback.get("retained_count", 0) > 0:
+            reliability = (reliability or "") + f" HDVIA đã tự lưu {feedback['retained_count']} mục thiếu vào hàng đợi đối chiếu."
+            if feedback.get("reference_receipt_count", 0) > 0:
+                reliability += " Đã tìm được tư liệu tham khảo; đang chờ xác minh độc lập."
+        elif feedback.get("state") == "GAP_REVIEW_ALREADY_QUEUED":
+            reliability = (reliability or "") + " Các mục thiếu đã có trong hàng đợi đối chiếu."
+    profile = cns.get("language_profile") or {}
     basis = {"data_status":result.get("data_status"),
              "reliability":reliability,
              "research_references":result.get("research_references") or []}

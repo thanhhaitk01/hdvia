@@ -47,6 +47,8 @@ SUPPORTED = {"HISTORY", "CULTURE", "FOOD", "GEOGRAPHY", "ARCHITECTURE",
 # Section selection is deliberately conservative. The exact requested facets
 # remain attached to each review task; the text is never a normalized claim.
 FACET_TERMS = {
+    "overview": ("tổng quan", "giới thiệu"),
+    "topic:31/migration": ("di cư", "dân cư", "dân số"),
     "topic:09": ("lịch sử","hình thành","thời kỳ"),
     "topic:12": ("lịch sử","sự kiện"),
     "topic:15": ("danh nhân","nhân vật","người nổi tiếng"),
@@ -87,6 +89,13 @@ def _spans(text, scopes):
     headings = list(re.finditer(r"(?m)^\s*(={2,6})[ \t]*(.+?)[ \t]*\1[ \t]*$", text))
     out = []
     for scope in scopes[:4]:
+        if scope["topic_id"] == "overview":
+            lead = " ".join(text[:headings[0].start() if headings else len(text)].split())
+            words = lead.split()
+            excerpt = " ".join(words[:18])
+            if len(words) >= 8 and len(excerpt) <= 300:
+                out.append(("overview", "Tổng quan", excerpt))
+            continue
         terms = FACET_TERMS.get(scope["topic_id"], ())
         for i, match in enumerate(headings):
             title = normalize(match.group(2))
@@ -150,8 +159,8 @@ def collect(task, *, limit=5, provider_factory=PublicProvider):
             or entities[0].get("name") != name or not entities[0].get("is_geographic")
             or entities[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
         return _result("HOLD_IDENTITY")
-    terms = list(dict.fromkeys(t for s in scopes for t in FACET_TERMS.get(s["topic_id"], ())[:1]))
-    if not terms:
+    terms = list(dict.fromkeys(t for s in scopes if s["topic_id"] != "overview" for t in FACET_TERMS.get(s["topic_id"], ())[:1]))
+    if not terms and not any(s["topic_id"] == "overview" for s in scopes):
         return _result("HOLD_UNSUPPORTED_FACET")
     # One publisher-family attempt per bounded task. An unavailable
     # Wikimedia family is not retried through an alias of the same family.
@@ -170,7 +179,7 @@ def collect(task, *, limit=5, provider_factory=PublicProvider):
                            "data":{"reference_only":True} if ok else None}})
         return raw if ok else {}
     with provider_budget(12):
-        raw=get({"action":"query","list":"search","srsearch":name+" "+" ".join(terms[:2]),
+        raw=get({"action":"query","list":"search","srsearch":name if any(s["topic_id"] == "overview" for s in scopes) else name+" "+" ".join(terms[:2]),
                  "srlimit":3,"srprop":""})
         query=raw.get("query")
         hits=query.get("search") if isinstance(query,dict) else []
