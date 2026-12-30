@@ -7,7 +7,7 @@ from datetime import date
 import re
 import unicodedata
 
-from knowledge_claims import claim_source_urls
+from knowledge_claims import claim_citations, claim_source_urls
 from knowledge_recognition import normalize
 from reviewed_question_support import _LIVE, _contains
 
@@ -248,6 +248,36 @@ def resolve_static(base, row, confirm):
     return out
 
 
+def _museum_by_landmark(row, site, plain, explicit):
+    """Recognize a joint citation title, never infer identity from nearness alone."""
+    name = row["entity"]
+    if (row["domain"] != "CULTURE" or row["topic_id"] != "topic:18"
+            or site != "Bảo tàng " + name):
+        return False
+    # Both readings must resolve the same named province/city. The caller
+    # already checked ID, admin code, purpose, cardinality and ambiguity.
+    parent = explicit["entities"][0]
+    kind = parent.get("admin_type")
+    if kind not in {"tỉnh", "thành phố"}:
+        return False
+    for rec in (plain, explicit):
+        entity = rec["entities"][0]
+        if (entity.get("admin_type") != kind
+                or normalize(entity.get("province") or "") != kind + " " + normalize(name)):
+            return False
+    match = re.fullmatch(
+        r"Bảo tàng (?:bên |ngay )?cạnh di tích ([^\W\d_]+(?: [^\W\d_]+){0,5}) "
+        + re.escape(name) + r" (?:lưu giữ và )?trưng bày [^.!?;\n]+[.]?", row["value"])
+    if not match or re.search(r"\b(?:không|chưa|hoặc|hay|khác|và)\b", match[1].casefold()):
+        return False
+    title = f"Khu di tích {match[1]} và bảo tàng {kind} {name}".casefold()
+    citations = claim_citations(row)
+    return bool(citations and len(citations) == len(row["provenance"]) and all(
+        isinstance(item.get("locator"), str)
+        and item["locator"].split(",", 1)[0].strip().casefold() == title
+        for item in citations))
+
+
 def legacy_site_scope(query, row, recognize):
     """Require identical geographic roles before replaying a historical site FAQ.
 
@@ -288,6 +318,8 @@ def legacy_site_scope(query, row, recognize):
         valid = (_contains(row["value"], site)
                  and (len(roles) == 2 and roles[0][1] == site and roles[0][2] == roles[1][2]
                       or len(roles) == 1 and site == "Bảo tàng " + name))
+        if not valid and len(roles) == 1:
+            valid = _museum_by_landmark(row, site, plain, explicit)
     return bool(valid and all(
         normalize(tag, fold=True) in permitted
         for rec in (plain, explicit) for tag in rec.get("unresolved_specific", ())))

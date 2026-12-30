@@ -122,6 +122,8 @@ def _retry_plain(query, base, row, answer, recognize, confirm):
     if not consistent_citations(row) or not (retryable_details(query, base) or specific):
         return None
     legacy = legacy_site_scope(query, row, recognize)
+    if legacy and os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1":
+        return None
     if not legacy and (not _supported_subject(query, row, recognize)
                        or not _supported_subject(row["question"], row, recognize)):
         return None
@@ -139,6 +141,9 @@ def _retry_plain(query, base, row, answer, recognize, confirm):
             or not traceable(result, row)
             or (base.get("answer_scope_gaps")
                 and unsupported_details(requested_details(query), result["knowledge_evidence"]))):
+        return None
+    if legacy and (len(result["knowledge_evidence"]) != 1
+                   or not confirm(row["entity_id"], row["topic_id"], result["knowledge_evidence"][0])):
         return None
     return {**result, "query": query, "adaptive_route": {
         "strategy": "REVIEWED_UNACCENTED_RETRY", "previous_status": "UNKNOWN",
