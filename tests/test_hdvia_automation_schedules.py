@@ -50,11 +50,21 @@ class ScheduleTests(unittest.TestCase):
             if mode == "SELF_UPDATE":
                 prefix = ("if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' "
                           "&& github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' ")
-                self.assertEqual(gates, [
+                self.assertEqual(gates[:2], [
                     prefix + f"&& ((github.event_name == 'workflow_dispatch' && inputs.lane != 'campaign' && ({key} == 'manual' || {key} == 'scheduled')) || (github.event_name == 'schedule' && github.event.schedule == '17 1 * * *' && {key} == 'scheduled'))",
                     prefix + f"&& ((github.event_name == 'schedule' && github.event.schedule == '*/5 * * * *' && {key} == 'scheduled') || (github.event_name == 'workflow_dispatch' && inputs.lane == 'campaign' && ({key} == 'manual' || {key} == 'scheduled')))"
                 ])
-                self.assertEqual(text.count("group: hdvia-self-update-${{ github.ref }}"),2)
+                self.assertEqual(len(gates),3)
+                self.assertIn("needs.campaign.result == 'success'",gates[2])
+                self.assertIn("vars.HDVIA_AUTOMATION_STOP == '0'",gates[2])
+                self.assertIn("vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'",gates[2])
+                self.assertEqual(text.count("group: hdvia-self-update-${{ github.ref }}"),1)
+                relay=text.split("  event-relay:",1)[1]
+                self.assertEqual(text.count("actions: write"),1)
+                self.assertIn("actions: write",relay)
+                self.assertNotIn("id-token: write",relay)
+                self.assertIn("name: hdvia-event-handoff",relay)
+                self.assertIn("HDVIA_CONTINUATION_PARENT: ${{ inputs.parent_run }}",text)
                 self.assertNotIn("self-update /api/v1/self-update/run 1",text.split("  campaign:",1)[1])
                 continue
             gate, = gates
@@ -66,5 +76,6 @@ class ScheduleTests(unittest.TestCase):
     def test_remote_lanes_have_distinct_admitted_concurrency(self):
         for slug in ("weather-watch", "self-update"):
             text = (ROOT/".github/workflows"/f"hdvia-{slug}.yml").read_text()
-            self.assertIn(f"    concurrency:\n      group: hdvia-{slug}-${{{{ github.ref }}}}", text)
+            indent="" if slug=="self-update" else "    "
+            self.assertIn(f"{indent}concurrency:\n{indent}  group: hdvia-{slug}-${{{{ github.ref }}}}", text)
             self.assertNotIn("hdvia-remote-refresh", text)
