@@ -117,3 +117,26 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
             "scope_resolution":{"state":"APPROVED_EXACT_REVIEWED_QUESTION_ONLY","new_identity_created":False}}
     merged.pop("cognition",None)
     return merged
+
+
+def route_reviewed_inscription(query, load_rows, route):
+    """Normalize only a unique, approved inscription question before public routing.
+
+    The original web adapter may classify presentation wording before the
+    native engine sees a standalone question. The ordinary bare-question
+    route must itself return the same current evidence; never manufacture it.
+    No context, credentials or publication changes are accepted here.
+    """
+    body = _body(query)
+    if body is None:
+        return None
+    row = _match(body, load_rows())
+    if row is None or row["domain"] != "HERITAGE_INSCRIPTION":
+        return None
+    result, error = route(body)
+    if error or not isinstance(result, dict) or not traceable(result, row):
+        return None
+    return ({**result, "query": query, "adaptive_route": {
+        "strategy": "REVIEWED_INSCRIPTION_WEB_ENVELOPE",
+        "previous_status": "UNTESTED", "jobs": 1, "additional_plans": 0,
+        "new_identity_created": False}}, None)
