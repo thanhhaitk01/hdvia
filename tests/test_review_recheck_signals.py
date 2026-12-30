@@ -155,3 +155,45 @@ class RecheckSignals(TestCase):
         self.assertEqual(year["distinct_support_documents"],2)
         self.assertEqual(day["contrary_at"],[2])
         self.assertEqual(item["source_alerts"]["contrary_at"],[2])
+
+    def supplement(self, **changes):
+        flag = dict(entity_id="dst:hue", entity="Huế", topic_id="topic:09", note="PRIVATE",
+                    draft_sha256=self.proposal["draft_sha256"])
+        pack = dict(self.pack, schema="HDVIA-95-supplement-handoff-v1", base_pack=self.binding,
+                    review_flags=[flag])
+        pack.update(changes)
+        return pack
+
+    def test_flag_survives_without_extra_urls_and_is_not_a_source(self):
+        extra = _bytes(self.supplement())
+        data = review_index(self.rows, SHA, [extra,self.raw,extra])
+        draft, = data["items"]
+        self.assertEqual(draft["source_alerts"]["review_flags"],
+                         [dict(pack_sha256=sha256(extra).hexdigest(), section="review_flags",index=0)])
+        self.assertEqual(data["summary"]["drafts_with_review_flags"],1)
+        self.assertEqual(data["summary"]["pointers"],1)
+        self.assertEqual(draft["recheck"]["records"],0)
+        self.assertNotIn("PRIVATE",str(data))
+
+    def test_flags_require_exact_parent_scope_and_hold(self):
+        pack = self.supplement()
+        for override in (dict(draft_sha256="1"*64),dict(entity="Huê"),dict(topic_id="topic:26"),
+                         dict(entity_id="dst:other"), dict(note=" "), dict(approved=True),
+                         dict(related_entity_id="other"),dict(score_credit=1),dict(verified=True)):
+            with self.subTest(change=override),self.assertRaises(ValueError):
+                flag = {**pack["review_flags"][0],**override}
+                review_index(self.rows,SHA,[self.raw,_bytes(self.supplement(review_flags=[flag]))])
+        for bad in (dict(base_pack=dict(sha256="0"*64)),dict(review_flags=[None]),dict(review_flags={})):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):
+                review_index(self.rows,SHA,[self.raw,_bytes(self.supplement(**bad))])
+
+    def test_source_limits_link_to_original_position_only(self):
+        ref = dict(**HOLD, **_source("?item=4"), entity_id="dst:hue", topic_id="topic:09",
+                   draft_sha256=self.proposal["draft_sha256"], limits="PRIVATE")
+        extra = self.supplement(source_supplement=[ref,dict(ref,url="https://example.org/t",limits="")])
+        data = review_index(self.rows,SHA,[self.raw,_bytes(extra)])
+        item, = data["items"]
+        self.assertEqual(item["source_alerts"]["supplement_limits_at"],[1])
+        self.assertEqual(item["pointers"][1]["index"],0)
+        self.assertEqual(item["distinct_documents"],3)
+        self.assertNotIn("PRIVATE",str(data))

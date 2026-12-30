@@ -219,19 +219,54 @@ def _separate_review(file_id, index, row, ledger, slots):
                 different_target=row.get("requested_entity_id", key[0]) != key[0])
 
 
-def _source_alerts(pointers, links):
+def _supplement_flags(inputs, entries):
+    """Resolve separate editorial cautions even if no new URLs were added.
+
+    A matching folded draft key cannot authenticate the original spelling.
+    Require the parent bytes and the exact subject as for source supplements.
+    Only export opaque positions. Notes are never evidence.
+    """
+    flags = {}
+    for file_id, pack in sorted(inputs.items()):
+        if "review_flags" not in pack:
+            continue
+        rows = pack["review_flags"]
+        _require(pack["schema"] == _EXTRA and isinstance(rows, list))
+        for index, row in enumerate(rows):
+            _held(row, optional=True)
+            key = _key(row)
+            entry = entries.get(key)
+            _require(entry and entry["draft_sha256"] == row.get("draft_sha256")
+                     and isinstance(row.get("note"), str) and row["note"].strip()
+                     and type(row.get("score_credit", 0)) is int and row.get("score_credit", 0) == 0)
+            origin = entry["pointers"][0]
+            parent = pack.get("base_pack")
+            _require(isinstance(parent, dict) and parent.get("sha256") == origin["pack_sha256"])
+            draft = inputs[origin["pack_sha256"]]["proposals"][origin["index"]]
+            _require(row.get("entity") == draft["entity"])
+            _same_scope(row, draft)
+            flags.setdefault(key, []).append(dict(pack_sha256=file_id, section="review_flags", index=index))
+    return flags
+
+
+def _source_alerts(pointers, links, inputs, flags):
     """Keep every locator and its role even when the document repeats.
 
     Compare only within this draft. Shared document keys indicate possible
     reuse. Different document keys do not establish source independence.
     """
     documents = {}
+    limited = []
     contrary = {i for link in links for i in link["contrary_at"]}
     for offset, pointer in enumerate(pointers):
         documents.setdefault(pointer["document_sha256"], []).append(offset)
+        if pointer["section"] == "source_supplement":
+            ref = inputs[pointer["pack_sha256"]]["source_supplement"][pointer["index"]]
+            if ref.get("limits"):
+                limited.append(offset)
         if pointer["contrary"]:
             contrary.add(offset)
-    return dict(contrary_at=sorted(contrary),
+    return dict(contrary_at=sorted(contrary), review_flags=flags, supplement_limits_at=limited,
                 same_document_at=[group for group in documents.values() if len(group) > 1])
 
 
@@ -358,16 +393,20 @@ def review_index(rows, sha, packs):
                     _require(row.get("original_pack_sha256", file_hash) == file_hash)
                     entry["pointers"].extend(_sources(file_id, section, i, row, draft))
 
+    flags = _supplement_flags(inputs, entries)
     items = [entries[key] for key in sorted(entries)]
     for item in items:
         item["recheck"] = _recheck_signals(item["pointers"], inputs)
-        item["source_alerts"] = _source_alerts(item["pointers"], item["recheck"]["fact_links"])
+        item["source_alerts"] = _source_alerts(item["pointers"], item["recheck"]["fact_links"],
+                                                inputs, flags.get(_key(item), []))
         item["distinct_documents"] = len({p["document_sha256"] for p in item["pointers"]})
     pointers = [p for item in items for p in item["pointers"]]
     detached = [p for r in separate for p in r["pointers"]]
     return dict(**_HOLD, private=True, split="development", target_sha=sha, separate_reviews=separate,
                 schema="hdvia-overview-review-index-v1", development_snapshot=gaps["development_snapshot"],
                 summary=dict(open_scopes=len(slots), drafts_linked=len(items),
+                             drafts_with_review_flags=len(flags),
+                             review_flag_count=sum(map(len, flags.values())),
                              drafts_with_contrary_sources=sum(bool(r["source_alerts"]["contrary_at"])
                                                               for r in items),
                              drafts_with_document_reuse=sum(bool(r["source_alerts"]["same_document_at"])
