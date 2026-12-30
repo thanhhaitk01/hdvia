@@ -367,9 +367,14 @@ def _suffix_match(query, lookup, base, rows):
     if not row or not scoped_record(row) or row["domain"] not in DIRECT_DOMAINS:
         return None
     canonical = reviewed_question_key(row["question"])
-    if (canonical.split()[-1] not in _FINAL_INTERROGATIVES
-            or not text.isascii() and reviewed_question_key(stem) != canonical):
+    if canonical.split()[-1] not in _FINAL_INTERROGATIVES:
         return None
+    if not text.isascii() and reviewed_question_key(stem) != canonical:
+        # The particle may follow a partly plain question. Require the same
+        # strict spelling gate as a bare mixed query, including punctuation,
+        # stray marks, and whole-word substitutions only. Never infer a name.
+        if _mixed_question(stem, base, rows) is not row:
+            return None
     full = {_plain_key(query), _plain_key(lookup)}
     if any(_plain_key(r.get("question")) in full for r in rows if isinstance(r, dict)):
         return None

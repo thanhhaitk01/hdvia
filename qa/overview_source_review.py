@@ -2,7 +2,8 @@
 
 Run python -m qa.overview_source_review SNAPSHOT SHA PACK... --output PRIVATE_FILE
 from a clean checkout. Supply the actual private files, never paths from a pack.
-Positions in each JSON array are zero based. Check the file digest before opening
+Detached checks stay in separate_reviews. Resolve each pointer through its
+section, index, field and source_index (zero based). Check the digest before opening
 a pointer. A document count is not an independence or approval decision.
 """
 import argparse
@@ -15,7 +16,8 @@ import re
 import unicodedata
 
 from on_demand_guide_research import _canonical
-from qa.overview_gap_inventory import inventory, save_private
+from qa.adaptive_training import digest
+from qa.overview_gap_inventory import _development, inventory, save_private
 from source_independence_engine import _document_key
 
 _HOLD = dict(review_only=True, publication_policy="REVIEW_REQUIRED", status="HOLD_REVIEW",
@@ -74,7 +76,7 @@ def _same_scope(subject, draft, *, recheck=False):
     if not recheck:
         fields += ("scope",)
     for key in fields:
-        _require(key not in subject or subject[key] == draft[key])
+        _require(key not in subject or key in draft and subject[key] == draft[key])
     _require(not any(subject.get(k) for k in ("related_entity_id", "national_scope_id", "claim_slot")))
 
 
@@ -140,7 +142,81 @@ def _load(packs, snapshot):
     return result
 
 
+def _separate_review(file_id, index, row, ledger, slots):
+    """Preserve references for review without turning them into draft sources.
+
+    A conflicting group does not select a winner. Candidate observations and
+    unpinned older conflicts remain separate from current ledger revisions.
+    """
+    key = _key(row)
+    _require(isinstance(row.get("scope"), str) and row["scope"].strip()
+             and not any(row.get(k) for k in ("related_entity_id", "national_scope_id", "claim_slot"))
+             and type(row.get("score_credit", 0)) is int and not row.get("score_credit")
+             and row.get("required_claim_scopes", [dict(entity_id=key[0], topic_id=key[1])])
+             == [dict(entity_id=key[0], topic_id=key[1])])
+    _require(("action" in row) != ("review_route" in row))
+    route = row.get("action", row.get("review_route"))
+    revisions = []
+
+    def current(claim_id):
+        _require(isinstance(claim_id, str) and claim_id in ledger)
+        claim = ledger[claim_id]
+        _require(_key(claim) == key and not claim.get("related_entity_id")
+                 and all(k not in row or row[k] == claim.get(k) for k in ("entity", "domain")))
+        return claim
+
+    if route == "RECHECK_EXISTING_ONLY":
+        _require(not any(k in row for k in ("candidate_id", "claim_refs", "revision_review")))
+        claim = current(row.get("existing_id"))
+        _require(type(row.get("revision")) is int and row["revision"] == claim["revision"])
+        revisions = [digest(claim)]
+        binding = "CURRENT_REVISION"
+    elif route == "REVIEW_CONFLICT":
+        _require(key in slots and slots[key][1]["action"] == "REVIEW_CONFLICT"
+                 and not any(k in row for k in ("candidate_id", "existing_id", "revision")))
+        ids = row.get("claim_refs")
+        _require(isinstance(ids, list) and len(ids) >= 2 and all(isinstance(k, str) for k in ids)
+                 and len(set(ids)) == len(ids))
+        claims = {k: current(k) for k in ids}
+        binding = "CONFLICT_NEEDS_PINS"
+        if "revision_review" in row:
+            pins = row["revision_review"]
+            _require(isinstance(pins, list) and len(pins) == len(claims))
+            for pin in pins:
+                _held(pin)
+                _same_scope(pin, row)
+                ref = pin.get("claim_ref")
+                _require(isinstance(ref, str) and ref in claims)
+                claim = claims.pop(ref)
+                _require(type(pin.get("revision")) is int and pin["revision"] == claim["revision"]
+                         and pin.get("row_digest") == digest(claim))
+                revisions.append(pin["row_digest"])
+            binding = "CONFLICT_PINNED"
+    else:
+        _require(route == "RECHECK_STAGED_CANDIDATE" and key in slots
+                 and not any(k in row for k in ("existing_id", "revision", "claim_refs", "revision_review"))
+                 and row.get("candidate_status") == "CANDIDATE"
+                 and isinstance(row.get("candidate_id"), str) and row["candidate_id"].isdigit()
+                 and isinstance(row.get("candidate_value_sha256"), str)
+                 and re.fullmatch(r"[0-9a-f]{64}", row["candidate_value_sha256"])
+                 and row.get("entity") == slots[key][0] and row.get("domain") == slots[key][1].get("domain"))
+        binding = "STAGED_ONLY"
+
+    pointers = []
+    for field in ("provenance", "supplement"):
+        refs = row.get(field, [])
+        _require(isinstance(refs, list) and (refs or field == "supplement"))
+        for number, ref in enumerate(refs):
+            _require(isinstance(ref, dict))
+            pointer = _pointer(file_id, "existing_source_recheck", index, number, ref, row)
+            pointers.append(dict(pointer, field=field))
+    return dict(**_HOLD, import_authorized=False, entity_id=key[0], topic_id=key[1],
+                binding=binding, revision_digests=sorted(revisions), pointers=pointers,
+                different_target=row.get("requested_entity_id", key[0]) != key[0])
+
+
 def review_index(rows, sha, packs):
+    rows = list(rows)
     gaps = inventory(rows, sha)
     slots = {_key(s): (group["name"], s)
              for group in gaps["entities"] for s in group["requests"]}
@@ -157,14 +233,15 @@ def review_index(rows, sha, packs):
                                 scope_action=slot["action"], draft_sha256=row["draft_sha256"],
                                 job_sha256=job, pointers=_sources(file_id, "proposals", i, row, row))
 
-    separate = 0
+    ledger = {r["knowledge_id"]: r for r in _development(rows)}
+    separate = []
     for file_id, pack in sorted(inputs.items()):
         for section in ("source_supplement", "existing_source_recheck"):
             for i, row in enumerate(pack.get(section, [])):
                 _held(row)
                 if section == "existing_source_recheck" and "draft_sha256" not in row:
                     # Existing claims and conflicts have separate revision reviews.
-                    separate += 1
+                    separate.append(_separate_review(file_id, i, row, ledger, slots))
                     continue
                 key = _key(row)
                 entry = entries.get(key)
@@ -191,12 +268,16 @@ def review_index(rows, sha, packs):
     for item in items:
         item["distinct_documents"] = len({p["document_sha256"] for p in item["pointers"]})
     pointers = [p for item in items for p in item["pointers"]]
-    return dict(**_HOLD, private=True, split="development", target_sha=sha,
+    detached = [p for r in separate for p in r["pointers"]]
+    return dict(**_HOLD, private=True, split="development", target_sha=sha, separate_reviews=separate,
                 schema="hdvia-overview-review-index-v1", development_snapshot=gaps["development_snapshot"],
                 summary=dict(open_scopes=len(slots), drafts_linked=len(items),
                              scopes_without_draft=len(slots) - len(items),
                              by_action=dict(Counter(r["scope_action"] for r in items)),
-                             separate_claim_reviews=separate, pointers=len(pointers),
+                             separate_claim_reviews=len(separate), pointers=len(pointers),
+                             separate_pointers=len(detached),
+                             separate_documents=len({p["document_sha256"] for p in detached}),
+                             separate_bindings=dict(Counter(r["binding"] for r in separate)),
                              distinct_documents=len({p["document_sha256"] for p in pointers}),
                              job_keys=sum(bool(r["job_sha256"]) for r in items)),
                 items=items)
