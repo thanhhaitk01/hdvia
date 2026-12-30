@@ -16,6 +16,8 @@ _QUERY_PATTERNS = (
      rf"bài khắc trên bia (?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) có bao nhiêu chữ và viết bằng chữ gì"),
     ("INSCRIPTION", "RELOCATION", "topic:16", "HISTORY", "lý do di dời bia",
      rf"vì sao (?:người ta )?(?:phải )?tách bia (?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) ra khỏi vách núi"),
+    ("INSCRIPTION", "REPLICA_SITES", "topic:16", "HISTORY", "nơi đặt bản sao bia",
+     rf"(?:các )?bản sao bia (?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) (?:đã )?được đặt (?:ở|tại) (?:những )?đâu"),
     ("FISHING_VILLAGE", "LIVELIHOOD", "topic:17", "PEOPLE", "nghề nghiệp của nhóm cư dân",
      rf"(?:ở|tại) (?P<local>{_NAME}) ngư dân (?P<site>{_NAME}) gắn với những nghề nào"),
     ("FISHING_VILLAGE", "FISH_MATERIAL", "topic:17", "PEOPLE", "loại cá dùng làm nước mắm",
@@ -81,12 +83,55 @@ def project_field(row, detail):
     """
     if not cross_field_lineage(row,detail):
         return None
+    if detail["field"] == "REPLICA_SITES" and not _replica_context(row, detail):
+        return None
     return _one(_literal_candidates(row, detail))
 
 
 def competing_field_assertion(row, detail):
     """A differently worded stored question must not conceal a competing value."""
+    if detail["field"] == "REPLICA_SITES":
+        # Even a denied, incomplete or differently phrased assertion competes.
+        value = " " + normalize(row.get("value")) + " "
+        return " bản sao bia " + detail["site"] + " " in value
     return bool(_literal_candidates(row, detail))
+
+
+def _replica_span(sentence, detail):
+    """The place in the title is the origin. Each copy needs its own named site."""
+    site, local = (re.escape(detail[k]) for k in ("site", "local"))
+    prefix = rf"bản sao bia {site} (?:ở|tại) {local} (?:đã )?được đặt (?:ở|tại) "
+    match = re.fullmatch(prefix + r"([^.,;!?]+)\.", sentence, re.I)
+    if not match or _UNCERTAIN.search(sentence.lower()):
+        return False
+    destinations = match[1].split(" và ")
+    if not 1 <= len(destinations) <= 3 or len(set(destinations)) != len(destinations):
+        return False
+    landmark = r"(?:khu vực )?(?:tượng đài|di tích|bảo tàng|nhà lưu niệm|đền|chùa)"
+    for target in destinations:
+        parts = re.fullmatch(landmark + rf" ({_NAME}) (?:ở|tại) ({_NAME})", target)
+        if (not parts or any(len(name.split()) > 6 or not all(w.istitle() for w in name.split())
+                             for name in parts.groups())):
+            return False
+    return True
+
+
+def _replica_context(row, detail):
+    ids = row.get("origin_candidate_ids")
+    citations = row.get("provenance")
+    scope = normalize(row.get("scope"))
+    name = "bia " + detail["site"]
+    if (not isinstance(ids, list) or len(ids) != 3 or not all(type(i) is int and i > 0 for i in ids)
+            or len(set(ids)) != 3 or len(set(row.get("sources", ()))) < 2
+            or not all((" " + k + name + " ") in (" " + scope + " ")
+                       for k in ("văn tự trên ", "di dời ", "bản sao "))
+            or not isinstance(citations, list) or len(citations) < 2
+            or any(not isinstance(c, dict) or c.get("publication_authorized", True) is not True
+                   for c in citations)
+            or not any("bản sao" in normalize(c.get("locator"))
+                       and c.get("review_method") == "PUBLISHER_PAGE_TEXT" for c in citations)):
+        return None
+    return True
 
 
 def _literal_candidates(row, detail):
@@ -105,6 +150,12 @@ def _literal_candidates(row, detail):
         count = rf"bài khắc trên bia {site} (?:ở|tại) {local} có [1-9][0-9]{{0,5}} chữ (?:hán|nôm|phạn|chăm|thái)"
         relocation = (rf"bia {site} (?:ở|tại) {local} được tách khỏi vách núi để tránh (?:bị )?ngập "
                       rf"khi hồ(?: thủy điện)? {_NAME} tích nước")
+        if field == "REPLICA_SITES":
+            # Reject additional assertions about a copy even if they cannot be parsed.
+            mentions = [p for p in parts if "bản sao" in normalize(p)]
+            if len(mentions) != 1 or not _replica_span(mentions[0], detail):
+                return []
+            return mentions
         pattern = count if field=="COUNT_SCRIPT" else relocation
         return [parts[i] for i,t in enumerate(norm) if re.fullmatch(pattern,t)]
     if family=="FISHING_VILLAGE" and row.get("domain")=="PEOPLE":
@@ -164,6 +215,13 @@ def paired_field_text(row, detail, rows):
            and r.get("topic_id") == row["topic_id"] for r in rows):
         return None
     tail = raw[len(lead) + 1:]
+    if detail["family"] == "INSCRIPTION" and detail["field"] == "COUNT_SCRIPT" and ". " in tail:
+        move = project_field(row, {**detail, "field": "RELOCATION"})
+        copies = project_field(row, {**detail, "field": "REPLICA_SITES"})
+        if (move and copies and tail == move + " " + copies
+                and _short_complement(move, "RELOCATION")):
+            return tail
+        return None
     if not re.fullmatch(r"[\w ,]+\.", tail):
         return None
     for family, field, facet, _, _, _ in _QUERY_PATTERNS:

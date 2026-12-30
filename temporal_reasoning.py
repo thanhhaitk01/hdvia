@@ -5,6 +5,7 @@ inference from ordering. An edge is permitted only after both event nodes
 survive scope, provenance, contradiction and revision checks.
 """
 from datetime import date
+import os
 import re
 import unicodedata
 
@@ -236,6 +237,40 @@ def _extract(row, plan):
     return events,False
 
 
+def _historical_context(plan, rows, evidence):
+    """An exact history FAQ may retain its own subsequent, explicit building phase.
+
+    A date lookup, elapsed-time request, or inferred cause cannot acquire a
+    new event this way. The two requested dates remain the sole graph nodes.
+    """
+    if (os.getenv("HDVIA_AUTOMATION_STOP") != "0" or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1"
+            or plan["kind"] != "MILESTONES" or len(plan["years"]) != 2
+            or len(rows) != 1 or len(evidence) != 1):
+        return None
+    row, item = rows[0], evidence[0]
+    history = re.fullmatch(_ROUTES[0][1], _key(row.get("question")).removesuffix("?"))
+    ids = row["origin_candidate_ids"]
+    if (not history or history["site"] not in plan["variants"]
+            or [int(history["y1"]), int(history["y2"])] != plan["years"]
+            or len(ids) != 2 or len(set(ids)) != 2 or len(row["sources"]) < 2
+            or not all(word in _key(row["scope"]) for word in ("khởi công", "mở rộng"))
+            or not any("mở rộng" in _key(c.get("locator")) for c in claim_citations(row))
+            or len(row["value"]) > 500):
+        return None
+    # Reuse the dedicated reason parser. Do not invent a year for a decade.
+    events, unresolved = _extract(row, {**plan, "kind": "EXPANSION_REASON"})
+    if unresolved or len(events) != 1:
+        return None
+    event, = events
+    if (event["year"] <= plan["years"][1] or row["value"] != item["fact"] + " " + event["text"]
+            or not re.fullmatch(r"(?:có thêm|bổ sung|tăng|bố trí|đáp ứng)(?: [^\W\d_]+){2,14}", event["reason"])
+            or re.search(r"\b(?:nhưng|sẽ|và|giá|vé|hôm nay|hiện nay|chính là|sắp|năm|lịch|theo|này|khác)\b",
+                         event["reason"])):
+        return None
+    return {"mode":"SAME_REVISION_HISTORY", "scope":row["scope"], "context":event["text"],
+            "source_urls":item["source_urls"], "claim_revisions":item["claim_revisions"]}
+
+
 def synthesize_temporal(plan, rows, confirm):
     """An acyclic two-event graph, with a separate direct-explanation edge."""
     if len(rows)>2000:
@@ -292,7 +327,10 @@ def synthesize_temporal(plan, rows, confirm):
     if missing:
         lines.append("Chưa đủ chứng cứ về "+", ".join(missing)+".")
     verified=not missing
-    return {"answer":"\n".join(lines),"confidence":"MEDIUM","data_status":"VERIFIED" if verified else "PARTIAL",
+    context = _historical_context(plan, rows, evidence) if verified else None
+    if context:
+        lines[0] += " " + context["context"]
+    return {**({"reviewed_presentation":context} if context else {}), "answer":"\n".join(lines),"confidence":"MEDIUM","data_status":"VERIFIED" if verified else "PARTIAL",
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(e["source"] for e in evidence)),
             "answer_scope_gaps":missing,"scope_incomplete":not verified,
             "temporal_reasoning":{"events":[{"role":role,"year":by_role[role]} for role in roles if role in by_role],
