@@ -35,7 +35,7 @@ def _canonical(questions):
         if not isinstance(q, dict):
             return []
         eid, name, topic = q.get("entity_id"), q.get("entity"), q.get("topic_id")
-        if (not isinstance(eid, str) or not re.fullmatch(r"(?:dst|adm):[a-z0-9_-]+", eid)
+        if (not isinstance(eid, str) or not re.fullmatch(r"(?:dst|adm):[a-z0-9_-]+|rec:[0-9a-f]{20}", eid)
                 or not isinstance(name, str) or not 0 < len(name) <= 120
                 or not isinstance(topic, str) or topic not in BY_ID or topic in topics
                 or q.get("review_only") is not True

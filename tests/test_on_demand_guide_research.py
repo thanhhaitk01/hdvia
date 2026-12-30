@@ -170,3 +170,27 @@ class GuideGapTests(unittest.TestCase):
         assert result["retained_count"]==7 and result["external_calls"]==1
         assert len(calls)==1 and result["reference_receipt_count"]==0
 
+
+    def test_recognized_reference_provinces_are_not_excluded(self):
+        # The catalog uses rec: IDs for many of the 34 provinces, not dst:.
+        for name in ("Cao Bằng","Tuyên Quang","Đồng Nai","Cà Mau","Thành phố Đà Nẵng","Hà Nội"):
+            with self.subTest(name=name):
+                entities=recognize(name)["entities"]
+                typed={"action":"GUIDE_SCRIPT","matrix":[
+                    {"entity_id":entities[0]["entity_id"],"topic_id":"overview","state":"MISSING"}]}
+                planned=ResearchBrain().answer_gap_questions(typed,{},entities,guide_full_scope=True)
+                assert len(lane._canonical(planned))==1
+
+    def test_all_34_province_labels_and_primary_aliases(self):
+        import json
+        catalog=json.loads((Path(__file__).resolve().parents[1]/"data/province_catalog_2026.json").read_text(encoding="utf-8"))
+        assert len(catalog["provinces"])==34
+        for row in catalog["provinces"]:
+            for name in (row["name"],row["aliases"][0]):
+                with self.subTest(name=name):
+                    entities=recognize(name)["entities"]
+                    assert len(entities)==1
+                    typed={"action":"GUIDE_SCRIPT","matrix":[
+                        {"entity_id":entities[0]["entity_id"],"topic_id":"overview","state":"MISSING"}]}
+                    planned=ResearchBrain().answer_gap_questions(typed,{},entities,guide_full_scope=True)
+                    assert len(lane._canonical(planned))==1
