@@ -223,7 +223,8 @@ _INTRO_PHRASES = ("một vị khách đặt câu hỏi", "khách đang tham quan
 _NEUTRAL_INTROS = frozenset(_INTRO_PHRASES).union(map(_plain_key, _INTRO_PHRASES))
 
 
-def _mixed_replay(query, row, answer, recognize, confirm, *, body=None):
+def _mixed_replay(query, row, answer, recognize, confirm, *, body=None,
+                  strategy="REVIEWED_MIXED_SPELLING_RETRY"):
     """Keep the native answer and evidence. No retry on failure or selection of a second row."""
     def roles(rec):
         return [(x.get("entity_id"), x.get("name"), x.get("admin_code")) for x in rec.get("entities", ())]
@@ -261,8 +262,42 @@ def _mixed_replay(query, row, answer, recognize, confirm, *, body=None):
             or (not direct and not confirm(row["entity_id"], row["topic_id"], fact))):
         return None
     return {**result, "query": query, "adaptive_route": {
-        "strategy": "REVIEWED_MIXED_SPELLING_RETRY", "previous_status": "UNKNOWN",
+        "strategy": strategy, "previous_status": "UNKNOWN",
         "jobs": 1, "additional_plans": 1, "new_identity_created": False}}
+
+
+_FINAL_INTERROGATIVES = frozenset(("gì", "nào", "đâu", "ai", "sao", "nhiêu"))
+_POLITE_END = re.compile(r" (?:vậy ạ|ạ|nhỉ|vay a)\??$")
+
+
+def _suffix_match(query, lookup, base, rows):
+    """One terminal particle following a reviewed interrogative, never a name."""
+    if (not isinstance(query, str) or len(query) > 260 or not reviewed_question_key(query)
+            or re.search("[ıİſ]", query)
+            or base.get("scope_incomplete") or base.get("answer_scope_gaps")
+            or not isinstance(rows, (tuple, list)) or not 0 < len(rows) <= 1024):
+        return None
+    text = unicodedata.normalize("NFC", lookup.strip())
+    suffix = _POLITE_END.search(text)
+    if not suffix or text.isascii() != suffix[0].isascii():
+        return None
+    stem = text[:suffix.start()].strip()
+    if len(stem.split()) < 4 or any(c in stem for c in "?!:;"):
+        return None
+    # Even a held competing reading of either the full request or the
+    # stem precludes interpreting the final words as a politeness marker.
+    key = _plain_key(stem)
+    row = _match(key, rows, plain=True)
+    if not row or not scoped_record(row) or row["domain"] not in DIRECT_DOMAINS:
+        return None
+    canonical = reviewed_question_key(row["question"])
+    if (canonical.split()[-1] not in _FINAL_INTERROGATIVES
+            or not text.isascii() and reviewed_question_key(stem) != canonical):
+        return None
+    full = {_plain_key(query), _plain_key(lookup)}
+    if any(_plain_key(r.get("question")) in full for r in rows if isinstance(r, dict)):
+        return None
+    return stem, row
 
 
 def _rephrase(query, base, rows, answer, recognize, confirm):
@@ -315,6 +350,12 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
                     return selected
         if not eligible_base(base):
             return None
+        if row is None and (body is None or polite):
+            selected = _suffix_match(query, lookup, base, rows)
+            if selected:
+                stem, original = selected
+                return _mixed_replay(query, original, answer, recognize, confirm, body=stem,
+                                     strategy="REVIEWED_POLITE_SUFFIX")
         if row is None and body is not None:
             # One presentation prefix only. A request for additional sources
             # is not a neutral prefix. Do not discard it or a changed mark.
