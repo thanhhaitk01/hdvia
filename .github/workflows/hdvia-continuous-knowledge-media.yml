@@ -4,6 +4,11 @@ name: HDVIA Continuous Knowledge & Media Learning 24/7
   schedule:
     - cron: '47 2 * * *'
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Expected exact release for event intake
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -41,18 +46,18 @@ jobs:
           openssl x509 -in "$RUNNER_TEMP/review.pem" -checkend 604800 -noout
           printf test | openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$RUNNER_TEMP/review-test.cms" "$RUNNER_TEMP/review.pem"
 
-      - name: Align queued learning run with current data-only main
+      - name: Fence queued learning run to exact current main and Production
         id: learning_base
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
+          set -euo pipefail
           test "$GITHUB_REF_NAME" = main
-          git fetch https://github.com/thanhhaitk01/hdvia.git main:refs/remotes/origin/main
-          if ! git diff --quiet HEAD origin/main -- . ':(exclude)data/**'; then
-            echo "::error::Source changed since this run was queued; refuse stale workflow and retry on a fresh run."
-            exit 1
+          if [ -n "$EXPECTED_SHA" ]; then
+            test "$EXPECTED_SHA" = "$GITHUB_SHA"
           fi
-          git checkout --detach origin/main
+          python production_version_gate.py --learning
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "Learning base: $(git rev-parse HEAD)"
 
       - name: Validate Python syntax before autonomous learning
         run: |
