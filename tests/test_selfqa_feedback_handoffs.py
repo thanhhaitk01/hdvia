@@ -1,4 +1,5 @@
 """Offline checks for CI artifact recovery and candidate intake."""
+import pytest
 import json
 from pathlib import Path
 import tempfile
@@ -39,6 +40,7 @@ class CheckpointHandoffTests(unittest.TestCase):
         return resume(self.source, self.destination,
                       **{"identity": IDENTITY, "manifest_sha": self.pin, **kwargs})
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_restore_pinned_checkpoint_keeps_budget_and_task_ids(self):
         checkpoint = self.source / CHECKPOINT
         before = checkpoint.read_bytes()
@@ -51,6 +53,7 @@ class CheckpointHandoffTests(unittest.TestCase):
         self.assertEqual(result["published"], 0)
         self.assertEqual(checkpoint.read_bytes(), before)
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_missing_corrupt_and_stale_artifacts_hold_without_reset(self):
         count = self.first["attempts_remaining"]
         ledger = (self.source / LEDGER).read_bytes()
@@ -82,6 +85,7 @@ class CheckpointHandoffTests(unittest.TestCase):
         self.assertEqual(self.restore()["reason"], "Stale checkpoint revision")
         self.assertFalse(self.destination.exists())
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_independent_run_requires_fixture_and_trusted_log_pin(self):
         with self.subTest("same run refused"):
             self.assertEqual(self.restore(consumer_run_id=IDENTITY["run_id"])["status"], "HOLD")
@@ -121,6 +125,7 @@ class CheckpointHandoffTests(unittest.TestCase):
 
 
 class CandidateIntakeTests(unittest.TestCase):
+    @pytest.mark.usefixtures("model_research_stop")
     def test_restart_reloads_followup_ids_and_shares_one_cap_with_typed_review(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -151,6 +156,7 @@ class CandidateIntakeTests(unittest.TestCase):
                     self.assertEqual(linked[key], fixture[linked["task_id"]][key])
                 self.assertEqual(linked["followup_reason"], fixture[linked["task_id"]]["reason"])
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_same_template_for_distinct_parents_keeps_distinct_worker_keys(self):
         from adaptive_research_engine import AdaptiveResearchEngine
         from research_brain import ResearchBrain

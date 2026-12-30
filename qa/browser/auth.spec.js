@@ -67,17 +67,15 @@ test.describe('HDVIA authentication smoke', () => {
     await page.locator('input[name="name"]').fill(qa.name);
     await page.locator('input[name="email"]').fill(qa.email);
     await page.locator('input[name="password"]').fill(qa.password);
-    await page.locator('button[type="submit"]').click();
-
-    await page.waitForLoadState('domcontentloaded');
-    const urlAfterRegister = page.url();
-
-    if (LOGIN_PATH.test(urlAfterRegister)) {
-      await page.locator('input[name="email"]').fill(qa.email);
-      await page.locator('input[name="password"]').fill(qa.password);
-      await page.locator('button.login-submit').click();
-      await page.waitForLoadState('domcontentloaded');
-    }
+    const registrationPath = new URL(page.url()).pathname;
+    const [registration] = await Promise.all([
+      page.waitForResponse(response => response.request().method() === 'POST'
+        && new URL(response.url()).origin === new URL(BASE_URL).origin
+        && /\/(?:register|dang-ky)$/.test(new URL(response.url()).pathname)),
+      page.locator('button[type="submit"]').click(),
+    ]);
+    expect([302, 303]).toContain(registration.status());
+    await page.waitForURL(url => url.pathname !== registrationPath, { waitUntil: 'domcontentloaded' });
 
     await expect(page).not.toHaveURL(LOGIN_PATH);
     await page.goto(`${BASE_URL}/profile`, { waitUntil: 'domcontentloaded' });
@@ -87,7 +85,11 @@ test.describe('HDVIA authentication smoke', () => {
     const adminAttempt = await page.goto(`${BASE_URL}/admin`, {waitUntil:'domcontentloaded'});
     expect(adminAttempt.status()).toBe(403);
     await page.goto(`${BASE_URL}/profile`, {waitUntil:'domcontentloaded'});
-    await page.locator('.profile-page a[href="/dang-xuat"]').click();
+    await Promise.all([
+      page.waitForURL(url => url.pathname !== '/profile' && url.pathname !== '/ho-so',
+        { waitUntil: 'domcontentloaded' }),
+      page.locator('.profile-page a[href="/dang-xuat"]').click(),
+    ]);
     await page.goto(`${BASE_URL}/profile`, {waitUntil:'domcontentloaded'});
     await expect(page).toHaveURL(LOGIN_PATH);
     await page.locator('input[name="email"]').fill(qa.email);

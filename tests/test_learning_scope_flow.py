@@ -37,6 +37,7 @@ PARENT={'task_id':'r:parent','question_id':'q:parent','entity_id':'poi:1','entit
 def planned(parent=PARENT):
     return ResearchBrain().plan(AdaptiveResearchEngine().followups(parent, {'status':'CANDIDATE'},max_questions=1))[0]
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_sandbox_pipeline_preserves_review_and_scope(tmp_path):
     t=planned()
     result=worker.run_once([t],sandbox_root=tmp_path)
@@ -54,10 +55,12 @@ def test_sandbox_pipeline_preserves_review_and_scope(tmp_path):
     assert ResearchEvidenceLedger(tmp_path).record(other,[evidence])['written']==1
     assert not memory.remember(other,{'decision':'DONE'},{'status':'CANDIDATE_REVIEW'}).get('idempotent')
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_dedup_before_cap(tmp_path):
     a=planned(); b=dict(a,topic_id='topic:12',question_id='q:other')
     assert worker.run_once([a,a,b],sandbox_root=tmp_path,task_cap=2)['task_count']==2
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_normal_path_scope_is_preserved(tmp_path, monkeypatch):
     # Never use real production paths: redirect all state paths into tmp_path.
     monkeypatch.setattr(worker,'BASE',tmp_path)
@@ -71,6 +74,7 @@ def test_normal_path_scope_is_preserved(tmp_path, monkeypatch):
     assert child['curator_approved_for_publication'] is False
     assert 'provenance' not in child
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_normal_path_does_not_inherit_unheld_scope(tmp_path,monkeypatch):
     monkeypatch.setattr(worker,'BASE',tmp_path)
     monkeypatch.setattr(worker,'STATE',tmp_path/'state.json')
@@ -80,6 +84,7 @@ def test_normal_path_does_not_inherit_unheld_scope(tmp_path,monkeypatch):
     child,=worker.run_once([t])['tasks']
     assert 'topic_id' not in child and 'provenance' not in child
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_held_normal_path_does_not_copy_sandbox_provenance(tmp_path,monkeypatch):
     monkeypatch.setattr(worker,'BASE',tmp_path)
     monkeypatch.setattr(worker,'STATE',tmp_path/'state.json')
@@ -89,6 +94,7 @@ def test_held_normal_path_does_not_copy_sandbox_provenance(tmp_path,monkeypatch)
     assert child['topic_id']==t['topic_id'] and 'provenance' not in child
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_worker_reuses_one_ledger_snapshot_and_refreshes_next_cycle(tmp_path,monkeypatch):
     calls = []
     url = "https://example.invalid/fixture"
@@ -112,6 +118,7 @@ def test_worker_reuses_one_ledger_snapshot_and_refreshes_next_cycle(tmp_path,mon
     assert second["task_count"] == 4 and len(calls) == 2
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_national_hold_survives_gap_and_refresh_and_queue_replay(tmp_path, monkeypatch):
     import json
     class Changes:
@@ -158,6 +165,7 @@ def test_entity_discovery_does_not_reconstruct_held_national_queue(tmp_path, mon
     assert "qa:held" not in ids and "qa:ordinary" in ids
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_explicit_missing_scope_survives_completed_ledger_and_replay(tmp_path,monkeypatch):
     import json
     task={"entity_id":"poi:1","entity":"Hội An","domain":"HISTORY","question":"Fixture",
@@ -192,6 +200,7 @@ def test_continuous_review_handoff_preserves_exact_scope_without_authority(tmp_p
     assert not any(r.get("entity_id")=="poi:1" for r in loop.discover_entities())
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_candidate_backpressure_preserves_unresolved_tasks_and_last_scheduler_receipt(tmp_path,monkeypatch):
     from selfqa_feedback_loop import offline
     monkeypatch.setattr(worker,"CANDIDATE_QUEUE_CAP",2)
@@ -212,6 +221,7 @@ def test_candidate_backpressure_preserves_unresolved_tasks_and_last_scheduler_re
         assert len(worker.load_candidate_queue(queue)["items"])==2
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_candidate_byte_limit_never_writes_unreadable_queue(tmp_path,monkeypatch):
     from selfqa_feedback_loop import offline
     from unittest.mock import patch

@@ -1,3 +1,4 @@
+import pytest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
@@ -7,6 +8,7 @@ from hdvia_automation_control import Ledger,task_inputs,execute
 from test_hdvia_automation_control import inputs
 from release_integrity_signature import manifest,sign_manifest,verify_manifest
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_parallel_executes_independent_stages_and_commits_serially(tmp_path):
     ledger=Ledger(tmp_path/"checkpoint.sqlite")
     try:
@@ -27,6 +29,7 @@ def test_parallel_executes_independent_stages_and_commits_serially(tmp_path):
     finally:
         ledger.close()
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_parallel_pause_and_budget(tmp_path):
     import pytest
     ledger=Ledger(tmp_path/"checkpoint.sqlite")

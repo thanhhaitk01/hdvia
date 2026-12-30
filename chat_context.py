@@ -16,7 +16,7 @@ FACETS = {"HISTORY": "lịch sử", "CULTURE": "văn hóa", "FOOD": "ẩm thực
           "NATURE": "thiên nhiên", "RELIGION": "tín ngưỡng"}
 GAPS = ("chưa có đủ", "chưa đủ thông tin", "thiếu dữ liệu", "chưa có dữ liệu",
         "chưa xác định được", "không đủ bằng chứng")
-REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|địa phương này|địa điểm đó|địa danh này|địa danh đó|nó|ở đó|tại đó|món này|món đó|người này|người đó|nhân vật này|nhân vật đó|ông ấy|bà ấy)\b", re.I)
+REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đến này|chỗ này|nơi đó|nơi ấy|cây cầu ấy|cây cầu đó|địa phương này|địa điểm đó|địa danh này|địa danh đó|nó|ở đó|tại đó|món này|món đó|người này|người đó|nhân vật này|nhân vật đó|ông ấy|bà ấy)\b", re.I)
 # Closed vocabulary: only complete, short facet requests inherit a prior subject.
 # Keep named entities and arbitrary sentences outside this matcher.
 _FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|truyền thuyết|giai thoại|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|cách làm|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|làng nghề|nghề truyền thống|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
@@ -185,7 +185,20 @@ def _guide_revision(message,context):
     effective=" ".join(x for x in parts if x)
     return effective,False,""
 
-def issue_context(secret, uid, session_version, result, journey_id=None, *, retained_journey_id=None):
+def issue_context(secret, uid, session_version, result, journey_id=None, *, retained_journey_id=None, message=""):
+    # Even if an introduction is unavailable, a uniquely named landmark can
+    # be carried into a fresh facet lookup. Only the signed context gets the
+    # identity; the original answer and its evidence stay as produced.
+    if (result.get("data_status") == "UNKNOWN" and not subject_names(result)
+            and re.fullmatch(r"(?:cho (?:tôi|mình)|viết|giúp (?:tôi|mình) viết) "
+                             r"đoạn mở đầu(?: ngắn)? về [^?.!;]{1,120}[?.!]?", norm(message))):
+        from knowledge_recognition import recognize
+        recognition = recognize(message)
+        entities = recognition["entities"]
+        if (len(entities) == 1 and not recognition["ambiguities"]
+                and not recognition["unresolved_specific"] and entities[0]["entity_type"] == "LANDMARK"
+                and entities[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"):
+            result = {**result, "subjects": entities}
     refs = []
     for row in result.get("subjects") or result.get("places") or []:
         if not isinstance(row, dict):
@@ -215,6 +228,14 @@ def issue_context(secret, uid, session_version, result, journey_id=None, *, reta
     guide_scope=_guide_context(result,refs)
     if guide_scope is not None:
         value["guide_scope"]=guide_scope
+    if value["intent"] in {"FESTIVAL", "CURRENT_EVENTS", "GENERAL_QA"}:
+        from festival_outcomes import festival_dialogue_scope
+
+        names = subject_names(result)
+        festival_scope = result.get("festival_scope") or festival_dialogue_scope(
+            message, place=names[0] if len(names) == 1 else "")
+        if festival_scope:
+            value["festival_scope"] = festival_scope
     return _codec(secret).dumps(value)
 
 def with_tour_state(secret, uid, session_version, token, previous, update=None, *, day_focus=None, spoken_day=None):
@@ -246,13 +267,21 @@ def with_tour_state(secret, uid, session_version, token, previous, update=None, 
     return token if value == original else _codec(secret).dumps(value)
 
 
-def contextualize(message, context, explicit_subject=False):
+def contextualize(message, context, explicit_subject=False, *, explicit_places=()):
     """Return (effective query, use scoped itinerary, clarification).
 
     Only explicit anaphora or tightly bounded follow-up phrases inherit context.
     Unknown/new named subjects are not silently replaced by earlier subjects.
     """
     q = message.strip()
+    if (re.match(r"^(?:hãy )?(?:chuyển|đổi) sang\b", norm(q))
+            and re.search(r"\bcây cầu (?:ấy|đó)\b", q, re.I)
+            and not (len(explicit_places) == 1 and norm(explicit_places[0]).startswith("cầu "))):
+        return q, False, "Bạn muốn hỏi kiến trúc của cây cầu nào tại địa điểm mới?"
+    # A local reference in an explicit topic switch belongs to the new
+    # destination. Preserve clarification when recognition is ambiguous.
+    if len(explicit_places) == 1 and re.match(r"^chuyển sang\b", norm(q)):
+        q = re.sub(r"\b(ở|tại) đó\b", lambda m: m[1] + " " + explicit_places[0], q, flags=re.I)
     if not context:
         if _GUIDE_EDIT.fullmatch(norm(q)):
             return q, False, "Bạn hãy nêu địa điểm và chủ đề của bài thuyết minh cần chỉnh sửa."
@@ -266,6 +295,13 @@ def contextualize(message, context, explicit_subject=False):
                     return q, False, ""
             return q, False, "Bạn đang muốn hỏi về địa điểm hoặc hành trình nào?"
         return q, False, ""
+    if context.get("festival_scope"):
+        from festival_outcomes import festival_followup
+
+        effective = festival_followup(q, context["festival_scope"], explicit_subject=explicit_subject,
+                                      explicit_places=explicit_places)
+        if effective != q:
+            return effective, False, ""
     if context.get("journey_id"):
         from guide_dialogue import party_update, compact, grouping
         from guide_followup import needs_followup
@@ -353,6 +389,8 @@ def contextualize(message, context, explicit_subject=False):
                 or (cues & place and kind in {"FOOD","PERSON","DYNASTY","FESTIVAL","EVENT"})):
             return q, False, "Đối tượng vừa nhắc là " + name + ". Bạn muốn hỏi tiếp về đối tượng đó hay một đối tượng khác?"
     if ref:
+        if any(norm(match.group()).startswith("cây cầu ") for match in REF.finditer(q)) and not norm(name).startswith("cầu "):
+            return q, False, "Bạn đang muốn hỏi về cây cầu nào?"
         def replace_reference(match):
             cue=norm(match.group(0))
             return cue.split()[0]+" "+name if cue in {"ở đó","tại đó"} else name
@@ -586,7 +624,8 @@ def operational_followup(query, journey, *, current_route_review=False, party=No
                                          if isinstance(entry, dict) and entry.get("day") == n
                                          for row in entry.get("official_alerts", [])
                                          if isinstance(row, dict) and isinstance(row.get("source_url"), str) and row["source_url"]))
-            risk_result = {"intent":"PLAN_B","data_status":"REFERENCE","answer":lead + "\n".join(lines),"sources":sources}
+            risk_result = {"intent":"PLAN_B","data_status":"REFERENCE","answer":lead + "\n".join(lines),
+                           "sources":list(dict.fromkeys([*sources,*guidance.get("official_sources",[])]))}
         else:
             lines = ["Đây là tình huống giả định, không phải xác nhận đang xảy ra." if conditional else
                      "Theo hồ sơ đã lưu, chưa phải cập nhật trực tiếp tại thời điểm hỏi."]
@@ -636,6 +675,11 @@ def operational_followup(query, journey, *, current_route_review=False, party=No
     clauses = re.split(r"\s+(?:và|đồng thời|cùng với)\s+|[,;]", q)
     wants_schedule = any(re.fullmatch(schedule_clause, DAY.sub("", clause).strip(" ?!.:"))
                          for clause in clauses)
+    if not wants_schedule:
+        wants_schedule = bool(re.fullmatch(
+            r"nhắc lại (?:đúng )?điểm dừng(?: theo (?:lịch|chương trình)(?: tôi)? vừa gửi)?(?: nhé)?",
+            DAY.sub("", q).replace("  ", " ").strip(" ?!.:"),
+        ))
     if not wants_guide and risk_result is None and not wants_schedule:
         wants_service = wants_service or bool(re.search(r"\b(?:xác nhận|kiểm tra|cần chuẩn bị)\b", q))
     if wants_guide or wants_service or wants_schedule:

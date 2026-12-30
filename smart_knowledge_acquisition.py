@@ -7,7 +7,7 @@ It never invents a missing fact and never treats a search hit as verified.
 """
 from __future__ import annotations
 import os, re
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from provider_budget import submit_with_budget
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
@@ -204,7 +204,8 @@ class SmartKnowledgeAcquirer:
         name=_clean(target,240)
         if not name:
             return {"ok":False,"error":"missing_target","version":self.VERSION}
-        entity=_mapping(self.entity_resolver.resolve(name))
+        entity=_mapping(self.entity_resolver.resolve(name) if include_live else
+                        self.entity_resolver.resolve(name, include_live=False))
         geo=_mapping(self.adapter.geocode(name)) if include_live else {"ok":False}
         geo_rows=_provider_rows(geo.get("data"), "results", ("latitude", "longitude"))
         geo_row=_first(geo_rows)
@@ -223,23 +224,23 @@ class SmartKnowledgeAcquirer:
         selected=selected[:10]
 
         blocks=[]; entities=[]; web_sources=[]
-        learned_terms = learned_query_terms(name, domain=(selected[0] if selected else "GENERAL_QA"), limit=2)
-        with ThreadPoolExecutor(max_workers=min(8, max(1,len(selected)))) as pool:
-            futures={}
-            for domain in selected:
-                futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"vi",learned_terms)]=("wiki_vi",domain)
-                futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"en",learned_terms)]=("wiki_en",domain)
-                futures[submit_with_budget(pool,self._wikidata_topic,name,domain)]=("wikidata",domain)
-                if os.getenv("GOOGLE_CSE_API_KEY") and os.getenv("GOOGLE_CSE_CX"):
-                    futures[submit_with_budget(pool,self._web_topic,name,domain)]=("web",domain)
-            for future in as_completed(futures):
-                kind,domain=futures[future]
-                try: rows=future.result()
-                except Exception: rows=[]
-                if kind in ("wiki_vi", "wiki_en"): blocks.extend(rows)
-                elif kind == "wikidata": entities.extend(rows)
-                else: web_sources.extend(rows)
-
+        if include_live:
+            learned_terms = learned_query_terms(name, domain=(selected[0] if selected else "GENERAL_QA"), limit=2)
+            with ThreadPoolExecutor(max_workers=min(8, max(1,len(selected)))) as pool:
+                futures={}
+                for domain in selected:
+                    futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"vi",learned_terms)]=("wiki_vi",domain)
+                    futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"en",learned_terms)]=("wiki_en",domain)
+                    futures[submit_with_budget(pool,self._wikidata_topic,name,domain)]=("wikidata",domain)
+                    if os.getenv("GOOGLE_CSE_API_KEY") and os.getenv("GOOGLE_CSE_CX"):
+                        futures[submit_with_budget(pool,self._web_topic,name,domain)]=("web",domain)
+                for future in futures:  # deterministic submission order, not completion order
+                    kind,domain=futures[future]
+                    try: rows=future.result()
+                    except Exception: rows=[]
+                    if kind in ("wiki_vi", "wiki_en"): blocks.extend(rows)
+                    elif kind == "wikidata": entities.extend(rows)
+                    else: web_sources.extend(rows)
         by_domain={d:[] for d in selected}
         for b in blocks: by_domain.setdefault(b.get("domain"),[]).append(b)
         blocks=[]
@@ -280,7 +281,8 @@ class SmartKnowledgeAcquirer:
             "source_assessments":assessments,
             "status":"REFERENCE" if confidence in {"HIGH","MEDIUM"} else "CANDIDATE",
             "research_depth":"DEEP" if str(depth).lower() in {"deep","full","world"} else "BOUNDED",
-            "domains_researched":selected,
+            "domains_researched":selected if include_live else [],
+            "acquisition_mode":"LIVE" if include_live else "OFFLINE",
             "acquired_at":datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00","Z"),
             "acquirer_version":self.VERSION,
         }

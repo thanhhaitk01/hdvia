@@ -1,3 +1,4 @@
+import pytest
 import json
 from pathlib import Path
 from conversation_engine import ConversationIntelligenceEngine
@@ -224,6 +225,7 @@ def test_public_answer_uses_direct_vietnamese_operational_wording():
     ]
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_review_hold_survives_missing_candidate_id(tmp_path):
     from knowledge_claims import requires_curator_review
     from research_brain import ResearchBrain
@@ -729,3 +731,56 @@ def test_catalog_reference_is_explicitly_incomplete_alongside_reviewed_fact(monk
     assert result["data_status"]=="PARTIAL" and not result["cognition"]["complete"]
     assert "mới có thông tin tham khảo" in result["answer"]
     assert {x["claim_key"]:x["status"] for x in result["knowledge_evidence"]}=={"topic:09":"VERIFIED","topic:18":"REFERENCE"}
+
+
+def test_quantified_local_people_full_answer_path(monkeypatch):
+    """Exercise the real conversation route with a detached synthetic claim view."""
+    from collections import Counter
+    import conversation_engine as engine_module
+    import knowledge_layer
+    from selfqa_feedback_loop import offline
+    from qa.evidence_assessment import assess_evidence
+    from datetime import datetime, timezone
+    production(monkeypatch)
+    # Process-local fixtures only; no real worker, network, database or STOP change.
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "0")
+    monkeypatch.setenv("HDVIA_ANSWER_RECOVERY", "1")
+    monkeypatch.setenv("HDVIA_PREVIEW_TYPED_SEED", "0")
+    monkeypatch.setenv("HDVIA_AUTO_KNOWLEDGE_ENRICH", "0")
+    monkeypatch.setenv("HDVIA_AI_AUTO_ENRICH", "0")
+    monkeypatch.setattr(engine_module, "shared_knowledge_authority", lambda: True)
+    url = "https://example.invalid/qa"
+    def fixture(topic, i):
+        person = topic == "topic:15"
+        subject = ("Nhân vật mẫu " if person else "Cộng đồng mẫu ") + str(i)
+        return {"knowledge_id": f"qa:local:{topic}:{i}", "revision": 1,
+                "entity_id": "dst:hue", "entity": "Huế", "topic_id": topic,
+                "domain": "HISTORY" if person else "PEOPLE",
+                "claim_slot": ("person:" if person else "community:") + str(i),
+                "claim_subject": subject, "value": subject + " là dữ kiện giả lập.",
+                "status": "VERIFIED", "publication_authorized": True,
+                "publication_status": "APPROVED_FOR_PUBLICATION",
+                "sources": [url], "provenance": [{"url": url, "source": "QA", "locator": "fixture"}]}
+    rows = [fixture(t, i) for t in ("topic:15", "topic:17") for i in range(1, 4)]
+    view = []
+    monkeypatch.setattr(knowledge_layer, "load_typed_claims", lambda: tuple(view))
+    monkeypatch.setattr("qa.frozen_answer_scope.review_claims",
+                        lambda: {r["knowledge_id"]: r for r in view})
+    query = "Hãy nêu hai nhân vật và một cộng đồng cụ thể ở Huế."
+    with offline():
+        for available, status, counts in (
+            (rows, "VERIFIED", {"topic:15": 2, "topic:17": 1}),
+            ([rows[0], rows[3]], "PARTIAL", {"topic:15": 1, "topic:17": 1}),
+            (rows[3:], "PARTIAL", {"topic:17": 1}),
+        ):
+            view[:] = available
+            result = ConversationIntelligenceEngine().answer(query, allow_inline_research=False)
+            assert result["data_status"] == status, result
+            assert Counter(e["claim_key"] for e in result["knowledge_evidence"]) == counts
+            assert all(e["entity_id"] == "dst:hue" for e in result["knowledge_evidence"])
+            issue = assess_evidence(query, "PEOPLE", result, "STABLE_KNOWLEDGE",
+                                    datetime.now(timezone.utc))
+            if status == "VERIFIED":
+                assert issue is None, issue
+            else:
+                assert issue is not None

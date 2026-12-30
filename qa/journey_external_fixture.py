@@ -1,6 +1,7 @@
 """Loopback-only Flask fixture for the Journey external-data HTTP contract."""
 import os
 import secrets
+import subprocess
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -37,6 +38,12 @@ def main():
             HDVIA_ENABLE_LIVE_ROUTING="false", HDVIA_LIVE_WEATHER="false",
             HDVIA_LIVE_GEOCODING="false", HDVIA_JOURNEY_LIVE_FUSION="false",
         )
+        if os.environ.get("HDVIA_QA_BIND_CHECKOUT") == "1":
+            # Only the disposable loopback process carries this checkout ID.
+            # Do not inherit a deployment identity or the runner environment.
+            env["VERCEL_GIT_COMMIT_SHA"] = subprocess.check_output(
+                ["git", "rev-parse", "--verify", "HEAD"], text=True, timeout=10
+            ).strip()
         with (patch.dict(os.environ, env, clear=True),
               patch("socket.socket.connect", deny_outbound),
               patch("socket.socket.connect_ex", deny_outbound)):

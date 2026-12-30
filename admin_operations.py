@@ -5,6 +5,7 @@ import os
 import re
 from datetime import datetime, timezone
 
+from release_identity import deployment_commit
 from vercel_automation_tick import PERIOD_SECONDS
 from vercel_process_routing import read_receipts, routing_report
 
@@ -43,6 +44,7 @@ def automation_status(db, env):
         "gate_open": env.get("HDVIA_AUTOMATION_STOP") == "0",
         "native_owner": report["native_owner"],
         "native_enabled": report["native_enabled"],
+        "native_preflight": report["native_preflight"],
         "weather_work": report["weather_work"],
         "receipt_state": report["tick_receipt"]["state"],
         "last_success_window": last_success_window,
@@ -92,7 +94,7 @@ def _practice_summary(connection, backend, evidence=None, records=None):
     def sha(value):
         return value.lower() if isinstance(value, str) and re.fullmatch("[0-9a-fA-F]{40}", value) else None
 
-    current = sha(os.getenv("VERCEL_GIT_COMMIT_SHA"))
+    current = deployment_commit() or None
     counts = dict.fromkeys(("ONLINE_VERIFIED", "ONLINE_ANSWER_ONLY", "TRACE_OK",
                             "PENDING", "RECHECK_FAILED", "UNKNOWN"), 0)
     waiting = unlinked = same_version = published = 0

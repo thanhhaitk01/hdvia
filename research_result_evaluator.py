@@ -1,6 +1,21 @@
 """Decides whether a research task is complete or needs another bounded pass."""
 from __future__ import annotations
 from typing import Any, Dict
+
+
+def _selection_matches(task, record, receipt):
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import matches_research_record
+    return (matches_research_record(task, record)
+            and type(receipt.get("revision")) is int and type(record.get("revision")) is int
+            and receipt["revision"] > 0 and isinstance(record.get("knowledge_id"), str)
+            and bool(record["knowledge_id"])
+            and all(receipt.get(k) == record[k] for k in ("knowledge_id", "revision", "entity_id", "topic_id"))
+            and receipt.get("dispatch_event_id") == KnowledgeEventBus.identity("KNOWLEDGE_VERIFIED", record)
+            and receipt.get("status") == "SELECTED_FOR_SYNTHESIS"
+            and receipt.get("consumer_confirmed") is True)
+
+
 class ResearchResultEvaluator:
     VERSION="2.4.2.3"
     def evaluate(self, task: Dict[str,Any], evidence: Dict[str,Any], followups: list[dict], *, pipeline=None) -> Dict[str,Any]:
@@ -61,11 +76,14 @@ class ResearchResultEvaluator:
             decision = "ESCALATE"
             reason = operational_failure
         consumption = pipeline.get("consumer_check") or {}
-        if (quality_state == "WAITING_ACTUAL_ANSWER_RETEST"
-                and consumption.get("status") == "SELECTED_FOR_SYNTHESIS"
-                and consumption.get("consumer_confirmed") is True):
-            quality_state = ("WAITING_FULL_ANSWER_RETEST" if consumption.get("complete_traceable_scope") is True
-                             else "WAITING_REMAINING_SCOPE")
+        if not isinstance(consumption, dict):
+            consumption = {"status":"HOLD_CONSUMER_SCOPE", "consumer_confirmed":False}
+        elif consumption.get("status") == "SELECTED_FOR_SYNTHESIS" or consumption.get("consumer_confirmed"):
+            if quality_state != "WAITING_ACTUAL_ANSWER_RETEST" or not _selection_matches(task, record, consumption):
+                consumption = {"status":"HOLD_CONSUMER_SCOPE", "consumer_confirmed":False}
+            else:
+                quality_state = ("WAITING_FULL_ANSWER_RETEST" if consumption.get("complete_traceable_scope") is True
+                                 else "WAITING_REMAINING_SCOPE")
         from adaptive_research_policy import next_action
         return {"decision":decision,"reason":reason,"next_questions":len(followups),
                 "adaptive_action":next_action(status,followups),

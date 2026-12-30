@@ -18,6 +18,7 @@ OBSERVATION = {"claim_key": "qa:station:opening", "source": "wikipedia", "value"
                "url": "https://example.invalid/document", "locator": "p. 1", "confidence": .93}
 
 
+@pytest.mark.usefixtures("model_research_stop")
 @pytest.mark.parametrize("override", [
     {"status": "REVOKED"}, {"status": "PENDING_REVIEW"}, {"status": "EXPIRED"},
     {"publication_status": "NOT_PUBLISHED"}, {"review_only": True},
@@ -77,6 +78,7 @@ def test_observation_status_does_not_return_authority_for_diagnostics():
     assert EvidenceEngine().assess([held, malformed], "HISTORY")["source_families"] == 0
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_exact_question_retains_provenance_and_other_question_stays_held(tmp_path, monkeypatch):
     monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "file")
     observation = {**OBSERVATION, "question": TASK["question"]}

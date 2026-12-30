@@ -217,7 +217,8 @@ class EntityResolver:
 
     def resolve(self, name: str, *, wikipedia_vi: Optional[Dict[str, Any]] = None,
                 wikipedia_en: Optional[Dict[str, Any]] = None,
-                wikidata_direct: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                wikidata_direct: Optional[Dict[str, Any]] = None,
+                include_live: bool = True) -> Dict[str, Any]:
         original = str(name or "").strip()
         normalized = normalize(original)
         queries: List[Dict[str, str]] = []
@@ -245,7 +246,7 @@ class EntityResolver:
         if wikidata_direct:
             result_rows.extend(self._rows(wikidata_direct))
         used=[]
-        for q in candidates[:5]:
+        for q in candidates[:5] if include_live else []:
             if q in used:
                 continue
             used.append(q)

@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import Any, Dict
 from knowledge_gap_engine import KnowledgeGapEngine
 from knowledge_change_detector import KnowledgeChangeDetector
-from learning_priority_engine import LearningPriorityEngine
+from learning_priority_engine import LearningPriorityEngine, balance_ranked, BALANCED_POLICY
 from knowledge_layer import load_current_ledger
 from research_completion_ledger import ResearchCompletionLedger
-from research_brain import FOLLOWUP_FIELDS, requested_claim_scopes
+from research_brain import FOLLOWUP_FIELDS, requested_claim_scopes, claim_qualifiers, CLAIM_QUALIFIER_FIELDS
 from knowledge_claims import requires_curator_review
 
 _REVIEW_FIELDS = ("entity_id", "candidate_id", "candidate_status", "identity_resolution_status",
@@ -68,6 +68,7 @@ def _carry_review_fields(task, record):
                 task[key] = record[key]
         if _scope_incomplete(record):
             task["scope_incomplete"] = True
+    task.update(claim_qualifiers(record))
     scopes = requested_claim_scopes(record)
     if scopes:
         task.update(required_claim_scopes=scopes, scope_incomplete=True,
@@ -232,6 +233,7 @@ def _verified_current_for_task(task, root=None, *, lookup=None):
                and (record.get("related_entity_id") or None) == (task.get("related_entity_id") or None)
                and all(not task.get(field) or record.get(field) == task[field]
                        for field in ("topic_id", "question_id", "parent_task_id"))
+               and all(record.get(field)==value for field,value in claim_qualifiers(task).items())
                for record in index.get(key, ()))
 
 
@@ -268,6 +270,16 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
 
 def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_national_review=False):
     records = list(records or [])
+    changes = (KnowledgeChangeDetector(Path(sandbox_root) / "data/acquisition/knowledge_change_state.json")
+               if sandbox_root is not None else KnowledgeChangeDetector())
+    # Commit observation fingerprints last. A failed queue or state save
+    # leaves the old baseline available for replay. If only the queue was
+    # saved, its stable task keys deduplicate the retry.
+    with changes.batch():
+        return _plan_cycle(records, changes, sandbox_root, task_cap, include_national_review)
+
+
+def _plan_cycle(records, changes, sandbox_root, task_cap, include_national_review):
     root = Path(sandbox_root) if sandbox_root is not None else BASE
     state_path = root / "data/acquisition" / STATE.name if sandbox_root is not None else STATE
     candidates_path = root / "data/acquisition" / CAND.name if sandbox_root is not None else CAND
@@ -279,8 +291,11 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
     if not isinstance(saved_reviews,list) or len(saved_reviews)>5000:
         raise ValueError("Invalid retained quality review queue")
     quality_reviews={}
-    gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(root/"data/acquisition/knowledge_change_state.json") if sandbox_root is not None else KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
+    gaps = KnowledgeGapEngine()
+    priority = LearningPriorityEngine()
+    ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
+    skipped_unresolved = 0
     # Reconcile every retained review against the actual completion ledger.
     # A persisted queue entry is neither a source grant nor a quality pass.
     def retain_quality_review(task):
@@ -289,7 +304,8 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
             return
         identity={k:task[k] for k in ("task_id","entity_id","entity","place","question","domain",
             "candidate_id","identity_resolution_status","curator_approved_for_publication",
-            "topic_id","related_entity_id","question_id","parent_task_id","required_claim_scopes")
+            "topic_id","related_entity_id","question_id","parent_task_id","required_claim_scopes",
+            "recognition_gap_key",*CLAIM_QUALIFIER_FIELDS)
             if k in task}
         quality_reviews[pending["completion_id"]]={"identity":identity,"review":pending}
 
@@ -321,7 +337,8 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
                   "publication_authorized")
         return (isinstance(prior, dict)
                 and all(prior.get(k) == record.get(k) for k in fields)
-                and requested_claim_scopes(prior) == requested_claim_scopes(record))
+                and requested_claim_scopes(prior) == requested_claim_scopes(record)
+                and claim_qualifiers(prior) == claim_qualifiers(record))
 
     def verified_for_cycle(task):
         nonlocal verified_lookup
@@ -332,9 +349,16 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
         return _verified_current_for_task(task, sandbox_root, lookup=verified_lookup)
     from tourism_temporal_policy import policy_for, due_record
     from knowledge_lifecycle_policy import classify, source_review_due
-    with changes.batch():
+    if records:
         for rec in records:
             if not isinstance(rec, dict):
+                continue
+            # A clarification is neither an exact research question nor a
+            # fresh observation about one candidate. Hold only this record.
+            resolution = rec.get("scope_resolution")
+            if (isinstance(resolution, dict) and resolution.get("state") == "UNRESOLVED_IDENTITY"
+                    or rec.get("identity_scope_unresolved") is True):
+                skipped_unresolved += 1
                 continue
             if not rec.get("domain") and isinstance(rec.get("intent"),str) and rec["intent"].strip():
                 rec={**rec,"domain":rec["intent"].strip().upper()}
@@ -435,7 +459,17 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
         task["task_key"] = _task_key(task)
         key = task["task_key"]
         unique[key] = _merge_queue_restrictions(task, unique[key]) if key in unique else task
-    ranked = list(unique.values())[:cap]
+    ranked = balance_ranked(unique.values())[:cap]
+    # Fresh, changed observations would look stable on the next cycle if
+    # their fingerprints advanced before they earned a place in the queue.
+    # Stale items remain due under the existing source-time policy.
+    selected_keys = {task["task_key"] for task in ranked}
+    deferred = {str(task["knowledge_key"]) for task in tasks
+                if task.get("task_type") == "KNOWLEDGE_REFRESH"
+                and task.get("reason") == "MATERIAL_CHANGE"
+                and _task_key(task) not in selected_keys}
+    if deferred:
+        changes.defer_changes(deferred)
     # Reconcile retained restrictions before constructing source plans and
     # returning executable tasks. Match the existing exact scoped task key;
     # distinct curator lanes and unrelated identities remain separate.
@@ -470,7 +504,9 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
         task["reference_leads"] = list(dict.fromkeys([
             *reference_ids_by_domain[domain], *reference_memory.reference_ids_for_task(task)]))
     payload = {"ok":True,"version":"1.1.1","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
-               "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,
+               "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,"planning_policy":BALANCED_POLICY,
+               "deferred_material_change_keys":len(deferred),
+               "skipped_unresolved_identity_records":skipped_unresolved,
                "skipped_verified_tasks":skipped_verified,"skipped_completed_tasks":skipped_completed,"updated_at":now(),
                "policy":"CANDIDATE_ONLY","source_discovery":{"reference_leads":len({rid for task in ranked for rid in task["reference_leads"]}),"additional_external_calls":0,"publication_authorized":False},
                "source_review":reference_memory.source_review_queue(ranked)}
@@ -518,6 +554,11 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
     payload["quality_review"]={"count":len(quality_reviews),
         "pending":[v["review"] for v in quality_reviews.values()][:cap],
         "external_calls":0,"publication_authorized":False}
+    # Quality review scheduling is separate from candidate execution.
+    if quality_reviews and cap > 0:
+        from adaptive_learning_review import quality_curriculum
+        payload["quality_review"]["curriculum"] = quality_curriculum(
+            [v["review"] for v in quality_reviews.values()],limit=min(cap,5000))
     save(state_path,payload)
     return payload
 
@@ -525,13 +566,22 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
 def _task_key(task):
     """Stable identity for a learning task across 3-minute cycles."""
     national = _national_scope(task)
+    qualifiers=claim_qualifiers(task)
+    scopes=requested_claim_scopes(task)
+    # Legacy unqualified keys stay stable. Existing scoped records are
+    # re-indexed from fields, never inferred from a historical hash.
+    def scoped_suffix(base, *, include_scopes=False):
+        extra = {}
+        if qualifiers: extra["qualifiers"]=qualifiers
+        if include_scopes and scopes: extra["scopes"]=scopes
+        return base + (":constraints:" + hashlib.sha256(json.dumps(extra,ensure_ascii=False,sort_keys=True).encode()).hexdigest()[:24] if extra else "")
     if national:
         # Namespace held national work separately from legacy tasks, even
         # when a refresh shares a knowledge key with another scope.
         identity = [task.get(key) for key in ("task_type", "knowledge_key", "entity_id",
                     "domain", "question", "question_id", "topic_id", "related_entity_id", "parent_task_id")]
-        return "national-held:" + hashlib.sha256(json.dumps(
-            [national, identity], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
+        return scoped_suffix("national-held:" + hashlib.sha256(json.dumps(
+            [national, identity], ensure_ascii=False).encode("utf8")).hexdigest()[:24], include_scopes=True)
     if task.get("task_type") == "KNOWLEDGE_REFRESH":
         base = "refresh:" + str(task.get("knowledge_key", ""))
         scope = [task.get(k) for k in ("entity_id", "entity", "domain", "question",
@@ -542,8 +592,8 @@ def _task_key(task):
             base += ":scope:" + hashlib.sha256(json.dumps(
                 scope, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
         if requires_curator_review(task):
-            return base + ":review:" + hashlib.sha256(json.dumps([task.get(k) for k in _REVIEW_FIELDS if k != "stale"], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
-        return base
+            base += ":review:" + hashlib.sha256(json.dumps([task.get(k) for k in _REVIEW_FIELDS if k != "stale"], ensure_ascii=False).encode("utf8")).hexdigest()[:24]
+        return scoped_suffix(base, include_scopes=True)
     if task.get("task_type") == "KNOWLEDGE_GAP":
         identity = [str(task.get("entity_id") or task.get("entity") or task.get("place") or ""),
                     str(task.get("question") or ""), str(task.get("domain") or "GENERAL"),
@@ -563,7 +613,7 @@ def _task_key(task):
             identity.append(["typed-scope-v1", *scope])
         if task.get("required_claim_scopes"):
             identity.append(["required-claim-scopes-v1", requested_claim_scopes(task)])
-        return "gap:" + hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf8")).hexdigest()[:24]
+        return scoped_suffix("gap:" + hashlib.sha256(json.dumps(identity, ensure_ascii=False).encode("utf8")).hexdigest()[:24])
     return str(task.get("task_id") or task.get("knowledge_key") or task.get("id") or "").strip()
 
 def main():

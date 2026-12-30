@@ -1,10 +1,14 @@
 """Separate CI execution integrity from editorial quality and web acceptance."""
 from collections import Counter
+import re
+from hashlib import sha256
+import json
 
 from knowledge_claims import public_source_url
 
-from qa.release_reference_cases import CASES, TOUR_CASES, evaluate
-from self_qa_loop import UNESCO_INSCRIPTION_CASES, evaluate_inscription
+from qa.release_reference_cases import CASES, TOUR_CASES
+from qa.reference_diagnostics_v2 import VERSION, receipt_instant, score_row
+from self_qa_loop import UNESCO_INSCRIPTION_CASES
 
 
 def _text(value):
@@ -39,20 +43,119 @@ def observe_execution(question, result):
     places = result.get("places", [])
     subjects = result.get("subjects") or places
     evidence = result.get("knowledge_evidence", [])
-    return {
+    observed = {
         "question": question, "answer": result.get("answer"), "intent": result.get("intent"),
         "data_status": result.get("data_status"), "ok": result.get("ok"),
         "subjects": [{key: row.get(key) for key in ("name", "entity_id")} if isinstance(row, dict) else row
                      for row in subjects] if isinstance(subjects, list) else subjects,
         "evidence_count": len(evidence) if isinstance(evidence, list) else None,
-        "knowledge_evidence": [{key: row.get(key) for key in
-                                ("subject", "entity_id", "status", "source_urls", "valid_to")}
-                               if isinstance(row, dict) else row for row in evidence]
-                              if isinstance(evidence, list) else evidence,
+        "knowledge_evidence": evidence,
         "knowledge_lifecycle": (result.get("query_contract") or {}).get("knowledge_lifecycle"),
         "cognition_route_diagnostics": result.get("cognition_route_diagnostics"),
         "sources": result.get("sources", []),
     }
+    if "media_inventory_audit" in result:
+        audit = result["media_inventory_audit"]
+        fields = ("subject", "entity_id", "scope", "origin", "inventory_sha256", "total", "blocked",
+                  "publishable", "pixel_checks_performed", "external_calls", "publication_authorized")
+        observed["media_inventory_audit"] = ({key: audit.get(key) for key in fields} | {
+            "audit_sha256": observation_digest(audit),
+        } if isinstance(audit, dict) else audit)
+    if "media_inventory_read" in result:
+        observed["media_inventory_read"] = result["media_inventory_read"]
+    for key in ("media_evidence", "media_inventory_sha256", "media_freshness_verified",
+                "operational_evidence", "answer_scope_gaps", "cognition", "route_diagnostics",
+                "media_review_sha256", "media_mode", "inventory_findings"):
+        if key in result:
+            observed[key] = result[key]
+    return observed
+
+
+def observation_digest(value):
+    """Canonical digest of the private observation, never of its pass flag alone."""
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    return sha256(raw.encode()).hexdigest()
+
+
+def content_receipt(report, observations, expected_sha, expected_tree):
+    """Bind all decisions to the independently observed delivery and the exact checkout."""
+    from qa.selfqa_quality_gate import evaluation_identity
+    from selfqa_catalog import catalog, fingerprint, reference_catalog
+
+    if (not isinstance(expected_sha, str) or not re.fullmatch(r"[0-9a-f]{40}", expected_sha)
+            or not isinstance(expected_tree, str) or not re.fullmatch(r"[0-9a-f]{40}", expected_tree)
+            or report.get("target_sha") != expected_sha or observations.get("target_sha") != expected_sha
+            or report.get("target_tree") != expected_tree or observations.get("target_tree") != expected_tree):
+        raise ValueError("Content checkout mismatch")
+    refs = report.get("reference_checks") or {}
+    evaluation = evaluation_identity()
+    if report.get("review_version") != VERSION or refs.get("evaluation") != evaluation:
+        raise ValueError("Content evaluator mismatch")
+    instant = receipt_instant(refs)
+    if report.get("assessed_at") != instant.isoformat():
+        raise ValueError("Content assessment time mismatch")
+    items = []
+    checks, answers = report.get("quality_checks"), observations.get("answers")
+    if not isinstance(checks, list) or not isinstance(answers, list) or len(checks) != 300 or len(answers) != 300:
+        raise ValueError("Incomplete content observations")
+    for index, (question, item, obs) in enumerate(zip(catalog(), checks, answers, strict=True), 1):
+        if (not isinstance(item, dict) or not isinstance(obs, dict)
+                or item.get("query") != question or obs.get("question") != question
+                or item.get("observation_sha256") != observation_digest(obs)
+                or not isinstance(item.get("decision_sha256"), str)
+                or item["decision_sha256"] != observation_digest(decision_payload(item))):
+            raise ValueError(f"Content binding mismatch at case {index}")
+        items.append({"number": index, "question_sha256": fingerprint(question),
+                      "observation_sha256": item["observation_sha256"],
+                      "decision_sha256": item["decision_sha256"], "accepted": item["ok"]})
+    if _reference_integrity_failures(refs):
+        raise ValueError("Reference content mismatch")
+    lookup = {row["case_id"]: row for row in refs["cases"] + refs["independent"]["cases"]}
+    references = [{"case_id": key, "question_sha256": fingerprint(q),
+                   "context_sha256": fingerprint(ctx) if ctx else None,
+                   "observation_sha256": observation_digest(lookup[key]), "status": lookup[key]["status"]}
+                  for key, q, ctx in reference_catalog()]
+    contents = {"target_sha": expected_sha, "target_tree": expected_tree, "evaluation": evaluation,
+                "assessed_at": instant.isoformat(), "cases": items, "references": references}
+    return {**contents, "content_sha256": observation_digest(contents)}
+
+
+def decision_payload(item):
+    return {key: value for key, value in item.items() if key not in {"entity_name", "decision_sha256"}}
+
+
+def _inventory_observation_subject(observed):
+    from knowledge_recognition import recognize
+    from media_warehouse import inventory_subject, is_inventory_request
+
+    question = observed.get("question")
+    if (not _text(question) or not is_inventory_request(question)
+            or observed["intent"] != "MEDIA" or observed["knowledge_evidence"]):
+        return None
+    entity = inventory_subject(recognize(question))
+    if entity and observed["subjects"] == [{"name": entity["name"], "entity_id": entity["entity_id"]}]:
+        return entity
+    return None
+
+
+def _valid_inventory_audit(observed):
+    audit = observed["media_inventory_audit"]
+    if (not isinstance(audit, dict) or audit.get("scope") != "EXACT_STORED_LABEL_ONLY"
+            or audit.get("origin") != "LOCAL_MEDIA_INDEX"
+            or not _text(audit.get("inventory_sha256"))
+            or not re.fullmatch(r"[a-f0-9]{64}", audit["inventory_sha256"])
+            or audit.get("publication_authorized") is not False):
+        return False
+    counts = [audit.get(key) for key in ("total", "blocked", "publishable", "pixel_checks_performed", "external_calls")]
+    if not all(type(count) is int and count >= 0 for count in counts):
+        return False
+    total, blocked, publishable, pixel_checks, calls = counts
+    if (blocked + publishable > total or pixel_checks or calls
+            or observed["data_status"] != ("REFERENCE" if total else "UNKNOWN")):
+        return False
+    entity = _inventory_observation_subject(observed)
+    return (entity is not None and audit.get("subject") == entity["name"]
+            and audit.get("entity_id") == entity["entity_id"])
 
 
 def _observation_error(observed):
@@ -90,6 +193,15 @@ def _observation_error(observed):
             expected = entities[0]["entity_id"]
             if expected not in subject_ids or any(row.get("entity_id") not in (None, expected) for row in verified):
                 return "VERIFIED_ENTITY_MISMATCH"
+    if "media_inventory_audit" in observed and not _valid_inventory_audit(observed):
+        return "INVALID_MEDIA_INVENTORY_AUDIT"
+    if "media_inventory_read" in observed:
+        from media_warehouse import INVENTORY_READ_FAILURES
+
+        if (observed["media_inventory_read"] not in INVENTORY_READ_FAILURES
+                or "media_inventory_audit" in observed or status != "UNKNOWN"
+                or _inventory_observation_subject(observed) is None):
+            return "INVALID_MEDIA_INVENTORY_READ"
     return None
 
 
@@ -135,6 +247,10 @@ def _reference_integrity_failures(refs):
     rows = _reference_rows(refs, UNESCO_INSCRIPTION_CASES)
     if rows is None:
         return ["REFERENCE_SET_INVALID"]
+    try:
+        instant = receipt_instant(refs)
+    except (OverflowError, ValueError):
+        return ["REFERENCE_VERSION_OR_TIME_INVALID"]
     errors = []
     for row in rows:
         key = row["case_id"]
@@ -148,8 +264,7 @@ def _reference_integrity_failures(refs):
               or row.get("observed_ok", True) is not True):
             errors.append(f"{key}:INVALID_REFERENCE_OBSERVATION")
         else:
-            status = evaluate_inscription(dict(answer=answer, data_status=data_status,
-                                               knowledge_evidence=evidence), subject, year, url)
+            status = score_row(row, now=instant)
             urls = list(dict.fromkeys(value for entry in evidence for value in entry["source_urls"]))[:8]
             if row.get("status") != status or row.get("evidence_urls") != urls:
                 errors.append(f"{key}:INVALID_REFERENCE_REPORT")
@@ -175,7 +290,8 @@ def _reference_integrity_failures(refs):
                      and row.get("effective_question") == reference_followup(case.question, prior))
         if not valid:
             errors.append(f"{key}:INVALID_REFERENCE_OBSERVATION")
-        elif row.get("question") != prompts[key] or row.get("status") != evaluate(key, obs):
+        elif (row.get("question") != prompts[key]
+              or row.get("status") != score_row(row, now=instant)):
             errors.append(f"{key}:INVALID_INDEPENDENT_REPORT")
     if not _valid_outcomes(independent, rows):
         errors.append("INVALID_INDEPENDENT_OUTCOMES")
@@ -203,6 +319,8 @@ def technical_failures(report, target):
            or {"answer_execution_failed", "empty_answer"}.intersection(r["failures"])
            or not isinstance(r.get("answer"), str) or not r["answer"].strip() for r in missed):
         errors.append("ANSWER_EXECUTION_FAILED")
+    if report.get("review_version") != VERSION:
+        errors.append("SCORING_VERSION_INVALID")
     return errors + _reference_integrity_failures(report.get("reference_checks"))
 
 

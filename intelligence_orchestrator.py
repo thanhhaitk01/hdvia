@@ -8,7 +8,7 @@ from research_brain import ResearchBrain
 from validation_brain import ValidationBrain
 from memory_brain import MemoryBrain
 from knowledge_gap_engine import KnowledgeGapEngine
-from learning_priority_engine import LearningPriorityEngine
+from learning_priority_engine import LearningPriorityEngine, balance_ranked, BALANCED_POLICY, OPERATIONAL_DOMAINS
 from knowledge_health import KnowledgeHealth
 from source_research_engine import SourceResearchEngine
 from evidence_engine import EvidenceEngine
@@ -73,17 +73,22 @@ def intent_review_roles(primary, intents):
          "roles":roles,"scope":"REQUEST_LEVEL_ONLY","dispatch_authorized":False,
          "external_calls_authorized":False,"publication_authorized":False}
 
-def request_route(primary, intents):
+def request_route(primary, intents, *, query=None):
  # Preserve the existing specialist execution boundary. Classify reasoning
  # effort independently from provider access; a deep stable question does
  # not need a synthetic itinerary or an external model call.
  requested=tuple(dict.fromkeys(i for i in (primary,*tuple(intents or ())) if i))
  journey=primary in {"ITINERARY","ROUTE","RISK","PLAN_B"}
+ if query is not None:
+  from journey_operations import explicit_tour_request, supplied_tour
+  creates_itinerary = bool(explicit_tour_request(query) or supplied_tour(query))
+  journey = (primary != "ITINERARY" and journey) or creates_itinerary
  fast=primary in STABLE_INTENTS and not any(i in LIVE_INTENTS for i in requested)
  mode=("OPERATIONAL_REVIEW" if journey or any(i in LIVE_INTENTS for i in requested)
        else "COMPOUND_EVIDENCE_REVIEW" if len(requested)>1
        else "DIRECT_EVIDENCE_REVIEW" if fast else "SCOPE_REVIEW")
  return {"journey_like":journey,"stable_fast_path":fast,
+         **({"creates_itinerary":creates_itinerary} if query is not None else {}),
          "reasoning_strategy":mode,
          "policy_version":"1.0-request-route-v1"}
 
@@ -479,9 +484,9 @@ class IntelligenceOrchestrator:
    t["reference_leads"]=list(dict.fromkeys([*t.get("reference_leads", []),
          *self.memory.reference_ids_for_task(t)]))
    pending.append(t)
-  ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
+  ranked=balance_ranked(self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in OPERATIONAL_DOMAINS else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending]))
   self.memory.remember_tasks(ranked[:50])
-  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":temporal_profiles,"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"quality_review":{"pending":quality_review,"count":len(quality_review),"publication_authorized":False,"external_calls":0},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
+  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":temporal_profiles,"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked,"planning_policy":BALANCED_POLICY},"quality_review":{"pending":quality_review,"count":len(quality_review),"publication_authorized":False,"external_calls":0},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
  @staticmethod
  def _eligible_retained_followup(task):
   from knowledge_lifecycle_policy import classify
@@ -707,6 +712,8 @@ class IntelligenceOrchestrator:
                      checks=pressure["checks"]+1,
                      replay_attempted=pressure["replay_attempted"] or probe["replayed"],
                      processed=pressure["processed"]+probe["processed"])
+     if probe.get("replay_metrics") is not None:
+      pressure["replay_metrics"]=probe["replay_metrics"]
      if research_stopped():
       stopped=True
       break

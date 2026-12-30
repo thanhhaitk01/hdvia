@@ -54,7 +54,18 @@
     <h2>Giám sát và cải tiến</h2>
     <div class="admin-system-grid">
       <div><b>Kho dữ liệu ứng dụng</b><span>{{ 'Đã xác minh truy cập PostgreSQL' if backend == 'postgres' else 'Đọc được SQLite cục bộ' }}</span></div>
-      <div><b>Lịch Vercel</b><span>{% if automation.native_enabled %}Cấu hình cho phép tuyến thời tiết{% elif not automation.native_owner %}Chưa được giao điều phối thời tiết{% else %}Đang chờ cấu hình hoặc mở khóa{% endif %}</span></div>
+      {% set check = automation.native_preflight %}
+      <div><b>Lịch Vercel</b>
+        {% if check and check.handoff_gap %}
+        <span role="alert">Lịch cũ đã nhường quyền. Chưa xác nhận lịch mới hoạt động.</span>
+        {% else %}
+        <span>{% if automation.native_enabled %}Cấu hình cho phép tuyến thời tiết{% elif not automation.native_owner %}Chưa được giao điều phối thời tiết{% else %}Đang chờ cấu hình hoặc mở khóa{% endif %}</span>
+        {% endif %}
+        {% if check %}
+        <small>{% if check.schedule_state == 'NO_SCHEDULE_IN_MANIFEST' %}Bản này chưa khai báo lịch.{% elif check.schedule_state == 'SCHEDULE_DECLARED_ONLY' %}Đã khai báo lịch, chưa xác nhận triển khai.{% else %}Cần kiểm tra cấu hình lịch.{% endif %}
+        {% if check.writer_state == 'HOLD_COORDINATOR_WRITER_REQUIRED' %}Cần bộ điều phối riêng để ghi biên nhận.{% else %}Cần kiểm tra quyền ghi biên nhận.{% endif %}</small>
+        {% endif %}
+      </div>
       <div><b>Lần chạy lịch thời tiết gần nhất</b><span>{% if automation.weather_work == 'WEATHER_WORK_OBSERVED' %}Đã ghi nhận xử lý thời tiết{% elif automation.weather_work == 'IDLE_NO_DUE_WEATHER' %}Đã chạy, chưa có điểm đến hạn{% elif automation.receipt_state == 'RECEIPT_PRESENT' %}Có bản ghi, lịch đang đóng{% elif automation.receipt_state == 'NO_TICK_RECEIPT' %}Chưa có bản ghi{% else %}Cần kiểm tra · {{ automation.receipt_state }}{% endif %}</span><small>Khung lịch gần nhất có bản ghi hoàn tất: {{ automation.last_success_window or 'Chưa ghi nhận' }}</small></div>
       {% if learning.ok and learning.national %}
       {% set n = learning.national %}

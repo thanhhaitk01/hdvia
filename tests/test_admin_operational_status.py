@@ -12,7 +12,9 @@ def hdvia(tmp_path, monkeypatch):
 
     monkeypatch.setattr(hd, "database_url", lambda: "")
     monkeypatch.setattr(hd, "_runtime_initialized", False)
-    monkeypatch.setattr(hd, "persistent_db_connect", lambda _: PersistentConnection(str(tmp_path / "qa.sqlite"), backend="sqlite"))
+    # Keep the exam-window schema cache keyed to this fixture's actual database.
+    monkeypatch.setattr(hd, "DB", str(tmp_path / "qa.sqlite"))
+    monkeypatch.setattr(hd, "persistent_db_connect", lambda path: PersistentConnection(path, backend="sqlite"))
     for name in ("VERCEL", "VERCEL_ENV", "HDVIA_ADMIN_EMAIL", "HDVIA_DEMO_ADMIN_PASSWORD", "HDVIA_AUTOMATION_STOP", "HDVIA_NATIVE_CRON_ENABLED", "CRON_SECRET"):
         monkeypatch.delenv(name, raising=False)
     hd.init_db()
@@ -264,6 +266,47 @@ def test_national_learning_summary_handles_unlinked_and_version_changes(hdvia, m
     assert admin.get("/admin/knowledge/learning-status").json["national"]["verified_on_version"] is None
 
 
+@pytest.mark.parametrize("native, packaged, expected, count", [
+    (None, "a" * 40, "a" * 40, 1),
+    (None, "b" * 40, "b" * 40, 0),
+    ("A" * 40, "a" * 40, "a" * 40, 1),
+    ("a" * 40, "b" * 40, None, None),
+    ("a" * 40, "invalid", None, None),
+    ("invalid", "a" * 40, None, None),
+], ids=["packaged-only", "older-retest", "matching", "conflict", "bad-package", "bad-native"])
+def test_learning_retests_use_the_same_build_as_the_version_endpoint(
+        hdvia, monkeypatch, native, packaged, expected, count):
+    import json
+    import sys
+    from types import ModuleType
+
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    if native is None:
+        monkeypatch.delenv("VERCEL_GIT_COMMIT_SHA", raising=False)
+    else:
+        monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", native)
+    artifact = ModuleType("_hdvia_build_identity")
+    artifact.COMMIT_SHA = packaged
+    monkeypatch.setitem(sys.modules, artifact.__name__, artifact)
+    payload = dict(origin="national_practice", claim_id="qa:sample",
+                   retest=dict(state="ONLINE_VERIFIED", sha="a" * 40, revision=1))
+    connection = hdvia.db()
+    try:
+        connection.execute("""INSERT INTO knowledge_candidates(question,payload_json,status,created_at,updated_at)
+            VALUES(?,?,?,?,?)""", ("QA", json.dumps(payload), "APPROVED", hdvia.now(), hdvia.now()))
+        connection.commit()
+    finally:
+        connection.close()
+
+    admin = _client(hdvia, 2)
+    version = admin.get("/__version").get_json()
+    status = admin.get("/admin/knowledge/learning-status?acceptance=1").get_json()
+    assert version["commit"] == (expected or "")
+    assert status["national"]["current_sha"] == status["acceptance"]["web_sha"] == expected
+    assert status["national"]["verified_on_version"] == count
+    assert status["national"]["retests"]["ONLINE_VERIFIED"] == 1
+
+
 def test_live_retest_reconciliation(monkeypatch):
     from practice_verification import reconcile
     from selfqa_catalog import fingerprint
@@ -351,6 +394,7 @@ def test_technical_execution_requires_exact_observations(monkeypatch):
     rows = [dict(query=q, ok=False) for q in catalog()]
     missed = [dict(r, answer="Thiếu dữ kiện", failures=["knowledge_gap_declared"]) for r in rows]
     report = dict(target_sha="test", passed=0, failed=300, questions_evaluated=300,
+                  review_version=gate.VERSION,
                   quality_checks=rows, failures=missed)
     monkeypatch.setattr(gate, "_reference_integrity_failures", lambda _: [])
     answers = [dict(question=q, answer="Thiếu dữ kiện", ok=True, intent="CULTURE",

@@ -8,6 +8,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+from collections import Counter
+from pathlib import Path
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 from api_adapters import OpenAPIAdapter
@@ -71,7 +75,11 @@ def run(targets: List[str]) -> Dict[str, Any]:
     image_resolver = VerifiedImageResolver(adapter)
     records = []
     stats = {"targets": len(targets), "verified": 0, "rejected": 0, "identity_review": 0, "errors": []}
+    from research_task_admission import research_stopped
+    candidate_mode = os.getenv("HDVIA_LEARNING_CANDIDATE_ONLY") == "1"
     for name in targets:
+        if candidate_mode and research_stopped():
+            return {**stats, "state": "HOLD_AUTOMATION_STOPPED"}
         try:
             entity = entity_resolver.resolve(name)
             lat = lon = None
@@ -137,7 +145,7 @@ def run(targets: List[str]) -> Dict[str, Any]:
                 stats["rejected"] += 1
         except Exception as exc:
             stats["errors"].append({"target": name, "error": str(exc)[:300]})
-    if records:
+    if records and not (candidate_mode and research_stopped()):
         stats["warehouse"] = upsert_records(records)
     return stats
 
@@ -145,8 +153,34 @@ def run(targets: List[str]) -> Dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--target", action="append", dest="targets")
+    parser.add_argument("--photo-plan", action="store_true", help="Read-only nationwide metadata plan")
+    parser.add_argument("--compare-photo", nargs=2, metavar=("ENTITY_ID", "FILE"), help="Local geometric review")
     args = parser.parse_args()
-    print(json.dumps(run(args.targets or DEFAULT_TARGETS), ensure_ascii=False, indent=2))
+    from research_task_admission import research_stopped
+    import national_photo_discovery as discovery
+    if args.photo_plan:
+        rows = discovery.inventory()
+        report = {"targets": len(rows), "units": len({r["admin_code"] for r in rows}),
+                  "priorities": dict(Counter(r["priority"] for r in rows)),
+                  "plan": discovery.plan(), "network_calls": 0, "publication_authorized": False}
+    elif args.compare_photo:
+        report = discovery.review_file(*args.compare_photo)
+    elif research_stopped():
+        report = {"state": "HOLD_AUTOMATION_STOPPED", "publication_authorized": False}
+    elif os.getenv("HDVIA_LEARNING_CANDIDATE_ONLY") == "1" and not args.targets:
+        if not discovery._allowed():
+            report = {"state": "HOLD_AUTOMATION", "publication_authorized": False}
+        else:
+            # Share the ten existing target slots. Rotate the five retained
+            # legacy targets each day. The new half never fetches any JPEG.
+            offset = datetime.now(timezone.utc).date().toordinal() % 2
+            new = discovery.discover(Path(__file__).resolve().parent)
+            attempted = new["state"] in {"METADATA_REVIEW", "PARTIAL_SEARCH", "HOLD_NO_SEARCH_RESULTS"}
+            report = run(DEFAULT_TARGETS[offset::2]) if attempted and discovery._allowed() else {}
+            report["photo_discovery"] = new
+    else:
+        report = run(args.targets or DEFAULT_TARGETS)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

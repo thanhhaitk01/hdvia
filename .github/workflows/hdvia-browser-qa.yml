@@ -25,6 +25,8 @@ jobs:
     timeout-minutes: 25
     env:
       HDVIA_BASE_URL: http://127.0.0.1:8000
+      HDVIA_QA_BIND_CHECKOUT: "1"
+      HDVIA_QA_LOCAL_WEBKIT: "1"
       HDVIA_AUTOMATION_STOP: "1"
       HDVIA_NATIVE_CRON_ENABLED: "0"
       HDVIA_PRODUCTION_LEDGER_READ: "0"
@@ -33,9 +35,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Record checkout and Git parents
+        run: python -m qa.workflow_version_receipt --output isolated-identity/workflow-version.json
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check canonical site and preview origins without network access
+        run: node --test qa/browser-origin.test.cjs
       - name: Install application and prepare checked OCR assets
         run: |
           python -m pip install -r requirements.txt
@@ -44,7 +50,7 @@ jobs:
         working-directory: qa/browser
         run: |
           npm install --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Exercise registration and the assistant on disposable local storage
         env:
           HDVIA_RUNTIME_ROOT: ${{ runner.temp }}/hdvia-browser-runtime
@@ -68,14 +74,16 @@ jobs:
             sleep 1
           done
           curl -fsS "$HDVIA_BASE_URL/health" >/dev/null
-          cd qa/browser
-          npx playwright test
+          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' "$HDVIA_BASE_URL/__version" | python -m qa.browser_identity isolated before isolated-identity
+          (cd qa/browser && npx playwright test)
+          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' "$HDVIA_BASE_URL/__version" | python -m qa.browser_identity isolated after isolated-identity
       - name: Upload isolated browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hdvia-isolated-browser-qa-report
           path: |
+            isolated-identity/
             qa/browser/playwright-report/
             qa/browser/test-results/junit.xml
           if-no-files-found: error
@@ -89,6 +97,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Record checkout and Git parents
+        run: python -m qa.workflow_version_receipt --output online-identity/workflow-version.json
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -109,14 +122,7 @@ jobs:
         run: |
           node - <<'NODE'
           const fs = require("fs");
-          const raw = process.env.HDVIA_REQUESTED_URL || "https://www.hdvia.vn";
-          const url = new URL(raw);
-          if (url.protocol !== "https:" || url.username || url.password || url.port ||
-              url.pathname !== "/" || url.search || url.hash ||
-              !(/^(?:hdvia\.vn|www\.hdvia\.vn|hdvia-(?:1-0-staging-)?[a-z0-9]+-thanhhaitk01\.vercel\.app)$/.test(url.hostname))) {
-            throw new Error("Unapproved HDVIA test origin.");
-          }
-          const base = url.hostname === "hdvia.vn" ? "https://www.hdvia.vn" : url.origin;
+          const base = require('./qa/browser/test-origin.cjs')(process.env.HDVIA_REQUESTED_URL);
           const sha = process.env.HDVIA_EXPECTED_SHA;
           const version = fs.readFileSync("VERSION", "utf8").trim();
           if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("Missing expected commit.");
@@ -148,11 +154,25 @@ jobs:
           check().catch(err => { console.error(err.message); process.exitCode=1; });
           NODE
 
+      - name: Bind the approved runtime before browser QA
+        run: |
+          set -o pipefail
+          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' \
+            --write-out '\n%{response_code}\n%header{cache-control}' "$HDVIA_BASE_URL/__version" |
+            python -m qa.browser_identity online before online-identity
+
       - name: Run read-only HDVIA browser QA
         working-directory: qa/browser
         env:
           HDVIA_VERIFY_POSTGRES_RUNTIME: "1"
         run: npx playwright test launch-gate.spec.js
+
+      - name: Confirm the same deployment after browser QA
+        run: |
+          set -o pipefail
+          curl -fsS --max-time 8 -H 'Cache-Control: no-cache' \
+            --write-out '\n%{response_code}\n%header{cache-control}' "$HDVIA_BASE_URL/__version" |
+            python -m qa.browser_identity online after online-identity
 
       - name: Upload Playwright evidence
         if: always()
@@ -160,6 +180,7 @@ jobs:
         with:
           name: hdvia-online-read-only-browser-qa-report
           path: |
+            online-identity/
             qa/browser/playwright-report/
             qa/browser/test-results/junit.xml
           if-no-files-found: ignore

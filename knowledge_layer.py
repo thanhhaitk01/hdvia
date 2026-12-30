@@ -10,6 +10,7 @@ import re
 from bisect import bisect_right
 from contextlib import contextmanager
 from contextvars import ContextVar
+from copy import deepcopy
 from datetime import datetime, timezone
 from functools import lru_cache
 from itertools import chain
@@ -63,6 +64,27 @@ def _read_ledger(revision):
 _request_ledger = ContextVar("knowledge_request_ledger", default=None)
 _request_instant = ContextVar("knowledge_request_instant", default=None)
 _request_knowledge = ContextVar("knowledge_request_observation", default=None)
+_stopped_qa_snapshot = ContextVar("knowledge_stopped_qa_snapshot", default=None)
+
+
+@contextmanager
+def stopped_qa_snapshot(ledger, *, supplement=None, target_sha=None, target_tree=None, instant=None):
+    """Reuse one QA snapshot for a stopped-worker diagnostic in this context."""
+    if (os.environ.get("VERCEL_ENV") != "qa" or os.environ.get("HDVIA_AUTOMATION_STOP") != "1"
+            or _request_ledger.get() is not None or _stopped_qa_snapshot.get() is not None
+            or ledger is not configured_postgres()):
+        raise LedgerUnavailable("A stopped isolated QA ledger is required")
+    snapshot = ledger.snapshot()
+    summary = None
+    if supplement is not None:
+        from qa.reviewed_snapshot import extend_snapshot
+        snapshot, summary = extend_snapshot(snapshot, supplement, target_sha=target_sha,
+                                            target_tree=target_tree, instant=instant)
+    token = _stopped_qa_snapshot.set(snapshot)
+    try:
+        yield snapshot, summary
+    finally:
+        _stopped_qa_snapshot.reset(token)
 
 
 @contextmanager
@@ -72,6 +94,7 @@ def knowledge_read_scope():
         yield
         return
     clock = _request_instant.set(source_freshness.datetime.now(timezone.utc))
+    evidence_clock = source_freshness.evidence_request_instant.set(_request_instant.get())
     token = _request_ledger.set([])
     observation = _request_knowledge.set({})
     try:
@@ -79,6 +102,7 @@ def knowledge_read_scope():
     finally:
         _request_knowledge.reset(observation)
         _request_ledger.reset(token)
+        source_freshness.evidence_request_instant.reset(evidence_clock)
         _request_instant.reset(clock)
 
 
@@ -104,7 +128,8 @@ def _ledger_revision():
             revision = (None, production_snapshot())
         elif postgres_enabled():
             authority = "SHARED_POSTGRES"
-            revision = (None, configured_postgres().snapshot())
+            snapshot = _stopped_qa_snapshot.get()
+            revision = (None, configured_postgres().snapshot() if snapshot is None else snapshot)
         else:
             revision = _file_ledger_revision(VERIFIED_KNOWLEDGE_FILE)
     except LedgerUnavailable:
@@ -191,12 +216,7 @@ def load_typed_claims():
             and os.environ.get("HDVIA_PREVIEW_TYPED_SEED") == "1"):
         seed = os.path.join(BASE, "data", "staging", "beta3", "typed_knowledge_seed_v3.json")
     revisions = _file_revision(seed), _ledger_revision()
-    boundaries = _effective_boundaries(*revisions)
-    # Evidence is constant between starts. A warm cache must change at the
-    # exact instant, even when neither file nor SQL generation has changed.
-    now = _request_instant.get() or source_freshness.datetime.now(timezone.utc)
-    index = bisect_right(boundaries, now)
-    effective_at = boundaries[index - 1] if index else datetime.min.replace(tzinfo=timezone.utc)
+    effective_at = _effective_at(revisions)
     rows = _load_typed_claims_revision(*revisions, effective_at)
     trace = _request_knowledge.get()
     if trace is not None:
@@ -232,13 +252,25 @@ def _effective_boundaries(seed_revision, ledger_revision):
     # Parse starts once per revision with the same Vietnam/ISO rules as evidence.
     starts = set()
     for row, _ in _folded_claims(seed_revision, ledger_revision):
-        if not row.get("valid_from") or row.get("valid_to"):
+        if row.get("valid_to"):
             continue
-        try:
-            starts.add(source_freshness._bound(row["valid_from"]))
-        except (ValueError, TypeError, OverflowError):
-            continue  # has_public_evidence rejects malformed validity.
+        provenance = row.get("provenance")
+        for item in chain((row,), provenance if isinstance(provenance, list) else ()):
+            if not isinstance(item, dict) or not item.get("valid_from") or item.get("valid_to"):
+                continue
+            try:
+                starts.add(source_freshness._bound(item["valid_from"]))
+            except (ValueError, TypeError, OverflowError):
+                continue  # has_public_evidence rejects malformed validity.
     return tuple(sorted(starts))
+
+
+def _effective_at(revisions):
+    boundaries = _effective_boundaries(*revisions)
+    # A warm index must change at each record OR source effective start.
+    now = _request_instant.get() or source_freshness.evidence_instant()
+    index = bisect_right(boundaries, now)
+    return boundaries[index - 1] if index else datetime.min.replace(tzinfo=timezone.utc)
 
 
 @lru_cache(maxsize=1)
@@ -308,7 +340,8 @@ load_knowledge.cache_info = _load_knowledge_revision.cache_info
 
 def load_verified_knowledge():
     """Load publishable current ledger claims for legacy search."""
-    return _load_verified_knowledge_revision(_public_revisions())
+    revisions = _public_revisions()
+    return _load_verified_knowledge_revision(revisions, _effective_at(revisions))
 
 
 def _public_revisions():
@@ -331,15 +364,16 @@ def _retrieval_revisions():
     shared=shared_knowledge_authority()
     # Bind cache entries to the selected knowledge authority. A warm legacy
     # file cache cannot become a fallback for the shared ledger.
-    return (*_public_revisions(), _file_revision(KNOWLEDGE_FILE),
-            _file_revision(WAREHOUSE_KPD_FILE),
+    public = _public_revisions()
+    return (*public, _file_revision(KNOWLEDGE_FILE),
+            _file_revision(WAREHOUSE_KPD_FILE), _effective_at(public),
             "SHARED_LEDGER_ONLY" if shared else "LEGACY_FILE_MODE")
 
 
 @lru_cache(maxsize=1)
-def _load_verified_knowledge_revision(revisions):
+def _load_verified_knowledge_revision(revisions, effective_at=None):
     rows = []
-    for record, from_ledger in _current_public_claims(*revisions):
+    for record, from_ledger in _current_public_claims(*revisions, effective_at):
         if not from_ledger:
             continue
         value = record.get("value")
@@ -356,10 +390,13 @@ def _load_verified_knowledge_revision(revisions):
             continue
         question = str(record.get("question") or "").strip()
         domain = str(record.get("domain") or "").strip()
-        citations = claim_citations(record)
+        citations = claim_citations(record, now=effective_at)
         urls = [item.get("url") or item["source_url"] for item in citations]
         rows.append({
             "id": record["knowledge_id"],
+            **({"claim_scope": record["claim_scope"]} if isinstance(record.get("claim_scope"), str) else {}),
+            **({"revision": record["revision"]} if type(record.get("revision")) is int
+               and record["revision"] >= 1 else {}),
             "heritage_subject": record.get("heritage_subject") if record["topic_id"] == "topic:16/inscription" else None,
             "entity_id": record["entity_id"],
             "topic_id": record["topic_id"],
@@ -404,6 +441,18 @@ def eligible_verified_row(item):
             and item.get("publication_status") in (None,"APPROVED_FOR_PUBLICATION"))
 
 
+def _retrieval_scope_keys(item):
+    """Use exactly the same identity precedence as the scope predicate."""
+    eid = item.get("entity_id")
+    if eid:
+        return (("id", eid),) if isinstance(eid, str) else ()
+    labels = [item.get("destination"), item.get("place")]
+    if not any(labels):
+        labels = [item.get("title")]
+    return tuple(dict.fromkeys(("name", _norm(label)) for label in labels
+                               if isinstance(label, str) and label))
+
+
 class _KnowledgeIndex(tuple):
     """One revision-bound index, sharing references rather than copying facts."""
     def __new__(cls, rows):
@@ -415,8 +464,26 @@ class _KnowledgeIndex(tuple):
         # Small stores are faster to scan. Larger stores use compact token
         # postings when the index fits a bounded memory allowance.
         postings = {} if len(index) >= 1024 else None
+        # Scoped questions with common Vietnamese words otherwise scan most
+        # of the token index. Store compact ordinal postings, including the
+        # legacy reference rows, without treating those as verified evidence.
+        scope_postings = {} if len(index) >= 1024 else None
+        scope_memberships = 0
         memberships = 0
         for ordinal, (item, tokens) in enumerate(index):
+            if scope_postings is not None:
+                keys = _retrieval_scope_keys(item)
+                scope_memberships += len(keys)
+                if scope_memberships > 2_000_000:
+                    scope_postings = None
+                else:
+                    for key in keys:
+                        if key not in scope_postings:
+                            if len(scope_postings) >= 50_000:
+                                scope_postings = None
+                                break
+                            scope_postings[key] = array("I")
+                        scope_postings[key].append(ordinal)
             if postings is not None:
                 memberships += len(tokens)
                 if memberships > 2_000_000:
@@ -439,10 +506,20 @@ class _KnowledgeIndex(tuple):
         index.by_entity = {key: tuple(values) for key, values in by_entity.items()}
         index.by_place = {key: tuple(values) for key, values in by_place.items()}
         index.token_postings = postings
+        index.scope_postings = scope_postings
         return index
 
-    def candidate_rows(self, query_tokens):
+    def candidate_rows(self, query_tokens, *, scope=None):
         """Select all token-overlap rows, retaining the original order."""
+        if scope is not None and self.scope_postings is not None:
+            names, ids = scope
+            keys = [("name", name) for name in names] + [("id", eid) for eid in ids]
+            scoped = [self.scope_postings[key] for key in keys if key in self.scope_postings]
+            if sum(map(len, scoped)) < len(self) // 2:
+                ordinals = set()
+                for posting in scoped:
+                    ordinals.update(posting)
+                return (self[i] for i in sorted(ordinals) if query_tokens & self[i][1])
         if self.token_postings is None:
             return self
         lists = [self.token_postings[token] for token in query_tokens
@@ -479,7 +556,7 @@ def _knowledge_index(revisions):
     rows=[]
     legacy=() if revisions[-1]=="SHARED_LEDGER_ONLY" else chain(
         load_knowledge().get("entries", []), load_reference_warehouse())
-    for item in chain(legacy,_load_verified_knowledge_revision(revisions[:2])):
+    for item in chain(legacy,_load_verified_knowledge_revision(revisions[:2], revisions[-2])):
         hay = " ".join([
             item.get("title", ""), item.get("destination", ""),
             item.get("category", ""), item.get("summary", ""),
@@ -529,7 +606,7 @@ def _search_knowledge_cached(query_norm: str, limit: int, intent: str, revisions
     wanted = intent_map.get(intent, set())
     def candidates():
         index = _knowledge_index(revisions)
-        rows = index.candidate_rows(q) if isinstance(index, _KnowledgeIndex) else index
+        rows = index.candidate_rows(q, scope=scope) if isinstance(index, _KnowledgeIndex) else index
         for item, t in rows:
             if not _matches_retrieval_scope(item, scope):
                 continue
@@ -645,7 +722,7 @@ def _exact_place_claims(names, revisions, entity_ids=()):
 def exact_place_claims(names, *, entity_ids=()):
     normalized = tuple(sorted({_norm(str(name)) for name in names if name}))
     ids = tuple(sorted({eid for eid in entity_ids if isinstance(eid,str) and eid}))
-    return list(_exact_place_claims(normalized, _retrieval_revisions(), ids)) if normalized or ids else []
+    return deepcopy(list(_exact_place_claims(normalized, _retrieval_revisions(), ids))) if normalized or ids else []
 
 
 @timed_phase("retrieval_ms")
@@ -691,7 +768,9 @@ def search_knowledge(query, limit=5, intent=None, *, scope=None):
             if item.get("id") not in seen:
                 result.append(item); seen.add(item.get("id"))
                 if len(result)>=limit: break
-    return result
+    # The index holds shared mutable dictionaries. Isolate public callers,
+    # including nested provenance and source lists; preserve ranking/cache keys.
+    return deepcopy(result)
 
 
 def answer_from_knowledge(query, limit=3):
@@ -717,3 +796,4 @@ def answer_from_knowledge(query, limit=3):
         if detail:
             lines.append(f"{title}: {detail}" if title else detail)
     return ("\n".join(lines) if lines else "HDVIA hiện chưa có đủ thông tin đã được thẩm định để trình bày nội dung này."), hits
+

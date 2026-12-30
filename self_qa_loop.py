@@ -1,7 +1,7 @@
 """HDVIA Continuous Self-QA Loop.
 
 Creates its own tourism questions, answers them through the real conversation
-engine, evaluates the visible answer against user-facing contracts, and emits
+engine, checks visible statements against their evidence, and emits
 bounded lessons for the next cycle.
 
 Safety rule: self-generated answers are never promoted to verified knowledge.
@@ -17,10 +17,17 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 from conversation_engine import ConversationIntelligenceEngine
-from qa.release_reference_cases import independent_gate_failures, run_independent_checks
+from qa.reference_source_registry import URLS as REFERENCE_URLS
+from qa.release_reference_cases import REVIEW_FIELDS, independent_gate_failures, run_independent_checks
+from qa.reference_diagnostics_v2 import (
+    VERSION as REVIEW_VERSION, _eligible, _instant, evaluation_identity, receipt_instant, score_row,
+)
+from qa.evidence_assessment import assess_evidence
+from qa.independent_review import inspect_answer, summary as independent_summary
+from qa.score_policy import meets_content
 from question_brain import QuestionBrain
 
-VERSION = "2.1.2-self-question-answer-gap-driven"
+VERSION = REVIEW_VERSION
 BASE = Path(__file__).resolve().parent
 REPORT_DIR = BASE / "data" / "self_qa"
 REPORT_PATH = REPORT_DIR / "latest_report.json"
@@ -34,79 +41,26 @@ INTERNAL_TERMS = (
     "hdvia đã nhận diện", "hdvia đã dùng dữ liệu",
 )
 
-REQUIRED_BY_DOMAIN = {
-    "GEOGRAPHY": ("ở đâu", "địa lý", "vị trí", "đơn vị hành chính", "vùng", "địa danh", "poi", "liên quan"),
-    "HISTORY": ("lịch sử", "nhân vật", "sự kiện", "mốc", "hình thành", "biến đổi", "thương cảng", "kinh đô", "triều nguyễn", "thế kỷ"),
-    "CULTURE": ("văn hóa", "phong tục", "truyền thống", "di sản", "tín ngưỡng"),
-    "RELIGION": ("tôn giáo", "tín ngưỡng", "thờ tự", "chùa", "đền", "nhà thờ", "nghi lễ", "phật giáo"),
-    "ECONOMY": ("kinh tế", "làng nghề", "nghề truyền thống", "thủ công", "sản xuất", "thương mại", "nông nghiệp", "công nghiệp", "thu nhập"),
-    "PEOPLE": ("người dân", "cộng đồng", "nhân vật", "dân cư", "cư dân", "dân tộc"),
-    "ARCHITECTURE": ("kiến trúc", "cảnh quan", "công trình", "đặc điểm"),
-    "FOOD": ("ẩm thực", "món", "đặc sản", "thưởng thức", "nguồn gốc"),
-    "EVENT": ("sự kiện", "lễ hội", "thời gian", "hoạt động"),
-    "FESTIVAL": ("lễ hội", "sự kiện", "thời gian", "hoạt động"),
-    "WEATHER": ("thời tiết", "mưa", "nhiệt độ", "gió", "dự báo"),
-    "ROUTE": ("khoảng cách", "thời gian", "lộ trình", "di chuyển", "km", "tuyến"),
-    "GUIDE": ("thuyết minh", "khách", "HDV", "giới thiệu", "câu chuyện", "hỏi"),
-    "PLAN_B": ("dự phòng", "thay thế", "mưa", "đi đâu", "phương án"),
-    "TOURISM": ("tham quan", "trải nghiệm", "du lịch", "điểm"),
-    "DESTINATION": ("tham quan", "điểm đến", "nổi bật", "trải nghiệm"),
-    "RELATIONSHIPS": ("liên hệ", "liên quan", "kết nối", "mối liên hệ"),
-    "CURRENT": ("mới", "thay đổi", "cập nhật", "xác minh"),
-    "SAFETY": ("an toàn", "rủi ro", "quy định", "cảnh báo"),
-    "MEDIA": ("ảnh", "video", "hình ảnh", "nguồn"),
-    "SERVICE": ("dịch vụ", "nhà hàng", "lưu trú", "mua sắm"),
-    "GENERAL_QA": ("là", "được hiểu", "nghĩa là", "khái niệm"),
-    "NATURE": ("thiên nhiên", "cảnh quan", "địa hình", "hệ sinh thái"),
-    "ADMIN": ("đơn vị hành chính", "tỉnh", "thành phố", "địa giới"),
-    "RISK": ("rủi ro", "cảnh báo", "an toàn", "mưa", "gió"),
-    "ACCOMMODATION": ("khách sạn", "lưu trú", "homestay", "resort"),
-}
-
-# Lightweight style contracts. These intentionally score observable answer
-# behavior instead of comparing against one canned sentence.
-MUST_NOT_BY_DOMAIN = {
-    "GENERAL_QA": ("discovery", "retrieval", "warehouse"),
-    "GEOGRAPHY": ("discovery", "retrieval", "warehouse"),
-    "WEATHER": ("discovery", "retrieval", "warehouse"),
-    "ROUTE": ("discovery", "retrieval", "warehouse"),
-    "PLAN_B": ("discovery", "retrieval", "warehouse"),
-}
-
 FOLLOWUP_BY_FAILURE = {
     "empty_answer": "Hãy trả lời trực tiếp câu hỏi này trong 2-4 câu, không nói về quá trình xử lý.",
     "intent": "Hãy xác định lại mục đích chính của câu hỏi và trả lời đúng nhiệm vụ đó, không bị kéo sang chủ đề phụ.",
     "internal_language": "Hãy viết lại câu trả lời chỉ dành cho HDV, loại bỏ mọi thuật ngữ nội bộ và mô tả quá trình xử lý.",
+    "evidence_missing": "Chưa có căn cứ cho nhận định. Kiểm tra nguồn, chủ thể và phiên bản trước khi trả lời.",
     "topic_missing": "Hãy bổ sung thông tin trực tiếp liên quan đến chủ đề mà người dùng đang hỏi.",
     "unrelated_context": "Hãy loại bỏ thông tin ngoài phạm vi câu hỏi và chỉ giữ nội dung phục vụ đúng nhu cầu.",
     "place_context_missing": "Hãy trả lời trực tiếp về đúng địa điểm mà người dùng hỏi, không thay bằng thông tin chung.",
     "too_short": "Hãy bổ sung đủ bối cảnh thực tế để HDV có thể sử dụng câu trả lời ngay.",
 }
 
-STYLE_BY_DOMAIN = {
-    "GEOGRAPHY": {"direct": True},
-    "HISTORY": {"direct": False},
-    "CULTURE": {"direct": False},
-    "FOOD": {"direct": False},
-    "FESTIVAL": {"direct": False},
-    "WEATHER": {"time_sensitive": True},
-    "ROUTE": {"direct": True},
-    "GUIDE": {"actionable": True},
-    "PLAN_B": {"actionable": True},
-    "DESTINATION": {"structured": True},
-    "TOURISM": {"structured": True},
-    "GENERAL_QA": {"concept": True},
-}
-
 # Expected inscription dates independently checked in the UNESCO World
 # Heritage Centre's "Date of Inscription" field. This is a fixed reference
 # sample separate from the generated question budget and coverage threshold.
 UNESCO_INSCRIPTION_CASES = {
-    "unesco-948": ("Phố cổ Hội An", "1999", "https://whc.unesco.org/en/list/948",
+    "unesco-948": ("Phố cổ Hội An", "1999", REFERENCE_URLS["unesco-948"],
                    "Phố cổ Hội An được UNESCO ghi danh Di sản thế giới năm nào?"),
-    "unesco-678": ("Quần thể di tích Cố đô Huế", "1993", "https://whc.unesco.org/en/list/678",
+    "unesco-678": ("Quần thể di tích Cố đô Huế", "1993", REFERENCE_URLS["unesco-678"],
                    "Năm nào UNESCO ghi danh Quần thể di tích Cố đô Huế vào danh sách Di sản thế giới?"),
-    "unesco-949": ("Thánh địa Mỹ Sơn", "1999", "https://whc.unesco.org/en/list/949",
+    "unesco-949": ("Thánh địa Mỹ Sơn", "1999", REFERENCE_URLS["unesco-949"],
                    "Thánh địa Mỹ Sơn được UNESCO công nhận là Di sản thế giới từ năm nào?"),
 }
 
@@ -117,7 +71,7 @@ def release_gate_failures(report, expected_sha):
     if not expected_sha or report.get("target_sha") != expected_sha:
         failures.append("SHA_MISMATCH")
     evaluated, passed = report.get("questions_evaluated"), report.get("passed")
-    if evaluated != 300 or type(passed) is not int or not 210 <= passed <= 300:
+    if not meets_content(passed, evaluated):
         failures.append("QUESTION_GATE")
     references = report.get("reference_checks") or {}
     if not isinstance(references, dict):
@@ -129,6 +83,12 @@ def release_gate_failures(report, expected_sha):
     case_ids = [row.get("case_id") for row in rows]
     if any(not isinstance(case, str) for case in case_ids) or set(case_ids) != expected or len(case_ids) != len(expected):
         return failures + ["REFERENCE_SET_INVALID"]
+    try:
+        instant = receipt_instant(references)
+    except (OverflowError, ValueError):
+        return failures + ["REFERENCE_VERSION_OR_TIME_INVALID"]
+    if report.get("review_version") != REVIEW_VERSION:
+        failures.append("SCORING_VERSION_INVALID")
     for row in rows:
         case = row["case_id"]
         subject, year, url, question = UNESCO_INSCRIPTION_CASES[case]
@@ -137,12 +97,9 @@ def release_gate_failures(report, expected_sha):
         elif row.get("status") != "PASS":
             failures.append(f"{case}:{row.get('status') or 'MISSING_STATUS'}")
         elif (not isinstance(row.get("evidence_urls"), list) or url not in row["evidence_urls"]
-              or evaluate_inscription({"answer": row.get("observed_answer"),
-                                       "data_status": row.get("observed_data_status"),
-                                       "knowledge_evidence": row.get("observed_evidence")},
-                                      subject, year, url) != "PASS"):
+              or score_row(row, now=instant) != "PASS"):
             failures.append(f"{case}:EVIDENCE_GAP")
-    failures.extend(independent_gate_failures(references.get("independent")))
+    failures.extend(independent_gate_failures(references.get("independent"), now=instant))
     return failures
 
 
@@ -153,8 +110,11 @@ def _norm(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip().casefold())
 
 
-def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source_url: str) -> str:
+def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source_url: str, *,
+                         now=None) -> str:
     """Check only a named site's World Heritage inscription year."""
+    instant = _instant(now)
+    expected_subject = subject
     subject = _norm(subject)
 
     event = r"(?:ghi danh|ghi vào|công nhận)[^.;!?\n,]{0,75}?di sản thế giới"
@@ -197,6 +157,7 @@ def evaluate_inscription(result: Dict[str, Any], subject: str, year: str, source
                    for claim_id in (row.get("claim_ids") or []) if isinstance(claim_id, str)}
     for row in evidence:
         if (_norm(row.get("subject")) != subject
+                or not _eligible(row, expected_subject, instant)
                 or revoked_ids.intersection(claim_id for claim_id in (row.get("claim_ids") or [])
                                             if isinstance(claim_id, str))
                 or row.get("status") != "VERIFIED" or row.get("valid_to")
@@ -223,56 +184,8 @@ def _domain_aliases(domain: str) -> set[str]:
         "SERVICE": {"SERVICE", "ACCOMMODATION", "TRANSPORT", "SHOPPING"},
     }.get(d, {d})
 
-def _contract_score(query: str, domain: str, answer: str) -> tuple[int, List[str]]:
-    q, a = _norm(query), _norm(answer)
-    score, failures = 0, []
-    required = REQUIRED_BY_DOMAIN.get(domain, ())
-    # A location answer may name a geographical region without saying
-    # "vị trí" or "địa lý". Recognize a bounded Vietnamese locative phrase.
-    # This is topic relevance only, never evidence of factual correctness.
-    geographical_region = domain == "GEOGRAPHY" and bool(re.search(
-        r"\b(?:nằm|tọa lạc)\s+(?:ở|tại|trong)\s+(?:đồng bằng|cao nguyên|trung du|ven biển|miền bắc|miền trung|miền nam|tây nguyên|bắc trung bộ|nam trung bộ|đông nam bộ|tây bắc|đông bắc)\b", a
-    ))
-    if (required and any(term in a for term in required)) or geographical_region:
-        score += 1
-    else:
-        failures.append("topic_missing")
-
-    forbidden = MUST_NOT_BY_DOMAIN.get(domain, ())
-    leaked = [term for term in forbidden if term in a]
-    if leaked:
-        failures.append("unrelated_context" if domain == "GENERAL_QA" else "internal_language")
-
-    style = STYLE_BY_DOMAIN.get(domain, {})
-    if style.get("direct"):
-        if len(answer) <= 1200:
-            score += 1
-        else:
-            failures.append("too_long")
-    if style.get("structured"):
-        if any(mark in answer for mark in ("\n", "•", "-", "1.", "2.")):
-            score += 1
-        else:
-            failures.append("not_structured")
-    if style.get("actionable"):
-        if any(term in a for term in ("nên", "có thể", "ưu tiên", "chuẩn bị", "thay thế", "phương án")):
-            score += 1
-        else:
-            failures.append("not_actionable")
-    if style.get("concept"):
-        if not re.search(r"\b(hôm nay|dự báo|km|thời gian di chuyển)\b", a):
-            score += 1
-        else:
-            failures.append("time_or_route_noise")
-    if style.get("time_sensitive"):
-        if any(term in a for term in ("hôm nay", "dự báo", "thời tiết", "mưa", "gió", "nhiệt độ")):
-            score += 1
-        else:
-            failures.append("time_context_missing")
-    return score, failures
-
 def evidence_layer(query: str, domain: str) -> str:
-    """Classify evidence requirements, not answer correctness; preserve the original score."""
+    """Choose which evidence requirements apply to this question."""
     q = _norm(query)
     d = str(domain or "").upper()
     if d == "MEDIA":
@@ -404,7 +317,7 @@ def answer_repair_routes(result, failures, layer, missing_scopes=()):
         routes.append("LIVE_PROVIDER_AND_FRESHNESS_REVIEW")
     elif failures and layer=="MEDIA_REVIEW":
         routes.append("IMAGE_IDENTITY_AND_RIGHTS_REVIEW")
-    elif ("knowledge_gap_declared" in failures or missing_scopes) and layer=="STABLE_KNOWLEDGE":
+    elif ("knowledge_gap_declared" in failures or any(code.startswith("evidence_") for code in failures) or missing_scopes) and layer=="STABLE_KNOWLEDGE":
         routes.append("EVIDENCE_AND_SCOPE_REVIEW" if "RETRIEVAL_RUNTIME_REPAIR" not in routes
                       else "RECHECK_EVIDENCE_AFTER_RETRIEVAL_REPAIR")
     if "guide_delivery_contract" in failures or "guide_draft_review_required" in failures:
@@ -415,7 +328,34 @@ def answer_repair_routes(result, failures, layer, missing_scopes=()):
     return routes
 
 
-def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> Dict[str, Any]:
+def _route_measurement_gap(query: str, answer: str) -> bool:
+    """A distance alone cannot satisfy a request for travel time as well.
+
+    Visible measurements are necessary here, not proof of their accuracy.
+    Do not apply this check to route alternatives or advice without a
+    specific request for distance or duration.
+    """
+    q = _norm(query)
+    distance = re.search(r"\b(?:bao xa|bao nhiêu (?:km|ki[ -]?lô[ -]?mét))\b", q)
+    duration = re.search(r"\b(?:bao lâu|bao nhiêu (?:phút|giờ|tiếng))\b", q)
+    if not (distance or duration):
+        return False
+    quantity = r"\b(?:\d+(?:[.,]\d+)?|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|nửa)\s*"
+    if distance and not re.search(quantity + r"(?:km|ki[ -]?lô[ -]?mét|mét|m)\b(?!\s*/)", answer):
+        return True
+    if duration:
+        # A departure clock time, the age of the data, or a speed is not a duration.
+        text = re.sub(r"\b(?:khởi hành|xuất phát|cập nhật|lúc|vào lúc)\s*(?:lúc\s*)?"
+                      r"\d{1,2}\s*(?:giờ|h|:)\s*(?:\d{1,2}\s*(?:phút)?)?", " ", answer)
+        if not re.search(quantity + r"(?:phút|giờ|tiếng|ngày|h(?:\d{1,2})?|min)\b", text):
+            return True
+    return False
+
+
+def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any], *,
+                  review_version=None, review_time=None) -> Dict[str, Any]:
+    if review_version not in (None, REVIEW_VERSION):
+        raise ValueError("Unknown scoring review version")
     answer = str(result.get("answer") or "").strip()
     actual = str(result.get("intent") or "").upper()
     norm_answer = _norm(answer)
@@ -448,6 +388,8 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     if (state in {"UNKNOWN", "CANDIDATE", "UNVERIFIED", "CONFLICT", "UNAVAILABLE", "ERROR"}
             or any(marker in norm_answer for marker in declared_gap_markers)
             or "chưa có thông tin chi tiết về nội dung bạn hỏi" in norm_answer
+            or (expected_domain == "ROUTE"
+                and _route_measurement_gap(query, norm_answer))
             or incomplete):
         failures.append("knowledge_gap_declared")
     if result.get("ok") is False:
@@ -460,10 +402,8 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
     leaked = [term for term in INTERNAL_TERMS if term in norm_answer]
     if leaked:
         failures.append("internal_language")
-    contract_score, contract_failures = _contract_score(query, expected_domain, answer)
-    for failure in contract_failures:
-        if failure not in failures:
-            failures.append(failure)
+    if expected_domain == "PLAN_B" and not re.search(r"\b(nên|có thể|phương án|thay thế|ưu tiên)\b", norm_answer):
+        failures.append("topic_missing")
 
     # Destination-scoped questions must visibly answer about the place the user
     # asked about. This prevents a generic paragraph from passing on one keyword.
@@ -495,6 +435,13 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         if delivery_review["state"]!="DRAFT_STRUCTURE_PRESENT":
             failures.append("guide_delivery_contract")
 
+    layer = evidence_layer(query, expected_domain)
+    instant = _instant(review_time)
+    independent = inspect_answer(query, result, layer, instant=instant)
+    evidence_issue = assess_evidence(query, expected_domain, result, layer, instant)
+    if evidence_issue and not failures:
+        failures.append(evidence_issue)
+
     followups = []
     for failure in failures:
         key = failure.split(":", 1)[0]
@@ -503,9 +450,9 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
             followups.append(prompt)
     # Capture actual consumer scope, not a research-completion flag.
     # A structured trace is evidence of delivery, not independent factual review.
-    layer = evidence_layer(query, expected_domain)
     matrix = []
-    if layer == "STABLE_KNOWLEDGE" and isinstance(cognition, dict) and cognition.get("coverage"):
+    if (layer == "STABLE_KNOWLEDGE" and isinstance(cognition, dict) and cognition.get("coverage")
+            and not (expected_domain == "RELATIONSHIPS" and cognition.get("action") == "RELATION")):
         from cognitive_evidence_bridge import typed_review
         review = typed_review(result)
         matrix = review["matrix"]
@@ -535,13 +482,26 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
                     if eid:
                         matrix = [{"entity_id":eid,"topic_id":topic,"state":"REQUESTED_UNCONFIRMED"} for topic in scopes]
     else:
-        quality_state = "CONTRACT_PASS_ONLY"
+        quality_state = "TRACEABLE_ANSWER_PASSED"
     missing_scopes=[row for row in matrix if row["state"] != "TRACEABLE"]
     # Independently recompute language signals from the actual text. They
     # complement rather than replace the existing factual regression score.
     from language_core import response_editorial_contract
     editorial=response_editorial_contract(answer,query,expected_domain,state)
+    # Keep the six signals separate. Delivery diagnostics cannot certify factual accuracy.
+    semantic = independent.get("inference", {})
+    details = semantic.get("checks", [])
+    independent["dimensions"] = {
+        "request": independent["scope"],
+        "coverage": independent["state"],
+        "facts": semantic.get("fields", {}),
+        "event_time": [v["verdict"] for v in details if v["field"].endswith("_date")],
+        "evidence": independent["retrieval"]["stage"],
+        "guide_delivery": "REVIEW" if editorial["flags"] else "NO_EDITORIAL_FLAG",
+    }
     quality_feedback = {"state":quality_state,"matrix":matrix,
+                        "independent_audit":independent,
+                        "evidence_issue":evidence_issue,
                         "missing_scopes":missing_scopes,
                         "repair_routes":answer_repair_routes(result,failures,layer,missing_scopes),
                         "editorial":editorial,
@@ -558,7 +518,6 @@ def evaluate_case(query: str, expected_domain: str, result: Dict[str, Any]) -> D
         "evidence_layer": evidence_layer(query, expected_domain),
         "actual_intent": actual,
         "answer_chars": len(answer),
-        "contract_score": contract_score,
         "failures": failures,
         "gap": {
             "primary": failures[0] if failures else None,
@@ -587,22 +546,24 @@ class SelfQALoop:
                  domains: Iterable[str] | None = None) -> List[Dict[str, Any]]:
         return self.brain.generate(entity, domains=domains, limit=limit)
 
-    def run_reference_checks(self) -> Dict[str, Any]:
+    def run_reference_checks(self, *, review_version=None, review_time=None) -> Dict[str, Any]:
+        """Produce one auditable set of 15 statuses at a single UTC instant."""
+        if review_version not in (None, REVIEW_VERSION):
+            raise ValueError("Unknown reference review version")
+        instant = _instant(review_time)
         rows = []
         for case_id, (subject, year, source_url, query) in UNESCO_INSCRIPTION_CASES.items():
             result = self.engine.answer(query, allow_inline_research=False)
-            evidence = [{key: row.get(key) for key in ("subject", "status", "fact", "source_urls",
-                         "valid_to", "publication_status", "claim_ids", "revision") if key in row}
+            fields = ("subject", "status", "fact", "source_urls", "valid_to") + REVIEW_FIELDS
+            evidence = [{key: row.get(key) for key in fields if key in row}
                         for row in result.get("knowledge_evidence") or [] if isinstance(row, dict)]
             answer = result.get("answer")
-            observed = dict(answer=answer[:600] if isinstance(answer, str) else answer,
-                            data_status=result.get("data_status"), knowledge_evidence=evidence)
-            rows.append({
+            row = {
                 "case_id": case_id,
                 "question": query,
                 "source_url": source_url,
                 "expected_inscription_year": year,
-                "observed_answer": observed["answer"],
+                "observed_answer": answer[:600] if isinstance(answer, str) else answer,
                 "observed_ok": result.get("ok", True),
                 "observed_data_status": result.get("data_status"),
                 "observed_evidence": evidence,
@@ -610,14 +571,22 @@ class SelfQALoop:
                     url for row in evidence
                     for url in row.get("source_urls") or [] if isinstance(url, str)
                 ))[:8],
-                "status": evaluate_inscription(observed, subject, year, source_url),
-            })
-        return {"cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
-                "independent": run_independent_checks(self.engine)}
+            }
+            row["status"] = score_row(row, now=instant)
+            rows.append(row)
+        return {
+            "review_version": REVIEW_VERSION, "evaluation": evaluation_identity(),
+            "evaluated_at": instant.isoformat(),
+            "cases": rows, "outcomes": dict(Counter(row["status"] for row in rows)),
+            "independent": run_independent_checks(self.engine, now=instant),
+        }
 
     def run(self, entity: Dict[str, Any], *, limit: int = 100,
             domains: Iterable[str] | None = None,
-            save_report: bool = True) -> Dict[str, Any]:
+            save_report: bool = True, review_time=None) -> Dict[str, Any]:
+        from qa.selfqa_technical import decision_payload, observation_digest, observe_execution
+
+        instant = _instant(review_time)
         questions = self.generate(entity, limit=limit, domains=domains)
         results, failures = [], []
         domain_counts = Counter()
@@ -629,7 +598,8 @@ class SelfQALoop:
                 continue
             domain_counts[domain] += 1
             result = self.engine.answer(query)
-            evaluated = evaluate_case(query, domain, result)
+            evaluated = evaluate_case(query, domain, result, review_time=instant)
+            evaluated["observation_sha256"] = observation_digest(observe_execution(query, result))
             results.append(evaluated)
             if not evaluated["ok"]:
                 diagnostics = result.get("knowledge_input_diagnostics") or {}
@@ -650,28 +620,30 @@ class SelfQALoop:
                 }
                 failures.append(evaluated)
 
-        total_score = sum(int(row.get("contract_score", 0)) for row in results)
-        max_score = sum(
-            max(1, len(STYLE_BY_DOMAIN.get(row["expected_domain"], {})) + 1)
-            for row in results
-        )
+        pass_rate = round((len(results) - len(failures)) / len(results), 4) if results else 0.0
         report = {
             "version": self.VERSION,
+            "review_version": REVIEW_VERSION,
             "generated_at": now(),
+            "assessed_at": instant.isoformat(),
             "entity": entity,
             "questions_generated": len(questions),
             "questions_evaluated": len(results),
             "passed": len(results) - len(failures),
             "failed": len(failures),
-            "pass_rate": round((len(results) - len(failures)) / len(results), 4) if results else 0.0,
-            "quality_score": round(total_score / max_score, 4) if max_score else 0.0,
+            "pass_rate": pass_rate,
+            "quality_score": pass_rate,
             "domain_distribution": dict(domain_counts),
             "evidence_layers": evidence_layer_summary(results),
             "failure_types": dict(Counter(
                 failure for row in failures for failure in row["failures"]
             )),
             "failures": failures,
-            "quality_checks":[{"query":row["query"],"domain":row["expected_domain"],"ok":row["ok"],**row["quality_feedback"]} for row in results],
+            "quality_checks": [
+                {"query": row["query"], "domain": row["expected_domain"], "ok": row["ok"],
+                 "observation_sha256": row["observation_sha256"],
+                 **row["quality_feedback"]} for row in results
+            ],
             "next_action": "FIX_AND_RETEST" if failures else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(Counter(
                 row["gap"]["primary"] for row in failures if row.get("gap", {}).get("primary")
@@ -681,6 +653,11 @@ class SelfQALoop:
             ][:50],
             "safety_note": "Self-generated answers are evaluation signals only and are never auto-promoted to verified knowledge.",
         }
+        report["independent_review"] = independent_summary(report["quality_checks"])
+        if not failures and report["independent_review"]["passed_to_review"]:
+            report["next_action"] = "REVIEW_DISAGREEMENT"
+        for item in report["quality_checks"]:
+            item["decision_sha256"] = observation_digest(decision_payload(item))
         if save_report:
             REPORT_DIR.mkdir(parents=True, exist_ok=True)
             REPORT_PATH.write_text(
@@ -691,7 +668,7 @@ class SelfQALoop:
 
     def run_many(self, entities: Iterable[Dict[str, Any]], *, limit: int = 300,
                  domains: Iterable[str] | None = None,
-                 save_report: bool = True) -> Dict[str, Any]:
+                 save_report: bool = True, review_time=None) -> Dict[str, Any]:
         """Evaluate one bounded question budget across several real destinations."""
         entity_list = [
             dict(entity) for entity in entities
@@ -701,6 +678,7 @@ class SelfQALoop:
             raise ValueError("run_many requires at least one named entity")
 
         total_limit = max(1, int(limit))
+        instant = _instant(review_time)
         base, remainder = divmod(total_limit, len(entity_list))
         reports = []
         for index, entity in enumerate(entity_list):
@@ -712,6 +690,7 @@ class SelfQALoop:
                 limit=quota,
                 domains=domains,
                 save_report=False,
+                review_time=instant,
             ))
 
         total = sum(int(report.get("questions_evaluated", 0)) for report in reports)
@@ -736,22 +715,20 @@ class SelfQALoop:
             next_questions.extend(report.get("next_questions", []))
             quality_checks.extend({**row,"entity_name":entity_name} for row in report.get("quality_checks", []))
 
-        quality_score = (
-            sum(float(report.get("quality_score", 0)) * int(report.get("questions_evaluated", 0))
-                for report in reports) / total
-            if total else 0.0
-        )
+        pass_rate = round(passed / total, 4) if total else 0.0
         aggregate = {
             "version": f"{self.VERSION}-multi-entity",
+            "review_version": REVIEW_VERSION,
             "generated_at": now(),
+            "assessed_at": instant.isoformat(),
             "entities": [str(entity.get("name")) for entity in entity_list],
             "question_budget": total_limit,
             "questions_generated": sum(int(report.get("questions_generated", 0)) for report in reports),
             "questions_evaluated": total,
             "passed": passed,
             "failed": failed,
-            "pass_rate": round(passed / total, 4) if total else 0.0,
-            "quality_score": round(quality_score, 4),
+            "pass_rate": pass_rate,
+            "quality_score": pass_rate,
             "domain_distribution": dict(domain_distribution),
             "evidence_layers": {layer: dict(counts) for layer, counts in layer_counts.items()},
             "evidence_limitations": "Offline checks are not live-source acceptance; unresolved cases remain failures.",
@@ -773,11 +750,14 @@ class SelfQALoop:
             "research_tasks": research_tasks(failures),
             "investigation_queue": investigation_queue(failures),
             "quality_checks":quality_checks,
+            "independent_review": independent_summary(quality_checks),
             "next_action": "FIX_AND_RETEST" if failed else "EXPAND_QUESTION_SPACE",
             "gap_summary": dict(gap_summary),
             "next_questions": next_questions[:50],
             "safety_note": "Self-generated answers are evaluation signals only and are never auto-promoted to verified knowledge.",
         }
+        if not failed and aggregate["independent_review"]["passed_to_review"]:
+            aggregate["next_action"] = "REVIEW_DISAGREEMENT"
         if save_report:
             REPORT_DIR.mkdir(parents=True, exist_ok=True)
             REPORT_PATH.write_text(

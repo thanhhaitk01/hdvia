@@ -1,5 +1,7 @@
 import json
-from datetime import date
+import os
+from copy import deepcopy
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -52,57 +54,205 @@ def test_date_headings_cross_year_without_editing_source():
     assert normalize_tour_layout(original).endswith("Ngày 2: 01-01-2028: Hội An\n09:00: Tham quan.")
 
 
-def test_release_gate_requires_every_reference_and_target_sha(monkeypatch):
-    from copy import deepcopy
-    from qa.release_reference_cases import CASES, _observe_answer, evaluate
-    from self_qa_loop import SelfQALoop, release_gate_failures
-    from test_knowledge_publication_regressions import reviewed_claim
-    monkeypatch.setenv("VERCEL_ENV", "production")
-    loop = SelfQALoop()
-    ref = loop.run_reference_checks()
-    assert ref["outcomes"] == {"PASS": 3}
-    qa = {"target_sha": "candidate", "questions_evaluated": 300, "passed": 210, "reference_checks": ref}
-    coastal_id = "coastal-community-evidence"
-    assert release_gate_failures(qa, "candidate") == [coastal_id + ":INSUFFICIENT_DATA"]
+GATE_REVIEW_TIME = datetime(2025, 12, 26, 16, 8, 9, tzinfo=timezone.utc)
 
-    # The replay data is only a vague regional excerpt. Exercise the all-pass
-    # gate separately with a controlled claim covering the exact question.
+
+@pytest.fixture
+def supported_release_report(monkeypatch):
+    """Exercise reference scoring and assembly over controlled engine observations."""
+    from qa.release_reference_cases import CASES, reference_followup
+    from self_qa_loop import REVIEW_VERSION, UNESCO_INSCRIPTION_CASES, SelfQALoop
+    from selfqa_feedback_loop import offline
+
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    text = {
+        "duplicate-son-tra": "Có nhiều cách hiểu. Bạn hỏi bán đảo Sơn Trà phải không?",
+        "cat-ba-location": "Quần đảo Cát Bà thuộc Hải Phòng.",
+        "destination-introduction": "Mẫu giới thiệu về Hội An.",
+        "hue-festival-culture": "Huế có lễ hội Huệ Nam và lễ hội Thai Dương.",
+        "bridge-overview": "Cầu ngói Thanh Toàn là cầu gỗ lợp ngói kiểu thượng gia.",
+        "bridge-locality-architecture": "Cầu ngói Thanh Toàn là cầu gỗ lợp ngói.",
+        "coastal-community-evidence": "Mẫu nói về làng chài và cư dân ven biển Đà Nẵng.",
+        "explicit-topic-switch": "Mẫu ẩm thực Đà Nẵng.",
+        "implicit-followup": "Mẫu ẩm thực Ninh Bình có món cơm cháy.",
+        "missing-opening-hours": "Chưa đủ dữ liệu về giờ mở cửa hôm nay.",
+    }
+    answers = {}
+
+    def observed(case_id, answer, intent, names, source="", *, state="VERIFIED"):
+        evidence = []
+        if source:
+            subject, = names
+            evidence = [dict(subject=subject, fact=answer, status="VERIFIED", source_urls=[source],
+                             entity_id="dst:hue" if case_id == "hue-festival-culture" else "qa:entity:"+case_id,
+                             claim_ids=["qa:"+case_id], revision=2,
+                             valid_from="2025-01-01", publication_authorized=True,
+                             publication_status="APPROVED_FOR_PUBLICATION")]
+        return dict(ok=True, answer=answer, intent=intent, data_status=state,
+                    subjects=[{"name":name} for name in names], knowledge_evidence=evidence)
+
+    prior = dict(ok=True, answer="Mẫu địa lý Ninh Bình.", intent="GEOGRAPHY", data_status="REFERENCE",
+                 subjects=[{"name":"Ninh Bình"}], knowledge_evidence=[])
+    for case_id, case in CASES.items():
+        effective = case.question
+        if case.context_question:
+            answers[case.context_question] = prior
+            effective = reference_followup(case.question, {"names":["Ninh Bình"], "intent":"GEOGRAPHY"})
+        source = case.source or ("https://fixture.invalid/"+case_id if case.names else "")
+        answers[effective] = observed(case_id, text[case_id], case.intent, case.names or (), source,
+                                      state="UNKNOWN" if case.unknown_data else "VERIFIED")
+    for case_id,(subject, year, source, question) in UNESCO_INSCRIPTION_CASES.items():
+        fact = f"{subject} được UNESCO ghi danh Di sản thế giới năm {year}."
+        answers[question] = observed(case_id, fact, "CULTURE", (subject,), source)
+
+    class RecordedAnswers:
+        def answer(self, question, *, allow_inline_research):
+            assert allow_inline_research is False
+            assert os.environ["HDVIA_AUTOMATION_STOP"] == "1"
+            return deepcopy(answers[question])
+
+    with offline():
+        refs = SelfQALoop(engine=RecordedAnswers()).run_reference_checks(review_time=GATE_REVIEW_TIME)
+    return dict(target_sha="candidate", questions_evaluated=300, passed=210,
+                review_version=REVIEW_VERSION, reference_checks=refs)
+
+
+def test_release_gate_requires_every_reference_and_target_sha(supported_release_report):
+    from self_qa_loop import release_gate_failures
+
+    report = supported_release_report
+    refs = report["reference_checks"]
+    assert refs["outcomes"] == {"PASS":3}
+    assert refs["independent"]["outcomes"] == {"PASS":12}
+    assert len(refs["cases"] + refs["independent"]["cases"]) == 15
+    for row in refs["cases"]:
+        proof, = row["observed_evidence"]
+        assert proof["revision"] == 2 and proof["entity_id"] and proof["source_urls"]
+    assert release_gate_failures(report, "candidate") == []
+    assert release_gate_failures(report, "different") == ["SHA_MISMATCH"]
+    assert release_gate_failures({**report, "passed":209}, "candidate") == ["QUESTION_GATE"]
+
+
+@pytest.mark.parametrize("change,expected", [
+    ("missing-main", "REFERENCE_SET_INVALID"),
+    ("duplicate-main", "REFERENCE_SET_INVALID"),
+    ("missing-independent", "INDEPENDENT_SET_INVALID"),
+    ("duplicate-independent", "INDEPENDENT_SET_INVALID"),
+    ("wrong-reference-version", "REFERENCE_VERSION_OR_TIME_INVALID"),
+    ("wrong-content-version", "SCORING_VERSION_INVALID"),
+    ("no-content-version", "SCORING_VERSION_INVALID"),
+    ("no-evidence", "unesco-948:EVIDENCE_GAP"),
+    ("wrong-source", "unesco-948:EVIDENCE_GAP"),
+    ("bad-revision", "unesco-948:EVIDENCE_GAP"),
+    ("future-claim", "unesco-948:EVIDENCE_GAP"),
+    ("wrong-fact", "unesco-948:FACT_MISMATCH"),
+    ("unverified", "unesco-948:INSUFFICIENT_DATA"),
+    ("reported-gap", "unesco-948:EVIDENCE_GAP"),
+    ("forged-order", "source-itinerary-order:INVALID_INDEPENDENT_REPORT"),
+    ("island-label", "cat-ba-location:FACT_MISMATCH"),
+    ("missing-archipelago-proof", "cat-ba-location:EVIDENCE_GAP"),
+    ("wrong-archipelago-source", "cat-ba-location:EVIDENCE_GAP"),
+])
+def test_release_gate_rejects_bad_reference_receipts(supported_release_report, change, expected):
+    from qa.release_reference_cases import CASES
+    from self_qa_loop import release_gate_failures
+
+    report = supported_release_report
+    refs = report["reference_checks"]
+    row = next(row for row in refs["cases"] if row["case_id"] == "unesco-948")
+    proof, = row["observed_evidence"]
+    if change == "missing-main":
+        refs["cases"].remove(row)
+    elif change == "duplicate-main":
+        refs["cases"].append(deepcopy(row))
+    elif change == "missing-independent":
+        refs["independent"]["cases"].pop()
+    elif change == "duplicate-independent":
+        independent = refs["independent"]["cases"]
+        independent.append(deepcopy(independent[0]))
+    elif change == "wrong-reference-version":
+        refs["review_version"] = "old-version"
+    elif change == "wrong-content-version":
+        report["review_version"] = "old-version"
+    elif change == "no-content-version":
+        del report["review_version"]
+    elif change == "no-evidence":
+        del row["observed_evidence"]
+    elif change == "wrong-source":
+        proof["source_urls"] = ["https://other.invalid/reference"]
+    elif change == "bad-revision":
+        proof["revision"] = 0
+    elif change == "future-claim":
+        proof["valid_from"] = "2026-01-01"
+    elif change in {"wrong-fact", "unverified", "reported-gap"}:
+        row["status"] = expected.split(":", 1)[1]
+    elif change == "forged-order":
+        observed = next(row["observed"] for row in refs["independent"]["cases"]
+                        if row["case_id"] == "source-itinerary-order")
+        observed["days"].reverse()
+    elif change == "island-label":
+        change_independent_reference(report, "cat-ba-location", lambda obs: dict(obs,names=["Đảo Cát Bà"]))
+    elif change == "missing-archipelago-proof":
+        change_independent_reference(report,"cat-ba-location",lambda obs: dict(obs,evidence=[]))
+    elif change == "wrong-archipelago-source":
+        wrong = [CASES["coastal-community-evidence"].source]
+        change_independent_reference(report,"cat-ba-location",lambda obs: dict(obs,evidence=[
+            dict(row,source_urls=wrong) for row in obs["evidence"]]))
+    assert release_gate_failures(report, "candidate") == [expected]
+
+
+def test_stopped_empty_ledger_does_not_pass_release_gate(monkeypatch):
+    import knowledge_layer
+    from qa.frozen_answer_scope import stopped_review_scope
+    from self_qa_loop import SelfQALoop, release_gate_failures
+    from selfqa_feedback_loop import offline
+
+    class EmptyLedger:
+        def snapshot(self):
+            return ()
+
+        def current_many(self, keys):
+            assert not keys
+            return {}
+
+    ledger = EmptyLedger()
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    monkeypatch.setattr(knowledge_layer, "configured_postgres", lambda: ledger)
+    monkeypatch.setattr(knowledge_layer, "postgres_enabled", lambda: True)
+    with offline(), stopped_review_scope(ledger, ledger):
+        refs = SelfQALoop().run_reference_checks(review_time=GATE_REVIEW_TIME)
+    assert refs["outcomes"] == {"INSUFFICIENT_DATA":3}
+    report = dict(target_sha="candidate", questions_evaluated=300, passed=210, reference_checks=refs)
+    failures = release_gate_failures(report,"candidate")
+    assert {f"{row['case_id']}:INSUFFICIENT_DATA" for row in refs["cases"]} <= set(failures)
+
+
+@pytest.mark.skipif(os.getenv("HDVIA_AUTOMATION_STOP") != "0", reason="Requires the separately enabled live reader")
+def test_live_reader_can_cite_exact_coastal_community_without_borrowing_scope(monkeypatch):
+    from conversation_engine import ConversationIntelligenceEngine
+    from qa.release_reference_cases import CASES, _observe_answer, evaluate
+    from selfqa_feedback_loop import offline
+    from test_knowledge_publication_regressions import reviewed_claim
+
+    coastal_id = "coastal-community-evidence"
     case = CASES[coastal_id]
-    entity, = loop.engine.recognition(case.question)["entities"]
+    engine = ConversationIntelligenceEngine()
+    entity, = engine.recognition(case.question)["entities"]
     claim = reviewed_claim(entity_id=entity["entity_id"], entity=entity["name"], question=case.question,
                            domain="PEOPLE", topic_id="topic:17",
                            value="QA làng chài và cư dân ven biển", sources=[case.source],
                            provenance=[dict(source="QA", url=case.source, locator="Section 1")],
                            publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION")
-    with monkeypatch.context() as patch:
-        patch.setenv("HDVIA_AUTOMATION_STOP", "0")
-        patch.setattr("conversation_engine._published_cognition_enabled", lambda: True)
-        patch.setattr("conversation_engine.shared_knowledge_authority", lambda: True)
-        patch.setattr("knowledge_layer.load_typed_claims", lambda: (claim,))
-        observed = _observe_answer(loop.engine.answer(case.question, allow_inline_research=False))
-    coastal_row = next(row for row in ref["independent"]["cases"] if row["case_id"] == coastal_id)
-    coastal_row.update(observed=observed, status=evaluate(coastal_id, observed))
-    assert coastal_row["status"] == "PASS"
-    ref["independent"]["outcomes"] = {"PASS": len(ref["independent"]["cases"])}
-    assert release_gate_failures(qa, "candidate") == []
-    assert release_gate_failures(qa, "different") == ["SHA_MISMATCH"]
-    for status in ("FACT_MISMATCH", "EVIDENCE_GAP", "INSUFFICIENT_DATA"):
-        modified = {**ref, "cases": [{**ref["cases"][0], "status": status}, *ref["cases"][1:]]}
-        assert release_gate_failures({**qa, "reference_checks": modified}, "candidate") == ["unesco-948:" + status]
-    assert release_gate_failures({**qa, "reference_checks": {"cases": []}}, "candidate") == ["REFERENCE_SET_INVALID"]
-    assert release_gate_failures({**qa, "passed": 209}, "candidate") == ["QUESTION_GATE"]
-    unproved = deepcopy(qa)
-    del unproved["reference_checks"]["cases"][0]["observed_evidence"]
-    assert release_gate_failures(unproved, "candidate") == ["unesco-948:EVIDENCE_GAP"]
-    missing = deepcopy(qa)
-    missing["reference_checks"]["independent"]["cases"].pop()
-    assert release_gate_failures(missing, "candidate") == ["INDEPENDENT_SET_INVALID"]
-    fabricated = deepcopy(qa)
-    row = next(row for row in fabricated["reference_checks"]["independent"]["cases"]
-               if row["case_id"] == "source-itinerary-order")
-    row["observed"]["days"].reverse()
-    assert release_gate_failures(fabricated, "candidate") == [
-        "source-itinerary-order:INVALID_INDEPENDENT_REPORT"]
+    monkeypatch.setattr("conversation_engine._published_cognition_enabled", lambda: True)
+    monkeypatch.setattr("conversation_engine.shared_knowledge_authority", lambda: True)
+    monkeypatch.setattr("knowledge_layer.load_typed_claims", lambda: (claim,))
+    with offline():
+        observed = _observe_answer(engine.answer(case.question, allow_inline_research=False))
+    assert evaluate(coastal_id, observed) == "PASS"
 
 
 def test_generic_destination_introduction_and_explicit_script_have_distinct_intents(chat):
@@ -204,6 +354,7 @@ def test_selfqa_technical_gate_keeps_content_scores_separate(monkeypatch):
     missed = [dict(r, answer="Chưa đủ dữ liệu", failures=["knowledge_gap_declared"])
               for r in rows if not r["ok"]]
     report = dict(target_sha="test", passed=92, failed=208, questions_evaluated=300,
+                  review_version=gate.VERSION,
                   quality_checks=rows, failures=missed)
     monkeypatch.setattr(gate, "_reference_integrity_failures", lambda _: [])
     assert gate.technical_failures(report, "test") == []
@@ -222,10 +373,12 @@ def test_selfqa_technical_gate_keeps_content_scores_separate(monkeypatch):
 @pytest.fixture
 def technical_reference_report(monkeypatch):
     from self_qa_loop import SelfQALoop
+    from qa.score_policy import RUBRIC_VERSION
 
     monkeypatch.setenv("VERCEL_ENV", "production")
     rows = [dict(query=str(i), ok=True) for i in range(300)]
     return dict(target_sha="candidate", passed=300, failed=0, questions_evaluated=300,
+                review_version=RUBRIC_VERSION,
                 quality_checks=rows, failures=[], reference_checks=SelfQALoop().run_reference_checks())
 
 

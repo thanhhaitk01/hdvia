@@ -12,6 +12,7 @@ from pathlib import Path
 from hashlib import sha256
 import fcntl
 import os
+import time
 
 # Per-cycle limits, not a distributed monetary budget. Retain distinct scan
 # and execution limits so held work cannot exhaust execution capacity.
@@ -147,6 +148,35 @@ def validate_dispatch_limit(limit):
         raise ValueError("Invalid dispatch high-water limit")
 
 
+def _replay_metrics(outcome, elapsed_ms):
+    """Only bounded, non-identifying metrics from the actual replay result."""
+    from knowledge_ledger import LedgerUnavailable
+    fields = {"pending_scanned": 400, "pending_deferred": 400,
+              "dispatch_attempts": 100, "pages_scanned": 4,
+              "head_dispatch_attempts": 100, "tail_dispatch_attempts": 100,
+              "wrap_fill_attempts": 100}
+    flags = ("scan_budget_reached", "tail_quota_reserved")
+    status_key = "replay_cursor_status"
+    if not any(key in outcome for key in (*fields, *flags, status_key)):
+        # Older test/integration callers may not return telemetry. Do not
+        # fill missing observations with invented zeroes.
+        return None
+    if (any(type(outcome.get(key)) is not int or not 0 <= outcome[key] <= bound
+            for key, bound in fields.items())
+            or any(type(outcome.get(key)) is not bool for key in flags)
+            or outcome.get(status_key) not in
+                ("NOT_NEEDED", "UNCHANGED", "ADVANCED", "WRAPPED", "CONCURRENT")
+            or outcome["pages_scanned"] < 1
+            or outcome["processed"] > outcome["dispatch_attempts"]
+            or outcome["pending_scanned"] != outcome["pending_deferred"] + outcome["dispatch_attempts"]
+            or outcome["dispatch_attempts"] != sum(outcome[key] for key in
+                ("head_dispatch_attempts", "tail_dispatch_attempts", "wrap_fill_attempts"))):
+        raise LedgerUnavailable("Invalid shared replay metrics")
+    return {**{key: outcome[key] for key in (*fields, *flags, status_key)},
+            "elapsed_ms": elapsed_ms, "scope": "ONE_REPLAY_NOT_GLOBAL_QUEUE",
+            "consumer_confirmed": False, "publication_authorized": False}
+
+
 def shared_dispatch_pressure(store, sync_engine, *, limit, replay_allowed):
     """One bounded high-water probe and at most one replay per cycle.
 
@@ -160,17 +190,22 @@ def shared_dispatch_pressure(store, sync_engine, *, limit, replay_allowed):
     pending = len(store.pending_knowledge_events(limit=limit))
     drained = 0
     replayed = False
+    metrics = None
     if pending >= limit and replay_allowed and not research_stopped():
         # Reuse the actual existing consumer; it validates event identity,
         # current revision and receipts before committing any dispatch.
+        started = time.monotonic_ns()
         outcome = sync_engine.sync()
+        elapsed_ms = max(0, (time.monotonic_ns() - started) // 1_000_000)
         drained = outcome.get("processed")
         if (outcome.get("ok") is not True or outcome.get("shared") is not True
                 or type(drained) is not int or not 0 <= drained <= MAX_PENDING_DISPATCHES):
             raise LedgerUnavailable("Shared dispatch replay could not be confirmed")
+        metrics = _replay_metrics(outcome, elapsed_ms)
         replayed = True
         pending = len(store.pending_knowledge_events(limit=limit))
     return {"state":"DEFER_PENDING_DISPATCH" if pending >= limit else "BELOW_HIGH_WATER",
             "pending_at_least":pending,"high_water":limit,"replayed":replayed,
             "processed":drained,"additional_external_calls":0,
-            "publication_authorized":False}
+            "publication_authorized":False,
+            **({"replay_metrics": metrics} if metrics is not None else {})}

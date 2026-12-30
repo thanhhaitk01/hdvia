@@ -1,3 +1,7 @@
+import json
+
+import pytest
+
 from conversation_engine import ConversationIntelligenceEngine
 
 
@@ -150,22 +154,71 @@ def test_question_brain_route_template_uses_distinct_configured_target(monkeypat
     assert all("đến Đà Nẵng" not in row["question"] for row in rows)
 
 
-def test_exact_place_retrieval_excludes_other_entities_and_pending():
+@pytest.fixture
+def curated_local_claims(monkeypatch):
+    import knowledge_layer as knowledge
+    from selfqa_feedback_loop import offline
+
+    def reviewed(identifier, place, domain, subject, text):
+        url = f"https://example.invalid/qa-curation/{identifier}"
+        return {"id": identifier, "destination": place, "domain": domain, "status": "VERIFIED",
+                "title": subject, "summary": text, "source": "Synthetic QA source",
+                "source_type": "curated_official_reference", "publication_authorized": True,
+                "verification_scope": "PUBLISHER_SUPPORTED_STABLE_CLAIM_ONLY",
+                "source_urls": [url], "provenance": [{"url": url, "source": "QA", "locator": "1"}]}
+
+    festival = reviewed("dn-festival-quanam", "Đà Nẵng", "FESTIVAL", "Quán Thế Âm",
+                        "Quán Thế Âm là ví dụ lễ hội trong hồ sơ kiểm thử ở Đà Nẵng.")
+    religion = reviewed("halong-religion-longtien", "Hạ Long", "RELIGION", "Long Tiên",
+                        "Long Tiên là ví dụ tín ngưỡng trong hồ sơ kiểm thử ở Hạ Long.")
+    pending = {**festival, "id": "qa-unreviewed-festival", "status": "CANDIDATE", "publication_authorized": False}
+    fixture = [festival, religion, pending]
+    entries = fixture
+    caches = (knowledge.load_knowledge, knowledge._knowledge_index,
+              knowledge._exact_place_claims, knowledge._search_knowledge_cached)
+
+    def replace(rows):
+        nonlocal entries
+        entries = list(rows)
+        for cache in caches:
+            cache.cache_clear()
+
+    replace(fixture)
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "file")
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    monkeypatch.setattr(knowledge, "load_knowledge", lambda: {"entries": entries})
+    try:
+        with offline():
+            yield fixture, replace
+    finally:
+        replace(())
+
+
+def test_exact_place_retrieval_excludes_other_entities_and_pending(curated_local_claims):
     from knowledge_layer import exact_place_claims
-    hits = exact_place_claims(["Đà Nẵng"])
-    assert any(row["id"] == "dn-festival-quanam" for row in hits)
-    assert all(row.get("destination") == "Đà Nẵng" for row in hits)
-    assert all(row.get("status", "VERIFIED") == "VERIFIED" for row in hits)
+    rows, replace = curated_local_claims
+    replace(())
+    assert not {row["id"] for row in rows} & {hit["id"] for hit in exact_place_claims(["Đà Nẵng"])}
+    for order in (rows, list(reversed(rows))):
+        replace(order)
+        hits = exact_place_claims(["Đà Nẵng"])
+        assert any(row["id"] == "dn-festival-quanam" for row in hits)
+        assert all(row.get("destination") == "Đà Nẵng" for row in hits)
+        assert all(row.get("status", "VERIFIED") == "VERIFIED" for row in hits)
+        assert not {rows[1]["id"], rows[2]["id"]} & {hit["id"] for hit in hits}
 
 
-def test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming():
+def test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming(curated_local_claims):
     from conversation_engine import ConversationIntelligenceEngine
     engine = ConversationIntelligenceEngine()
-    result = engine.answer("Lễ hội hoặc sự kiện văn hóa nào gắn với Đà Nẵng?")
+    result = engine.answer("Lễ hội hoặc sự kiện văn hóa nào gắn với Đà Nẵng?", allow_inline_research=False)
     assert result["intent"] == "FESTIVAL"
     assert "Đà Nẵng" in result["answer"]
     assert "Quán Thế Âm" in result["answer"]
-    upcoming = engine.answer("Tại Đà Nẵng, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?")
+    evidence, = [row for row in result["knowledge_evidence"] if row.get("claim_key") == "FESTIVAL"]
+    assert evidence["source_urls"] == curated_local_claims[0][0]["source_urls"]
+    upcoming = engine.answer("Tại Đà Nẵng, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?",
+                             allow_inline_research=False)
     assert upcoming["intent"] == "CURRENT_EVENTS"
     assert upcoming["data_status"] != "VERIFIED"
     assert "chưa có đủ dữ liệu" in upcoming["answer"].lower()
@@ -174,15 +227,27 @@ def test_stable_festival_answer_preserves_subject_and_does_not_claim_upcoming():
 def test_event_conflict_reaches_real_conversation_without_confirming_dates(monkeypatch):
     from datetime import date
     import reviewed_event_notices as notices
-    from selfqa_feedback_loop import offline
+    from tests.event_leads_fixture import synthetic_event_leads
     original=notices.upcoming_reference_leads
     monkeypatch.setattr(notices,"_read",lambda: {})
     monkeypatch.setattr(notices,"upcoming_reference_leads",
                         lambda q,p: original(q,p,today=date(2026,12,13)))
-    with offline():
+    with synthetic_event_leads() as (path, snapshot):
         engine=ConversationIntelligenceEngine()
-        hue=engine.answer("Tại Huế, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?",
-                          allow_inline_research=False)
+        question = "Tại Huế, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?"
+        assert "11/12/2026 – 25/12/2026" not in engine.answer(question, allow_inline_research=False)["answer"]
+        path.write_text(json.dumps({**snapshot, "records": []}), encoding="utf-8")
+        empty = engine.answer(question, allow_inline_research=False)
+        assert empty["data_status"] == "UNKNOWN" and not empty["knowledge_evidence"]
+        assert "11/12/2026 – 25/12/2026" not in empty["answer"]
+
+        row, = [record for record in snapshot["records"] if record["entity_id"] == "dst:hue"]
+        row.update(start="2026-12-15", end="2026-12-22")
+        first, second = row["schedule_conflict"]["source_records"]
+        first.update(start="2026-12-11", end="2026-12-25")
+        second.update(start=row["start"], end=row["end"])
+        path.write_text(json.dumps(snapshot), encoding="utf-8")
+        hue=engine.answer(question, allow_inline_research=False)
         dn=engine.answer("Tại Đà Nẵng, thời gian, địa điểm và hoạt động của các sự kiện sắp tới là gì?",
                          allow_inline_research=False)
     assert hue["intent"]=="CURRENT_EVENTS"
@@ -194,10 +259,11 @@ def test_event_conflict_reaches_real_conversation_without_confirming_dates(monke
     assert "11/12/2026 – 25/12/2026" not in dn["answer"]
 
 
-def test_curated_explicit_topic_does_not_leak_into_other_domains():
+def test_curated_explicit_topic_does_not_leak_into_other_domains(curated_local_claims):
     from conversation_engine import _knowledge_fact_for_domain
     from knowledge_layer import exact_place_claims
     row = next(r for r in exact_place_claims(["Hạ Long"]) if r["id"] == "halong-religion-longtien")
+    assert row["source_urls"] == curated_local_claims[0][1]["source_urls"]
     assert "Long Tiên" in _knowledge_fact_for_domain(row, "RELIGION")
     assert _knowledge_fact_for_domain(row, "SERVICE") == ""
     assert _knowledge_fact_for_domain(row, "CURRENT_STATUS") == ""

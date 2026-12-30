@@ -1,3 +1,4 @@
+import pytest
 import copy
 import json
 from pathlib import Path
@@ -11,6 +12,7 @@ class Provider:
     def get(self,*a,**kw):return {"ok":True,"data":{"query":{"search":[]}}}
 
 class AdvisoryTests(unittest.TestCase):
+    @pytest.mark.usefixtures("model_research_stop")
     def test_full_scope_and_grouped_gemini(self):
         with TemporaryDirectory() as d:
             r=cycle(SCOPE,Path(d)/"checkpoint.json",Provider())

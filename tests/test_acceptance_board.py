@@ -6,6 +6,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from qa.acceptance_board import ARTIFACT, readiness
+from qa.selfqa_quality_gate import evaluation_identity
 from release_integrity_signature import manifest, sign_manifest
 
 
@@ -19,7 +20,8 @@ def signed_evidence(tmp_path):
     root.mkdir(exist_ok=True)
 
     def prepare(**changes):
-        receipt = dict(candidate_sha=sha, technical=300, content=92, references=8,
+        receipt = dict(candidate_sha=sha, candidate_tree="b" * 40, content_sha256="d" * 64,
+                       evaluation=evaluation_identity(), technical=300, content=92, references=8,
                        latency_ms={"p50": 4, "p95": 20},
                        components={"processes": 28, "technology_groups": 10, "handoffs": 11},
                        items={"25": "TECHNICAL_PASS"})
@@ -39,7 +41,8 @@ def test_readiness_separates_candidate_web_and_release(signed_evidence):
     env, _ = signed_evidence()
     result = readiness(env, "b" * 40)
     assert result["candidate"]["candidate_sha"] == "a" * 40 and result["web_sha"] == "b" * 40
-    assert result["candidate"]["technical"] == 300 and result["candidate"]["content"] == 92
+    assert {"technical", "content", "references"}.isdisjoint(result["candidate"])
+    assert result["scorecard"] is result["quality_identity"] is None
     assert result["web_acceptance"] == "PENDING" and result["formal_acceptance"] == "LOCKED"
     assert result["release_authorized"] is False
     assert sum(len(phase["items"]) for phase in result["phases"]) == 36
@@ -75,3 +78,26 @@ def test_claimed_verified_observation_requires_safe_sources_and_exact_identity()
     assert _observation_error(observation) == "UNSUPPORTED_VERIFICATION"
     observation.update(data_status="UNKNOWN", evidence_count=0, knowledge_evidence=[])
     assert _observation_error(observation) is None
+
+
+@pytest.mark.parametrize("config", [
+    {"HDVIA_UNIFIED_PREVIEW_SHA": "b"*40},
+    {"HDVIA_UNIFIED_PREVIEW_SHA": "not-a-sha"},
+    {"HDVIA_QA_APPROVED_RESULT_FILE": "missing-approval.json"},
+])
+def test_no_historical_phase_status_when_candidate_changes_or_selection_is_unverified(signed_evidence, config):
+    env, _ = signed_evidence()
+    result = readiness(dict(env, **config), "a"*40, phase="5")
+    assert result["quality_state"] == "HOLD" and result["scorecard"] is None
+    assert result["candidate"] is None and result["version_alignment"] == "UNKNOWN"
+    assert result["phases"][0]["items"][0]["state"] == "NOT_ASSESSED"
+
+
+def test_metadata_cannot_supply_its_own_trust_key(signed_evidence):
+    from pathlib import Path
+    env, root = signed_evidence()
+    key = root / "reviewer.pem"
+    key.write_bytes(Path(env["HDVIA_QA_BOARD_PUBLIC_KEY_FILE"]).read_bytes())
+    env["HDVIA_QA_BOARD_PUBLIC_KEY_FILE"] = str(key)
+    result = readiness(env, "a"*40)
+    assert result["candidate_evidence"] == "UNVERIFIED" and result["candidate"] is None

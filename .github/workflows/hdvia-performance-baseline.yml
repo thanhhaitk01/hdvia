@@ -15,6 +15,47 @@ concurrency:
   group: hdvia-release-gates-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  selfqa-pr-head:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      HDVIA_KNOWLEDGE_LEDGER_BACKEND: file
+      HDVIA_TASK_CHECKPOINT_BACKEND: file
+      HDVIA_AUTO_ENTITY_RESOLVE: '0'
+      HDVIA_FREE_ADVISORY_ENABLED: '0'
+      HDVIA_AUTO_KNOWLEDGE_ENRICH: '0'
+      HDVIA_AI_AUTO_ENRICH: '0'
+      HDVIA_LIVE_GEOCODING: 'false'
+      HDVIA_LIVE_WEATHER: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bind independent diagnostics to the PR head
+        run: python -m qa.workflow_version_receipt --mode pr-head --output selfqa-head/workflow-version.json
+      - name: Install pinned project and test dependencies
+        run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
+      - name: Check offline evidence, Vietnamese claims, dates and test selection
+        run: |
+          python -m qa.ci_fixture_replay tests --offline --junit selfqa-head/checks.xml \
+            tests/test_temporal_reasoning.py tests/test_detail_inference.py tests/test_review_reasoning.py \
+            tests/test_phase1_regression.py tests/test_dispatched_regression.py tests/test_independent_review.py \
+            tests/test_selfqa_quality_gate.py tests/test_reviewed_qa_preflight.py tests/test_candidate_quality_workflow.py \
+            tests/test_acceptance_board.py tests/test_admin_scorecard.py tests/test_qa_alignment_holds.py \
+            tests/test_admin_operational_status.py tests/test_selfqa_web_receipts.py tests/test_browser_identity.py \
+            tests/test_workflow_version_receipt.py tests/test_exact_place_retrieval.py tests/test_scorecard.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-selfqa-pr-head
+          path: selfqa-head/
+          if-no-files-found: error
+          retention-days: 14
   performance:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -60,7 +101,8 @@ jobs:
           tail -1 "$RUNNER_TEMP/inventory.txt"
       - name: Verify stable knowledge and operational routing boundaries
         run: |
-          python -m qa.ci_fixture_replay tests --junit performance-evidence/knowledge-boundaries.xml tests/test_weather_batch_contract.py tests/test_technology_batch.py tests/test_hdvia_automation_control.py tests/test_knowledge_integrity.py tests/test_knowledge_event_chain.py tests/test_completion_revision_integrity.py tests/test_evidence_content.py tests/test_research_task_admission.py tests/test_autonomous_research_hardening_2_1_1.py tests/test_evidence_ledger_scope.py tests/test_research_completion_ledger_2_4_8.py tests/test_knowledge_sync_serialization.py tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
+          echo 'HOLD · One live-reader case requires external STOP=0. It is outside the stopped CI verdict.' >> "$GITHUB_STEP_SUMMARY"
+          python -m qa.ci_fixture_replay tests --hold-live-reader --junit performance-evidence/knowledge-boundaries.xml tests/test_weather_batch_contract.py tests/test_technology_batch.py tests/test_hdvia_automation_control.py tests/test_knowledge_integrity.py tests/test_knowledge_event_chain.py tests/test_completion_revision_integrity.py tests/test_evidence_content.py tests/test_research_task_admission.py tests/test_autonomous_research_hardening_2_1_1.py tests/test_evidence_ledger_scope.py tests/test_research_completion_ledger_2_4_8.py tests/test_knowledge_sync_serialization.py tests/test_performance_probe.py tests/test_issue59_independent_audit.py tests/test_issue59_release_gates.py tests/test_knowledge_publication_regressions.py
           python -m qa.ci_fixture_replay history -- python self_qa_engine.py
           python -m qa.ci_fixture_replay history --evidence performance-evidence -- python -m qa.knowledge_integrity_receipt
           python -m qa.ci_fixture_replay history --extra evidence-content --evidence performance-evidence -- python -m qa.evidence_content_replay
@@ -181,8 +223,8 @@ jobs:
           export HDVIA_B2_PG_DUMP="$RUNNER_TEMP/pg_dump" HDVIA_B2_PG_RESTORE="$RUNNER_TEMP/pg_restore"
           options=(-q -p pytest_socket --allow-hosts=127.0.0.1,localhost,::1 -o junit_family=xunit1)
           # Match the disposable phase 1 PostgreSQL simulation subprocess.
-          env -u HDVIA_AUTOMATION_STOP python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
-          env -u HDVIA_AUTOMATION_STOP python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_quick_incident_repository.py -k postgres --junitxml=private-report-postgres-junit.xml
+          python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_knowledge_ledger_postgres.py --junitxml=knowledge-ledger-junit.xml
+          python -m pytest "${options[@]}" -p pytest_timeout --timeout=45 tests/test_quick_incident_repository.py -k postgres --junitxml=private-report-postgres-junit.xml
           python -m pytest "${options[@]}" tests/test_b2_runtime_postgres.py --junitxml=b2-junit.xml
           python - <<'PY'
           from xml.etree import ElementTree as ET
@@ -320,7 +362,7 @@ jobs:
       - run: python -m pip install -r requirements.txt pytest==9.0.2 pytest-socket==0.7.0 pytest-timeout==2.4.0 shapely==2.1.2
       - name: Fetch exact historical inputs for isolated regression
         run: git fetch --no-tags --depth=1 origin fbb48feb77a8b6c884c0411d51c797c4d8f61030
-      - name: Run every Python regression on the dispatched commit
+      - name: Run the public Python regression inventory on the dispatched commit
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
           HDVIA_QA_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
@@ -340,6 +382,7 @@ jobs:
           SH
           chmod +x "$RUNNER_TEMP/pg_dump" "$RUNNER_TEMP/pg_restore"
           export HDVIA_B2_PG_DUMP="$RUNNER_TEMP/pg_dump" HDVIA_B2_PG_RESTORE="$RUNNER_TEMP/pg_restore"
+          echo 'HOLD · Sealed imports and the externally enabled reader run separately.' >> "$GITHUB_STEP_SUMMARY"
           python -m qa.dispatched_regression
       - name: Map retained regression evidence to the existing 28 capabilities
         if: always()
@@ -350,7 +393,7 @@ jobs:
           from xml.etree import ElementTree as ET
           from collections import Counter
           from hdvia_automation_coordinator import inventory
-          raw=Path("full-regression.xml").read_bytes()
+          raw=Path("public-regression.xml").read_bytes()
           cases=list(ET.fromstring(raw).iter("testcase"))
           assert cases,"No regression evidence"
           # Related test suites are evidence of diagnostic coverage, not
@@ -414,6 +457,7 @@ jobs:
                     else "VERIFY_REAL_EXECUTION_AND_INTEGRATION")
           summary={"policy":"HDVIA_28_CAPABILITY_REGRESSION_EVIDENCE_V1",
                    "target_sha":os.environ["GITHUB_SHA"],"junit_sha256":hashlib.sha256(raw).hexdigest(),
+                   "scope":"PUBLIC_PYTHON_REGRESSION","sealed_qa":"HOLD_REQUIRES_AUTHORIZED_RUN",
                    "regression_cases":len(cases),"regression_outcomes":dict(Counter(outcome(c) for c in cases)),
                    "inventory_total":len(rows),"diagnostic_counts":dict(Counter(r["diagnostic_status"] for r in rows)),
                    "formal_acceptance":"LOCKED","project_180":"LOCKED_PENDING_1_0_RELEASE_APPROVAL",
@@ -424,8 +468,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-full-regression
+          name: hdvia-public-regression
           path: |
-            full-regression.xml
+            public-regression.xml
             capability-regression-evidence.json
           if-no-files-found: error

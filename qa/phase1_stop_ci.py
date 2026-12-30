@@ -15,6 +15,7 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
+from qa.phase1_regression import STOPPED_FLAGS, matches, stopped_environment
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = (
@@ -43,6 +44,7 @@ def git(*args):
 
 
 def run(expected_sha, output):
+    env = stopped_environment(os.environ, ("PATH",))
     if not re.fullmatch(r"[0-9a-f]{40}", expected_sha):
         raise ValueError("Full expected SHA required")
     head, tree = git("rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines()
@@ -64,13 +66,13 @@ def run(expected_sha, output):
             if any(not (member.isfile() or member.isdir()) for member in tar.getmembers()):
                 raise RuntimeError("Unexpected non-file archive entry")
             tar.extractall(source, filter="data")
-        env = {"PATH": os.environ["PATH"], "LANG": "C.UTF-8",
+        env.update({"LANG": "C.UTF-8",
                "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
                "HDVIA_TASK_CHECKPOINT_BACKEND": "file",
                "HDVIA_KNOWLEDGE_LEDGER_BACKEND": "file",
                "HDVIA_AI_AUTO_ENRICH": "0", "HDVIA_AUTO_ENTITY_RESOLVE": "0",
                "HDVIA_AUTO_KNOWLEDGE_ENRICH": "0", "HDVIA_LIVE_GEOCODING": "false",
-               "HDVIA_LIVE_WEATHER": "false", "HDVIA_JOURNEY_LIVE_FUSION": "false"}
+               "HDVIA_LIVE_WEATHER": "false", "HDVIA_JOURNEY_LIVE_FUSION": "false"})
         for key, name in (("HOME", "home"), ("TMPDIR", "tmp"), ("HDVIA_RUNTIME_ROOT", "runtime")):
             path = base / name
             path.mkdir()
@@ -96,12 +98,12 @@ def run(expected_sha, output):
         cases = list(ET.parse(xml).iter("testcase")) if xml.exists() else []
         failures = {k: sum(case.find(k) is not None for case in cases)
                     for k in ("failure", "error", "skipped")}
-        passed = (result.returncode == 0 and len(cases) == len(nodes)
-                  and not any(failures.values()))
+        passed = result.returncode == 0 and matches(nodes, cases) and not any(failures.values())
         report = {"target_sha": head, "tree": tree, "collected": len(nodes),
                   "reported": len(cases), **failures, "targeted_regression_passed": passed,
                   "junit_sha256": hashlib.sha256(xml.read_bytes()).hexdigest() if xml.exists() else None,
                   "socket_policy": "PYTEST_SOCKET_DISABLED", "real_worker_verified": False,
+                  "child_environment_policy": STOPPED_FLAGS,
                   "formal_acceptance": "NOT_VERIFIED", "release_authorized": False}
         (out / "receipt.json").write_text(json.dumps(report, indent=2)+"\n")
         print(json.dumps(report))

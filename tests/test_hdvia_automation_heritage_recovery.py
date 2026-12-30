@@ -49,3 +49,47 @@ class HeritageRecoveryTests(unittest.TestCase):
             self.assertIsNone(reviewed_heritage_inscription(QUESTION, rec, [ROW]))
         with patch.dict(os.environ, HDVIA_AUTOMATION_STOP="1"):
             self.assertIsNone(reviewed_heritage_inscription(QUESTION, REC, [ROW]))
+
+
+class HeritageQuestionFormsTests(unittest.TestCase):
+    def test_active_and_passive_forms_select_pinned_reviewed_property(self):
+        from answer_recovery import select_heritage_inscription
+        from knowledge_recognition import recognize
+
+        cases = (
+            ("Phố cổ Hội An", "rec:a88e364283ff0feb5bd6", "948", "1999"),
+            ("Quần thể di tích Cố đô Huế", "dst:hue", "678", "1993"),
+            ("Thánh địa Mỹ Sơn", "dst:my-son", "949", "1999"),
+        )
+        for name, entity_id, number, year in cases:
+            url = f"https://whc.unesco.org/en/list/{number}"
+            row = {**ROW, "knowledge_id": f"whc:unesco-{number}:inscription",
+                   "entity_id": entity_id, "entity": name, "heritage_subject": name,
+                   "value": f"{name} được UNESCO ghi danh Di sản thế giới năm {year}.",
+                   "sources": [url],
+                   "provenance": [{**ROW["provenance"][0], "url": url, "entity_id": entity_id}]}
+            for question in (
+                    f"UNESCO ghi danh {name} vào năm nào?",
+                    f"UNESCO công nhận {name} là Di sản văn hóa thế giới từ năm nào?",
+                    f"{name} được UNESCO ghi danh là Di sản văn hóa thế giới năm nào?",
+            ):
+                with self.subTest(question=question):
+                    rec = recognize(question)
+                    answer = select_heritage_inscription(question, rec, [row])
+                    self.assertIsNotNone(answer)
+                    self.assertEqual(answer["answer"], row["value"])
+                    self.assertEqual(answer["sources"], [url])
+                    self.assertIsNone(select_heritage_inscription(question, rec, [dict(row, sources=[])]))
+                    self.assertIsNone(select_heritage_inscription(question, rec, [dict(row, status="REVOKED")]))
+                    self.assertIsNone(select_heritage_inscription(question, rec, [dict(row, heritage_subject="Sai chủ thể")]))
+
+    def test_negated_and_other_event_forms_cannot_select_inscription(self):
+        from answer_recovery import select_heritage_inscription
+        from knowledge_recognition import recognize
+
+        for question in ("UNESCO chưa công nhận Phố cổ Hội An vào năm nào?",
+                         "Phố cổ Hội An chưa được UNESCO ghi danh vào năm nào?",
+                         "Phố cổ Hội An được xây dựng vào năm nào?",
+                         "UNESCO công nhận Hội An là Di sản văn hóa thế giới từ năm nào?"):
+            with self.subTest(question=question):
+                self.assertIsNone(select_heritage_inscription(question, recognize(question), [ROW]))

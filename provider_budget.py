@@ -66,6 +66,8 @@ def submit_with_budget(pool, func, *args, **kwargs):
     def run():
         token = _deadline.set(deadline)
         try:
+            # A queued task may start after its caller has exhausted the budget.
+            bounded_timeout(1.0)
             return func(*args, **kwargs)
         finally:
             _deadline.reset(token)

@@ -197,14 +197,14 @@ def test_admin_registry_answers_every_subject_and_tracks_missing():
 
 def test_geography_registry_keeps_poi_scope_separate():
     from conversation_engine import _registry_scope_answer
-    a = {"name": "Điểm A", "admin_unit": "Tỉnh A", "admin_type": "tỉnh",
+    a = {"name": "Thành phố Hà Nội", "entity_id": "adm:01", "entity_type": "PROVINCE",
          "catalog": {"highlights": ["POI A"]}}
-    b = {"name": "Điểm B", "admin_unit": "Tỉnh B", "admin_type": "tỉnh",
+    b = {"name": "Thành phố Huế", "entity_id": "adm:46", "entity_type": "PROVINCE",
          "catalog": {"highlights": ["POI B"]}}
     lines, status, _, missing = _registry_scope_answer([a, b], "GEOGRAPHY")
     assert status == "VERIFIED" and not missing
-    assert any("Điểm A" in line and "POI A" in line and "POI B" not in line for line in lines)
-    assert any("Điểm B" in line and "POI B" in line and "POI A" not in line for line in lines)
+    assert any(a["name"] in line and "POI A" in line and "POI B" not in line for line in lines)
+    assert any(b["name"] in line and "POI B" in line and "POI A" not in line for line in lines)
 
 
 def test_legacy_claim_lineage_is_preserved_only_for_rendered_approved_fact():

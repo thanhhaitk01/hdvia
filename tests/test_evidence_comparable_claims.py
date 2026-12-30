@@ -1,4 +1,6 @@
+import pytest
 import unittest
+from datetime import datetime, timezone
 from evidence_engine import EvidenceEngine
 
 
@@ -153,17 +155,18 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
     def test_explicit_scope_differences_do_not_count_as_independent_evidence(self):
         common = {"claim_key":"subject|history","entity":"Same name",
                   "entity_id":"dst:a","topic_id":"topic:09","related_entity_id":"rec:a",
-                  "domain":"HISTORY","valid_from":"1900","valid_to":"1950",
+                  "domain":"HISTORY","valid_from":"2020-01-01","valid_to":"2030-12-31",
                   "as_of":"1950","time_scope":"period-a","confidence":0.95,
                   "value":"synthetic"}
         for field, other in (("entity_id","dst:b"),("topic_id","topic:12"),
                              ("related_entity_id","rec:b"),("domain","TOURISM"),
-                             ("valid_from","1951"),("valid_to","2000"),
+                             ("valid_from","2021-01-01"),("valid_to","2031-12-31"),
                              ("as_of","2000"),("time_scope","period-b"),
                              ("candidate_id","candidate:b")):
             with self.subTest(field=field):
                 result = self.engine.assess([{**common,"source":"wikipedia"},
-                    {**common,"source":"unesco",field:other}], "HISTORY")
+                    {**common,"source":"unesco",field:other}], "HISTORY",
+                    now=datetime(2026,12,30,tzinfo=timezone.utc))
                 self.assertEqual(result["status"], "CANDIDATE")
                 self.assertEqual(result["source_families"], 1)
                 self.assertEqual(result["out_of_scope_observation_count"], 1)
@@ -207,6 +210,7 @@ class EvidenceComparableClaimsTest(unittest.TestCase):
                 self.assertEqual(r["claim_scope_count"],2)
 
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_preliminary_and_final_verdict_share_one_verification_authority(self):
         from validation_brain import ValidationBrain
         from internet_acquisition_pipeline import run
@@ -236,6 +240,7 @@ if __name__ == "__main__":
     unittest.main()
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_task_verification_excludes_wrong_subject_scope_and_expired_observations(tmp_path, monkeypatch):
     import json
     from datetime import datetime, timezone, timedelta

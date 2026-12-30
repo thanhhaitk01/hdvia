@@ -185,7 +185,8 @@ def test_approval_and_monitor_keys_cannot_be_reused(governed, signing):
 
 def test_monitor_stop_and_approval_deadline_each_stop_research(governed, signing, monkeypatch):
     from qa.preview_security_gate import monitored_research
-    from research_task_admission import research_stopped
+    from research_task_admission import _STOP_CHECKS, research_stopped
+    import os
 
     _, envelope = governed
     keys, sign = signing
@@ -205,18 +206,26 @@ def test_monitor_stop_and_approval_deadline_each_stop_research(governed, signing
     monkeypatch.setattr("qa.preview_security_gate.time.time", lambda: clock[0])
     env.update(monitor_values())
     with monitored_research(env, SHA, deadline=approval.expires_at):
-        assert not research_stopped()
+        # Exercise the independent monitor fixture while retaining the actual
+        # process STOP signal on the public admission boundary.
+        monitor_stop = _STOP_CHECKS.get()[-1]
+        assert not monitor_stop()
+        assert research_stopped() == (os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0")
         clock[0] = approval.expires_at
-        assert research_stopped()
+        assert monitor_stop() and research_stopped()
     clock[0] = NOW
     with monitored_research(env, SHA, deadline=approval.expires_at):
-        assert not research_stopped()
+        # Exercise the independent monitor fixture while retaining the actual
+        # process STOP signal on the public admission boundary.
+        monitor_stop = _STOP_CHECKS.get()[-1]
+        assert not monitor_stop()
+        assert research_stopped() == (os.environ.get("HDVIA_AUTOMATION_STOP", "0") != "0")
         monitor["stopped"] = True
         env.update(monitor_values())
-        assert research_stopped()
+        assert monitor_stop() and research_stopped()
         monitor["stopped"] = False
         env.update(monitor_values())
-        assert research_stopped()
+        assert monitor_stop() and research_stopped()
 
 
 @pytest.mark.parametrize(("original", "duplicate"), [

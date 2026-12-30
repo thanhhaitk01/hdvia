@@ -1,3 +1,4 @@
+import pytest
 import copy
 import json
 import os
@@ -22,6 +23,7 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(sum(r["lane"]=="DEPTH" for r in rows),251)
         self.assertEqual(sum(r["lane"]=="EXACT_CLAIM" for r in rows),696)
         self.assertTrue(all(r["publication_authorized"] is False for r in rows))
+    @pytest.mark.usefixtures("model_research_stop")
     def test_resume_and_no_duplicate(self):
         with TemporaryDirectory() as d:
             p=Path(d)/"checkpoint.json";provider=Provider()
@@ -35,11 +37,14 @@ class HandoffTests(unittest.TestCase):
             self.assertEqual(provider.calls,251)
             self.assertEqual(c["verified_facts"],0)
             self.assertEqual(c["exact_claim_cells_waiting"],696)
+    @pytest.mark.usefixtures("model_research_stop")
     def test_stop_and_provider_failure(self):
         with TemporaryDirectory() as d:
             p=Path(d)/"checkpoint.json";provider=Provider(False)
-            with patch.dict(os.environ,{"HDVIA_AUTOMATION_STOP":"1"}):
+            with patch.dict(self.model_stop_settings,{"HDVIA_AUTOMATION_STOP":"1"}):
                 self.assertEqual(cycle(SCOPE,p,provider)["provider_calls"],0)
+                self.assertEqual(provider.calls, 0)
+                self.assertFalse(p.exists())
             a=cycle(SCOPE,p,provider)
             self.assertEqual(a["stop_reason"],"PROVIDER_ERROR_OR_RATE_LIMIT")
             self.assertEqual(a["depth_cells_discovered"],0)

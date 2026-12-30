@@ -70,7 +70,8 @@ def quality_review(audit, typed, result):
     # A structurally sound draft still requires independent editorial review.
     delivery_gap = (isinstance(delivery, dict) and delivery.get("state") == "DELIVERY_REVIEW_REQUIRED"
                     or "script" in audit.get("editorial_only_dimensions", []))
-    scope_gap=bool(audit["missing_subject_count"] or audit["unmapped_intent_count"]
+    scope_gap=bool(audit.get("identity_scope_unresolved") or typed.get("identity_scope_unresolved")
+                   or audit["missing_subject_count"] or audit["unmapped_intent_count"]
                    or audit.get("focus_mismatch"))
     if conflicts or data_status == "CONFLICT":
         action = "RESOLVE_CONFLICT"

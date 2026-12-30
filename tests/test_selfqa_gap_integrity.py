@@ -22,7 +22,8 @@ def test_execution_error_is_not_answer_success():
         'answer':'Huế nằm ở miền Trung Việt Nam.'})
     assert not row['ok'] and 'answer_execution_failed' in row['failures']
 
-def test_clean_numeric_answer_still_passes():
-    row=evaluate_case('Huế ở đâu?', 'GEOGRAPHY',{'ok':True,'intent':'GEOGRAPHY',
-        'answer':'Huế nằm ở miền Trung Việt Nam, có tọa độ khoảng 16 độ vĩ Bắc.'})
+def test_clean_numeric_answer_still_passes(reviewed_answer):
+    data = reviewed_answer("Huế", "topic:01", "GEOGRAPHY",
+                           "Huế nằm ở miền Trung Việt Nam, có tọa độ khoảng 16 độ vĩ Bắc.")
+    row = evaluate_case("Huế ở đâu?", "GEOGRAPHY", data)
     assert row['ok'], row

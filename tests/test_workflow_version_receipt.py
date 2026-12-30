@@ -30,3 +30,12 @@ class WorkflowVersionReceiptTests(unittest.TestCase):
         self.assertEqual(r["scope"],"PR_MERGE_INTEGRATION")
         r=receipt("merge_group",self.merge,self.merge,{})
         self.assertEqual(r["scope"],"MERGE_QUEUE_INTEGRATION")
+
+    def test_checkout_proof_checks_merge_parent_order(self):
+        from qa.workflow_version_receipt import checkout_proof
+
+        row = receipt("pull_request", self.merge, self.merge, self.event)
+        tree = "d" * 40
+        self.assertEqual(checkout_proof(row, tree, [self.base, self.head])["tree_sha"], tree)
+        with self.assertRaises(ValueError):
+            checkout_proof(row, tree, [self.head, self.base])

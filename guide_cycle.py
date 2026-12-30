@@ -17,7 +17,46 @@ def places():
         yield name, hits[0]["entity_id"]
 
 
+def review_gaps(rows, targets):
+    """Review current public rows against the same facet rules as synthesis.
+
+    No dispatches, selection receipts or provider calls. A matching database
+    key alone cannot settle a conflicting or out-of-scope answer.
+    """
+    from collections import defaultdict
+    from cognitive_evidence_bridge import exact_claim_revisions
+    from knowledge_cognition import _facet_value
+    from knowledge_synthesis import collect_facet
+    pairs = defaultdict(list)
+    for row in rows:
+        if (isinstance(row, dict) and isinstance(row.get("entity_id"), str)
+                and row.get("topic_id") in TOPICS):
+            pairs[row["entity_id"], row["topic_id"]].append(row)
+    for name, eid in targets:
+        for topic in TOPICS:
+            group = pairs.get((eid, topic), ())
+            job = {"entity": {"entity_id": eid, "name": name}, "facet": topic}
+            facts, conflicts = collect_facet(
+                group, lambda row: _facet_value(row, job, None), topic)
+            if conflicts:
+                reason = "CONFLICT_OR_INCOMPLETE"
+            elif not facts:
+                reason = "NO_ELIGIBLE_EVIDENCE" if group else "MISSING"
+            elif any(not exact_claim_revisions(fact) for fact in facts):
+                reason = "UNCONFIRMED_REVISION"
+            else:
+                continue
+            yield {"entity_id": eid, "name": name, "topic_id": topic, "reason": reason}
+
+
+def answer_coverage(rows):
+    """Count gaps in evidence usable for the requested subjects and facets."""
+    gaps = [(g["name"], g["topic_id"]) for g in review_gaps(rows, places())]
+    return {"missing": len(gaps), "next": gaps[:10]}
+
+
 def coverage(rows):
+    """Legacy scope inventory accepts ID pairs only. It cannot attest evidence."""
     known = {(r["entity_id"], r["topic_id"]) for r in rows}
     gaps = [(name, t) for name, eid in places() for t in TOPICS if (eid, t) not in known]
     return {"missing": len(gaps), "next": gaps[:10]}
@@ -29,7 +68,7 @@ def admin_report(inspect_rows=None):
         rows = load_typed_claims()
         if inspect_rows is not None:
             inspect_rows(rows)
-        return dict(coverage(rows), model_ready=bool(active()), evidence_available=bool(rows))
+        return dict(answer_coverage(rows), model_ready=bool(active()), evidence_available=bool(rows))
 
 
 def health():

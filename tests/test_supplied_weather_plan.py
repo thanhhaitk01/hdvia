@@ -32,7 +32,8 @@ def analyze(program=PROGRAM, rain=90, *, missing=None, official=False, route=Non
                  "wind": 7, "code": 1, "rain_mm": 1, "provider_state": "CACHE"}
                 for day in range(21, 28)]
 
-    def alerts(place, *, dates, snapshot):
+    def alerts(place, *, dates, snapshot, now):
+        assert now == Clock.now(timezone.utc), "one evaluation instant per journey"
         if official and place["name"] == "Hội An" and "2026-12-24" in dates:
             return {"alerts": [{"place": "Hội An"}], "messages": ["Cảnh báo thử nghiệm"]}
         return {"alerts": [], "messages": []}
