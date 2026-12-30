@@ -66,3 +66,43 @@ class NationalPhotos(unittest.TestCase):
                     self.assertEqual(out["answer_basis"]["data_status"], "REFERENCE")
                     self.assertEqual([i["entity_id"] for i in out["answer_illustrations"]], [p.entity_id])
                     self.assertFalse(out["result"].get("days"))
+
+    def test_editorial_scope_does_not_borrow_the_parent_script(self):
+        engine = ConversationIntelligenceEngine()
+        for p in CATALOGUE:
+            if not p.entity_id.startswith("photo:"):
+                continue
+            for prefix in ("Giới thiệu về ", "Thuyết minh về "):
+                q = prefix + p.name
+                with self.subTest(q=q):
+                    result = engine.answer(q, allow_inline_research=False)
+                    display, photos = illustrate(q, result)
+                    self.assertEqual(display["data_status"], "UNKNOWN")
+                    self.assertEqual(display["knowledge_evidence"], [])
+                    self.assertIn("Chưa đủ dữ kiện", display["answer"])
+                    self.assertIn(p.caption, display["answer"])
+                    self.assertEqual([ph["entity_id"] for ph in photos], [p.entity_id])
+
+    def test_wind_inside_name_is_not_weather(self):
+        engine = ConversationIntelligenceEngine()
+        for q, intent in (("Thuyết minh về Eo Gió", "GUIDE_SCRIPT"),
+                          ("Giới thiệu về Eo Gió", "DESTINATION"),
+                          ("Thời tiết ở Eo Gió hôm nay", "WEATHER")):
+            self.assertEqual(engine._primary_intent(q, engine.detect_intents(q)), intent)
+
+    def test_ambiguous_titles_require_locality_and_conflicting_references_are_held(self):
+        from dataclasses import replace
+        p = CATALOGUE[0]
+        other = replace(p, locality="Nơi khác", entity_id="photo:location-b")
+        with patch("answer_photos.CATALOGUE", (p, other)):
+            self.assertIsNone(request_subject("Cho xem ảnh " + p.name, recognize))
+            self.assertEqual(request_subject("Cho xem ảnh Cầu Rồng Đà Nẵng", recognize)["entity_id"], p.entity_id)
+        result = {"data_status": "VERIFIED", "intent": "DESTINATION", "answer": p.name,
+                  "subjects": [{"name": p.name, "entity_id": p.entity_id}],
+                  "knowledge_evidence": [{"subject": p.name, "entity_id": p.entity_id,
+                  "fact": p.name.lower(), "status": "VERIFIED", "claim_key": "overview",
+                  "source_urls": ["https://danang.gov.vn/"]}]}
+        q = "Giới thiệu về Cầu Rồng"
+        self.assertEqual(len(illustrate(q, result)[1]), 1)
+        result["knowledge_evidence"][0]["entity_id"] = "dst:da-nang"
+        self.assertEqual(illustrate(q, result)[1], [])

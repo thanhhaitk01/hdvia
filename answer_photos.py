@@ -9,6 +9,7 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import media_warehouse as warehouse
@@ -31,6 +32,7 @@ class Photo:
     admin_code: str
     context_id: str = ""
     context_name: str = ""
+    memorial_topic: str = ""
 
 
 def _load_catalogue():
@@ -64,6 +66,19 @@ def _norm(value):
     return " ".join(unicodedata.normalize("NFC", value).casefold().split())
 
 
+@lru_cache(maxsize=2)
+def _title_index(catalogue):
+    # Index each exact spelling once. A title shared by multiple distinct
+    # records must never be resolved by catalogue order.
+    index = {}
+    for photo in catalogue:
+        titles = {_norm(photo.name), _norm(photo.name + " " + photo.locality),
+                  _norm(photo.name + ", " + photo.locality)}
+        for title in titles:
+            index[title] = None if title in index else photo
+    return index
+
+
 def _match(message):
     if not isinstance(message, str) or len(message) > 256:
         return None
@@ -75,10 +90,9 @@ def _match(message):
         r"(?:(?:hãy |viết bài |viết một bài )?(?:giới thiệu|thuyết minh|tổng quan|kiến trúc)"
         r"(?: về| của)? )?(.+)", query)
     subject = (request or intro).group(1) if request or intro else ""
-    matches = [p for p in CATALOGUE if subject in (
-        _norm(p.name), _norm(p.name + " " + p.locality), _norm(p.name + ", " + p.locality))]
-    if len(matches) == 1:
-        return matches[0], bool(request), subject != _norm(matches[0].name)
+    photo = _title_index(CATALOGUE).get(subject)
+    if photo is not None:
+        return photo, bool(request), subject != _norm(photo.name)
     return None
 
 
@@ -118,7 +132,7 @@ def credit(photo):
     }
 
 
-def request_subject(message, recognize):
+def request_subject(message, recognize, *, site_intro=False):
     """Interpret an exact photo title before generic intent words such as Gió.
 
     Only the complete approved title (optionally its locality) can supply a
@@ -126,9 +140,12 @@ def request_subject(message, recognize):
     Do not mutate the recognition index or turn a photo into a geographic fact.
     """
     match = _match(message)
-    if not match or not match[1]:
+    if not match or (not site_intro and not match[1]):
         return None
-    photo, _, qualified = match
+    photo, explicit, qualified = match
+    if site_intro and (explicit or not photo.entity_id.startswith("photo:")
+                       or not _norm(message).startswith(("giới thiệu ", "thuyết minh ", "tổng quan "))):
+        return None
     resolved = recognize(message)
     entities = resolved.get("entities", [])
     if resolved.get("ambiguities") or not isinstance(entities, list) or len(entities) > 1:
@@ -161,6 +178,31 @@ def reference_answer(message, subject):
     if images:
         return {**display, "intents": ["MEDIA"], "photo_reference_id": subject["entity_id"]}
     return result
+
+
+def site_observation(message, recognize):
+    """A bounded visual description, never a guide script about the parent city.
+
+    Only used for a complete title that has an editorial identity but no
+    dedicated record in the main recognizer. A later exact knowledge identity
+    or a collision automatically retires this fallback.
+    """
+    subject = request_subject(message, recognize, site_intro=True)
+    if not subject:
+        return None
+    photo = _match(message)[0]
+    guide = _norm(message).startswith("thuyết minh ")
+    target = "bài thuyết minh" if guide else "bài giới thiệu"
+    intent = "GUIDE_SCRIPT" if guide else "DESTINATION"
+    result = {"ok": True, "query": message, "intent": intent, "intents": [intent],
+              "places": [], "subjects": [subject], "data_status": "UNKNOWN",
+              "confidence": "LOW", "knowledge_evidence": [], "predicted_questions": [],
+              "answer": f"Chưa đủ dữ kiện đã xác minh để viết {target} về {photo.name}."}
+    _, images = illustrate(message, result)
+    if not images:
+        return result
+    return {**result, "photo_reference_id": photo.entity_id, "media_freshness_verified": False,
+            "answer": f"Quan sát ảnh tư liệu năm {photo.year}. {photo.caption}\n" + result["answer"]}
 
 
 def _identity(result, photo, explicit, qualified):
@@ -219,16 +261,25 @@ def _illustrate(message, result):
             "answer": f"Ảnh tư liệu chụp năm {photo.year}. {photo.caption}",
         }
     else:
-        if intent == "MEDIA" or photo.name not in (result.get("answer") or ""):
+        if intent == "MEDIA" or _norm(photo.name) not in _norm(result.get("answer") or ""):
             return result, []
         if status == "UNKNOWN" and not evidence:
             # Preserve the uncertainty notice and the original text.
             display = result
+        elif (status == "REFERENCE" and intent == "DESTINATION" and len(evidence) == 1
+              and evidence[0].get("source") == "HDVIA Destination Catalog"
+              and evidence[0].get("claim_key") == "DESTINATION"
+              and evidence[0].get("status") == "REFERENCE"
+              and evidence[0].get("subject") == photo.name
+              and evidence[0].get("entity_id") in (None, photo.entity_id)
+              and _norm(photo.name) in _norm(evidence[0].get("fact") or "")):
+            display = result
         elif (status in {"PARTIAL", "VERIFIED"} and evidence
               and all(r.get("entity_id") == photo.entity_id and r.get("subject") == photo.name
                       and r.get("status") == "VERIFIED" for r in evidence)
-              and any(r.get("claim_key") in {"overview", "topic:27", "ARCHITECTURE"}
-                      and photo.name in (r.get("fact") or "") and r.get("source_urls")
+              and any((r.get("claim_key") in {"overview", "topic:27", "topic:16", "ARCHITECTURE"}
+                       or (r.get("claim_key") == "topic:12" and photo.memorial_topic == "topic:12"))
+                      and _norm(photo.name) in _norm(r.get("fact") or "") and r.get("source_urls")
                       for r in evidence)):
             display = result
         else:
@@ -242,7 +293,7 @@ def illustrate(message, result):
         display, images = _illustrate(message, result)
     except (AttributeError, ValueError, TypeError, OSError, RecursionError):
         display, images = result, []
-    if not images and result.get("photo_reference_id"):
+    if not images and isinstance(result, dict) and result.get("photo_reference_id"):
         # The inventory may have been withdrawn since initial resolution.
         return {"intent": "MEDIA", "data_status": "UNKNOWN", "confidence": "LOW",
                 "knowledge_evidence": [], "answer": "Ảnh tư liệu chưa sẵn sàng."}, []
