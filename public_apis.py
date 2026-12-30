@@ -477,6 +477,20 @@ def wikimedia_image_geosearch(lat: float, lon: float, radius_m: int = 5000, limi
 
 
 
+def wikimedia_depicts_search(entity_id: str) -> Dict[str, Any]:
+    """Bounded Commons file search by depicts statement. Results are leads only."""
+    if not isinstance(entity_id, str) or not re.fullmatch(r"Q[1-9][0-9]{0,14}", entity_id):
+        return {"ok": False, "error": "invalid_entity_id"}
+    provider = PublicProvider("wikimedia_commons", "https://commons.wikimedia.org",
+                              "Wikimedia Commons / Wikimedia Foundation")
+    return provider.get("/w/api.php", {
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": f"haswbstatement:P180={entity_id} filetype:bitmap",
+        "gsrnamespace": 6, "gsrlimit": 5, "prop": "imageinfo|coordinates",
+        "iiprop": "url|extmetadata|size|mime", "origin": "*"
+    }, max_attempts=1, follow_redirects=False)
+
+
 def wikimedia_image_search(q: str, limit: int = 3) -> Dict[str, Any]:
     """Search Wikimedia Commons for a representative image of a place."""
     provider = PublicProvider("wikimedia_commons", "https://commons.wikimedia.org", "Wikimedia Commons / Wikimedia Foundation")

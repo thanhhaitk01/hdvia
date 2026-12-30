@@ -2694,6 +2694,13 @@ class ConversationIntelligenceEngine:
                              "retrieval": "intent-aware multi-signal ranking",
                              "point_intelligence": "enabled"},
             }
+        from answer_photos import request_subject, reference_answer
+        photo_subject = request_subject(query, self.recognition) if not journey else None
+        if photo_subject:
+            # Inventory requests and verified media retain their own path. A
+            # parent place must never answer for its named child landmark.
+            media = self._verified_media_answer(query, "MEDIA", ["MEDIA"], [photo_subject])
+            return media or reference_answer(query, photo_subject)
         places=self.resolve_places(q)
         primary=self._primary_intent(q, intents)
         if (not journey and len(q) <= 240 and primary in {"GENERAL_QA", "RELATIONSHIPS", "ECONOMY"}

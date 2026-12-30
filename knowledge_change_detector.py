@@ -26,6 +26,7 @@ class KnowledgeChangeDetector:
 
         self._batch_state = None
         self._dirty = False
+        self._before = {}
 
     def _load(self) -> Dict[str, Any]:
         try:
@@ -61,7 +62,28 @@ class KnowledgeChangeDetector:
             finally:
                 self._batch_state = None
                 self._dirty = False
+                self._before.clear()
                 fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+    def defer_changes(self, keys):
+        """Keep unqueued keys at their pre-batch state so a replay sees the change.
+
+        observe replaces rows and revision lists, so retaining their original
+        references also preserves the oldest entry in a full history window.
+        """
+        if self._batch_state is None:
+            raise RuntimeError("Deferral requires an active observation batch")
+        keys = set(keys)
+        if not keys.issubset(self._before):
+            raise ValueError("Cannot defer a key not observed in this batch")
+        for key in keys:
+            previous, history = self._before.pop(key)
+            for field, value in (("observations", previous), ("recent_revisions", history)):
+                if value is None:
+                    self._batch_state[field].pop(key, None)
+                else:
+                    self._batch_state[field][key] = value
+        self._dirty = bool(self._before)
 
     def _save(self, data: Dict[str, Any]) -> None:
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,6 +121,7 @@ class KnowledgeChangeDetector:
         # Candidate observation history only; not a verified claim ledger.
         # Preserve recent material transitions without unbounded growth.
         history=state.setdefault("recent_revisions",{})
+        self._before.setdefault(str(key), (old, history.get(str(key))))
         if changed:
             history[str(key)]=([*history.get(str(key),[]),old])[-20:]
         state["observations"][str(key)] = item; state["updated_at"] = now(); self._dirty = True

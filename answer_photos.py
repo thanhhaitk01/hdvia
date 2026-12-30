@@ -5,6 +5,7 @@ record requires checking the actual rendition, its subject and reuse terms.
 No remote search, relevance score, or inference from a parent destination.
 """
 import hashlib
+import json
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -27,41 +28,32 @@ class Photo:
     license: str
     source_url: str
     asset_sha256: str
+    admin_code: str
+    context_id: str = ""
+    context_name: str = ""
 
 
-# Commons renditions, scaled for display. Do not silently swap revisions.
-CATALOGUE = (
-    Photo("poi:dragon-bridge-da-nang", "Cầu Rồng", "Đà Nẵng",
-          "Cầu Rồng bắc qua sông Hàn, Đà Nẵng, nhìn từ bờ sông vào ban đêm.",
-          2019, "Supanut Arunoprayote", "CC BY 4.0",
-          "https://commons.wikimedia.org/wiki/File:Da_Nang_Dragon_Bridge_%28II%29.jpg",
-          "87763039e09c8a8d385377d23db4469b9e0fd6d87d5961578b7d842c5fc17a9b"),
-    Photo("rec:6b47a29bc2d37589f2b7", "Vịnh Hạ Long", "Quảng Ninh",
-          "Những đảo đá trên Vịnh Hạ Long, Quảng Ninh, nhìn từ mặt nước.",
-          2022, "Shyamal", "CC BY-SA 4.0",
-          "https://commons.wikimedia.org/wiki/File:Ha_Long_Bay_22.jpg",
-          "b4c10d8ebb4e57829ba0bc27b63ab20fe5abe25148c84603d16f97eef8b05781"),
-    Photo("photo:ngo-mon-hue", "Ngọ Môn", "Huế",
-          "Ngọ Môn tại Hoàng thành Huế, nhìn từ phía ngoài qua hào nước.",
-          2024, "Chainwit.", "CC BY 4.0",
-          "https://commons.wikimedia.org/wiki/File:Hu%E1%BA%BF_%282024%29_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_%28Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF%29_-_img_02.jpg",
-          "9e19a6acbca83466ab8a8817df3f2147a8769e985b20a790587d2d8af29fa95d"),
-    Photo("photo:khue-van-cac-ha-noi", "Khuê Văn Các", "Hà Nội",
-          "Khuê Văn Các, Hà Nội, với ô cửa tròn ở tầng trên.",
-          2024, "Sai Gon Dep Lam", "CC BY 4.0",
-          "https://commons.wikimedia.org/wiki/File:Khue_Van_Cac_2024.jpg",
-          "33fe1caff63e91f4e5fefb1c0a7f4a7ba6e1bf0c0d616ea4293407361d89ee27"),
-    Photo("rec:85c27f3b1ccbb144dfa6", "Chợ Bến Thành", "Thành phố Hồ Chí Minh",
-          "Mặt tiền và tháp đồng hồ Chợ Bến Thành, Thành phố Hồ Chí Minh.",
-          2023, "Bahnfrend", "CC BY-SA 4.0",
-          "https://commons.wikimedia.org/wiki/File:Ben_Thanh_Market%2C_2023_%2801%29.jpg",
-          "fbafba161f4a7ff50fe62fffbc6ed16523d2697cd7767c5703f9c3b4446244aa"),
-    Photo("rec:1536615996111f2ce7c8", "Chùa Cầu", "Hội An",
-          "Lối vào Chùa Cầu ở Hội An trước đây, với các mảng tường màu hồng.",
-          2008, "David Bacon", "CC BY 2.0",
-          "https://commons.wikimedia.org/wiki/File:Japanese_Bridge%2C_Hoi_An_%283099977702%29.jpg",
-          "4a08f664710e8ed297ebb7b1f0ee81c70ede71a4076e65370a89599e666f673f"),
-)
+def _load_catalogue():
+    path = Path(__file__).resolve().parent / "data" / "answer_photo_catalogue.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(rows, list) or len(rows) > 5000:
+            return ()
+        photos = tuple(Photo(**row) for row in rows)
+        for item in photos:
+            if (not all(isinstance(x, str) and x.strip() for x in (
+                    item.name, item.entity_id, item.caption, item.locality, item.source_url,
+                    item.license, item.artist, item.asset_sha256, item.admin_code))
+                    or type(item.year) is not int or not 1800 <= item.year <= 2100
+                    or not re.fullmatch(r"CC0 1\.0|CC BY(?:-SA)? [234]\.0", item.license)
+                    or item.name not in item.caption):
+                return ()
+        return photos
+    except (OSError, ValueError, TypeError, RecursionError):
+        return ()
+
+
+CATALOGUE = _load_catalogue()
 
 # These two landmarks do not yet have a dedicated entry in the recognizer.
 # A parent is allowed solely as a qualifier in an explicit full photo request.
@@ -112,14 +104,63 @@ def _available(photo):
 
 
 def credit(photo):
-    _, family, version = photo.license.split()
+    if photo.license == "CC0 1.0":
+        license_url = "https://creativecommons.org/publicdomain/zero/1.0/"
+    else:
+        _, family, version = photo.license.split()
+        license_url = f"https://creativecommons.org/licenses/{family.lower()}/{version}/"
     return {
         "status": "REVIEWED_PHOTO", "entity_id": photo.entity_id, "entity_name": photo.name,
         "url": "/static/answer-photos/" + photo.asset_sha256 + ".jpg",
         "asset_sha256": photo.asset_sha256, "caption": photo.caption, "year": photo.year,
         "artist": photo.artist, "source_url": photo.source_url, "license": photo.license,
-        "license_url": f"https://creativecommons.org/licenses/{family.lower()}/{version}/",
+        "license_url": license_url,
     }
+
+
+def request_subject(message, recognize):
+    """Interpret an exact photo title before generic intent words such as Gió.
+
+    Only the complete approved title (optionally its locality) can supply a
+    photo-specific subject. Never infer one from a city, topic or substring.
+    Do not mutate the recognition index or turn a photo into a geographic fact.
+    """
+    match = _match(message)
+    if not match or not match[1]:
+        return None
+    photo, _, qualified = match
+    resolved = recognize(message)
+    entities = resolved.get("entities", [])
+    if resolved.get("ambiguities") or not isinstance(entities, list) or len(entities) > 1:
+        return None
+    if entities:
+        row = entities[0]
+        if not isinstance(row, dict) or row.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION":
+            return None
+        key = (row.get("entity_id"), row.get("name"))
+        if key != (photo.entity_id, photo.name):
+            expected_context = (photo.context_id and key == (photo.context_id, photo.context_name)
+                                and photo.context_name in photo.name and row.get("admin_code") == photo.admin_code)
+            known_parent = (qualified and photo.entity_id in PARENTS
+                            and key == (PARENTS[photo.entity_id], photo.locality))
+            if not (expected_context or known_parent):
+                return None
+    elif not photo.entity_id.startswith("photo:"):
+        return None
+    return {"entity_id": photo.entity_id, "name": photo.name, "entity_type": "LANDMARK",
+            "recognition_status": "PHOTO_REFERENCE_ONLY"}
+
+
+def reference_answer(message, subject):
+    """Bind a caption to the request. Check the asset again at display time."""
+    result = {"ok": True, "query": message, "intent": "MEDIA", "intents": ["MEDIA"],
+              "places": [], "subjects": [subject], "data_status": "UNKNOWN",
+              "answer": "Chưa có ảnh phù hợp đã được đối chiếu cho yêu cầu này.",
+              "confidence": "LOW", "knowledge_evidence": [], "predicted_questions": []}
+    display, images = illustrate(message, result)
+    if images:
+        return {**display, "intents": ["MEDIA"], "photo_reference_id": subject["entity_id"]}
+    return result
 
 
 def _identity(result, photo, explicit, qualified):
@@ -166,7 +207,9 @@ def _illustrate(message, result):
         parent_only = (qualified and photo.entity_id in PARENTS and status == "REFERENCE"
                        and intent == "GENERAL_QA" and not result.get("subjects")
                        and (result.get("places") or [{}])[0].get("entity_id") == PARENTS[photo.entity_id])
-        if evidence or not (status == "UNKNOWN" or parent_only):
+        local_reference = (status == "REFERENCE" and intent == "MEDIA"
+                           and result.get("photo_reference_id") == photo.entity_id)
+        if evidence or not (status == "UNKNOWN" or parent_only or local_reference):
             return result, []
         display = {
             "ok": True, "intent": "MEDIA", "query": message, "confidence": "MEDIUM",
@@ -196,6 +239,11 @@ def _illustrate(message, result):
 def illustrate(message, result):
     """Return an independent display result and zero or one current photo."""
     try:
-        return _illustrate(message, result)
+        display, images = _illustrate(message, result)
     except (AttributeError, ValueError, TypeError, OSError, RecursionError):
-        return result, []
+        display, images = result, []
+    if not images and result.get("photo_reference_id"):
+        # The inventory may have been withdrawn since initial resolution.
+        return {"intent": "MEDIA", "data_status": "UNKNOWN", "confidence": "LOW",
+                "knowledge_evidence": [], "answer": "Ảnh tư liệu chưa sẵn sàng."}, []
+    return display, images

@@ -2483,7 +2483,12 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
     routing_query = ("Lập lịch trình " + q) if explicit_tour and not supplied else q
     intents = conversation_engine.detect_intents(routing_query)
     primary_intent = "ITINERARY" if explicit_tour or supplied else conversation_engine._primary_intent(q, intents)
-    places = conversation_engine.resolve_places(q)
+    from answer_photos import request_subject
+    photo_subject = (request_subject(q, conversation_engine.recognition)
+                     if not (explicit_tour or supplied or (chat_context or {}).get("journey_id")) else None)
+    if photo_subject:
+        primary_intent, intents = "MEDIA", ["MEDIA"]
+    places = [photo_subject] if photo_subject else conversation_engine.resolve_places(q)
     from guide_reference import reference_reply
     from guide_dialogue import spoken_reference
     guide = None if explicit_tour or supplied else reference_reply(q) or reference_reply(spoken_reference(q))
@@ -2491,6 +2496,8 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
         from guide_dialogue import destination_fallback
         from guide_vietnam import reference as vietnam_reference
         guide = vietnam_reference(q) or destination_fallback(q)
+    if photo_subject:
+        guide = None
     if guide and guide.get("guide_help"):
         primary_intent, intents = "HELP", ["HELP"]
     # Centralize the route decision while retaining specialist handlers.
@@ -2571,6 +2578,8 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
             payload["central_nervous_system"] = cns
         return payload
+    if photo_subject:
+        return _attach_cns(conversation_engine.answer(q, allow_inline_research=False)), None
     if guide and guide.get("guide_help"):
         return _attach_cns({"data_status": "REFERENCE"}), None
     if not supplied and not explicit_tour and not (chat_context or {}).get("journey_id"):

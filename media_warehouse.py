@@ -478,7 +478,8 @@ def commons_file_key(url):
         return None
     if not title.startswith("File:"):
         return None
-    filename=" ".join(title[5:].replace("_"," ").split())
+    # Match canonically equivalent filenames without changing the attribution URL.
+    filename=unicodedata.normalize("NFC", " ".join(title[5:].replace("_"," ").split()))
     if not filename or len(filename)>500 or any(ord(c)<32 for c in filename):
         return None
     return "commons-file:"+filename[0].upper()+filename[1:]

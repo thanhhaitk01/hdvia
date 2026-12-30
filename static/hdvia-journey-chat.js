@@ -176,7 +176,7 @@
       const response = await fetch(photo.url, {
         mode: "same-origin", credentials: "omit", redirect: "error", signal: controller.signal
       });
-      const maxBytes = 12 * 1024 * 1024;
+      const maxBytes = 512 * 1024;
       if (!response.ok || response.redirected ||
           !/^image\/jpeg(?:;|$)/i.test(response.headers.get("Content-Type") || "") ||
           Number(response.headers.get("Content-Length")) > maxBytes) throw new Error("Invalid photo response");
@@ -214,8 +214,9 @@
         rows[0]?.entity_id === photo.entity_id && typeof rows[0].name === "string" &&
         norm(rows[0].name).normalize("NFC") === norm(photo.entity_name).normalize("NFC"))) return;
     const license = typeof photo.license === "string" && /^CC (BY(?:-SA)?) ([234]\.0)$/.exec(photo.license);
-    if (!license || photo.license_url !== "https://creativecommons.org/licenses/" +
-        license[1].toLowerCase() + "/" + license[2] + "/") return;
+    const creditUrl = photo.license === "CC0 1.0" ? "https://creativecommons.org/publicdomain/zero/1.0/"
+      : license && "https://creativecommons.org/licenses/" + license[1].toLowerCase() + "/" + license[2] + "/";
+    if (!creditUrl || photo.license_url !== creditUrl) return;
     const source = typeof photo.source_url === "string" && httpsUrl(photo.source_url);
     if (!source || source.origin !== "https://commons.wikimedia.org" || source.username || source.password ||
         !/^\/wiki\/File:.+/u.test(source.pathname) || source.search || source.hash) return;

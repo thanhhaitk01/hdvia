@@ -21,7 +21,7 @@ from public_apis import (
     marine as open_meteo_marine, search_place as osm_search_place,
     wikipedia_search, wikipedia_page, wikidata_search, overpass_query, sun_times,
     opentripmap_places, opentripmap_details,
-    wikimedia_image_search, wikidata_entity, wikimedia_image_exact, wikimedia_image_geosearch, openverse_image_search,
+    wikimedia_depicts_search, wikimedia_image_search, wikidata_entity, wikimedia_image_exact, wikimedia_image_geosearch, openverse_image_search,
     reverse_admin_lookup, production_provider_hold, provider_failure,
 )
 
@@ -308,6 +308,12 @@ class OpenAPIAdapter:
 
     def wikidata_entity(self, entity_id: str) -> Dict[str, Any]:
         return self._cached(_cache_key("wikidata_entity", entity_id), lambda: wikidata_entity(entity_id), ttl=self.cache_ttls["wikidata"])
+
+    def image_depicts(self, entity_id: str) -> Dict[str, Any]:
+        if hold := _provider_hold("wikimedia_commons", self.live_wikidata and self.live_image_vision):
+            return hold
+        return self._cached(_cache_key("commons_p180", entity_id),
+                            lambda: wikimedia_depicts_search(entity_id), ttl=self.cache_ttls["image"])
 
     def image_exact(self, title: str) -> Dict[str, Any]:
         return self._cached(_cache_key("image_exact", title), lambda: wikimedia_image_exact(title), ttl=self.cache_ttls["image"])

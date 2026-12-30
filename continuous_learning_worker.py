@@ -270,6 +270,16 @@ def run_once(records=None, *, sandbox_root=None, task_cap=None, include_national
 
 def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_national_review=False):
     records = list(records or [])
+    changes = (KnowledgeChangeDetector(Path(sandbox_root) / "data/acquisition/knowledge_change_state.json")
+               if sandbox_root is not None else KnowledgeChangeDetector())
+    # Commit observation fingerprints last. A failed queue or state save
+    # leaves the old baseline available for replay. If only the queue was
+    # saved, its stable task keys deduplicate the retry.
+    with changes.batch():
+        return _plan_cycle(records, changes, sandbox_root, task_cap, include_national_review)
+
+
+def _plan_cycle(records, changes, sandbox_root, task_cap, include_national_review):
     root = Path(sandbox_root) if sandbox_root is not None else BASE
     state_path = root / "data/acquisition" / STATE.name if sandbox_root is not None else STATE
     candidates_path = root / "data/acquisition" / CAND.name if sandbox_root is not None else CAND
@@ -281,7 +291,9 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
     if not isinstance(saved_reviews,list) or len(saved_reviews)>5000:
         raise ValueError("Invalid retained quality review queue")
     quality_reviews={}
-    gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(root/"data/acquisition/knowledge_change_state.json") if sandbox_root is not None else KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
+    gaps = KnowledgeGapEngine()
+    priority = LearningPriorityEngine()
+    ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
     skipped_unresolved = 0
     # Reconcile every retained review against the actual completion ledger.
@@ -337,7 +349,7 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
         return _verified_current_for_task(task, sandbox_root, lookup=verified_lookup)
     from tourism_temporal_policy import policy_for, due_record
     from knowledge_lifecycle_policy import classify, source_review_due
-    with changes.batch():
+    if records:
         for rec in records:
             if not isinstance(rec, dict):
                 continue
@@ -448,6 +460,16 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
         key = task["task_key"]
         unique[key] = _merge_queue_restrictions(task, unique[key]) if key in unique else task
     ranked = balance_ranked(unique.values())[:cap]
+    # Fresh, changed observations would look stable on the next cycle if
+    # their fingerprints advanced before they earned a place in the queue.
+    # Stale items remain due under the existing source-time policy.
+    selected_keys = {task["task_key"] for task in ranked}
+    deferred = {str(task["knowledge_key"]) for task in tasks
+                if task.get("task_type") == "KNOWLEDGE_REFRESH"
+                and task.get("reason") == "MATERIAL_CHANGE"
+                and _task_key(task) not in selected_keys}
+    if deferred:
+        changes.defer_changes(deferred)
     # Reconcile retained restrictions before constructing source plans and
     # returning executable tasks. Match the existing exact scoped task key;
     # distinct curator lanes and unrelated identities remain separate.
@@ -483,6 +505,7 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
             *reference_ids_by_domain[domain], *reference_memory.reference_ids_for_task(task)]))
     payload = {"ok":True,"version":"1.1.1","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
                "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,"planning_policy":BALANCED_POLICY,
+               "deferred_material_change_keys":len(deferred),
                "skipped_unresolved_identity_records":skipped_unresolved,
                "skipped_verified_tasks":skipped_verified,"skipped_completed_tasks":skipped_completed,"updated_at":now(),
                "policy":"CANDIDATE_ONLY","source_discovery":{"reference_leads":len({rid for task in ranked for rid in task["reference_leads"]}),"additional_external_calls":0,"publication_authorized":False},
