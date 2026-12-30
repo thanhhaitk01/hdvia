@@ -579,29 +579,57 @@ class SourceResearchEngine:
             return {"ok": False, "error": str(exc)[:300]}
 
     @staticmethod
-    def _normalized_claim(source: str, data: Any, domain: str) -> str | None:
+    def _normalized_claim(source: str, data: Any, domain: str, *, fetched_at=None) -> str | None:
         """Normalize only provider fields that directly answer the same claim."""
         import json
-        if not isinstance(data, dict):
+        if not isinstance(data, dict) or data.get("error"):
             return None
         domain = str(domain or "").upper()
         if source == "open_meteo" and domain == "WEATHER":
+            from datetime import datetime
+            from weather_tour_analysis import LOCAL, daily_rows
+
             daily = data.get("daily")
-            if not isinstance(daily, dict):
+            if (not isinstance(daily, dict) or data.get("timezone") not in (LOCAL.key, "Asia/Saigon")
+                    or data.get("utc_offset_seconds", 25200) != 25200):
                 return None
             dates = daily.get("time")
-            if not isinstance(dates, list) or not dates:
+            if (not isinstance(dates, list) or not 1 <= len(dates) <= 16
+                    or any(not isinstance(day, str) for day in dates)):
                 return None
-            fields = (
-                "weather_code", "temperature_2m_max", "temperature_2m_min",
-                "precipitation_probability_max", "wind_speed_10m_max",
-            )
+            fields = {"weather_code": "wmo code", "temperature_2m_max": "°C",
+                      "temperature_2m_min": "°C", "precipitation_probability_max": "%",
+                      "wind_speed_10m_max": "km/h"}
+            # Legacy snapshots may omit units. Explicit units must match the
+            # units requested by public_apis.weather before V1 drops metadata.
+            if "daily_units" in data:
+                units = data["daily_units"]
+                if (not isinstance(units, dict) or units.get("time") != "iso8601"
+                        or any(units.get(k) != v for k, v in fields.items())):
+                    return None
             forecast = {}
             for key in fields:
                 values = daily.get(key)
                 if not isinstance(values, list) or len(values) != len(dates):
                     return None
                 forecast[key] = values
+            # Journey analysis can use a partial row. A comparable forecast
+            # must cover every day and every V1 field without interpolation.
+            try:
+                start = dates[0]
+                if fetched_at is not None:
+                    if not isinstance(fetched_at, str):
+                        return None
+                    fetched = datetime.fromisoformat(fetched_at.replace("Z", "+00:00"))
+                    if fetched.tzinfo is None:
+                        return None
+                    start = fetched.astimezone(LOCAL).date()
+                rows = daily_rows(daily, start, days=len(dates))
+            except (TypeError, ValueError, OverflowError):
+                return None
+            required = {"code", "tmin", "tmax", "rain", "wind"}
+            if len(rows) != len(dates) or any(not required.issubset(row) for row in rows):
+                return None
             normalized = {
                 "timezone": data.get("timezone"),
                 "forecast_days": len(dates),
@@ -609,12 +637,18 @@ class SourceResearchEngine:
             }
             return json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         if source == "osrm" and domain == "ROUTE":
+            import math
             routes = data.get("routes")
-            if not isinstance(routes, list) or not routes or not isinstance(routes[0], dict):
+            if (data.get("code") != "Ok" or not isinstance(routes, list)
+                    or not routes or not isinstance(routes[0], dict)):
                 return None
             route_data = routes[0]
             distance, duration = route_data.get("distance"), route_data.get("duration")
-            if not isinstance(distance, (int, float)) or not isinstance(duration, (int, float)):
+            try:
+                if any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0
+                       for v in (distance, duration)):
+                    return None
+            except OverflowError:
                 return None
             return json.dumps(
                 {"distance_m": distance, "duration_seconds": duration},
@@ -626,7 +660,11 @@ class SourceResearchEngine:
     def _observation(source: str, entity: str, question: str, result: Dict[str, Any],
                      *, domain: str = "GENERAL") -> Dict[str, Any]:
         data = result.get("data")
-        claim_value = SourceResearchEngine._normalized_claim(source, data, domain)
+        claim_value = None
+        if (result.get("ok") is True and result.get("provider", source) == source
+                and result.get("status_code", 200) == 200 and not result.get("error")):
+            claim_value = SourceResearchEngine._normalized_claim(
+                source, data, domain, fetched_at=result.get("fetched_at"))
         confidence = 0.85 if claim_value is not None else (
             0.65 if source in {"wikipedia", "wikidata", "openstreetmap"} else 0.55
         )

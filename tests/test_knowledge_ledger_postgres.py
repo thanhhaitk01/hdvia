@@ -4918,3 +4918,68 @@ def test_shared_dispatch_quota_real_postgres(postgres_dsn, tmp_path, monkeypatch
                and row["payload"]["status"] == "UPDATE_NOTIFICATION_ONLY"
                and not row["payload"]["targets"] for row in receipts.values())
     assert ledger.snapshot() == ()
+
+
+def test_selection_receipt_reconciliation_after_interruption(postgres_dsn,tmp_path,monkeypatch):
+    """Lost readback, replay, cross-scope selection and a bad dispatch in a disposable DB."""
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine, confirm_cognition_selection
+    from research_result_evaluator import ResearchResultEvaluator
+    from task_checkpoint_store import configured_task_checkpoints
+    from selfqa_feedback_loop import offline
+    from unittest.mock import patch
+
+    monkeypatch.setenv("VERCEL_ENV","qa")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    claim=reviewed_claim(knowledge_id="qa:readback")
+    assert ledger.append(claim,expected_revision=0)=="COMMITTED"
+    bus, sync=KnowledgeEventBus(tmp_path), KnowledgeSyncEngine(tmp_path)
+    event=bus.publish("KNOWLEDGE_VERIFIED",claim)
+    receipt=sync.sync()
+    assert receipt["processed"]==1
+    task={k:claim[k] for k in ("entity_id","entity","question","topic_id","domain")}
+    promotion={"promoted":True,"record":claim}
+    current=sync._shared.current
+    observed=[]
+    def interrupted(key,*args,**kwargs):
+        if key.startswith("knowledge-consumer:"):
+            observed.append(key)
+            raise LedgerUnavailable("Synthetic readback interruption")
+        return current(key,*args,**kwargs)
+    with offline(), patch.object(PostgresKnowledgeLedger,"snapshot",side_effect=AssertionError("full ledger")):
+        with patch.object(sync._shared,"current",side_effect=interrupted):
+            held=sync.confirm_research_consumption(task,promotion,receipt)
+            assert not held["consumer_confirmed"] and held["status"]=="CONSUMER_CHECK_UNAVAILABLE"
+        key,=observed
+        original=current(key)
+        assert original["revision"]==1 and original["payload"]["ui_delivery_confirmed"] is False
+        selected=sync.confirm_research_consumption(task,promotion,receipt)
+        assert selected["consumer_confirmed"] and selected["dispatch_event_id"]==event["event_id"]
+        assert current(key)==original and sync.sync()["processed"]==0
+        expanded=dict(task,required_claim_scopes=[
+            {"topic_id":tid,"entity_id":task["entity_id"]} for tid in ("topic:09","topic:25")])
+        partial=sync.confirm_research_consumption(expanded,promotion,receipt)
+        assert partial["consumer_confirmed"] and not partial["complete_traceable_scope"]
+        result=ResearchResultEvaluator().evaluate(expanded,{"status":"VERIFIED"},[],
+            pipeline={"promotion":promotion,"sync":receipt,"consumer_check":partial})
+        assert result["quality_state"]=="WAITING_REMAINING_SCOPE" and not result["quality_gap_closed"]
+        wrong=dict(task,event_year=1951)
+        assert not sync.confirm_research_consumption(wrong,promotion,receipt)["consumer_confirmed"]
+        mismatched=ResearchResultEvaluator().evaluate(wrong,{"status":"VERIFIED"},[],
+            pipeline={"promotion":promotion,"sync":receipt,"consumer_check":selected})
+        assert mismatched["consumer_check"]=={"status":"HOLD_CONSUMER_SCOPE","consumer_confirmed":False}
+        assert mismatched["quality_state"]=="WAITING_ACTUAL_ANSWER_RETEST"
+        store=configured_task_checkpoints()
+        dispatch_key="knowledge-dispatch:"+event["event_id"]
+        payload=current(dispatch_key)["payload"]
+        assert store.append(dispatch_key,dict(payload,domain="FOOD"),expected_revision=1)=="COMMITTED"
+        assert not sync.confirm_research_consumption(task,promotion,receipt)["consumer_confirmed"]
+        assert not confirm_cognition_selection(claim["entity_id"],claim["topic_id"],{
+            "claim_ids":[claim["knowledge_id"]],"claim_revisions":[{"knowledge_id":claim["knowledge_id"],"revision":1}]})
+        assert current(key)==original

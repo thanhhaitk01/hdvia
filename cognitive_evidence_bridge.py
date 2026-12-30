@@ -51,12 +51,67 @@ def rows(v):
 def mapping(v):
     return v if isinstance(v, dict) else {}
 
+def exact_claim_revisions(fact):
+    """Require a one-to-one mapping. Never coerce bool, floats or numeric strings."""
+    ids = rows(fact.get("claim_ids"))
+    refs = rows(fact.get("claim_revisions"))
+    if (not ids or len(ids) != len(refs)
+            or not all(isinstance(k, str) and k.strip() and len(k) <= 160 for k in ids)
+            or len(set(ids)) != len(ids)):
+        return None
+    versions = {}
+    for ref in refs:
+        kid, rev = mapping(ref).get("knowledge_id"), mapping(ref).get("revision")
+        if (not isinstance(kid, str) or kid in versions or type(rev) is not int
+                or not 1 <= rev <= 2147483647):
+            return None
+        versions[kid] = rev
+    return versions if versions.keys() == set(ids) else None
+
+
+def _inconsistent_scopes(evidence, year):
+    """Index conflicts once. Preserve different excerpts from one revision."""
+    if year is not None:
+        from knowledge_cognition import HISTORICAL_EVENT_TOPICS
+    invalid, prior, conflicts = set(), {}, set()
+    for key, facts in evidence.items():
+        dated = year is not None and key[1].split("/", 1)[0] in HISTORICAL_EVENT_TOPICS
+        seen = set()
+        for fact in facts:
+            ids = fact["claim_ids"]
+            event = fact.get("event_year")
+            if dated and (type(event) is not int or str(event) != year):
+                invalid.add(key)
+            # A repeated fact is still one fact, even with reordered sources.
+            signature = (" ".join(fact["fact"].split()), str(event), frozenset(ids))
+            if signature in seen or len(set(ids)) != len(ids):
+                invalid.add(key)
+            seen.add(signature)
+            # Older response envelopes omit revisions. Never infer a version
+            # from them or treat a malformed explicit list as an omission.
+            if "claim_revisions" not in fact:
+                continue
+            versions = exact_claim_revisions(fact)
+            if versions is None:
+                invalid.add(key)
+                continue
+            for kid, rev in versions.items():
+                if prior.setdefault(kid, rev) != rev:
+                    conflicts.add(kid)
+    if conflicts:
+        invalid.update(key for key, facts in evidence.items()
+                       if any(conflicts.intersection(f["claim_ids"]) for f in facts))
+    return invalid
+
+
 def typed_review(result):
     """Review actual entity/facet matrix. Traceability is not verified truth."""
     result = mapping(result)
     cognition = mapping(result.get("cognition"))
+    unresolved = mapping(result.get("scope_resolution")).get("state") == "UNRESOLVED_IDENTITY"
     if not cognition:
-        return {"status": "NOT_APPLICABLE", "learning_candidates": []}
+        return {"status": "NOT_APPLICABLE", "learning_candidates": [],
+                **({"identity_scope_unresolved": True} if unresolved else {})}
     action = cognition.get("action")
     evidence = defaultdict(list)
     for e in rows(result.get("knowledge_evidence")):
@@ -74,6 +129,7 @@ def typed_review(result):
                 or not urls or not all(public_source_url(x) for x in urls)):
             continue
         evidence[eid, topic].append(e)
+    invalid = _inconsistent_scopes(evidence, cognition.get("requested_year"))
     matrix, gaps = [], []
     seen = set()
     raw_matrix = rows(cognition.get("coverage"))
@@ -98,10 +154,14 @@ def typed_review(result):
             other = item.get("related_entity_id")
             pair = {eid, other} if isinstance(other, str) and other != eid else set()
             linked = [e for es in evidence.values() for e in es
-                      if pair and {e.get("entity_id"), e.get("related_entity_id")} == pair
+                      if pair and isinstance(e.get("related_entity_id"), str)
+                      and {e.get("entity_id"), e.get("related_entity_id")} == pair
+                      and isinstance(e.get("relation_type"), str)
                       and e.get("relation_type") in RELATION_TYPES]
         if state in ("CONFLICT", "PARTIAL_CONFLICT") or (type(conflict) is int and conflict > 0):
             status = "CONFLICT"
+        elif any((e["entity_id"], e["claim_key"]) in invalid for e in linked):
+            status = "SOURCE_UNCONFIRMED"
         elif (item.get("unconfirmed_fact_count", 0) != 0
               or type(conflict) is not int or conflict < 0):
             status = "PARTIAL_TRACEABLE" if linked else "SOURCE_UNCONFIRMED"
@@ -123,10 +183,12 @@ def typed_review(result):
                          "publication_policy": "REVIEW_REQUIRED",
                          "publication_authorized": False})
     total = cognition.get("total")
-    complete = (type(total) is int and total > 0 and total == len(matrix) == len(raw_matrix)
+    complete = (not unresolved and not cognition.get("time_scope_unresolved")
+                and type(total) is int and total > 0 and total == len(matrix) == len(raw_matrix)
                 and all(row["state"] == "TRACEABLE" for row in matrix)
                 and cognition.get("complete") is True
                 and result.get("data_status") == "VERIFIED"
+                and type(cognition.get("fulfilled", total)) is int
                 and cognition.get("fulfilled", total) == total)
     temporal_scope = {}
     if cognition.get("time_scope_unresolved"):
@@ -136,7 +198,8 @@ def typed_review(result):
     return {"status": "TRACEABLE_SCOPE" if complete else "NEEDS_REVIEW",
             **temporal_scope,
             "action": action if action in ("LOOKUP","COMPARE","GUIDE_SCRIPT","RELATION","EXPLAIN") else "OTHER",
-            "matrix": matrix, "learning_candidates": gaps,
+            **({"identity_scope_unresolved": True} if unresolved else {}),
+            "matrix": matrix, "learning_candidates": [] if unresolved else gaps,
             "verified_truth": False, "provider_calls": 0}
 
 
@@ -157,6 +220,8 @@ def guide_evidence_scope_traceable(result, typed=None):
             or result.get("answer_scope_gaps")):
         return False
     typed=typed_review(result) if typed is None else typed
+    if typed.get("identity_scope_unresolved") or typed.get("time_scope_unresolved"):
+        return False
     matrix=rows(typed.get("matrix"))
     total=cognition.get("total")
     coverage=cognition.get("coverage")

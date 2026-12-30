@@ -8,6 +8,57 @@ import tempfile
 from typing import Any, Dict
 from knowledge_event_bus import KnowledgeEventBus, event_store_lock, read_event_rows, append_event_row, read_knowledge_events, event_digest
 
+def _dispatch_receipt(event_id, payload, state):
+    revision = payload.get("revision")
+    ready = state == "READY_FOR_DOWNSTREAM_CONSUMPTION"
+    return {"event_id":event_id,"knowledge_id":payload.get("knowledge_id"),
+                   "revision":revision if type(revision) is int and revision > 0 else None,
+                   "entity_id":payload.get("entity_id"),"topic_id":payload.get("topic_id"),
+                   "related_entity_id":payload.get("related_entity_id"),"domain":payload.get("domain"),
+                   "status":state,"consumer_confirmed":False,
+                   "targets":["KNOWLEDGE_GRAPH","RAG","JOURNEY","MEDIA","CONVERSATION"] if ready else []}
+
+
+def _matches_checkpoint(row, expected):
+    # JSON types matter: in Python True == 1 and 1.0 == 1.
+    return (isinstance(row, dict) and type(row.get("revision")) is int
+            and row["revision"] == 1 and isinstance(row.get("payload"), dict)
+            and row["payload"] == expected and event_digest(row["payload"]) == event_digest(expected))
+
+
+def matches_ready_dispatch(dispatch, event_id, record):
+    return _matches_checkpoint(dispatch, _dispatch_receipt(
+        event_id, record, "READY_FOR_DOWNSTREAM_CONSUMPTION"))
+
+
+def matches_research_record(task, record):
+    """Bind a single-subject research selection to the requested qualifiers."""
+    from knowledge_claims import explicit_topic_id
+    from research_brain import claim_qualifiers, requested_claim_scopes
+    if (not explicit_topic_id(task.get("topic_id")) or task.get("related_entity_id")
+            or not task.get("question") or not isinstance(record, dict)
+            or any(not task.get(k) or task[k] != record.get(k)
+                   for k in ("entity_id", "topic_id", "domain"))):
+        return False
+    try:
+        scopes = requested_claim_scopes(task)
+        qualifiers = claim_qualifiers(task)
+    except ValueError:
+        return False
+    return ((not scopes or any(s["topic_id"] == task["topic_id"] for s in scopes))
+            and all(type(record.get(k)) is type(v) and record[k] == v for k, v in qualifiers.items()))
+
+
+def _receipt_index(path):
+    index = {}
+    for existing in read_event_rows(path):
+        rid = existing.get("receipt_id")
+        if not isinstance(rid, str) or not rid or rid in index:
+            raise ValueError("Invalid or duplicate propagation receipt")
+        index[rid] = event_digest(existing)
+    return index
+
+
 class KnowledgeSyncEngine:
     VERSION = "2.4.1"
     def __init__(self, root):
@@ -225,7 +276,7 @@ class KnowledgeSyncEngine:
                 return row
             return None
 
-    def _propagate(self, event, *, receipt_ids=None):
+    def _propagate(self, event, *, receipt_index=None):
         """Append an explicit downstream propagation receipt for verified knowledge.
 
         The receipt is intentionally append-only and does not pretend to be a live
@@ -257,12 +308,15 @@ class KnowledgeSyncEngine:
         out = self.root / "data" / "warehouse" / "downstream_propagation_receipts.jsonl"
         receipt_id = "rcpt:" + str(event.get("event_id") or "")
         record["receipt_id"] = receipt_id
-        if receipt_ids is None:
-            receipt_ids = {existing.get("receipt_id") for existing in read_event_rows(out)}
-        if receipt_id in receipt_ids:
+        if receipt_index is None:
+            receipt_index = _receipt_index(out)
+        digest = event_digest(record)
+        if receipt_id in receipt_index:
+            if receipt_index[receipt_id] != digest:
+                raise ValueError("Conflicting propagation receipt")
             return
         append_event_row(out, record)
-        receipt_ids.add(receipt_id)
+        receipt_index[receipt_id] = digest
 
     def _dispatch_shared_event(self, item):
         from knowledge_claims import has_public_evidence
@@ -287,19 +341,14 @@ class KnowledgeSyncEngine:
             else:
                 # An out-of-order event must remain pending for recovery.
                 return "DEFERRED"
-        receipt = {"event_id":event_id,"knowledge_id":claim_id,
-                   "revision":revision if type(revision) is int and revision > 0 else None,
-                   "entity_id":payload.get("entity_id"),"topic_id":payload.get("topic_id"),
-                   "related_entity_id":payload.get("related_entity_id"),"domain":payload.get("domain"),
-                   "status":state,"consumer_confirmed":False,
-                   "targets":["KNOWLEDGE_GRAPH","RAG","JOURNEY","MEDIA","CONVERSATION"] if ready else []}
+        receipt = _dispatch_receipt(event_id, payload, state)
         key = "knowledge-dispatch:" + event_id
         outcome = self._shared.append(key, receipt, expected_revision=0)
         if outcome == "COMMITTED":
             return "COMMITTED"
         else:
             existing = self._shared.current(key)
-            if not existing or existing["revision"] != 1 or existing["payload"].get("event_id") != event_id:
+            if not _matches_checkpoint(existing, receipt):
                 raise LedgerUnavailable("Could not confirm dispatch receipt")
         return "ALREADY_DISPATCHED"
 
@@ -442,7 +491,7 @@ class KnowledgeSyncEngine:
         It is NOT a full conversation retest, UI delivery, or factual approval.
         No provider requests and no changes to source/curator authority.
         """
-        from knowledge_claims import has_public_evidence, explicit_topic_id
+        from knowledge_claims import has_public_evidence
         from knowledge_lifecycle_policy import classify
         record = promotion.get("record") or {}
         status = {"status":"WAITING_CONSUMER","consumer_confirmed":False,
@@ -452,9 +501,7 @@ class KnowledgeSyncEngine:
                 or not has_public_evidence(record)
                 or classify(task.get("domain"),task.get("question"))["review_interval_hours"] is not None):
             return status
-        if (not explicit_topic_id(task.get("topic_id"))
-                or any(task.get(key)!=record.get(key) for key in ("entity_id","topic_id","domain"))
-                or task.get("related_entity_id") or not task.get("question")):
+        if not matches_research_record(task, record):
             return status
         from knowledge_ledger import configured_postgres, LedgerUnavailable
         kid, revision = record.get("knowledge_id"), record.get("revision")
@@ -465,11 +512,11 @@ class KnowledgeSyncEngine:
                 return {**status,"status":"CURRENT_REVISION_MISMATCH"}
             event_id=KnowledgeEventBus.identity("KNOWLEDGE_VERIFIED",record)
             dispatch=self._shared.current("knowledge-dispatch:"+event_id)
-            if not dispatch or dispatch.get("payload",{}).get("status")!="READY_FOR_DOWNSTREAM_CONSUMPTION":
+            if not matches_ready_dispatch(dispatch,event_id,record):
                 return status
             from knowledge_recognition import recognize
             from knowledge_cognition import plan_query, synthesize, answer_scoped_qa
-            from cognitive_evidence_bridge import typed_review
+            from cognitive_evidence_bridge import exact_claim_revisions, typed_review
             recognition=recognize(task["question"])
             entities=recognition.get("entities",[])
             if len(entities)!=1 or entities[0].get("entity_id")!=task["entity_id"]:
@@ -491,19 +538,33 @@ class KnowledgeSyncEngine:
                 trial={}
             selected=any(e.get("entity_id")==task["entity_id"] and e.get("claim_key")==task["topic_id"]
                          and e.get("status")=="VERIFIED"
-                         and {"knowledge_id":kid,"revision":revision} in (e.get("claim_revisions") or [])
+                         and not e.get("regional_context_only") and not e.get("background_only")
+                         and (exact_claim_revisions(e) or {}).get(kid)==revision
                          for e in result.get("knowledge_evidence",[]) if isinstance(e,dict))
             if not selected:
                 return {**status,"status":"CONSUMER_NOT_SELECTED"}
             review=typed_review(result)
+            if (review.get("identity_scope_unresolved") or review.get("time_scope_unresolved")
+                    or not any(row["entity_id"]==task["entity_id"] and row["topic_id"]==task["topic_id"]
+                               and row["state"] in {"TRACEABLE","PARTIAL_TRACEABLE"}
+                               for row in review.get("matrix",[]))):
+                return {**status,"status":"HOLD_CONSUMER_SCOPE"}
+            # Verify a durable selection by the real synthesizer, not just the
+            # presence of matching text or a dispatch in a returned envelope.
+            expected=_selection_receipt("COGNITION_FACET",kid,revision,task["entity_id"],task["topic_id"],event_id)
+            if not _matches_checkpoint(self._shared.current("knowledge-consumer:"+expected["receipt_id"]),expected):
+                return {**status,"status":"WAITING_CONSUMER"}
             # A later revision must not be acknowledged as this selection.
             if configured_postgres().current(kid)!=record:
                 return {**status,"status":"CURRENT_REVISION_MISMATCH"}
+            covered={(r["entity_id"],r["topic_id"]) for r in review.get("matrix",[]) if r["state"]=="TRACEABLE"}
+            complete=review["status"]=="TRACEABLE_SCOPE" and all(
+                (s["entity_id"],s["topic_id"]) in covered for s in task.get("required_claim_scopes") or [])
             return {**status,"status":"SELECTED_FOR_SYNTHESIS",
                     "read_mode":trial.get("mode","EXISTING_AUTHORITY"),
                     "consumer_confirmed":True,"knowledge_id":kid,"revision":revision,
                     "entity_id":task["entity_id"],"topic_id":task["topic_id"],
-                    "dispatch_event_id":event_id,"complete_traceable_scope":review["status"]=="TRACEABLE_SCOPE"}
+                    "dispatch_event_id":event_id,"complete_traceable_scope":complete}
         except (LedgerUnavailable, ValueError, OSError):
             return {**status,"status":"CONSUMER_CHECK_UNAVAILABLE"}
 
@@ -530,17 +591,17 @@ class KnowledgeSyncEngine:
             # Under the same event-store lock, read receipts once per replay.
             # Update the in-memory index only after each durable append; a
             # crash before checkpoint commit is safe to replay.
-            receipt_ids = None
+            receipt_index = None
             processed = 0
             for idx, event in enumerate(lines[start:], start=start):
                 if event.get("type") == "CATALOG_REFERENCE_REVIEWED":
                     self._propagate_reference(event)
                     processed += 1
                 elif event.get("type") in {"KNOWLEDGE_VERIFIED", "KNOWLEDGE_UPDATED"}:
-                    if receipt_ids is None:
+                    if receipt_index is None:
                         out = self.state.with_name("downstream_propagation_receipts.jsonl")
-                        receipt_ids = {row.get("receipt_id") for row in read_event_rows(out)}
-                    self._propagate(event, receipt_ids=receipt_ids)
+                        receipt_index = _receipt_index(out)
+                    self._propagate(event, receipt_index=receipt_index)
                     processed += 1
                 # Unknown event kinds are intentionally ignored, not retried.
                 st["last_event_index"] = idx + 1
@@ -551,6 +612,15 @@ class KnowledgeSyncEngine:
             self._atomic_write(self.state, st)
             return {"ok": True, "version": self.VERSION, "processed": processed,
                     "total_processed": st["processed"], "last_event_index": st["last_event_index"]}
+
+
+def _selection_receipt(consumer, kid, revision, entity_id, topic_id, event_id):
+    scope = [consumer, kid, revision, entity_id, topic_id, bool(event_id)]
+    receipt_id = "select:" + hashlib.sha256(json.dumps(scope, ensure_ascii=False, separators=(",", ":")).encode("utf8")).hexdigest()
+    return {"receipt_id":receipt_id,"consumer":consumer,"knowledge_id":kid,
+               "revision":revision,"entity_id":entity_id,"topic_id":topic_id,
+               "status":"SELECTED_FOR_SYNTHESIS","dispatch_event_id":event_id,
+               "ui_delivery_confirmed":False}
 
 
 def confirm_cognition_selection(entity_id, topic_id, fact, *, consumer="COGNITION_FACET"):
@@ -570,8 +640,9 @@ def confirm_cognition_selection(entity_id, topic_id, fact, *, consumer="COGNITIO
     ids = fact.get("claim_ids") or []
     revisions = fact.get("claim_revisions") or []
     if not ids:
-        return not fact.get("source_urls")
-    if not revisions or {r.get("knowledge_id") for r in revisions} != set(ids):
+        return not revisions and not fact.get("source_urls")
+    from cognitive_evidence_bridge import exact_claim_revisions
+    if not exact_claim_revisions(fact):
         return False
     # The manual independent retest is offline and read-only. Revalidate
     # selected revisions against its frozen, pre-read ledger and dispatch
@@ -596,26 +667,15 @@ def confirm_cognition_selection(entity_id, topic_id, fact, *, consumer="COGNITIO
         dispatch = store.current("knowledge-dispatch:" + event_id)
         # Previously reviewed imported claims may not have a dispatch event.
         # Record only what is actually observed, never invent a handoff.
-        if dispatch:
-            payload = dispatch["payload"]
-            if (dispatch["revision"] != 1 or payload.get("event_id") != event_id
-                    or payload.get("knowledge_id") != kid or payload.get("revision") != revision
-                    or payload.get("entity_id") != entity_id or payload.get("topic_id") != topic_id
-                    or payload.get("status") != "READY_FOR_DOWNSTREAM_CONSUMPTION"
-                    or "CONVERSATION" not in (payload.get("targets") or [])):
-                return False
-        scope = [consumer, kid, revision, entity_id, topic_id, bool(dispatch)]
-        receipt_id = "select:" + hashlib.sha256(json.dumps(scope, ensure_ascii=False, separators=(",", ":")).encode("utf8")).hexdigest()
-        receipt = {"receipt_id":receipt_id,"consumer":consumer,"knowledge_id":kid,
-                   "revision":revision,"entity_id":entity_id,"topic_id":topic_id,
-                   "status":"SELECTED_FOR_SYNTHESIS","dispatch_event_id":event_id if dispatch else None,
-                   "ui_delivery_confirmed":False}
+        if dispatch is not None and not matches_ready_dispatch(dispatch, event_id, row):
+            return False
+        receipt = _selection_receipt(consumer, kid, revision, entity_id, topic_id, event_id if dispatch else None)
         receipts.append(receipt)
     for receipt in receipts:
         key = "knowledge-consumer:" + receipt["receipt_id"]
         outcome = store.append(key, receipt, expected_revision=0)
         if outcome != "COMMITTED":
             current = store.current(key)
-            if not current or current["revision"] != 1 or current["payload"] != receipt:
+            if not _matches_checkpoint(current, receipt):
                 raise LedgerUnavailable("Could not confirm selected claim receipt")
     return True

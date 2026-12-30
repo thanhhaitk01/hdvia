@@ -145,6 +145,7 @@ class ResearchBrain:
         from knowledge_recognition import build_index, normalize
         from knowledge_cognition import BY_ID, HISTORICAL_EVENT_TOPICS
         if (typed.get("action") not in {"LOOKUP","COMPARE","GUIDE_SCRIPT"}
+                or typed.get("identity_scope_unresolved") or audit.get("identity_scope_unresolved")
                 or typed.get("time_scope_unresolved")
                 or audit.get("missing_subject_count") or audit.get("unmapped_intent_count")
                 or audit.get("focus_mismatch") or audit.get("answer_empty")):

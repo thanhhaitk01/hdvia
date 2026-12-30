@@ -224,8 +224,11 @@ def attach_tour_briefing(result, curated_by_name, *, route_evidence=None):
             sites.append(site)
             by_name[key] = site
         routes = []
-        day["route_hazard_reviews"]=[]
-        for leg in day.get("transfer_segments", []):
+        segments = day.get("transfer_segments") or []
+        # Drop saved reviews after route edits, even if the final leg was removed.
+        if segments or "route_hazard_reviews" in day:
+            day["route_hazard_reviews"] = []
+        for leg in segments:
             a, b = leg.get("origin"), leg.get("destination")
             endpoints = []
             for name in (a, b):

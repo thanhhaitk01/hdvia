@@ -107,6 +107,18 @@ class JourneyAlertOverlap(unittest.TestCase):
         self.assertEqual([],day["route_hazard_reviews"])
         self.assertEqual([],day_operational_guidance(result,day)["official"])
 
+    def test_no_transfer_leaves_new_day_unchanged_but_clears_stale_review(self):
+        for segments in ({}, {"transfer_segments": []}):
+            day = {"day": 1, "date": DAY, **segments}
+            result = {"operations": {"kind": "SUPPLIED_TOUR", "days": [day]}}
+            attach_tour_briefing(result, {})
+            self.assertNotIn("route_hazard_reviews", day)
+            day["route_hazard_reviews"] = [reviewed_corridor_alerts(review(), seg(), DAY, lookup=lookup)]
+            self.assertTrue(day_operational_guidance(result, day)["official"])
+            attach_tour_briefing(result, {})
+            self.assertEqual([], day["route_hazard_reviews"])
+            self.assertFalse(day_operational_guidance(result, day)["official"])
+
     def test_scope_unknown_for_saved_different_day(self):
         day={"day":1,"date":"2026-12-31","route_hazard_reviews":[reviewed_corridor_alerts(review(),seg(),DAY,lookup=lookup)]}
         self.assertEqual([],day_operational_guidance({},day)["official"])

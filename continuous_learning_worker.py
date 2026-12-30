@@ -283,6 +283,7 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
     quality_reviews={}
     gaps = KnowledgeGapEngine(); changes = KnowledgeChangeDetector(root/"data/acquisition/knowledge_change_state.json") if sandbox_root is not None else KnowledgeChangeDetector(); priority = LearningPriorityEngine(); ledger = ResearchCompletionLedger(root)
     tasks = []; changed = 0; skipped_verified = 0; skipped_completed = 0
+    skipped_unresolved = 0
     # Reconcile every retained review against the actual completion ledger.
     # A persisted queue entry is neither a source grant nor a quality pass.
     def retain_quality_review(task):
@@ -339,6 +340,13 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
     with changes.batch():
         for rec in records:
             if not isinstance(rec, dict):
+                continue
+            # A clarification is neither an exact research question nor a
+            # fresh observation about one candidate. Hold only this record.
+            resolution = rec.get("scope_resolution")
+            if (isinstance(resolution, dict) and resolution.get("state") == "UNRESOLVED_IDENTITY"
+                    or rec.get("identity_scope_unresolved") is True):
+                skipped_unresolved += 1
                 continue
             if not rec.get("domain") and isinstance(rec.get("intent"),str) and rec["intent"].strip():
                 rec={**rec,"domain":rec["intent"].strip().upper()}
@@ -475,6 +483,7 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
             *reference_ids_by_domain[domain], *reference_memory.reference_ids_for_task(task)]))
     payload = {"ok":True,"version":"1.1.1","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
                "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,"planning_policy":BALANCED_POLICY,
+               "skipped_unresolved_identity_records":skipped_unresolved,
                "skipped_verified_tasks":skipped_verified,"skipped_completed_tasks":skipped_completed,"updated_at":now(),
                "policy":"CANDIDATE_ONLY","source_discovery":{"reference_leads":len({rid for task in ranked for rid in task["reference_leads"]}),"additional_external_calls":0,"publication_authorized":False},
                "source_review":reference_memory.source_review_queue(ranked)}

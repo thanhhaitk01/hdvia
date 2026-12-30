@@ -135,13 +135,9 @@ def frozen_selection(entity_id, topic_id, revisions):
         dispatch=dispatches.get("knowledge-dispatch:"+event_id)
         if clean is not None and not dispatch:
             return False
-        if dispatch:
-            payload=dispatch["payload"]
-            if (dispatch["revision"]!=1 or payload.get("event_id")!=event_id
-                    or payload.get("knowledge_id")!=kid or payload.get("revision")!=rev
-                    or payload.get("entity_id")!=entity_id or payload.get("topic_id")!=topic_id
-                    or payload.get("status")!="READY_FOR_DOWNSTREAM_CONSUMPTION"
-                    or "CONVERSATION" not in (payload.get("targets") or [])):
+        if dispatch is not None:
+            from knowledge_sync_engine import matches_ready_dispatch
+            if not matches_ready_dispatch(dispatch, event_id, row):
                 return False
     return bool(revisions)
 
