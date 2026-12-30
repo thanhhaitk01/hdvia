@@ -112,7 +112,8 @@ def review(*, sha, expected_sha, approved_rows, answer, enabled, slot,
         counts[case.split][state] += 1
         # No raw questions, answers, source URLs, entity IDs or claim IDs in receipts.
         completed.append({"case_id":case.case_id,"split":case.split,"province_code":geo[case.claim_id],
-                          "domain":case.domain,"canonical":case.template=="bare" and case.spelling=="accented"})
+                          "domain":case.domain,"canonical":case.template=="bare" and case.spelling=="accented",
+                          "countable":state!="ERROR","development_result":state if case.split=="development" else None})
         if state == "ERROR":
             break
     if not enabled():
@@ -150,19 +151,29 @@ def valid_receipt(p, sha, limit):
             return False
         seen=set()
         splits=Counter()
+        dev_results=Counter()
+        errors=Counter()
         for c in p["cases"]:
-            if (set(c)!={"case_id","split","province_code","domain","canonical"}
+            if (set(c)!={"case_id","split","province_code","domain","canonical","countable","development_result"}
                 or not HEX64.fullmatch(c["case_id"]) or c["case_id"] in seen
                 or c["split"] not in ("development","acceptance")
                 or c["province_code"] not in set(present)|{"UNMAPPED"}
-                or not isinstance(c["domain"],str) or type(c["canonical"]) is not bool):
+                or not isinstance(c["domain"],str) or type(c["canonical"]) is not bool
+                or type(c["countable"]) is not bool
+                or (c["split"]=="development" and (c["development_result"] not in STATES
+                    or c["countable"]!=(c["development_result"]!="ERROR")))
+                or (c["split"]=="acceptance" and c["development_result"] is not None)):
                 return False
             seen.add(c["case_id"]);splits[c["split"]]+=1
+            if not c["countable"]:
+                errors[c["split"]]+=1
+            if c["split"]=="development":
+                dev_results[c["development_result"]]+=1
         groups=p["by_split"]
-        if set(groups)!={"development","acceptance"}:
+        if set(groups)!={"development","acceptance"} or dict(dev_results)!=groups["development"]:
             return False
         for split, counts in groups.items():
-            if not all(k in STATES and type(v) is int and 0<=v<=limit for k,v in counts.items()) or sum(counts.values())!=splits[split]:
+            if not all(k in STATES and type(v) is int and 0<=v<=limit for k,v in counts.items()) or sum(counts.values())!=splits[split] or counts.get("ERROR",0)!=errors[split]:
                 return False
         return (dict(Counter(groups["development"])+Counter(groups["acceptance"]))==p["totals"]
                 and p["receipt_id"]==receipt_id(p))
