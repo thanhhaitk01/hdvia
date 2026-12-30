@@ -22,6 +22,9 @@ class NationalCampaignTests(TestCase):
         self.assertEqual(r["target"],TARGET)
         self.assertEqual(r["evaluated"],12)
         self.assertEqual(r["totals"],{"GAP":12})
+        self.assertTrue(all(c["countable"] for c in r["cases"]))
+        self.assertTrue(all(c["development_result"] is None for c in r["cases"] if c["split"]=="acceptance"))
+        self.assertTrue(all(c["development_result"]=="GAP" for c in r["cases"] if c["split"]=="development"))
         self.assertEqual(r["pool_size"],24*r["eligible_claims"])
         self.assertEqual(set(r["province_codes_with_claims"]+r["province_codes_missing"]),set(CURRENT_BY_CODE))
         self.assertFalse(r["next_stage_authorized"])
@@ -44,6 +47,7 @@ class NationalCampaignTests(TestCase):
         self.assertTrue(valid_receipt(r,SHA,12))
         self.assertEqual(r["evaluated"],1)
         self.assertEqual(r["totals"],{"ERROR":1})
+        self.assertFalse(r["cases"][0]["countable"])
     def test_forged_and_duplicate_receipts_rejected(self):
         r=self.run_tick()
         for changes in ({"target":10_000_000},{"evaluated":13},{"next_stage_authorized":True},
