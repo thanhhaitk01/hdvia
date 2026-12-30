@@ -2,7 +2,7 @@ name: HDVIA Self-Update
 "on":
   schedule:
     - cron: '17 1 * * *'
-    - cron: '5 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       lane:
@@ -64,12 +64,16 @@ jobs:
         run: echo "self-update $GITHUB_SHA $RESULT" >> "$GITHUB_STEP_SUMMARY"
 
   campaign:
-    if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'schedule' && github.event.schedule == '5 * * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled') || (github.event_name == 'workflow_dispatch' && inputs.lane == 'campaign' && (vars.HDVIA_SELF_UPDATE_MODE == 'manual' || vars.HDVIA_SELF_UPDATE_MODE == 'scheduled')))
+    if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'schedule' && github.event.schedule == '*/5 * * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled') || (github.event_name == 'workflow_dispatch' && inputs.lane == 'campaign' && (vars.HDVIA_SELF_UPDATE_MODE == 'manual' || vars.HDVIA_SELF_UPDATE_MODE == 'scheduled')))
     concurrency:
       group: hdvia-self-update-${{ github.ref }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      id-token: write
+      actions: read
     env:
       HDVIA_SELF_UPDATE_URL: https://hdvia.vn
       HDVIA_REQUIRE_EXACT_VERSION: "1"
@@ -82,12 +86,21 @@ jobs:
           python-version: '3.12'
       - name: Require current main and Production
         run: python production_version_gate.py --learning
-      - name: Evaluate one bounded national campaign tick on exact deployed SHA
-        run: python workflow_remote_refresh.py campaign-review /api/v1/self-update/run 12
+      - name: Run resumable adaptive campaign worker
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python campaign_rollover_worker.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hdvia-training-campaign
-          path: data/system/workflow_state/campaign-review.json
+          name: hdvia-training-rollover-state
+          path: data/system/workflow_state/campaign-rollover-state.json.gz
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-training-rollover-receipts
+          path: data/system/workflow_state/campaign-rollover-receipts.json
           retention-days: 7
           if-no-files-found: ignore
