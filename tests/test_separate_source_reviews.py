@@ -90,3 +90,38 @@ class SeparateSourceReviews(TestCase):
                        dict(entity_id="adm:46"),dict(domain="HISTORY"),dict(revision=2)):
             with self.assertRaises(ValueError):
                 self.index(dict(row, **change))
+
+    def _city_candidate(self):
+        from test_overview_gap_inventory import claim
+        site = claim("dst:da-nang", "Đà Nẵng")
+        url = "https://csdl.vietnamtourism.gov.vn/dest/?item=16"
+        site["sources"] = [url]
+        site["provenance"][0]["url"] = url
+        self.rows = [site, claim("dst:da-nang", "Đà Nẵng", "topic:09", "HISTORY")]
+        return dict(**HOLD, entity_id=site["entity_id"], entity=site["entity"], topic_id="overview",
+                    domain="DESTINATION", scope="PRIVATE", candidate_id="123", candidate_status="CANDIDATE",
+                    review_route="RECHECK_STAGED_CANDIDATE", candidate_value_sha256="e"*64,
+                    provenance=[_source("city")])
+
+    def test_staged_city_overview_has_a_domain_without_a_collection_job(self):
+        result = self.index(self._city_candidate())
+        entry, = result["separate_reviews"]
+        self.assertEqual(entry["binding"], "STAGED_ONLY")
+        self.assertEqual(entry["revision_digests"], [])
+        self.assertFalse(entry["publication_authorized"] or entry["import_authorized"])
+        self.assertEqual(result["items"], [])
+
+    def test_staged_city_overview_cannot_omit_or_change_domain(self):
+        row = self._city_candidate()
+        del row["domain"]
+        for delta in ({}, {"domain": None}, {"domain": "HISTORY"}):
+            with self.subTest(delta=delta), self.assertRaises(ValueError):
+                self.index(dict(row, **delta))
+
+    def test_untyped_conflict_does_not_admit_a_staged_candidate(self):
+        self.rows.append(dict(self.claim, knowledge_id="demo:other", value="Different"))
+        row = dict(**HOLD, entity_id="dst:hue", entity="Huế", topic_id="topic:09", scope="PRIVATE",
+                   candidate_id="321", candidate_status="CANDIDATE", candidate_value_sha256="c"*64,
+                   review_route="RECHECK_STAGED_CANDIDATE", provenance=[_source("another")])
+        with self.assertRaises(ValueError):
+            self.index(row)

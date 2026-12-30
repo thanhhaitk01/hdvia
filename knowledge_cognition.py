@@ -8,6 +8,7 @@ import unicodedata
 from collections import defaultdict
 from functools import lru_cache
 from knowledge_claims import has_public_evidence
+from source_independence_engine import _document_key
 from heritage_scope import elapsed_years, heritage_plan, historical_assertion, inscription_fact
 from response_structure import build_response_structure, editorial_review
 from guide_composition import render_guide_clause
@@ -1344,9 +1345,11 @@ def _facet_value(row, job, year, *, for_guide=False):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if not has_public_evidence(row): return ""
     # The tourism database's item 16 covers Ngũ Hành Sơn alone. A city
-    # tag on that site record cannot establish a Đà Nẵng overview.
+    # tag on that site record cannot establish a Đà Nẵng overview. Use
+    # document identity only to withhold, never to transfer citation rights.
     if (job["facet"] == "overview" and row["entity_id"] in {"dst:da-nang", "adm:48"}
-            and "https://csdl.vietnamtourism.gov.vn/dest/?item=16" in row["sources"]):
+            and any(_document_key(url) == ("csdl.vietnamtourism.gov.vn", "/dest/", "item=16")
+                    for url in row["sources"])):
         return ""
     # A relation-specific assertion needs an explicit pair request. Ordinary
     # facet jobs have no second identity, even if their primary entity matches.

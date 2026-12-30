@@ -106,6 +106,14 @@ def _sources(pack, section, index, row, draft):
     return [_pointer(pack, section, index, i, ref, draft) for i, ref in enumerate(refs)]
 
 
+def _review_domain(key, slot):
+    # A city overview can require scope review without a collection job.
+    # Never treat a missing domain on both sides as a match.
+    domain = "DESTINATION" if key[1] == "overview" else slot.get("domain")
+    _require(isinstance(domain, str) and domain.strip())
+    return domain
+
+
 def _draft(row, key, slot, name):
     _held(row)
     _require(row.get("draft_sha256") == draft_key(row)
@@ -113,8 +121,7 @@ def _draft(row, key, slot, name):
              and not row.get("national_scope_id") and not row.get("claim_slot")
              and isinstance(row.get("scope"), str) and row["scope"].strip()
              and row.get("required_claim_scopes") == slot["required_claim_scopes"])
-    expected_domain = "DESTINATION" if key[1] == "overview" else slot.get("domain")
-    _require(row.get("domain") and row["domain"] == expected_domain)
+    _require(row.get("domain") == _review_domain(key, slot))
     _require(slot["action"] in ("RESEARCH_MISSING", "REVIEW_SCOPE"))
     # Recreate the public job identity from the native gap, never the draft.
     # Existing records (including domain mismatches) must go back to review.
@@ -203,7 +210,9 @@ def _separate_review(file_id, index, row, ledger, slots):
                  and isinstance(row.get("candidate_id"), str) and row["candidate_id"].isdigit()
                  and isinstance(row.get("candidate_value_sha256"), str)
                  and re.fullmatch(r"[0-9a-f]{64}", row["candidate_value_sha256"])
-                 and row.get("entity") == slots[key][0] and row.get("domain") == slots[key][1].get("domain"))
+                 and row.get("entity") == slots[key][0]
+                 and slots[key][1]["action"] in ("RESEARCH_MISSING", "REVIEW_SCOPE")
+                 and row.get("domain") == _review_domain(key, slots[key][1]))
         binding = "STAGED_ONLY"
 
     pointers = []

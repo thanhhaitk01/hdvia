@@ -124,3 +124,26 @@ class OverviewGapInventoryTests(TestCase):
         self.assertEqual(cell["existing_scope"], {"records": 2, "missing_slots": 2, "domain_mismatch": 0})
         self.assertNotIn("Private", str(res))
         self.assertNotIn("qa:private", str(res))
+
+    def test_site_document_tracking_and_fragment_do_not_expand_city_scope(self):
+        base = "https://csdl.vietnamtourism.gov.vn"
+        for url in (base + "/dest/?item=16#map",
+                    base + ":443/dest/?item=16",
+                    base + "/dest/?utm_campaign=visit&item=16&utm_source=demo"):
+            with self.subTest(url=url):
+                row = claim("dst:da-nang", "Đà Nẵng")
+                row["sources"] = [url]
+                row["provenance"][0]["url"] = url
+                entity, = inventory([row, claim("dst:da-nang", "Đà Nẵng", "topic:09", "HISTORY")], SHA)["entities"]
+                req, = [q for q in entity["requests"] if q["topic_id"] == "overview"]
+                self.assertEqual(req["action"], "REVIEW_SCOPE")
+                self.assertNotIn("overview", entity["available_topics"])
+                self.assertEqual(row["sources"], [url])
+
+    def test_city_record_is_not_blocked_by_unrelated_item_selector(self):
+        row = claim("dst:da-nang", "Đà Nẵng")
+        url = "https://csdl.vietnamtourism.gov.vn/dest/?item=160&utm_medium=demo"
+        row["sources"] = [url]
+        row["provenance"][0]["url"] = url
+        entity, = inventory([row, claim("dst:da-nang", "Đà Nẵng", "topic:09", "HISTORY")], SHA)["entities"]
+        self.assertIn("overview", entity["available_topics"])
