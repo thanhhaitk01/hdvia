@@ -26,11 +26,16 @@ jobs:
       - name: Run native online review on exact deployed SHA
         run: python workflow_remote_refresh.py online-review /api/v1/self-update/run 4
 
+      - name: Run bounded adaptive review in the existing authenticated tick
+        run: python workflow_remote_refresh.py adaptive-review /api/v1/self-update/run 12
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hdvia-online-review
-          path: data/system/workflow_state/online-review.json
+          path: |
+            data/system/workflow_state/online-review.json
+            data/system/workflow_state/adaptive-review.json
           retention-days: 7
           if-no-files-found: ignore
 
