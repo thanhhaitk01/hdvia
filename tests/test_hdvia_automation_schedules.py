@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class ScheduleTests(unittest.TestCase):
     def test_limited_activation(self):
         for slug, mode, cron, command in (
-            ("weather-watch", "WEATHER", "37 * * * *", "/weather-watch/refresh 3"),
+            ("weather-watch", "WEATHER", "37 * * * *", "/weather-watch/refresh \"${{ steps.capacity.outputs.weather }}\""),
             ("self-update", "SELF_UPDATE", "17 1 * * *", "/self-update/run 1"),
             ("continuous-knowledge-media", "LEARNING", "47 2 * * *", "learning.patch.cms"),
         ):
