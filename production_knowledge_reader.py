@@ -86,3 +86,6 @@ def _reader(dsn):
 def production_snapshot():
     return _reader(reader_dsn(os.environ)).snapshot()
 
+def production_current_claim(claim_id):
+    """Exact read via the existing production-only reader; no new credentials."""
+    return _reader(reader_dsn(os.environ)).current(claim_id)

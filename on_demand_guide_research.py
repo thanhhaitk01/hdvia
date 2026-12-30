@@ -229,3 +229,228 @@ def run(questions, *, open_db, collector=collect):
         # The committed public review tasks remain available on provider failure.
         pass
     return report
+
+
+# Only the existing scheduled coordinators may change these lifecycle states.
+# A live guide request reads the exact scoped jobs and produces observations;
+# it never approves a candidate, changes a claim or writes a completion flag.
+LIFECYCLE_STATES = (STATUS, "GAP_CANDIDATE_STAGED", "GAP_RETEST_PENDING",
+                    "GAP_RECHECK_FAILED", "GAP_REVIEW_HOLD", "GAP_ONLINE_VERIFIED")
+CANDIDATE_LINK = re.compile(r"GAP_CANDIDATE_V1\|([1-9][0-9]{0,17})")
+MAX_CLAIM_CHECKS = 3
+
+
+def _guide_scopes(result):
+    """Recover only canonical, unambiguous public scope from actual coverage."""
+    from cognitive_evidence_bridge import typed_review
+    from knowledge_recognition import recognize
+    from research_brain import ResearchBrain
+    cog = result.get("cognition") or {}
+    typed = typed_review(result)
+    if (cog.get("action") != "GUIDE_SCRIPT" or result.get("data_status") not in {"PARTIAL", "VERIFIED"}
+            or cog.get("requested_year") is not None or cog.get("causal_scope_unresolved")
+            or cog.get("time_scope_unresolved") or typed.get("identity_scope_unresolved")
+            or result.get("pending_clarification") or result.get("error") or result.get("days")):
+        return [], {}
+    matrix = typed.get("matrix") or []
+    coverage = cog.get("coverage") or []
+    names = {r.get("subject") for r in coverage if isinstance(r, dict) and isinstance(r.get("subject"), str)}
+    if (not matrix or len(matrix) != len(coverage) or len(matrix) > 16 or len(names) != 1
+            or len({r["entity_id"] for r in matrix}) != 1
+            or any(r["state"] == "DUPLICATE_SCOPE" for r in matrix)):
+        return [], {}
+    rec = recognize(next(iter(names)))
+    if rec.get("ambiguities") or rec.get("unresolved_specific"):
+        return [], {}
+    # Planning-only projection of every facet, including now-covered facets.
+    # Retain the genuine matrix separately; never alter result/evidence.
+    query_matrix = [{**r, "state":"MISSING"} for r in matrix]
+    questions = ResearchBrain().answer_gap_questions(
+        {**typed,"matrix":query_matrix}, {}, rec.get("entities"), guide_full_scope=True)
+    return _canonical(questions), {(r["entity_id"],r["topic_id"]):r["state"] for r in matrix}
+
+
+def _read_scoped_jobs(rows, open_db):
+    """Read one bounded set of owned public jobs, then linked public candidates."""
+    import json
+    conn = None
+    try:
+        if not _active():
+            return [], {}
+        conn = open_db()
+        if conn.backend != "postgres":
+            return [], {}
+        conn.execute("SET LOCAL transaction_read_only = on")
+        conn.execute("SET LOCAL statement_timeout = '1s'")
+        conn.execute("SET LOCAL lock_timeout = '500ms'")
+        keys = {r["job_question"]:r for r in rows}
+        jobs = conn.execute(
+            "SELECT id,question,place,domain,status,last_error FROM knowledge_update_jobs "
+            "WHERE question IN ("+",".join("?" for _ in keys)+") AND status IN ("
+            +",".join("?" for _ in LIFECYCLE_STATES)+") ORDER BY id LIMIT 17",
+            (*keys,*LIFECYCLE_STATES)).fetchall()
+        if len(jobs)>16:
+            return [], {}
+        seen, checked, candidate_ids = set(), [], set()
+        for job in jobs:
+            row = keys[job["question"]]
+            if (job["question"] in seen or job["place"] != row["entity"] or job["domain"] != row["domain"]
+                    or type(job["id"]) is not int or job["id"] <= 0):
+                return [], {}
+            seen.add(job["question"])
+            marker = CANDIDATE_LINK.fullmatch(job["last_error"]) if isinstance(job["last_error"],str) else None
+            linked = int(marker[1]) if marker and job["status"] != STATUS else None
+            if linked:
+                candidate_ids.add(linked)
+            checked.append(({**row, "job_id":job["id"], "status":job["status"]},linked))
+        candidates = {}
+        if candidate_ids and _active():
+            records = conn.execute(
+                "SELECT id,job_id,status,payload_json FROM knowledge_candidates WHERE id IN ("
+                +",".join("?" for _ in candidate_ids)+") AND job_id IS NULL AND "
+                "CASE WHEN payload_json IS JSON OBJECT THEN payload_json::jsonb->>'origin' "
+                "IN ('national_practice','van_manual_review') ELSE false END",
+                tuple(sorted(candidate_ids))).fetchall()
+            for row in records:
+                try:
+                    payload = json.loads(row["payload_json"])
+                except (ValueError, TypeError):
+                    continue
+                if isinstance(payload,dict):
+                    candidates[row["id"]] = {"id":row["id"],"job_id":row["job_id"],
+                                              "status":row["status"],"payload":payload}
+        return checked,candidates
+    finally:
+        if conn is not None:
+            try:
+                conn.rollback()
+            finally:
+                conn.close()
+
+
+def _candidate_matches(scope, linked, candidate):
+    payload = candidate.get("payload") or {}
+    return (type(linked) is int and candidate.get("id")==linked and candidate.get("job_id") is None
+            and payload.get("origin") in {"national_practice","van_manual_review"}
+            and all(payload.get(k)==scope[k] for k in ("entity_id","topic_id","domain")))
+
+
+def _retest_valid(retest, claim, commit, instant):
+    from datetime import datetime
+    from knowledge_claims import claim_source_urls
+    if (not isinstance(retest,dict) or not re.fullmatch(r"[0-9a-f]{40}",str(commit))
+            or retest.get("mode")!="ONLINE" or retest.get("state")!="ONLINE_VERIFIED"
+            or retest.get("sha")!=commit or type(retest.get("revision")) is not int
+            or retest["revision"]!=claim["revision"]
+            or retest.get("claim_id",claim["knowledge_id"])!=claim["knowledge_id"]):
+        return False
+    try:
+        stamp=datetime.fromisoformat(retest["tested_at"].replace("Z","+00:00"))
+        valid_time=stamp.tzinfo is not None and stamp<=instant
+    except (KeyError,TypeError,ValueError,AttributeError):
+        return False
+    urls = retest.get("source_urls")
+    allowed = set(claim_source_urls(claim,now=instant))
+    return (valid_time and isinstance(urls,list) and bool(urls)
+            and all(isinstance(url,str) and url in allowed for url in urls))
+
+
+def _guide_consumes(result, claim, matrix_state, instant):
+    from knowledge_claims import claim_source_urls
+    if (matrix_state!="TRACEABLE" or not isinstance(claim.get("value"),str) or not claim["value"].strip()
+            or not isinstance(result.get("answer"),str) or claim["value"] not in result["answer"]):
+        return False
+    cid = claim["knowledge_id"]
+    allowed = set(claim_source_urls(claim,now=instant))
+    for row in result.get("knowledge_evidence") or []:
+        if (not isinstance(row,dict) or row.get("source")!="HDVIA Verified Knowledge Warehouse"
+                or row.get("status")!="VERIFIED" or row.get("background_only") or row.get("regional_context_only")
+                or row.get("entity_id")!=claim["entity_id"] or row.get("claim_key")!=claim["topic_id"]):
+            continue
+        urls, ids, revisions = row.get("source_urls"), row.get("claim_ids"), row.get("claim_revisions")
+        if (not isinstance(urls,list) or not urls or not all(isinstance(u,str) and u in allowed for u in urls)
+                or not isinstance(ids,list) or cid not in ids or not isinstance(revisions,list)):
+            continue
+        refs=[ref for ref in revisions if isinstance(ref,dict) and ref.get("knowledge_id")==cid]
+        if len(refs)==1 and type(refs[0].get("revision")) is int and refs[0]=={"knowledge_id":cid,"revision":claim["revision"]}:
+            return True
+    return False
+
+
+def observe_learning(result, *, open_db, current_claim, commit, instant=None):
+    """Bounded live receipt from the rendered draft + independent online retest.
+
+    No writes here, including for already closed states. Revalidate against
+    current ledger every time examined. An individual receipt never means the
+    entire guide or nationwide dataset is complete.
+    """
+    from collections import Counter
+    from datetime import datetime, timezone
+    from knowledge_claims import claim_source_urls, has_public_evidence
+    report={"counts":{},"receipts":[]}
+    if not _active():
+        return report
+    try:
+        rows,matrix=_guide_scopes(result)
+        if not rows:
+            return report
+        linked,candidates=_read_scoped_jobs(rows,open_db)
+        if not linked or not _active():
+            return report
+        instant=instant or datetime.now(timezone.utc)
+        counts=Counter()
+        # Try new staged work before rechecking previously closed observations.
+        def priority(item):
+            scope,cid=item
+            retest=(candidates.get(cid,{}).get("payload") or {}).get("retest")
+            current=(isinstance(retest,dict) and retest.get("state")=="ONLINE_VERIFIED"
+                     and retest.get("mode")=="ONLINE" and retest.get("sha")==commit)
+            return (not current,scope["status"]=="GAP_ONLINE_VERIFIED",scope["job_id"])
+        linked.sort(key=priority)
+        checks=0
+        for scope,cid in linked:
+            if not _active():
+                return {"counts":{},"receipts":[]}
+            state="GAP_REVIEW_HOLD"
+            candidate=candidates.get(cid,{})
+            payload=candidate.get("payload") or {}
+            if scope["status"]==STATUS:
+                state=STATUS
+            elif _candidate_matches(scope,cid,candidate):
+                if candidate["status"]=="CANDIDATE":
+                    state="GAP_CANDIDATE_STAGED"
+                elif candidate["status"]=="APPROVED":
+                    state="GAP_RETEST_PENDING"
+                    if checks<MAX_CLAIM_CHECKS and isinstance(payload.get("claim_id"),str) and re.fullmatch(r"[A-Za-z0-9_:./-]{1,160}",payload["claim_id"]):
+                        checks+=1
+                        claim=current_claim(payload["claim_id"])
+                        if not isinstance(claim,dict) or not _active():
+                            state="GAP_REVIEW_HOLD"
+                        else:
+                            origins=claim.get("origin_candidate_ids")
+                            urls=claim_source_urls(claim,now=instant)
+                            if (claim.get("knowledge_id")!=payload["claim_id"] or type(claim.get("revision")) is not int
+                                    or claim["revision"]<1 or not isinstance(origins,list)
+                                    or not all(type(x) is int and x>0 for x in origins)
+                                    or cid not in origins or len(origins)!=len(set(origins))
+                                    or any(claim.get(k)!=scope[k] for k in ("entity_id","topic_id","domain"))
+                                    or claim.get("related_entity_id") or claim.get("publication_authorized") is not True
+                                    or claim.get("publication_status")!="APPROVED_FOR_PUBLICATION"
+                                    or claim.get("rights_status")!="ORIGINAL_FACT_SUMMARY_WITH_ATTRIBUTION"
+                                    or not has_public_evidence(claim,now=instant) or payload.get("source_url") not in urls):
+                                state="GAP_REVIEW_HOLD"
+                            elif _retest_valid(payload.get("retest"),claim,commit,instant):
+                                state="GAP_RECHECK_FAILED"
+                                if _guide_consumes(result,claim,matrix.get((scope["entity_id"],scope["topic_id"])),instant):
+                                    state="GAP_ONLINE_VERIFIED"
+                                    report["receipts"].append({"job_id":scope["job_id"],"candidate_id":cid,
+                                        "claim_id":claim["knowledge_id"],"revision":claim["revision"],"sha":commit,
+                                        "entity_id":scope["entity_id"],"topic_id":scope["topic_id"]})
+            counts[state]+=1
+        if not _active():
+            return {"counts":{},"receipts":[]}
+        report["counts"]=dict(counts)
+        return report
+    except Exception:
+        # An observation failure is never a verified receipt or a reply failure.
+        return {"counts":{},"receipts":[]}
