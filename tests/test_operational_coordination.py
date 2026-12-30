@@ -1,7 +1,7 @@
 """Planning priority and runtime pressure telemetry: no new permissions."""
 import unittest
 from unittest.mock import MagicMock, patch
-from learning_priority_engine import LearningPriorityEngine
+from learning_priority_engine import LearningPriorityEngine, balance_ranked
 from research_task_admission import shared_dispatch_pressure
 from knowledge_ledger import LedgerUnavailable
 
@@ -30,6 +30,13 @@ class OperationalPriorityTests(unittest.TestCase):
         self.assertEqual(e.balance_ranked([]), [])
         mixed = [{"domain": "WEATHER", "score": 1}, *rows]
         self.assertEqual(e.balance_ranked(mixed), mixed)
+
+    def test_score_only_ranker_contract_still_works(self):
+        class Rank:
+            def rank(self, tasks):
+                return list(tasks)
+        rows = [{"domain": "HISTORY"}, {"domain": "WEATHER"}]
+        self.assertEqual(balance_ranked(Rank().rank(rows)), [rows[1], rows[0]])
 
     def test_typed_domain_not_untrusted_priority_claim(self):
         e = LearningPriorityEngine()

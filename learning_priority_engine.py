@@ -43,8 +43,7 @@ class LearningPriorityEngine:
             item = dict(task); item.update(self.score(item)); out.append(item)
         return sorted(out, key=lambda x: float(x["score"]), reverse=True)
 
-    # Planning importance only: this typed domain does not authorize a
-    # source read, publish a claim, or establish an actual journey hazard.
+
     OPERATIONAL_DOMAINS = frozenset({"SAFETY", "RISK", "WEATHER", "TRAFFIC",
                                      "ROUTE", "CURRENT", "CURRENT_STATUS", "OPENING_HOURS"})
     OPERATIONAL_QUOTA = 3
@@ -52,25 +51,31 @@ class LearningPriorityEngine:
 
     @classmethod
     def balance_ranked(cls, ranked):
-        """Interleave a bounded, already ranked batch; preserve lane order.
-
-        Three operational candidates then one other candidate while both
-        lanes have work. Unused slots are available to the remaining lane.
-        This is planning, not a distributed quota or an execution approval.
-        """
-        operational, background = deque(), deque()
-        for task in ranked:
-            domain = str(task.get("domain") or "").strip().upper()
-            (operational if domain in cls.OPERATIONAL_DOMAINS else background).append(task)
-        result = []
-        while operational and background:
-            for _ in range(cls.OPERATIONAL_QUOTA):
-                if operational:
-                    result.append(operational.popleft())
-            result.append(background.popleft())
-        result.extend(operational)
-        result.extend(background)
-        return result
+        return balance_ranked(ranked)
 
     def rank_balanced(self, tasks):
-        return self.balance_ranked(self.rank(tasks))
+        return balance_ranked(self.rank(tasks))
+
+
+# Separately importable planning policy keeps the ranker interface usable
+# with existing score-only implementations. It never grants permissions.
+OPERATIONAL_DOMAINS = LearningPriorityEngine.OPERATIONAL_DOMAINS
+OPERATIONAL_QUOTA = LearningPriorityEngine.OPERATIONAL_QUOTA
+BALANCED_POLICY = LearningPriorityEngine.BALANCED_POLICY
+
+
+def balance_ranked(ranked):
+    """Interleave a bounded, ranked batch; preserve order within each lane."""
+    operational, background = deque(), deque()
+    for task in ranked:
+        domain = str(task.get("domain") or "").strip().upper()
+        (operational if domain in OPERATIONAL_DOMAINS else background).append(task)
+    result = []
+    while operational and background:
+        for _ in range(OPERATIONAL_QUOTA):
+            if operational:
+                result.append(operational.popleft())
+        result.append(background.popleft())
+    result.extend(operational)
+    result.extend(background)
+    return result
