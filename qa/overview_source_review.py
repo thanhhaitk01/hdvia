@@ -41,6 +41,8 @@ def _unique(pairs):
 
 def _held(row, *, optional=False):
     _require(isinstance(row, dict))
+    _require(type(row.get("score_credit", 0)) is int and row.get("score_credit", 0) == 0)
+    _require(type(row.get("requires_reopen", False)) is bool)
     for field, expected in _HOLD.items():
         if optional and field not in row:
             continue
@@ -86,8 +88,7 @@ def _pointer(pack, section, index, position, ref, draft):
     _require(all(isinstance(ref.get(k), str) and ref[k].strip()
                  for k in ("source", "locator", "summary", "accessed_at")))
     relation = ref.get("relation", "UNSPECIFIED")
-    _require(relation in ("UNSPECIFIED", "REVIEW_LEAD_ONLY", "CONTRARY")
-             and type(ref.get("score_credit", 0)) is int and ref.get("score_credit", 0) == 0)
+    _require(relation in ("UNSPECIFIED", "REVIEW_LEAD_ONLY", "CONTRARY"))
     day = date.fromisoformat(ref["accessed_at"])
     _require(day.isoformat() == ref["accessed_at"] and day <= date.today())
     # Registry locators intentionally strip query strings. Use the document
@@ -162,7 +163,6 @@ def _separate_review(file_id, index, row, ledger, slots):
     key = _key(row)
     _require(isinstance(row.get("scope"), str) and row["scope"].strip()
              and not any(row.get(k) for k in ("related_entity_id", "national_scope_id", "claim_slot"))
-             and type(row.get("score_credit", 0)) is int and not row.get("score_credit")
              and row.get("required_claim_scopes", [dict(entity_id=key[0], topic_id=key[1])])
              == [dict(entity_id=key[0], topic_id=key[1])])
     _require(("action" in row) != ("review_route" in row))
@@ -241,8 +241,7 @@ def _draft_alerts(row):
     _require(route in ("UNSPECIFIED", "CHECK_NEW_FACT", "CHECK_EXISTING_SCOPE",
                        "SAME_QUESTION_HOLD", "RECHECK_CONFLICT")
              and isinstance(notes, list) and all(isinstance(n, str) and n.strip() for n in notes)
-             and isinstance(comparisons, list) and type(row.get("score_credit", 0)) is int
-             and row.get("score_credit", 0) == 0)
+             and isinstance(comparisons, list))
     for comparison in comparisons:
         _held(comparison, optional=True)
     alerts = dict(route=route, note_indices=list(range(len(notes))),
@@ -289,8 +288,7 @@ def _supplement_flags(inputs, entries):
             key = _key(row)
             entry = entries.get(key)
             _require(entry and entry["draft_sha256"] == row.get("draft_sha256")
-                     and isinstance(row.get("note"), str) and row["note"].strip()
-                     and type(row.get("score_credit", 0)) is int and row.get("score_credit", 0) == 0)
+                     and isinstance(row.get("note"), str) and row["note"].strip())
             origin = entry["pointers"][0]
             parent = pack.get("base_pack")
             _require(isinstance(parent, dict) and parent.get("sha256") == origin["pack_sha256"])
@@ -308,21 +306,24 @@ def _source_alerts(pointers, links, inputs, flags):
     reuse. Different document keys do not establish source independence.
     """
     documents = {}
-    limited = []
+    limited, reopen = [], []
     contrary = {i for link in links for i in link["contrary_at"]}
     for offset, pointer in enumerate(pointers):
         documents.setdefault(pointer["document_sha256"], []).append(offset)
-        if pointer["section"] == "source_supplement":
-            ref = inputs[pointer["pack_sha256"]]["source_supplement"][pointer["index"]]
-            if ref.get("limits"):
-                limited.append(offset)
+        row = inputs[pointer["pack_sha256"]][pointer["section"]][pointer["index"]]
+        ref = row if pointer["source_index"] is None else row["provenance"][pointer["source_index"]]
+        if pointer["excerpt_only"] or ref.get("requires_reopen"):
+            reopen.append(offset)
+        if pointer["section"] == "source_supplement" and ref.get("limits"):
+            limited.append(offset)
         if pointer["contrary"]:
             contrary.add(offset)
     return dict(contrary_at=sorted(contrary), review_flags=flags, supplement_limits_at=limited,
+                reopen_at=reopen,
                 same_document_at=[group for group in documents.values() if len(group) > 1])
 
 
-def _fact_links(row, start, pointers):
+def _fact_links(row, start, pointers, draft):
     """Bind one-based references to this recheck only, keeping context separate.
 
     The first source pointer identifies the pack and row. The index identifies
@@ -344,8 +345,10 @@ def _fact_links(row, start, pointers):
     links = []
     for index, fact in enumerate(facts):
         _held(fact, optional=True)
-        _require(isinstance(fact.get("fact"), str) and fact["fact"].strip()
-                 and type(fact.get("score_credit", 0)) is int and fact.get("score_credit", 0) == 0)
+        # Older rechecks can omit the subject label or domain. Bind supplied
+        # identifiers to the pinned original, not to a partial recheck row.
+        _same_scope(fact, draft, recheck=True)
+        _require(isinstance(fact.get("fact"), str) and fact["fact"].strip())
         support = positions(fact.get("source_numbers"))
         context = positions(fact.get("other_context", []))
         contrary = positions(fact.get("contrary_numbers", []))
@@ -372,6 +375,8 @@ def _recheck_signals(pointers, packs):
     earlier caution or implicitly approve a document. Count a repeated URL
     once even when several locators refer to it.
     """
+    original = pointers[0]
+    draft = packs[original["pack_sha256"]]["proposals"][original["index"]]
     known = {p["document_sha256"] for p in pointers if p["section"] != "existing_source_recheck"}
     seen, documents, reopen = set(), set(), set()
     notes, attention, links = [], [], []
@@ -386,7 +391,7 @@ def _recheck_signals(pointers, packs):
             reopen.add(p["document_sha256"])
         if key not in seen:
             seen.add(key)
-            links.extend(_fact_links(row, offset, pointers))
+            links.extend(_fact_links(row, offset, pointers, draft))
             if row.get("notes") or row.get("review_notes"):
                 notes.append(offset)
             if row.get("attention"):
@@ -476,7 +481,9 @@ def review_index(rows, sha, packs):
                              facts_to_reopen=sum(f["requires_reopen"] for r in items
                                                  for f in r["recheck"]["fact_links"]),
                              drafts_rechecked=sum(bool(r["recheck"]["records"]) for r in items),
-                             drafts_to_reopen=sum(bool(r["recheck"]["documents_to_reopen"]) for r in items),
+                             drafts_to_reopen=sum(bool(r["source_alerts"]["reopen_at"])
+                                                  or any(f["requires_reopen"] for f in r["recheck"]["fact_links"])
+                                                  for r in items),
                              drafts_with_recheck_notes=sum(bool(r["recheck"]["notes_at"]) for r in items),
                              scopes_without_draft=len(slots) - len(items),
                              by_action=dict(Counter(r["scope_action"] for r in items)),

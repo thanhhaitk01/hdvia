@@ -240,3 +240,57 @@ class RecheckSignals(TestCase):
             audit = dict(insufficient_sources=[],pairs=[dict(pair=pair,flag=True)])
             with self.subTest(pair=pair),self.assertRaises(ValueError):
                 self.draft_index(provenance=refs,source_overlap_audit=audit)
+
+    def test_fact_scope_must_match_the_pinned_draft_even_without_parent_labels(self):
+        ref = dict(_source("?item=2"), source_number=1)
+        fact = dict(fact="PRIVATE", source_numbers=[1], domain="HISTORY", entity="Huế")
+        check = dict(provenance=[ref], fact_checks=[fact])
+        self.assertEqual(self.index(check)["summary"]["fact_links"], 1)
+        for change in (dict(entity_id="dst:other"), dict(entity="Hue"), dict(domain="FOOD"),
+                       dict(topic_id="topic:26"), dict(required_claim_scopes=[]),
+                       dict(related_entity_id="dst:other"), dict(national_scope_id="nation"),
+                       dict(claim_slot="other"), dict(draft_sha256="0"*64)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.index(dict(check, fact_checks=[dict(fact, **change)]))
+
+    def test_recheck_cannot_claim_credit_for_a_held_record(self):
+        for score in (True, False, 0.0, 1, -1, "0"):
+            with self.subTest(score=score), self.assertRaises(ValueError):
+                self.index(dict(provenance=[_source("?item=2")], score_credit=score))
+
+    def test_fact_only_reopening_counts_the_draft_once_and_no_documents(self):
+        ref = dict(_source("?item=2"), source_number=1)
+        fact = dict(fact="PRIVATE", source_numbers=[1], requires_reopen=True)
+        result = self.index(dict(provenance=[ref], fact_checks=[fact, dict(fact, fact="SECOND")]))
+        self.assertEqual(result["summary"]["facts_to_reopen"], 2)
+        self.assertEqual(result["summary"]["drafts_to_reopen"], 1)
+        item, = result["items"]
+        self.assertEqual(item["recheck"]["documents_to_reopen"], 0)
+        self.assertEqual(item["source_alerts"]["reopen_at"], [])
+        self.assertNotIn("PRIVATE", str(result))
+
+    def test_original_and_supplement_reopening_survive_later_reads(self):
+        draft = self.draft_index(provenance=[
+            dict(_source("?item=1"), requires_reopen=True),
+            dict(_source("?item=2"), read_scope="INDEX_SNIPPET_ONLY")])
+        self.assertEqual(draft["summary"]["drafts_to_reopen"], 1)
+        self.assertEqual(draft["items"][0]["source_alerts"]["reopen_at"], [0, 1])
+        self.assertEqual(draft["summary"]["drafts_rechecked"], 0)
+        ref = dict(**HOLD, **_source("?item=3"), entity_id="dst:hue", topic_id="topic:09",
+                   draft_sha256=self.proposal["draft_sha256"], requires_reopen=True)
+        pack = dict(self.pack, schema="HDVIA-95-supplement-handoff-v1", base_pack=self.binding,
+                    source_supplement=[ref, dict(ref, requires_reopen=False)])
+        result = review_index(self.rows, SHA, [self.raw, _bytes(pack)])
+        item, = result["items"]
+        self.assertEqual(item["source_alerts"]["reopen_at"], [1])
+        self.assertEqual(result["summary"]["drafts_to_reopen"], 1)
+        self.assertEqual(item["recheck"]["documents_to_reopen"], 0)
+
+    def test_invalid_reopen_signals_are_rejected(self):
+        ref = dict(_source("?item=3"), source_number=1)
+        for bad in (1, "false", None, []):
+            with self.subTest(where="fact", bad=bad), self.assertRaises(ValueError):
+                self.index(dict(provenance=[ref], fact_checks=[
+                    dict(fact="PRIVATE", source_numbers=[1], requires_reopen=bad)]))
+            with self.subTest(where="source", bad=bad), self.assertRaises(ValueError):
+                self.index(dict(provenance=[dict(ref, requires_reopen=bad)]))
