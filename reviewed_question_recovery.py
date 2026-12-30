@@ -13,6 +13,10 @@ import unicodedata
 from knowledge_claims import has_public_evidence, validate_ledger_record
 from knowledge_recognition import normalize
 from learning_recheck import reviewed_answer, traceable
+from answer_requirements import requested_details, unsupported_details
+from reviewed_question_support import (additional_domain, consistent_citations, contextual_subject,
+                                       retryable_details,
+                                       scoped_record)
 
 ENVELOPES=frozenset(("mot vi khach dat cau hoi", "khach dang tham quan thac mac",
                      "anh chi trong doan muon biet", "xin giai thich va cho biet nguon tham khao"))
@@ -20,7 +24,7 @@ STABLE_DOMAINS=frozenset(("DESTINATION","HERITAGE","HERITAGE_INSCRIPTION","HISTO
                           "ARCHITECTURE","CULTURE","RELIGION","GEOGRAPHY","PEOPLE","FOOD"))
 # Explicit allowlist, never operational/calendar/incident/route/booking.
 STABLE_INTENTS=frozenset(("HISTORY","CULTURE","HERITAGE","PEOPLE","RELIGION",
-                          "ARCHITECTURE","TOURISM","DESTINATION","GEOGRAPHY","GENERAL_QA","FOOD"))
+                          "ARCHITECTURE","TOURISM","DESTINATION","GEOGRAPHY","GENERAL_QA","FOOD","NATURE"))
 # No broad introduction automatically rendered from a single reviewed field.
 DIRECT_DOMAINS=STABLE_DOMAINS-{"FOOD","PEOPLE"}
 
@@ -84,16 +88,22 @@ def _same_subject(recognition, row):
     return (recognition.get("purpose") == "LOOKUP" and not recognition.get("ambiguities")
             and not recognition.get("unresolved_geographic_mentions")
             and not recognition.get("unresolved_specific") and len(entities) == 1
+            and entities[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"
             and entities[0].get("entity_id") == row.get("entity_id")
             and entities[0].get("name") == row.get("entity"))
+
+
+def _supported_subject(question, row, recognize):
+    recognition = recognize(question)
+    return _same_subject(recognition, row) or contextual_subject(recognition, row, recognize)
 
 
 def _retry_plain(query, base, row, answer, recognize, confirm):
     # One ordinary, research-disabled replay. Fail closed on homographs,
     # conflicting place recognition, incomplete evidence or another revision.
-    if (base.get("answer_scope_gaps")
-            or base.get("scope_incomplete") or not _same_subject(recognize(query), row)
-            or not _same_subject(recognize(row["question"]), row)):
+    if (not consistent_citations(row) or not retryable_details(query, base)
+            or not _supported_subject(query, row, recognize)
+            or not _supported_subject(row["question"], row, recognize)):
         return None
     result = answer(row["question"])
     if eligible_base(result):
@@ -102,7 +112,9 @@ def _retry_plain(query, base, row, answer, recognize, confirm):
             or result.get("scope_incomplete") or result.get("answer_scope_gaps")
             or result.get("operational_evidence") or result.get("route_alternatives")
             or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")
-            or not traceable(result, row)):
+            or not traceable(result, row)
+            or (base.get("answer_scope_gaps")
+                and unsupported_details(requested_details(query), result["knowledge_evidence"]))):
         return None
     return {**result, "query": query, "adaptive_route": {
         "strategy": "REVIEWED_UNACCENTED_RETRY", "previous_status": "UNKNOWN",
@@ -116,38 +128,57 @@ def eligible_base(base):
             and not (base.get("cognition") or {}).get("synthesis",{}).get("conflicts"))
 
 
+_POLITE = re.compile(
+    r"(?:(?:bạn )?(?:cho (?:tôi|mình|em|anh|chị) hỏi|xin hỏi)|"
+    r"(?:ban )?(?:cho (?:toi|minh|em|anh|chi) hoi|xin hoi))(?: *[:,] *| +)(.+)", re.I)
+
+
+def _polite_body(query):
+    if not reviewed_question_key(query) or len(query) > 260:
+        return None
+    match = _POLITE.fullmatch(unicodedata.normalize("NFC", query.strip()))
+    if match and len(match[1].split()) >= 4:
+        return match[1].strip()
+    return None
+
+
 def recover(query,base,rows,answer,*,recognize,active,confirm):
-    if not eligible_base(base):
+    if not eligible_base(base) or (not active and base.get("intent") == "NATURE"):
         return None
-    body=_body(query)
-    plain = (active and body is None and isinstance(query, str) and query.isascii()
-            and len(query) <= 260 and len(query.split()) >= 4
-            and re.fullmatch(r"[a-zA-Z0-9 ,.'-]+[?]?", query.strip()) is not None)
-    row=_match(body or query,rows,plain=plain)
-    if row is None:
+    polite = _polite_body(query) if active else None
+    body = polite or _body(query)
+    lookup = body or query
+    plain = (active and isinstance(lookup, str) and len(lookup) <= 260
+             and len(lookup.split()) >= 4
+             and re.fullmatch(r"""[a-zA-Z0-9 ,.'/()“”"–-]+[?]?""", lookup.strip()) is not None)
+    row = _match(lookup, rows, plain=plain)
+    if row is None or (polite and (not scoped_record(row) or base.get("answer_scope_gaps")
+                                   or base.get("scope_incomplete"))):
         return None
-    if plain and not row["question"].isascii():
-        return _retry_plain(query, base, row, answer, recognize, confirm)
+    if plain and reviewed_question_key(lookup) != reviewed_question_key(row["question"]):
+        retried = _retry_plain(lookup, base, row, answer, recognize, confirm)
+        return {**retried, "query": query} if retried else None
     if body is not None:
         result=answer(body)
         # Never pass a merely definitive but different answer through.
-        if isinstance(result,dict) and result.get("ok") is True and traceable(result,row):
+        if (isinstance(result,dict) and result.get("ok") is True and traceable(result,row)
+                and not result.get("scope_incomplete") and not result.get("answer_scope_gaps")
+                and not result.get("operational_evidence") and not result.get("route_alternatives")
+                and not (result.get("cognition") or {}).get("synthesis",{}).get("conflicts")):
             return {**result,"adaptive_route":{"strategy":"REVIEWED_EXACT_QUESTION_RETRY",
                                                "previous_status":"UNKNOWN","jobs":1,
                                                "additional_plans":1,"new_identity_created":False}}
-    return _curated_exact(body or query, base, row, recognize, confirm) if active else None
+        if (not eligible_base(result) or result.get("scope_incomplete")
+                or result.get("answer_scope_gaps")):
+            return None
+    return _curated_exact(lookup, base, row, recognize, confirm) if active else None
 
 
 def _curated_exact(question, base, row, recognize, confirm):
-    if (row["domain"] not in DIRECT_DOMAINS or row.get("topic_id")=="overview"
-            or row.get("curator_approved_for_publication") is not True
-            or row.get("identity_resolution_status")!="SAME_ENTITY_CONFIRMED"
-            or row.get("rights_status")!="ORIGINAL_FACT_SUMMARY_WITH_ATTRIBUTION"
-            or not row.get("origin_candidate_ids") or not isinstance(row.get("scope"),str)
-            or not row["scope"].strip() or base.get("scope_incomplete")
-            or base.get("answer_scope_gaps")):
-        return None
-    if not _same_subject(recognize(question), row):
+    if (not scoped_record(row) or base.get("scope_incomplete") or base.get("answer_scope_gaps")
+            or (row["domain"] not in DIRECT_DOMAINS
+                and (not additional_domain(row) or not _same_subject(recognize(row["value"]), row)))
+            or not _supported_subject(question, row, recognize)):
         return None
     result=reviewed_answer(row)
     if not result or not traceable(result,row):

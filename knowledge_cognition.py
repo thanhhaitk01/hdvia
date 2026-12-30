@@ -2331,7 +2331,12 @@ def synthesize(plan):
     if plan["action"]=="RELATION": return _synthesize_pair(plan)
     if plan["action"]=="EXPLAIN": return _synthesize_explanation(plan)
     _,claim_index=_typed_index()
-    return _synthesize_facets(plan, claim_index, allow_catalog=not shared_knowledge_authority())
+    shared = shared_knowledge_authority()
+    result = _synthesize_facets(plan, claim_index, allow_catalog=not shared)
+    if shared and plan.get("rich_overview"):
+        from reviewed_overview import enrich_overview
+        return enrich_overview(plan, result, claim_index, _synthesize_facets, BY_ID)
+    return result
 
 
 def synthesize_scoped_qa(plan, *, limit=2000, expected_version=None):

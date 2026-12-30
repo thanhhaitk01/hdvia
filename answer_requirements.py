@@ -60,6 +60,27 @@ def requested_details(question):
     return selected
 
 
+def _site_with_province(row, title):
+    """Allow a formal landscape title only with the registry's exact province."""
+    from knowledge_recognition import recognize
+    from cognitive_evidence_bridge import exact_claim_revisions
+    if (not title.startswith("Danh lam thắng cảnh ") or not exact_claim_revisions(row)
+            or row.get("status") != "VERIFIED"):
+        return False
+    rec = recognize(row["subject"])
+    if (rec.get("ambiguities") or rec.get("unresolved_specific") or rec.get("unresolved_geographic_mentions")
+            or len(rec.get("entities", ())) != 1):
+        return False
+    site = rec["entities"][0]
+    province = site.get("province")
+    if (not site.get("is_geographic") or site.get("entity_id") != row.get("entity_id")
+            or site.get("name") != row["subject"] or not province
+            or site.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"):
+        return False
+    short = re.sub(r"^(?:Tỉnh|Thành phố) ", "", province)
+    return title == f"Danh lam thắng cảnh {site['name']} ở {short}"
+
+
 def _domestic_decision_year(row, request):
     """Extract a year from a selected, subject-bound domestic decision.
 
@@ -102,7 +123,8 @@ def _domestic_decision_year(row, request):
         r'Ngày ([0-9]{2})/([0-9]{2})/([1-9][0-9]{3}), Thủ tướng Chính phủ xếp hạng '
         r'([^.,;!?\n]+) là di tích quốc gia đặc biệt theo Quyết định [1-9][0-9]{0,5}/QĐ-TTg\.'
         r'(?: \((?:mốc|phạm vi|hiệu lực từ|đơn vị): [^()\n.!?]+\)\.)?', fact)
-    if not match or match[4].replace('–', '-').casefold() != site.casefold():
+    if not match or (match[4].replace('–', '-').casefold() != site.casefold()
+                     and not _site_with_province(row, match[4])):
         return False
     try:
         issued = date(int(match[3]), int(match[2]), int(match[1]))
@@ -231,8 +253,69 @@ def _supported(row, field, request):
     return next(iter(valid_years)) if len(valid_years) == 1 else False
 
 
-def unsupported_details(requirements, evidence):
+def _reviewed_life_span(row, request):
+    """Check paired life dates on one selected person. Never infer a missing day."""
+    from cognitive_evidence_bridge import exact_claim_revisions
+    from knowledge_claims import public_source_url
+
+    subject, fact, urls = row.get('subject'), row.get('fact'), row.get('source_urls')
+    if (row.get('claim_key') != 'topic:15' or row.get('status') != 'VERIFIED'
+            or row.get('publication_authorized', True) is not True
+            or row.get('publication_status', 'APPROVED_FOR_PUBLICATION') != 'APPROVED_FOR_PUBLICATION'
+            or row.get('event_year') is not None or len(exact_claim_revisions(row) or {}) != 1
+            or not isinstance(urls, list) or not urls or not all(map(public_source_url, urls))
+            or not isinstance(subject, str) or not isinstance(fact, str) or len(fact) > 600):
+        return False
+    subject = unicode_normalize('NFC', subject)
+    name = normalize(subject, fold=True)
+    if (not re.fullmatch(r'[a-z]+(?: [a-z]+){1,5}', name)
+            or row.get('entity_id') != 'person:' + name.replace(' ', '-')
+            or request not in (name + ' sinh va mat khi nao', name + ' sinh va mat nam nao')):
+        return False
+
+    # The whole assertion must belong to the same person. The optional
+    # burial note and renderer's scope are not sources of a life date.
+    calendar = r'[0-9]{1,2}/[0-9]{1,2}/[1-9][0-9]{3}'
+    match = re.fullmatch(
+        r'(?:Theo tin báo tang của địa phương, )?(?:Vua |Hoàng đế |Mẹ Việt Nam anh hùng )?'
+        + re.escape(subject) + r'(?:, người sáng lập triều [A-ZĐÀ-Ỹ][^\W\d_]{1,20},)?'
+        rf' sinh (?:ngày (?P<born>{calendar})|năm (?P<year>[1-9][0-9]{{3}}))'
+        rf'(?: và|,) mất ngày (?P<died>{calendar})\.'
+        r'(?: (?:Ông|Bà|Mẹ) được an táng tại [^\W\d_][^\d.,!?;()\n]{1,140}\.)?'
+        r'(?: \(phạm vi: (?:Ngày dương lịch(?: và nơi an táng)?|'
+        r'Tên nghĩa trang theo thời điểm an táng năm (?P<burial>[1-9][0-9]{3}))\)\.)?',
+        unicode_normalize('NFC', fact))
+    if not match:
+        return False
+
+    def parse_date(value):
+        day, month, year = map(int, value.split('/'))
+        return date(year, month, day)
+
+    try:
+        died = parse_date(match['died'])
+        ordered = (parse_date(match['born']) < died if match['born']
+                   else int(match['year']) < died.year)
+    except ValueError:
+        return False
+    return ordered and died <= date.today() and match['burial'] in (None, str(died.year))
+
+
+def unsupported_details(requirements, evidence, *, question=None):
     rows = [row for row in evidence or [] if isinstance(row, dict) and row.get('status') == 'VERIFIED']
+    if (set(requirements) == {'birth_date', 'death_date'}
+            and requirements['birth_date'] == requirements['death_date']):
+        request = requirements['birth_date']
+        matching = [row for row in rows if row.get('claim_key') == 'topic:15'
+                    and request.startswith(normalize(row.get('subject'), fold=True) + ' sinh ')]
+        if any(re.search(r'\b(?:sinh|mất) ngày\b', unicode_normalize('NFC', row['fact']))
+               for row in matching if isinstance(row.get('fact'), str)):
+            # Never combine dates from different people or conflicting assertions.
+            if len(matching) == 1 and _reviewed_life_span(matching[0], request):
+                raw = normalize(question).partition(" sinh ")[0] if question else ""
+                if not raw or raw.isascii() or raw == normalize(matching[0]["subject"]):
+                    return []
+            return [_FIELDS[field][0] for field in requirements]
     missing = []
     for field, request in requirements.items():
         support = [value for row in rows if (value := _supported(row, field, request))]
@@ -245,7 +328,7 @@ def apply_detail_gaps(result, requirements):
     if not requirements or not result.get('ok') or result.get('data_status') in {'ERROR', 'UNAVAILABLE'}:
         return result
     evidence = result.get('knowledge_evidence') or []
-    missing = unsupported_details(requirements, evidence)
+    missing = unsupported_details(requirements, evidence, question=result.get("query"))
     if not missing:
         return result
     resolved = any(row.get('status') == 'VERIFIED' and row.get('source_urls')
