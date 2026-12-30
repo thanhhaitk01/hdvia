@@ -194,7 +194,7 @@ jobs:
           from research_brain import ResearchBrain
           from knowledge_change_detector import KnowledgeChangeDetector
           from hdvia_automation_coordinator import inventory
-          from hdvia_evolution_control import extension_inventory
+          from hdvia_process_registry import PROCESS_IDS
           review_raw=Path("qa-results/catalog-review.json").read_bytes()
           triage_raw=Path("qa-results/catalog-review-triage.json").read_bytes()
           assert len(review_raw)<=524288 and len(triage_raw)<=524288
@@ -255,8 +255,9 @@ jobs:
           assert len({r["research_task_id"] for r in ranked})==len(ranked)
           assert len(ranked)+len(held)==len(rows)
           assert all(r["live_research_authorized"] is False and r["published"] is False for r in ranked+held)
-          capabilities=inventory(Path("."))+extension_inventory()
+          capabilities=inventory(Path("."))
           assert len(capabilities)==28
+          assert tuple(row["id"] for row in capabilities)==PROCESS_IDS
           # Inventory counts do not prove runtime acceptance.
           result={"policy":"EXISTING_ENGINE_COORDINATION_V1","sha":review["sha"],
                   "reviewed":len(rows),"planned":len(ranked),"identity_held":len(held),

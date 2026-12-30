@@ -1076,6 +1076,31 @@ def _village_request_supported(question, scope, entity, row):
     return _village_description_supported(scope, _fact_text(entity["name"]), value)
 
 
+def _coastal_livelihood_scope(question, place, scope, row):
+    """Cross-facet reuse only for the exact reviewed coastal community question.
+
+    A livelihood claim can name a community without belonging to topic:17.
+    Preserve its topic, publication status, source and revision; never relabel it
+    or use it for process, duration, price, recommendations or other localities.
+    """
+    if row.get("topic_id") == "topic:17":
+        return True
+    if (row.get("topic_id") != "topic:31" or scope != "cộng đồng ven biển"
+            or _fact_text(row.get("question")) != _fact_text(question)):
+        return False
+    from learning_recheck import village_context_matches
+    value = row.get("value")
+    if not isinstance(value, str) or "?" in value or "？" in value or len(_evidence_sentences(value)) != 1:
+        return False
+    text = _fact_text(value)
+    if re.search(r"\b(?:không|chẳng|chưa|phủ nhận)\b", text):
+        return False
+    # An explicit positive, local, named community must be present in the fact.
+    return (bool(re.search(r"\b(?:ở|tại) " + re.escape(place) + r"(?:\b|,)", text))
+            and bool(re.search(r"\blàng chài .{1,80} là nơi (?:có thể )?tìm hiểu\b", text))
+            and village_context_matches(row, require_named=True))
+
+
 def select_coastal_community(question, entity, load_rows, *, confirm=None):
     """Select reviewed community evidence for this place and exact question."""
     place = _fact_text(entity["name"])
@@ -1084,7 +1109,8 @@ def select_coastal_community(question, entity, load_rows, *, confirm=None):
     for row in load_rows():
         if (not isinstance(row, dict) or row.get("entity_id") != entity["entity_id"]
                 or _fact_text(row.get("entity")) != _fact_text(entity["name"])
-                or row.get("topic_id") != "topic:17" or row.get("domain") != "PEOPLE"
+                or row.get("domain") != "PEOPLE"
+                or not _coastal_livelihood_scope(question, place, scope, row)
                 or row.get("related_entity_id") is not None
                 or (_fact_text(row.get("question")) != _fact_text(question)
                     and (not scope or _coastal_scope(row.get("question"), place) != scope))

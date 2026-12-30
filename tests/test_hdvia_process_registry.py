@@ -119,3 +119,13 @@ def test_removing_a_single_technology_process_link_fails_validation():
         with patch.object(registry, "TECHNOLOGY_GROUPS", groups):
             with pytest.raises(ValueError, match="Technology process coverage mismatch"):
                 registry.validate_technology_inventory(ROOT)
+
+
+def test_catalog_workflow_uses_the_complete_registry_once():
+    import re
+    raw=(ROOT/".github/workflows/hdvia-tourism-catalog-review.yml").read_text(encoding="utf-8")
+    expression=re.search(r"^\s*capabilities=(.+)$", raw, re.M).group(1)
+    # Evaluate only the fixed known expression, never execute workflow content.
+    assert expression == 'inventory(Path("."))'
+    assert 'tuple(row["id"] for row in capabilities)==PROCESS_IDS' in raw
+    assert [r['id'] for r in coordinator.inventory(ROOT)] == list(registry.PROCESS_IDS)

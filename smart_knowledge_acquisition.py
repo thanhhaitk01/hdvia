@@ -115,6 +115,18 @@ TOPIC_QUERIES = {
 }
 ALL_DOMAINS = tuple(TOPIC_QUERIES.keys())
 
+def ordered_research_domains(domains, depth):
+    """Rank explicit missing facets ahead of fallback breadth, without more calls."""
+    requested=[]
+    for raw in domains or []:
+        key=DOMAIN_ALIASES.get(str(raw).strip().lower(), str(raw).strip().lower())
+        if key in ALL_DOMAINS and key not in requested:
+            requested.append(key)
+    if str(depth).lower() in {"deep", "full", "world"}:
+        return (requested + [d for d in ALL_DOMAINS if d not in requested])[:10]
+    return requested[:10] or ["history", "culture", "food", "tourism"]
+
+
 class SmartKnowledgeAcquirer:
     VERSION = VERSION
     def __init__(self, adapter: Optional[OpenAPIAdapter] = None):
@@ -210,27 +222,17 @@ class SmartKnowledgeAcquirer:
         geo_rows=_provider_rows(geo.get("data"), "results", ("latitude", "longitude"))
         geo_row=_first(geo_rows)
         lat,lon=geo_row.get("latitude"),geo_row.get("longitude")
-        requested=[]
-        for raw in domains or []:
-            key=DOMAIN_ALIASES.get(str(raw).strip().lower(), str(raw).strip().lower())
-            if key in ALL_DOMAINS and key not in requested:
-                requested.append(key)
-        if str(depth).lower() in {"deep","full","world"}:
-            selected=list(ALL_DOMAINS)
-        else:
-            selected=requested[:4] or ["history","culture","food","tourism"]
-        for d in requested:
-            if d not in selected: selected.insert(0,d)
-        selected=selected[:10]
+        selected=ordered_research_domains(domains, depth)
 
         blocks=[]; entities=[]; web_sources=[]
         if include_live:
-            learned_terms = learned_query_terms(name, domain=(selected[0] if selected else "GENERAL_QA"), limit=2)
+            learned_by_domain = {domain: learned_query_terms(name, domain=domain, limit=2)
+                                 for domain in selected}
             with ThreadPoolExecutor(max_workers=min(8, max(1,len(selected)))) as pool:
                 futures={}
                 for domain in selected:
-                    futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"vi",learned_terms)]=("wiki_vi",domain)
-                    futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"en",learned_terms)]=("wiki_en",domain)
+                    futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"vi",learned_by_domain[domain])]=("wiki_vi",domain)
+                    futures[submit_with_budget(pool,self._wikipedia_topic,name,domain,"en",learned_by_domain[domain])]=("wiki_en",domain)
                     futures[submit_with_budget(pool,self._wikidata_topic,name,domain)]=("wikidata",domain)
                     if os.getenv("GOOGLE_CSE_API_KEY") and os.getenv("GOOGLE_CSE_CX"):
                         futures[submit_with_budget(pool,self._web_topic,name,domain)]=("web",domain)

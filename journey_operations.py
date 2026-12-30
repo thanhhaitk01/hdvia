@@ -21,8 +21,10 @@ TOUR_REVIEW = re.compile(
     r"(?:phân tích|đánh giá|kiểm tra)\s+(?:(?:giúp|cho)\s+(?:anh|chị|tôi|em|mình|bạn)\s+)?"
     r"(?:về\s+)?(?:lịch trình|hành trình|tour)\b", re.I)
 _TOUR_LABEL = re.compile(r"^(?:tour|lịch trình|hành trình)\b", re.I)
+_DEPARTURE_ACTION = r"(?:khởi hành|xuất phát|bắt đầu|ngày đi)"
+_DEPARTURE_SEPARATOR = r"(?:\s*[:：]\s*|\s+)"
 _DEPARTURE_TAIL = re.compile(
-    r"\b(?:khởi hành|xuất phát|bắt đầu|ngày đi)\s+(?:(?:từ|vào)\s+)?"
+    r"\b" + _DEPARTURE_ACTION + _DEPARTURE_SEPARATOR + r"(?:(?:từ|vào)\s+)?"
     r"(?:ngày mai|mai|hôm nay|(?:ngày\s+)?(?:\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{4}-\d{2}-\d{2}))"
     r"(?:\s+(?:nhé|nha|giúp tôi|ạ))?[.!?]*\s*$", re.I)
 
@@ -207,20 +209,21 @@ def requested_departure(query, today=None):
     """Explicit scenario only, independent of any date printed in a tour."""
     today = today or datetime.now(timezone(timedelta(hours=7))).date()
     text = " ".join(str(query or "").split())
-    action = r"(?:khởi hành|xuất phát|bắt đầu|ngày đi)"
+    action = _DEPARTURE_ACTION
+    separator = _DEPARTURE_SEPARATOR
     relative = r"(ngày mai|hôm nay|mai)"
-    m = re.search(action + r"\s*(?:từ\s+|vào\s+)?"+relative+r"\b", text, re.I)
+    m = re.search(action + separator + r"(?:từ\s+|vào\s+)?"+relative+r"\b", text, re.I)
     if not m:
         m = re.search(r"\b"+relative+r"\s+"+action+r"\b", text, re.I)
     if m:
         return (today + timedelta(days=int(m[1].casefold() != "hôm nay"))).isoformat()
-    m = re.search(action+r"\s*(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})\b", text, re.I)
+    m = re.search(action+separator+r"(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})\b", text, re.I)
     if m:
         try:
             return date(int(m[3]),int(m[2]),int(m[1])).isoformat()
         except ValueError:
             return None
-    m = re.search(action+r"\s*(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{4}-\d{2}-\d{2})\b", text, re.I)
+    m = re.search(action+separator+r"(?:vào\s+|từ\s+)?(?:ngày\s+)?(\d{4}-\d{2}-\d{2})\b", text, re.I)
     if m:
         try:
             return date.fromisoformat(m[1]).isoformat()
