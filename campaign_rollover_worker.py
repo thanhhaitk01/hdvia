@@ -61,25 +61,32 @@ def resume_round(s,plan):
         raise ValueError("checkpoint outside unlocked levels")
     s.setdefault("calibration_round",1)
     if s["cursor"]==end:
+        validate_complete(s,n)
         # Keep the previous round's results in its immutable artifact. Never
         # pool votes, cherry-pick successful retries or train on acceptance.
         s.update(cursor=0,quality={},calibration_round=s["calibration_round"]+1)
         s.pop("development_review",None)
 
 
-def promote_complete(s,claims):
-    """A good prefix cannot certify a level with unseen families."""
-    level=s["level_cap"]
-    if s["cursor"]!=level_end(level,claims):
-        return False
+def validate_complete(s,claims):
+    """Never discard an unfinished or inconsistent calibration at a boundary."""
     baseline=None
-    for i in range(1,level+1):
-        groups=s["quality"][str(i)]
+    for i in range(1,s["level_cap"]+1):
+        groups=s["quality"].get(str(i))
+        if not groups:
+            raise ValueError("missing level in completed round")
         split=tuple(set(groups[key]["families"]) for key in ("development","acceptance"))
         if (not split[0].isdisjoint(split[1]) or sum(map(len,split))!=claims
             or (baseline is not None and split!=baseline)):
             raise ValueError("incomplete or inconsistent round")
         baseline=split
+
+
+def promote_complete(s,claims):
+    """A good prefix cannot certify a level with unseen families."""
+    if s["cursor"]!=level_end(s["level_cap"],claims):
+        return False
+    validate_complete(s,claims)
     return promote(s)
 
 
@@ -305,7 +312,12 @@ def main():
     waiting=s["scope_sha"]==sha and s["hold_until"]>time.time()
     receipts=[]
     start=time.monotonic()
+    round_complete=False
     def finish(status,cooldown=0):
+        # When the last step is slow, both backoffs apply. Keep the pressure
+        # signal for other lanes without shortening the exhaustion cooldown.
+        if round_complete:
+            cooldown=max(cooldown,3600)
         if status in ("HOLD_BACKPRESSURE","HOLD_RECONCILE_REMOTE_OR_VERSION"):
             reduced=make_plan(None,sha,run_id,elapsed=time.monotonic()-start)
             CAPACITY_PATH.write_text(json.dumps(reduced,separators=(",",":")))
@@ -410,6 +422,7 @@ def main():
                 for split,g in r["by_split"].items():
                     s["quality"][str(level)][split]["pass"]+=g.get("PASS",0)
             promoted=promote_complete(s,first["eligible_claims"])
+            round_complete=s["cursor"]==level_end(s["level_cap"],first["eligible_claims"])
             if latency<4 and not r["totals"].get("ERROR",0) and r["evaluated"]==len(ids):
                 s["batch"]=min(max_batch,s["batch"]+2)
             elif latency>7 or r["evaluated"]<len(ids):
@@ -424,7 +437,7 @@ def main():
             if r["totals"].get("ERROR",0) or latency>12:
                 s["batch"]=max(1,s["batch"]//2)
                 finish("HOLD_BACKPRESSURE",1800);return
-            if s["cursor"]==level_end(s["level_cap"],first["eligible_claims"]):
+            if round_complete:
                 # End even when the final step consumed the runner budget.
                 # The watchdog starts a fresh round after normal exhaustion
                 # backoff, even if neither code nor evidence has changed.

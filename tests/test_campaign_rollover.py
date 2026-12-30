@@ -134,6 +134,7 @@ class CampaignRoundTests(TestCase):
                     worker.record(s,c)
                     worker.qgroup(s,c)["families"][c["family"]]=True
         old_masks=dict(s["masks"])
+        completed_quality=json.dumps(s["quality"])
         for i in range(1,105):
             worker.resume_round(s,a)
             self.assertEqual(s["calibration_round"],i+1)
@@ -142,6 +143,7 @@ class CampaignRoundTests(TestCase):
             self.assertFalse(worker.record(s,a["cases"][0]))
             self.assertEqual((s["total"],s["stage"],s["stage_progress"]),(160,1,160))
             s["cursor"]=160
+            s["quality"]=json.loads(completed_quality)
         s["cursor"]=44
         worker.resume_round(s,a)
         self.assertEqual((s["cursor"],s["calibration_round"]),(44,105))
@@ -153,6 +155,9 @@ class CampaignRoundTests(TestCase):
         a=p()
         s=dict(worker.empty_state(),scope_sha=SHA,snapshot=a["snapshot_sha256"],
                cursor=a["pool_size"],level_cap=4,calibration_round=18)
+        for level in range(1,5):
+            for c in a["cases"][:80]:
+                worker.qgroup(s,dict(c,level=level))["families"][c["family"]]=True
         worker.resume_round(s,a)
         self.assertEqual((s["cursor"],s["level_cap"],s["calibration_round"]),(0,4,19))
         with self.assertRaises(ValueError):
@@ -218,7 +223,10 @@ class CampaignRoundTests(TestCase):
                snapshot=s["snapshot"],case_ids=[c["case_id"]])
         s["development_review"]=worker.prepare_review(s,[c],r)
         worker.record(s,c)
-        worker.qgroup(s,c)["families"][c["family"]]=True
+        for page in [a,p(128)]:
+            for item in page["cases"]:
+                if item["level"]<=2:
+                    worker.qgroup(s,item)["families"][item["family"]]=True
         worker.validate_state(s)
         worker.resume_round(s,a)
         self.assertNotIn("development_review",s)
@@ -242,3 +250,52 @@ class CampaignRoundTests(TestCase):
         with self.assertRaises(ValueError):
             worker.promote_complete(s,60)
         self.assertEqual(s["level_cap"],2)
+
+    def test_incomplete_checkpoint_cannot_silently_restart(self):
+        a=p()
+        s=dict(worker.empty_state(),scope_sha=SHA,snapshot=a["snapshot_sha256"],
+               cursor=160,calibration_round=7,status="HOLD_RECONCILE_REMOTE_OR_VERSION")
+        with self.assertRaises(ValueError):
+            worker.resume_round(s,a)
+        self.assertEqual((s["cursor"],s["calibration_round"]),(160,7))
+
+    def test_last_slow_step_does_not_shorten_round_cooldown(self):
+        from capacity_control import CONTRACT, KEYS
+        data=rows()[:3]
+        s=worker.empty_state()
+        clock=Mock()
+        clock.time.return_value=5000
+        clock.monotonic.return_value=0
+        seen=[]
+        def remote(url,credential,path,body,**kwargs):
+            if body["mode"]=="capacity_snapshot":
+                r=dict(ok=True,contract=CONTRACT,sha=SHA,
+                       snapshot={**dict.fromkeys(KEYS,0),"db_ms":20,"sample_limit":128})
+            elif body["mode"]=="campaign_plan":
+                r=plan(sha=SHA,expected_sha=SHA,approved_rows=data,enabled=lambda:True,
+                       cursor=body["cursor"],limit=body["limit"])
+            else:
+                seen.extend(body["case_ids"])
+                if len(seen)==6:
+                    clock.monotonic.return_value=13
+                r=step(sha=SHA,expected_sha=SHA,approved_rows=data,enabled=lambda:True,
+                       answer=gap,snapshot=body["snapshot"],case_ids=body["case_ids"])
+            self.assertTrue(kwargs["validate"](r))
+            return {"ok":True,"response":r}
+        with tempfile.TemporaryDirectory() as d, patch.object(worker,"STATE_PATH",Path(d)/"state.gz"), \
+             patch.object(worker,"RECEIPTS_PATH",Path(d)/"receipts.json"), \
+             patch.object(worker,"CAPACITY_PATH",Path(d)/"capacity.json"),patch.object(worker,"restore",return_value=s), \
+             patch.object(worker,"verify",return_value=True),patch.object(worker,"token",return_value="test"), \
+             patch.object(worker,"call_json",side_effect=remote),patch.object(worker,"time",clock), \
+             patch.dict(os.environ,{"GITHUB_SHA":SHA,"GITHUB_REF":"refs/heads/main","GITHUB_REPOSITORY":worker.REPO}):
+            for i,at in enumerate((5000,6801,8599,8600)):
+                clock.time.return_value=at
+                os.environ["GITHUB_RUN_ID"]=str(worker.ANCHOR_RUN+i+1)
+                worker.main()
+                if i<3:
+                    self.assertEqual(s["status"],"HOLD_BACKPRESSURE")
+                    self.assertEqual(s["hold_until"],8600)
+                    self.assertEqual((len(seen),s["calibration_round"]),(6,1))
+                else:
+                    self.assertEqual((len(seen),s["calibration_round"]),(12,2))
+                    self.assertEqual(s["stage_progress"],6)
