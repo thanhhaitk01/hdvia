@@ -484,9 +484,9 @@ class IntelligenceOrchestrator:
    t["reference_leads"]=list(dict.fromkeys([*t.get("reference_leads", []),
          *self.memory.reference_ids_for_task(t)]))
    pending.append(t)
-  ranked=self.priority.rank([{**t,"freshness_need":1.0 if t["domain"] in {"WEATHER","CURRENT","ROUTE","SAFETY"} else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
+  ranked=self.priority.rank_balanced([{**t,"freshness_need":1.0 if t["domain"] in self.priority.OPERATIONAL_DOMAINS else .4,"user_demand":.5,"risk":.3,"change_rate":.4,"geo_relevance":1.0,"source_availability":.7,"gap_severity":.5} for t in pending])
   self.memory.remember_tasks(ranked[:50])
-  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":temporal_profiles,"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked},"quality_review":{"pending":quality_review,"count":len(quality_review),"publication_authorized":False,"external_calls":0},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
+  return {"ok":True,"version":VERSION,"loop":{"current":"DISCOVER→ENTITY→CAPABILITY→ASK→PLAN→RESEARCH→EVIDENCE→VERIFY→PROMOTE→SYNC→SELF-CHECK→GAP/DEPTH","next":"RESEARCH","continuous":True},"questions":{"generated":len(qs)},"capability_profiles":capability_profiles,"context_profiles":context_profiles,"relationships":self.relationships.infer(context_profiles),"temporal_profiles":temporal_profiles,"research":{"generated":len(tasks)+skipped_completed,"queued":len(ranked),"skipped_completed":skipped_completed,"tasks":ranked,"planning_policy":self.priority.BALANCED_POLICY},"quality_review":{"pending":quality_review,"count":len(quality_review),"publication_authorized":False,"external_calls":0},"source_review":self.memory.source_review_queue(ranked),"policy":"SOURCE_BACKED_ONLY; UNVERIFIED_CLAIMS_ARE_NOT_PUBLISHED"}
  @staticmethod
  def _eligible_retained_followup(task):
   from knowledge_lifecycle_policy import classify
@@ -712,6 +712,8 @@ class IntelligenceOrchestrator:
                      checks=pressure["checks"]+1,
                      replay_attempted=pressure["replay_attempted"] or probe["replayed"],
                      processed=pressure["processed"]+probe["processed"])
+     if probe.get("replay_metrics") is not None:
+      pressure["replay_metrics"]=probe["replay_metrics"]
      if research_stopped():
       stopped=True
       break

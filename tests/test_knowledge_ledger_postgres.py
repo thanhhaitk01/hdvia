@@ -4409,6 +4409,11 @@ def test_shared_research_dispatch_backpressure_drains_or_defers_without_new_atte
         pressure=report["dispatch_backpressure"]
         assert pressure["state"]=="DEFER_PENDING_DISPATCH"
         assert pressure["replay_attempted"] and pressure["processed"]==0
+        assert pressure["replay_metrics"]["pending_scanned"]==1
+        assert pressure["replay_metrics"]["pending_deferred"]==1
+        assert pressure["replay_metrics"]["dispatch_attempts"]==0
+        assert pressure["replay_metrics"]["consumer_confirmed"] is False
+        assert pressure["replay_metrics"]["publication_authorized"] is False
         assert pressure["deferred_new_starts"] and pressure["pending_at_least"]==1
         assert orch.completion_ledger.get(first) is None
         assert store.current("knowledge-dispatch:"+event["event_id"]) is None
@@ -4420,6 +4425,9 @@ def test_shared_research_dispatch_backpressure_drains_or_defers_without_new_atte
         pressure=report["dispatch_backpressure"]
         assert calls==[first["task_id"]] and report["executed_tasks"]==1
         assert pressure["state"]=="BELOW_HIGH_WATER" and pressure["processed"]==1
+        assert pressure["replay_metrics"]["head_dispatch_attempts"]==1
+        assert pressure["replay_metrics"]["pending_deferred"]==0
+        assert pressure["replay_metrics"]["elapsed_ms"]>=0
         assert pressure["pending_at_least"]==0 and not pressure["deferred_new_starts"]
         saved=store.current("knowledge-dispatch:"+event["event_id"])
         assert saved["payload"]["consumer_confirmed"] is False

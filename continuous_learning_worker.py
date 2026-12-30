@@ -439,7 +439,7 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
         task["task_key"] = _task_key(task)
         key = task["task_key"]
         unique[key] = _merge_queue_restrictions(task, unique[key]) if key in unique else task
-    ranked = list(unique.values())[:cap]
+    ranked = priority.balance_ranked(unique.values())[:cap]
     # Reconcile retained restrictions before constructing source plans and
     # returning executable tasks. Match the existing exact scoped task key;
     # distinct curator lanes and unrelated identities remain separate.
@@ -474,7 +474,7 @@ def _run_once(records=None, *, sandbox_root=None, task_cap=None, include_nationa
         task["reference_leads"] = list(dict.fromkeys([
             *reference_ids_by_domain[domain], *reference_memory.reference_ids_for_task(task)]))
     payload = {"ok":True,"version":"1.1.1","engines":{"gap":"1.0","change":"1.0","priority":"1.0"},
-               "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,
+               "tasks":ranked,"task_count":len(ranked),"changed_candidates":changed,"planning_policy":priority.BALANCED_POLICY,
                "skipped_verified_tasks":skipped_verified,"skipped_completed_tasks":skipped_completed,"updated_at":now(),
                "policy":"CANDIDATE_ONLY","source_discovery":{"reference_leads":len({rid for task in ranked for rid in task["reference_leads"]}),"additional_external_calls":0,"publication_authorized":False},
                "source_review":reference_memory.source_review_queue(ranked)}
