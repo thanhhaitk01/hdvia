@@ -11,10 +11,13 @@ from online_adaptive_review import SHA, HEX64
 from production_version_gate import verify
 from workflow_resilience import call_json
 from qa.adaptive_training import digest
+from capacity_control import make_plan, valid_snapshot
 
 ROOT=Path(__file__).resolve().parent
 STATE_PATH=ROOT/"data/system/workflow_state/campaign-rollover-state.json.gz"
 RECEIPTS_PATH=ROOT/"data/system/workflow_state/campaign-rollover-receipts.json"
+CAPACITY_PATH=ROOT/"data/system/workflow_state/capacity-plan.json"
+CAPACITY_NAME="hdvia-capacity-plan"
 CHECKPOINT_NAME="hdvia-training-rollover-state"
 LEGACY_NAME="hdvia-training-campaign"
 REPO="thanhhaitk01/hdvia"
@@ -235,14 +238,14 @@ def main():
     if not SHA.fullmatch(sha) or os.getenv("GITHUB_REF")!="refs/heads/main" or os.getenv("GITHUB_REPOSITORY")!=REPO:
         raise ValueError("invalid runner identity")
     s=restore(run_id)
-    if s["scope_sha"]==sha and s["hold_until"]>time.time():
-        print(json.dumps({"status":"WATCHDOG_WAIT","stage":s["stage"],"stage_progress":s["stage_progress"],
-                          "total_distinct":s["total"],"reason":s["status"]}))
-        return
-    s["last_run"]=run_id
+    waiting=s["scope_sha"]==sha and s["hold_until"]>time.time()
     receipts=[]
     start=time.monotonic()
     def finish(status,cooldown=0):
+        if status in ("HOLD_BACKPRESSURE","HOLD_RECONCILE_REMOTE_OR_VERSION"):
+            reduced=make_plan(None,sha,run_id,elapsed=time.monotonic()-start)
+            CAPACITY_PATH.write_text(json.dumps(reduced,separators=(",",":")))
+            print(json.dumps({"capacity_plan_final":reduced}),flush=True)
         s["status"]=status;s["hold_until"]=time.time()+cooldown
         save(s,receipts)
         print(json.dumps({"status":status,"sha":sha,"stage":s["stage"],"stage_progress":s["stage_progress"],
@@ -257,6 +260,29 @@ def main():
             raise RuntimeError("remote hold")
         verify(sha,require_learning=True)
         return result["response"]
+    probe_start=time.monotonic()
+    try:
+        sample=remote({"mode":"capacity_snapshot"},lambda p:valid_snapshot(p,sha))
+    except Exception:
+        sample=None
+    if waiting and s["status"] in ("HOLD_BACKPRESSURE","HOLD_RECONCILE_REMOTE_OR_VERSION","HOLD_CAPACITY_PROBE"):
+        sample=None
+    budget=make_plan(sample,sha,run_id,elapsed=time.monotonic()-probe_start)
+    CAPACITY_PATH.parent.mkdir(parents=True,exist_ok=True)
+    CAPACITY_PATH.write_text(json.dumps(budget,separators=(",",":")))
+    print(json.dumps({"capacity_plan":budget}),flush=True)
+    # The checkpoint chain must advance even during a watchdog wait.
+    s["last_run"]=run_id
+    if waiting:
+        save(s,receipts)
+        print(json.dumps({"status":"WATCHDOG_WAIT","stage":s["stage"],
+                          "stage_progress":s["stage_progress"],"total_distinct":s["total"],
+                          "reason":s["status"]}))
+        return
+    if budget["pressure"]=="HOLD":
+        finish("HOLD_CAPACITY_PROBE",1800);return
+    max_steps=min(MAX_STEPS,budget["caps"]["training_steps"])
+    max_batch=budget["caps"]["training_batch"]
     try:
         # Every run validates current snapshot; a new exact release/snapshot restarts
         # coverage order and calibration, while cumulative distinct progress survives.
@@ -267,7 +293,7 @@ def main():
             s.update(scope_sha=sha,snapshot=snapshot,cursor=0,quality={},level_cap=2,batch=4)
         save(s,receipts)
         pages=0;steps=0;p=None
-        while time.monotonic()-start<BUDGET and steps<MAX_STEPS and pages<MAX_STEPS:
+        while time.monotonic()-start<BUDGET and steps<max_steps and pages<max_steps:
             cursor=s["cursor"]
             if cursor>=first["pool_size"]:
                 finish("HOLD_WAITING_FOR_NEW_APPROVED_CASES",3600);return
@@ -291,7 +317,7 @@ def main():
                     break
                 qflag=q;level=c["level"];families.add(c["family"])
                 wanted.append(c);positions.append(pos)
-                if len(wanted)>=s["batch"]:break
+                if len(wanted)>=min(max_batch,s["batch"]):break
             if not wanted:
                 save(s,receipts);continue
             ids=[c["case_id"] for c in wanted]
@@ -313,7 +339,7 @@ def main():
                     s["quality"][str(level)][split]["pass"]+=g.get("PASS",0)
             promoted=promote(s)
             if latency<4 and not r["totals"].get("ERROR",0) and r["evaluated"]==len(ids):
-                s["batch"]=min(MAX_CASES,s["batch"]+2)
+                s["batch"]=min(max_batch,s["batch"]+2)
             elif latency>7 or r["evaluated"]<len(ids):
                 s["batch"]=max(1,s["batch"]//2)
             envelope={"ok":True,"status":"SUCCESS","http_status":200,"receipt":{k:v for k,v in r.items() if k!="ok"},
