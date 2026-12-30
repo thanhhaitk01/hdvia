@@ -135,7 +135,7 @@ def task_identity(q: Dict[str, Any]) -> str:
 class ResearchBrain:
     VERSION=VERSION
 
-    def answer_gap_questions(self, typed, audit, entities):
+    def answer_gap_questions(self, typed, audit, entities, *, guide_full_scope=False):
         """Convert exact public catalog gaps into bounded held research work.
 
         Use the validated catalog identity and typed scope, with no user text.
@@ -181,15 +181,16 @@ class ResearchBrain:
             rank={dim:i for i,dim in enumerate(order)}
             matrix=sorted(matrix,key=lambda gap:rank.get(
                 PARENT_DIMENSION.get(gap["topic_id"].split("/",1)[0]),len(rank)))
+        full_guide = guide_full_scope and typed.get("action") == "GUIDE_SCRIPT" and not year
         questions=[]
         for gap in matrix:
             eid,topic=gap["entity_id"],gap["topic_id"]
             entity=catalog.get(eid)
-            domain=TOPIC_DOMAIN.get(topic.split("/",1)[0])
+            domain="DESTINATION" if full_guide and topic=="overview" else TOPIC_DOMAIN.get(topic.split("/",1)[0])
             if (not entity or counts[eid,topic]!=1
                     or gap["state"] not in {"MISSING","PARTIAL_TRACEABLE","SOURCE_UNCONFIRMED"}
-                    or topic not in BY_ID or not topic.startswith("topic:")
-                    or domain not in {"GEOGRAPHY","NATURE","HISTORY","CULTURE","PEOPLE","RELIGION","FOOD","ARCHITECTURE","ECONOMY","TOURISM"}):
+                    or topic not in BY_ID or not (topic.startswith("topic:") or (full_guide and topic=="overview"))
+                    or domain not in {"GEOGRAPHY","NATURE","HISTORY","CULTURE","PEOPLE","RELIGION","FOOD","ARCHITECTURE","ECONOMY","TOURISM","DESTINATION"}):
                 continue
             # The existing research contract can bind an event year. An
             # as-of year alone cannot represent a dated measurement or notice.
@@ -206,7 +207,7 @@ class ResearchBrain:
                 "review_only":True,"execution_authorized":False,
                 "source_read_authorized":False,"publication_authorized":False,
                 "publication_policy":"REVIEW_REQUIRED","curator_approved_for_publication":False})
-            if len(questions)>=6:
+            if len(questions)>=(16 if full_guide else 6):
                 break
         return questions
 
