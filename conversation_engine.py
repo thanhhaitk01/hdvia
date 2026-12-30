@@ -1235,6 +1235,13 @@ class ConversationIntelligenceEngine:
             return "GEOGRAPHY"
         if "DESTINATION" in intents and any(_has_term(q, m) for m in ("có gì", "nổi bật", "điểm đến", "giới thiệu")):
             return "DESTINATION"
+        # The province/city title can be part of the recognized name.
+        # A registry question or any extra constraint fails the full match.
+        if (intents and intents[0] in {"ADMIN", "GENERAL_QA"}
+                and set(intents) <= {"ADMIN", "DESTINATION", "GENERAL_QA"}):
+            from knowledge_cognition import is_place_overview
+            if is_place_overview(query, self.recognition(query)):
+                return "DESTINATION"
         # Audience/profile requests win when the user asks what that group should notice/do.
         if "TOURIST_PROFILE" in intents and any(_has_term(q, m) for m in ("khách ấn", "khách hàn", "khách nhật", "khách trung", "khách quốc tế", "khách việt")) and any(_has_term(q, m) for m in ("lưu ý", "quan tâm", "phù hợp", "nên giới thiệu", "nên thuyết minh")):
             return "TOURIST_PROFILE"

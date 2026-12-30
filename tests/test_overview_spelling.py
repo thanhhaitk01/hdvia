@@ -30,10 +30,48 @@ class SpellingScopeTests(unittest.TestCase):
                     self.assertEqual(plan["answer_depth"], "DETAILED" if depth == 10 else "BALANCED")
                     self.assertEqual({j["entity"]["entity_id"] for j in plan["jobs"]}, {"dst:hue"})
 
+    def test_mixed_spelling_keeps_depth_and_requires_one_clear_mention(self):
+        for text, depth in (("Gioi thiệu về Huế", 6), ("Huế co gì nổi bat?", 6),
+                            ("Ban có thể giới thieu đầy du về Hue?", 10),
+                            ("Kể cho toi nghe ve Huế chi tiet", 10),
+                            ("Cho em hoi, hay giới thiệu ve Huế day đủ", 10)):
+            with self.subTest(text=text):
+                plan = plan_query(text, recognize(text), "DESTINATION", typed_view=(frozenset(), {}))
+                self.assertTrue((plan or {}).get("rich_overview"))
+                self.assertEqual(len(plan["topics"]), depth)
+                self.assertEqual(plan["answer_depth"], "DETAILED" if depth == 10 else "BALANCED")
+        rec = recognize("Huế")
+        for key in ("ambiguities", "unresolved_specific", "unresolved_geographic_mentions", "mention_spans"):
+            with self.subTest(key=key):
+                modified = {**rec, key: [] if key == "mention_spans" else ["?"]}
+                self.assertIsNone(_rich_overview_plan("giới thieu ve zzsubjectboundaryzz",
+                                                      rec["entities"], modified, "DESTINATION"))
+
+    def test_admin_title_inside_the_name_is_not_an_administrative_question(self):
+        from test_overview_gap_inventory import claim
+        with isolated_engine(Manifest([claim("adm:46", "Thành phố Huế"), claim()], "a"*40)) as engine:
+            for name in ("Thành phố Huế", "Huế"):
+                def ask(text):
+                    with provider_budget(.05):
+                        return engine.answer(text, allow_inline_research=False)
+                direct = ask("Giới thiệu về " + name)
+                for prefix in ("Gioi thiệu về ", "Giới thieu ve ", "Gioi thieu về ", "Tổng quan về "):
+                    with self.subTest(prefix=prefix, name=name):
+                        answer = ask(prefix + name)
+                        self.assertEqual(answer["data_status"], "PARTIAL")
+                        self.assertEqual(answer["intent"], "DESTINATION")
+                        self.assertEqual(answer["knowledge_evidence"], direct["knowledge_evidence"])
+                        self.assertEqual(answer["cognition"]["coverage"], direct["cognition"]["coverage"])
+            for text in ("Địa giới hành chính của Thành phố Huế", "Thành phố Huế thuộc vùng nào?"):
+                self.assertEqual(ask(text)["intent"], "ADMIN")
+
     def test_no_expansion_on_extra_constraints_or_unresolved_names(self):
         for phrase in ("gioi thieu ve hue ngan gon", "gia ve o hue", "gioi thieu ve hue nam 2026",
                        "gioi thieu ve hue tru am thuc", "gioi thieu ve hue va ha noi", "hue",
-                       "gioi thieu ve hue va gia ve", "giời thiêu về Huế"):
+                       "gioi thieu ve hue va gia ve", "giời thiêu về Huế",
+                       "giời thieu ve Huế", "gioi thiêu về Huế", "gioi thiệu về Huế trừ am thuc",
+                       "Giới thieu ve Huế va Hà Nội", "Giới thieu ve Huế và gia vé",
+                       "Giới thiệu ve Huế năm 2026", "gioi thiệu về Huế ngắn gọn"):
             with self.subTest(query=phrase):
                 plan = plan_query(phrase, recognize(phrase), "DESTINATION", typed_view=(frozenset(), {}))
                 self.assertFalse((plan or {}).get("rich_overview"))
@@ -77,7 +115,8 @@ class SpellingScopeTests(unittest.TestCase):
         with isolated_engine(Manifest([intro], "d"*40)) as engine:
             for stop in ("0", "1"):
                 with patch.dict(os.environ, {"HDVIA_AUTOMATION_STOP": stop}):
-                    for prompt in ("Giới thiệu về Huế", "Gioi thieu ve Hue"):
+                    for prompt in ("Giới thiệu về Huế", "Gioi thieu ve Hue",
+                                   "Giới thieu ve Huế", "Gioi thiệu về Hue", "Gioi thieu về Huế"):
                         with self.subTest(stop=stop, prompt=prompt), provider_budget(.05):
                             result = engine.answer(prompt, allow_inline_research=False)
                             self.assertEqual(result["data_status"], "PARTIAL")
