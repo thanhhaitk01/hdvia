@@ -213,13 +213,35 @@
     if (!groups.length || !groups.every(rows => Array.isArray(rows) && rows.length === 1 &&
         rows[0]?.entity_id === photo.entity_id && typeof rows[0].name === "string" &&
         norm(rows[0].name).normalize("NFC") === norm(photo.entity_name).normalize("NFC"))) return;
-    const license = typeof photo.license === "string" && /^CC (BY(?:-SA)?) ([234]\.0)$/.exec(photo.license);
-    const creditUrl = photo.license === "CC0 1.0" ? "https://creativecommons.org/publicdomain/zero/1.0/"
-      : license && "https://creativecommons.org/licenses/" + license[1].toLowerCase() + "/" + license[2] + "/";
-    if (!creditUrl || photo.license_url !== creditUrl) return;
     const source = typeof photo.source_url === "string" && httpsUrl(photo.source_url);
-    if (!source || source.origin !== "https://commons.wikimedia.org" || source.username || source.password ||
-        !/^\/wiki\/File:.+/u.test(source.pathname) || source.search || source.hash) return;
+    if (!source || source.username || source.password || source.search || source.hash) return;
+    let provider, creditUrl, dateLabel = "Chụp năm " + photo.year;
+    if (source.origin === "https://commons.wikimedia.org" && /^\/wiki\/File:.+/u.test(source.pathname)) {
+      provider = "Wikimedia Commons";
+      const license = typeof photo.license === "string" && /^CC (BY(?:-SA)?) ([234]\.0)$/.exec(photo.license);
+      creditUrl = photo.license === "CC0 1.0" ? "https://creativecommons.org/publicdomain/zero/1.0/"
+        : license && "https://creativecommons.org/licenses/" + license[1].toLowerCase() + "/" + license[2] + "/";
+      if ((photo.date_type !== undefined && photo.date_type !== "captured") || photo.taken_on || photo.published_on) return;
+    } else {
+      if (/^https:\/\/www\.pexels\.com\/photo\/(?:[a-z0-9-]+-)?[1-9][0-9]{2,15}\/?$/.test(photo.source_url)) {
+        provider = "Pexels";
+        creditUrl = "https://www.pexels.com/license/";
+      } else if (/^https:\/\/unsplash\.com\/photos\/(?:[a-z0-9-]+-)?[a-zA-Z0-9_-]{11}\/?$/.test(photo.source_url)) {
+        provider = "Unsplash";
+        creditUrl = "https://unsplash.com/license";
+      } else return;
+      if (photo.license !== provider + " License") return;
+      const valid = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) &&
+        Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+      if (!valid(photo.published_on) || photo.published_on > new Date().toISOString().slice(0, 10)) return;
+      if (photo.date_type === "published" && photo.taken_on === "" && photo.published_on.startsWith(photo.year + "-")) {
+        dateLabel = "Đăng năm " + photo.year + ", chưa xác nhận năm chụp";
+      } else if (photo.date_type === "captured" && valid(photo.taken_on) && photo.taken_on <= photo.published_on &&
+                 photo.taken_on.startsWith(photo.year + "-")) {
+        dateLabel = "Chụp ngày " + photo.taken_on.split("-").reverse().join("/");
+      } else return;
+    }
+    if (!creditUrl || photo.license_url !== creditUrl) return;
 
     const link = (url, label) => {
       const a = make("a", "", label);
@@ -240,8 +262,8 @@
     image.addEventListener("error", () => figure.remove(), { once: true });
     original.append(image);
     const caption = make("figcaption");
-    caption.append(make("span", "", photo.caption + " · " + photo.year),
-      photo.artist + " · ", link(source.href, "Wikimedia Commons"), " · ", link(photo.license_url, photo.license));
+    caption.append(make("span", "", photo.caption + " · " + dateLabel),
+      photo.artist + " · ", link(source.href, provider), " · ", link(photo.license_url, photo.license));
     figure.append(original, caption);
     parent.append(figure);
     return loadAnswerPhoto(image, photo).catch(() => figure.remove());

@@ -3,7 +3,7 @@ import unittest
 import unicodedata
 from unittest.mock import patch
 
-from answer_photos import CATALOGUE, illustrate, request_subject, reference_answer
+from answer_photos import CATALOGUE, OTHER_VIEWS, illustrate, request_subject, reference_answer
 from conversation_engine import ConversationIntelligenceEngine
 from knowledge_recognition import recognize
 from qa.answer_photo_audit import audit
@@ -16,7 +16,7 @@ class NationalPhotos(unittest.TestCase):
         self.assertFalse(review["missing_codes"])
         self.assertFalse(review["review"])
         self.assertFalse(review["publication_authorized"])
-        self.assertEqual(review["renditions"], len(CATALOGUE))
+        self.assertEqual(review["renditions"], len(CATALOGUE) + len(OTHER_VIEWS))
         self.assertGreaterEqual(review["pairs"], 561)
 
     def test_engine_returns_exact_landmark_for_both_spellings(self):

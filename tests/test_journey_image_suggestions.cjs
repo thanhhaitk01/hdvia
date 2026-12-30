@@ -420,3 +420,31 @@ test('supplied name-only programme still skips empty profile cards',()=>{
     assert.equal(root.querySelector('.journey-place-intel'),null);
   });
 });
+
+test('reviewed alternative providers need matching licences and an honest date label',()=>{
+  for (const fields of [
+    {license:'Pexels License',license_url:'https://www.pexels.com/license/',
+      source_url:'https://www.pexels.com/photo/bridge-40158748/',date_type:'captured',
+      year:2024,taken_on:'2024-01-02',published_on:'2024-03-04'},
+    {license:'Unsplash License',license_url:'https://unsplash.com/license',
+      source_url:'https://unsplash.com/photos/bridge-0gTXjmeOYfw',date_type:'published',
+      year:2024,taken_on:'',published_on:'2024-03-04'}]) {
+    const h=harness();
+    h.api.appendAnswerPhoto(h.log,illustratedReply(fields));
+    const credit=h.log.querySelector('figcaption');
+    assert.ok(credit);
+    const links=credit.querySelectorAll('a');
+    assert.equal(links[0].href,fields.source_url);
+    assert.equal(links[1].href,fields.license_url);
+    const label=credit.querySelector('span').textContent;
+    assert.ok(label.includes(fields.taken_on ? 'Chụp ngày 02/01/2024' : 'chưa xác nhận năm chụp'));
+    for(const bad of [{license:'CC BY 4.0'}, {license_url:'https://example.org/'},
+      {source_url:fields.source_url.replace('.com/', '.com.invalid/')}, {source_url:fields.source_url+'?x=2'},
+      {source_url:fields.source_url.replace('//','//qa@')}, {taken_on:'2030-04-16'},
+      {date_type:'unknown'}, {published_on:'2024-02-31'}, {year:2021}]) {
+      const blocked=harness();
+      blocked.api.appendAnswerPhoto(blocked.log,illustratedReply({...fields,...bad}));
+      assert.equal(blocked.log.children.length,0,JSON.stringify(bad));
+    }
+  }
+});

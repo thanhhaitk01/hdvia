@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlsplit
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from media_warehouse import (
@@ -96,6 +96,71 @@ def _file_page(title):
     return "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_"), safe=":(),-_")
 
 
+def _external_photo_url(value):
+    """Only independent HTTPS references with a public-looking DNS name."""
+    if not _media_https_url(value) or len(value) > 4096:
+        return False
+    host = urlsplit(value).hostname or ""
+    return (bool(re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", host))
+            and not host.endswith((".local", ".internal", ".localhost", ".home", ".lan"))
+            and not re.search(r"wiki(?:media|pedia|data|voyage|source)|commons\.wiki",
+                              unquote(value), re.I))
+
+
+def _external_photo(row):
+    """Openverse indexes others' photos. Verify the origin and rights per asset."""
+    if not isinstance(row, dict) or row.get("mature") is not False:
+        return None
+    keys = ("id", "provider", "source", "title", "creator", "license")
+    if any(not isinstance(row.get(k), str) or not row[k].strip() for k in keys):
+        return None
+    if not re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", row["id"]):
+        return None
+    for key in ("provider", "source"):
+        label = row[key].casefold()
+        if (not re.fullmatch(r"[a-z0-9_-]{1,80}", label)
+                or any(term in label for term in ("wiki", "commons", "unknown", "openverse"))):
+            return None
+    image, landing = row.get("url"), row.get("foreign_landing_url")
+    if not all(_external_photo_url(url) for url in (image, landing, row.get("thumbnail") or image)):
+        return None
+    if (row.get("category") not in (None, "photograph")
+            or row.get("filetype") not in (None, "jpg", "jpeg", "png", "webp")
+            or re.search(r"\.(?:svg|gif|pdf|html?)$", urlsplit(image).path, re.I)):
+        return None
+    license_name = {"by": "CC BY", "by-sa": "CC BY-SA", "cc0": "CC0", "pdm": "Public Domain Mark"}.get(row["license"])
+    version = row.get("license_version")
+    if not license_name or version not in (None, "", "1.0", "2.0", "2.5", "3.0", "4.0"):
+        return None
+    license_url = row.get("license_url")
+    if license_url is not None:
+        path = {"cc0": "publicdomain/zero", "pdm": "publicdomain/mark"}.get(
+            row["license"], "licenses/" + row["license"])
+        if (not isinstance(license_url, str) or not version
+                or license_url.rstrip("/") != f"https://creativecommons.org/{path}/{version}"):
+            return None
+    if version:
+        license_name += " " + version
+    artist = clean_artist(row["creator"])
+    # Require a real credit even on public-domain leads.
+    if (not artist or normalize(artist) in {"unknown", "n a", "review required", "khong ro", "chua xac minh"}
+            or not attribution_metadata_present(license_name, artist)):
+        return None
+    description = row.get("description")
+    if description is not None and not isinstance(description, str):
+        return None
+    item = {"url": image, "source_url": landing, "title": row["title"],
+            "artist": artist, "license": license_name, "description": description or "",
+            "_source": "openverse", "_origin": {k: row[k] for k in ("provider", "source", "id")}}
+    if "latitude" in row or "longitude" in row:
+        lat, lon = row.get("latitude"), row.get("longitude")
+        if (type(lat) not in (int, float) or type(lon) not in (int, float)
+                or not -90 <= lat <= 90 or not -180 <= lon <= 180):
+            return None
+        item.update(lat=lat, lon=lon)
+    return item
+
+
 def _vision_shortlist(rows, limit):
     """Reciprocal rank fusion for allocating a bounded visual-review budget.
 
@@ -128,6 +193,13 @@ def _vision_shortlist(rows, limit):
             selected.append(candidate)
             urls.add(candidate["url"])
             if len(selected) == limit:
+                break
+    # Reserve only the final slot for a strong independent photo, never
+    # replacing the leading match or adding points to a candidate.
+    if limit > 1 and len(selected) == limit and not any(c.get("_origin") for c in selected):
+        for score, title, distance, candidate in sorted(rows, key=lambda r: (-r[0], r[1])):
+            if candidate.get("_origin") and candidate["url"] not in urls and score >= VerifiedImageResolver.MIN_CONFIDENCE:
+                selected[-1] = candidate
                 break
     return selected
 
@@ -467,6 +539,10 @@ class VerifiedImageResolver:
             return {"ok": False, "name": original, "image_url": None, "reason": "invalid_geography",
                     "confidence": "NONE", "score": 0, "resolver_version": self.VERSION}
         candidates: List[Dict[str, Any]] = []
+        vision_enabled = bool(getattr(self.adapter, "live_image_vision", False))
+        independent_capable = getattr(self.adapter, "supports_independent_images", False) is True
+        independent = independent_capable and vision_enabled and self.VISION_VERIFY_LIMIT > 0
+        commons_slots = 2 if independent else 3
 
         def eligible(item, direct=False):
             if item.get("license") and not license_reuse_allowed(item["license"]):
@@ -502,13 +578,16 @@ class VerifiedImageResolver:
         # generic Commons search results.
         seen_titles = {str(c.get("title")) for c in candidates if c.get("title")}
         if not candidates:
-            # Spend one of the three query slots on P180, only with a typed ID
-            # and an enabled pixel gate. Keep the two strongest text aliases.
+            # P180, text, geographic search and external discovery share slots.
             depicts = getattr(self.adapter, "image_depicts", None)
             structured = bool(callable(depicts) and getattr(self.adapter, "live_image_vision", False)
                               and entity_id and re.fullmatch(r"Q[1-9][0-9]{0,14}", entity_id))
             queries = ([(True, entity_id)] if structured else []) + [(False, a) for a in aliases]
-            for by_id, query in queries[:3]:
+            for by_id, query in queries[:commons_slots]:
+                if independent and point and commons_slots == 1 and not candidates:
+                    # When a scoped lookup was empty, keep a slot for geosearch.
+                    break
+                commons_slots -= 1
                 try:
                     result = depicts(query) if by_id else self.adapter.image(query)
                     if result.get("ok") is False:
@@ -531,10 +610,33 @@ class VerifiedImageResolver:
                         candidates.append({**item, "_direct_entity": False, "_source": "commons_search"})
                         seen_titles.add(title)
 
-        # 3) Open-license media is an independent fallback layer. It broadens
-        # coverage without weakening the entity lock because every candidate is
-        # still scored against the canonical entity and coordinates.
-        if not require_geography and (not candidates or max(self._candidate_score(c, original, aliases, lat, lon, entity_id,
+        # 3) Keep an independent route even with strong P18/P180 metadata.
+        # An index is not the publisher. Reject mirrors and missing lineage.
+        if independent and original:
+            try:
+                result = self.adapter.openverse_image(original, 5, independent_reference_only=True)
+            except Exception:
+                result = None
+            if (isinstance(result, dict) and result.get("ok") is True
+                    and result.get("provider", "openverse") == "openverse"
+                    and result.get("status_code", 200) == 200 and not result.get("error")
+                    and isinstance(result.get("data"), dict) and not result["data"].get("error")
+                    and isinstance(result["data"].get("results"), list)):
+                seen_urls = {c[key] for c in candidates for key in ("url", "source_url")}
+                seen_ids = set()
+                for row in result["data"]["results"][:5]:
+                    item = _external_photo(row)
+                    if (not item or not eligible(item) or row["id"] in seen_ids
+                            or item["url"] in seen_urls or item["source_url"] in seen_urls):
+                        continue
+                    if lat is not None and lon is not None and "lat" in item and not self._near_point(
+                            item["lat"], item["lon"], (lat, lon)):
+                        continue
+                    seen_ids.add(row["id"])
+                    seen_urls.update((item["url"], item["source_url"]))
+                    candidates.append(item)
+        # Older adapters support only the original unscoped metadata lookup.
+        elif not independent_capable and not require_geography and (not candidates or max(self._candidate_score(c, original, aliases, lat, lon, entity_id,
                                                        direct_entity=bool(c.get("_direct_entity")),
                                                        geo_source=c.get("_source") == "commons_geosearch")[0] for c in candidates) < self.ACCEPT_CONFIDENCE):
             for alias in aliases[:2]:
@@ -542,9 +644,21 @@ class VerifiedImageResolver:
                     result = self.adapter.openverse_image(alias, 5)
                 except Exception:
                     continue
-                rows = ((result.get("data") or {}).get("results") or []) if isinstance(result, dict) else []
-                for row in rows:
+                if not isinstance(result, dict) or not result.get("ok") or not isinstance(result.get("data"), dict):
+                    continue
+                rows = result["data"].get("results")
+                if not isinstance(rows, list):
+                    continue
+                for row in rows[:5]:
                     if not isinstance(row, dict):
+                        continue
+                    if vision_enabled:
+                        item = _external_photo(row)
+                        if item and eligible(item) and item["title"] not in seen_titles:
+                            candidates.append(item)
+                            seen_titles.add(item["title"])
+                        continue
+                    if not isinstance(row.get("title"), str) or not isinstance(row.get("description", ""), str):
                         continue
                     item = {
                         "url": row.get("thumbnail") or row.get("url"),
@@ -556,7 +670,8 @@ class VerifiedImageResolver:
                         "source_url": row.get("foreign_landing_url") or row.get("url"),
                     }
                     title = str(item.get("title") or item.get("url") or "")
-                    if eligible(item) and title not in seen_titles:
+                    if (attribution_metadata_present(item["license"], item["artist"])
+                            and eligible(item) and title not in seen_titles):
                         candidates.append({**item, "_direct_entity": False, "_source": "openverse"})
                         seen_titles.add(title)
 
@@ -571,7 +686,7 @@ class VerifiedImageResolver:
                 for c in candidates
             )
             need_geo = provisional < self.ACCEPT_CONFIDENCE
-        if need_geo and lat is not None and lon is not None:
+        if need_geo and lat is not None and lon is not None and (not independent or commons_slots > 0):
             try:
                 result = self.adapter.image_geosearch(float(lat), float(lon), 3000, 8)
                 pages = ((result.get("data") or {}).get("query", {}).get("pages", {}) or {}).values()
@@ -615,7 +730,6 @@ class VerifiedImageResolver:
                 "resolver_version": self.VERSION,
             }
 
-        vision_enabled = bool(getattr(self.adapter, "live_image_vision", False))
         def verified_pixels(candidate):
             return pixel_verification_passes({
                 "name": original, "image_url": candidate.get("url"), "entity_id": entity_id,
@@ -686,6 +800,8 @@ class VerifiedImageResolver:
             "candidates_considered": len(scored),
             "provenance": {
                 "source": best.get("_source"),
+                **({"provider": best["_origin"]["provider"], "origin": best["_origin"]["source"],
+                    "openverse_id": best["_origin"]["id"]} if best.get("_origin") else {}),
                 "license": best.get("license") or "",
                 "retrieved_at": best.get("retrieved_at"),
             },

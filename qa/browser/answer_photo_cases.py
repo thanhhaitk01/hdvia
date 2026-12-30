@@ -6,7 +6,7 @@ from selfqa_feedback_loop import offline
 
 
 def build_cases():
-    from answer_photos import CATALOGUE, illustrate
+    from answer_photos import CATALOGUE, illustrate, other_views
 
     cases = []
 
@@ -47,6 +47,8 @@ def build_cases():
     for photo in CATALOGUE:
         name = photo.name if names[photo.name] == 1 else f"{photo.name}, {photo.locality}"
         add("exact", "Cho xem ảnh " + name, request(photo), photo)
+        if views := other_views(photo):
+            add("alternate", "Cho xem ảnh khác về " + name, request(photo), views[0])
 
     p, other = CATALOGUE[:2]
     specific = f"{p.name}, {p.locality}"

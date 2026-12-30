@@ -97,6 +97,29 @@ def intake_advice(task):
     }
 
 
+def _historical_document_leads(entity_id, domain):
+    """Scope only the nested documents, never a library or directory URL.
+
+    A successor province may need an older source reviewed. The document
+    remains about the named historical territory, not its modern successor.
+    """
+    from historical_province_references import reference_leads
+
+    for area in reference_leads(entity_id, domain):
+        name = area.get("historical_name")
+        if (not isinstance(name, str) or not name
+                or entity_id not in (area.get("historical_scope_id"), area.get("successor_entity_id"))
+                or area.get("discovery_preapproved") is not True
+                or area.get("automatic_collection") is not False
+                or area.get("publication_authorized") is not False):
+            continue
+        for doc in area.get("document_leads", []):
+            if (isinstance(doc, dict) and doc.get("status") == "DOCUMENT_REFERENCE_ONLY"
+                    and doc.get("publication_authorized") is False
+                    and isinstance(doc.get("scope_names"), list) and name in doc["scope_names"]):
+                yield doc
+
+
 def scoped_review_candidates(task):
     """Rebuild exact-scope reference leads from repository catalogues.
 
@@ -108,7 +131,6 @@ def scoped_review_candidates(task):
                                  national_provincial_reference_leads,
                                  service_reference_leads)
     from official_source_discovery import reference_leads as discovered
-    from historical_province_references import reference_leads as historical
     from source_reference_catalog import reference_locator, _add
 
     domain = normalize_domain(task.get("domain"))
@@ -119,7 +141,7 @@ def scoped_review_candidates(task):
     for leads in (local_heritage_reference_leads(entity_id, domain),
                   national_provincial_reference_leads(entity_id, domain),
                   service_reference_leads(entity_id, domain),
-                  discovered(entity_id, domain), historical(entity_id, domain)):
+                  discovered(entity_id, domain), _historical_document_leads(entity_id, domain)):
         for lead in leads:
             raw = lead.get("url") or lead.get("locator")
             parsed = reference_locator(raw)

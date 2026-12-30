@@ -85,6 +85,8 @@ if (isolated) {
           });
           expect(view, item.label).toEqual({decoded: true, fits: true, checked: true});
           await expect(figure.locator('figcaption')).toContainText(String(photo.year));
+          const dateText = photo.date_type === 'published' ? 'chưa xác nhận năm chụp' : 'Chụp';
+          await expect(figure.locator('figcaption')).toContainText(dateText);
           await expect(figure.locator('figcaption')).toContainText(photo.artist);
           await expect(figure.locator('figcaption')).toContainText(photo.license);
           await expect(figure.locator('figcaption a').first()).toHaveAttribute('href', photo.source_url);

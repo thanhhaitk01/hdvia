@@ -9,8 +9,10 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import media_warehouse as warehouse
 
@@ -33,21 +35,91 @@ class Photo:
     context_id: str = ""
     context_name: str = ""
     memorial_topic: str = ""
+    date_type: str = "captured"
+    taken_on: str = ""
+    published_on: str = ""
 
 
-def _load_catalogue():
-    path = Path(__file__).resolve().parent / "data" / "answer_photo_catalogue.json"
+# These licences apply only to reviewed local renditions. They do not
+# authorize arbitrary search results or modify the warehouse's CC policy.
+TERMS = {"Pexels License": "https://www.pexels.com/license/",
+         "Unsplash License": "https://unsplash.com/license"}
+
+
+def source_key(url, *, block=False):
+    """Use the original photo ID across translated slugs and tracking links."""
+    if not isinstance(url, str) or not url or len(url) > 1800 or any(c.isspace() for c in url):
+        return None
+    try:
+        u = urlsplit(url)
+        if u.scheme != "https" or u.username is not None or u.password is not None or u.port is not None:
+            return None
+        if not block and (u.query or u.fragment or u.netloc != u.hostname):
+            return None
+        if u.hostname == "commons.wikimedia.org":
+            return warehouse.commons_file_key(url)
+        path = unquote(u.path, errors="strict") if block else u.path
+        if block:
+            path = re.sub(r"^/[a-z]{2}(?:-[a-z]{2})?/", "/", path, flags=re.I)
+        if u.hostname == "www.pexels.com" or (block and u.hostname == "pexels.com"):
+            m = re.fullmatch(r"/photo/(?:[a-z0-9-]+-)?([1-9][0-9]{2,15})/?", path)
+            if block and not m:
+                m = re.fullmatch(r"/[^/]+/(?:[^/]+-)?([1-9][0-9]{2,15})/?", path)
+            return "pexels:" + m[1] if m else None
+        if u.hostname == "unsplash.com" or (block and u.hostname == "www.unsplash.com"):
+            m = re.fullmatch(r"/photos/(?:[a-z0-9-]+-)?([a-zA-Z0-9_-]{11})/?", path)
+            if block and not m:
+                m = re.fullmatch(r"/[^/]+/(?:[^/]+-)?([a-zA-Z0-9_-]{11})/?", path)
+            return "unsplash:" + m[1] if m else None
+    except (ValueError, UnicodeError):
+        pass
+    return None
+
+
+def _approved_credit(photo):
+    key = source_key(photo.source_url)
+    if (not key or not isinstance(photo.artist, str) or not photo.artist.strip()
+            or photo.artist.strip().casefold() in {"unknown", "n/a", "review_required", "không rõ", "chưa xác minh"}
+            or type(photo.year) is not int or not 1800 <= photo.year <= date.today().year):
+        return False
+    if key.startswith("commons-file:"):
+        return (photo.date_type == "captured" and not photo.taken_on and not photo.published_on
+                and re.fullmatch(r"CC0 1\.0|CC BY(?:-SA)? [234]\.0", photo.license) is not None
+                and warehouse.attribution_metadata_present(photo.license, photo.artist))
+    if (photo.license not in TERMS or not key.startswith(photo.license.split()[0].lower() + ":")
+            or not isinstance(photo.published_on, str) or not isinstance(photo.taken_on, str)):
+        return False
+    try:
+        published = date.fromisoformat(photo.published_on)
+        taken = date.fromisoformat(photo.taken_on) if photo.taken_on else None
+        return (published.isoformat() == photo.published_on and published <= date.today()
+                and (not taken or (taken <= published and taken.isoformat() == photo.taken_on))
+                and photo.date_type == ("captured" if taken else "published")
+                and photo.year == (taken or published).year)
+    except ValueError:
+        return False
+
+
+def _when(photo):
+    if photo.date_type == "published":
+        return f"đăng năm {photo.year}, chưa xác nhận năm chụp"
+    return f"chụp năm {photo.year}"
+
+
+def _load_catalogue(filename):
+    path = Path(__file__).resolve().parent / "data" / filename
     try:
         rows = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(rows, list) or len(rows) > 5000:
             return ()
+        # Keep all title bindings, even a held one, so a release restriction
+        # cannot resolve a collision in favour of another landmark. Rights,
+        # timestamps and bytes are verified for each image before delivery.
         photos = tuple(Photo(**row) for row in rows)
         for item in photos:
             if (not all(isinstance(x, str) and x.strip() for x in (
                     item.name, item.entity_id, item.caption, item.locality, item.source_url,
                     item.license, item.artist, item.asset_sha256, item.admin_code))
-                    or type(item.year) is not int or not 1800 <= item.year <= 2100
-                    or not re.fullmatch(r"CC0 1\.0|CC BY(?:-SA)? [234]\.0", item.license)
                     or item.name not in item.caption):
                 return ()
         return photos
@@ -55,7 +127,17 @@ def _load_catalogue():
         return ()
 
 
-CATALOGUE = _load_catalogue()
+CATALOGUE = _load_catalogue("answer_photo_catalogue.json")
+OTHER_VIEWS = _load_catalogue("answer_photo_views.json")
+
+
+def other_views(photo):
+    # The editorial order is explicit. Never use publication time as EXIF.
+    return tuple(v for v in OTHER_VIEWS
+                 if (v.entity_id, v.name, v.locality, v.admin_code) ==
+                    (photo.entity_id, photo.name, photo.locality, photo.admin_code)
+                 and v.asset_sha256 != photo.asset_sha256 and source_key(v.source_url) != source_key(photo.source_url))
+
 
 # These two landmarks do not yet have a dedicated entry in the recognizer.
 # A parent is allowed solely as a qualifier in an explicit full photo request.
@@ -85,26 +167,39 @@ def _match(message):
     query = _norm(message).rstrip(".?!").strip()
     request = re.fullmatch(
         r"(?:(?:hãy |vui lòng )?(?:cho (?:tôi |mình |anh |em )?)?(?:xem |gửi )?)"
-        r"(?:ảnh|hình ảnh|hình)(?: chụp| tư liệu| minh họa)?(?: của| về)? (.+)", query)
+        r"(?:ảnh|hình ảnh|hình)(?: chụp| tư liệu| minh họa|(?P<other> khác)| từ (?P<provider>pexels|unsplash|wikimedia commons))?"
+        r"(?: của| về)? (?P<title>.+)", query)
     intro = re.fullmatch(
         r"(?:(?:hãy |viết bài |viết một bài )?(?:giới thiệu|thuyết minh|tổng quan|kiến trúc)"
         r"(?: về| của)? )?(.+)", query)
-    subject = (request or intro).group(1) if request or intro else ""
+    subject = request["title"] if request else (intro[1] if intro else "")
     photo = _title_index(CATALOGUE).get(subject)
     if photo is not None:
+        if request and request["other"]:
+            views = other_views(photo)
+            if not views:
+                return None
+            photo = views[0]
+        elif request and request["provider"]:
+            family = {"pexels": "pexels:", "unsplash": "unsplash:",
+                      "wikimedia commons": "commons-file:"}[request["provider"]]
+            found = [v for v in (photo, *other_views(photo)) if (source_key(v.source_url) or "").startswith(family)]
+            if len(found) != 1:
+                return None
+            photo = found[0]
         return photo, bool(request), subject != _norm(photo.name)
     return None
 
 
 def _available(photo):
-    key = warehouse.commons_file_key(photo.source_url)
-    if (not key or not warehouse.attribution_metadata_present(photo.license, photo.artist)
+    key = source_key(photo.source_url)
+    if (not key or not _approved_credit(photo)
             or not re.fullmatch(r"[a-f0-9]{64}", photo.asset_sha256)):
         return False
     index, _ = warehouse._read_index()
     for record in index["records"]:
         if warehouse._is_blocked_record(record) and (
-                warehouse.commons_file_key(record.get("source_url")) == key
+                source_key(record.get("source_url"), block=True) == key
                 or record.get("asset_sha256") == photo.asset_sha256
                 or warehouse.retained_media_sha256(record) == photo.asset_sha256):
             return False
@@ -118,7 +213,9 @@ def _available(photo):
 
 
 def credit(photo):
-    if photo.license == "CC0 1.0":
+    if photo.license in TERMS:
+        license_url = TERMS[photo.license]
+    elif photo.license == "CC0 1.0":
         license_url = "https://creativecommons.org/publicdomain/zero/1.0/"
     else:
         _, family, version = photo.license.split()
@@ -128,7 +225,8 @@ def credit(photo):
         "url": "/static/answer-photos/" + photo.asset_sha256 + ".jpg",
         "asset_sha256": photo.asset_sha256, "caption": photo.caption, "year": photo.year,
         "artist": photo.artist, "source_url": photo.source_url, "license": photo.license,
-        "license_url": license_url,
+        "license_url": license_url, "date_type": photo.date_type,
+        "taken_on": photo.taken_on, "published_on": photo.published_on,
     }
 
 
@@ -180,6 +278,17 @@ def reference_answer(message, subject):
     return result
 
 
+def _site_uncertainty(message, subject):
+    """Build the introduction response independently of any photo or caption."""
+    guide = _norm(message).startswith("thuyết minh ")
+    target = "bài thuyết minh" if guide else "bài giới thiệu"
+    intent = "GUIDE_SCRIPT" if guide else "DESTINATION"
+    return {"ok": True, "query": message, "intent": intent, "intents": [intent],
+            "places": [], "subjects": [subject], "data_status": "UNKNOWN",
+            "confidence": "LOW", "knowledge_evidence": [], "predicted_questions": [],
+            "answer": f"Chưa đủ dữ kiện đã xác minh để viết {target} về {subject['name']}."}
+
+
 def site_observation(message, recognize):
     """A bounded visual description, never a guide script about the parent city.
 
@@ -190,19 +299,13 @@ def site_observation(message, recognize):
     subject = request_subject(message, recognize, site_intro=True)
     if not subject:
         return None
-    photo = _match(message)[0]
-    guide = _norm(message).startswith("thuyết minh ")
-    target = "bài thuyết minh" if guide else "bài giới thiệu"
-    intent = "GUIDE_SCRIPT" if guide else "DESTINATION"
-    result = {"ok": True, "query": message, "intent": intent, "intents": [intent],
-              "places": [], "subjects": [subject], "data_status": "UNKNOWN",
-              "confidence": "LOW", "knowledge_evidence": [], "predicted_questions": [],
-              "answer": f"Chưa đủ dữ kiện đã xác minh để viết {target} về {photo.name}."}
+    result = _site_uncertainty(message, subject)
     _, images = illustrate(message, result)
     if not images:
         return result
+    photo = _match(message)[0]
     return {**result, "photo_reference_id": photo.entity_id, "media_freshness_verified": False,
-            "answer": f"Quan sát ảnh tư liệu năm {photo.year}. {photo.caption}\n" + result["answer"]}
+            "answer": f"Quan sát ảnh tư liệu {_when(photo)}. {photo.caption}\n" + result["answer"]}
 
 
 def _identity(result, photo, explicit, qualified):
@@ -258,7 +361,7 @@ def _illustrate(message, result):
             "subjects": [{"entity_id": photo.entity_id, "name": photo.name}],
             "places": [], "knowledge_evidence": [], "data_status": "REFERENCE",
             "predicted_questions": [], "media_freshness_verified": False,
-            "answer": f"Ảnh tư liệu chụp năm {photo.year}. {photo.caption}",
+            "answer": f"Ảnh tư liệu {_when(photo)}. {photo.caption}",
         }
     else:
         if intent == "MEDIA" or _norm(photo.name) not in _norm(result.get("answer") or ""):
@@ -294,7 +397,14 @@ def illustrate(message, result):
     except (AttributeError, ValueError, TypeError, OSError, RecursionError):
         display, images = result, []
     if not images and isinstance(result, dict) and result.get("photo_reference_id"):
-        # The inventory may have been withdrawn since initial resolution.
+        # Rebuild an introduction from the exact subject only. Never reuse
+        # withdrawn observations, credits or nested metadata from the answer.
+        if (result.get("intent") in ("DESTINATION", "GUIDE_SCRIPT")
+                and result.get("data_status") == "UNKNOWN" and result.get("query") == message
+                and result.get("subjects") and not result.get("ambiguities")):
+            subject = request_subject(message, lambda _: {"entities": result["subjects"]}, site_intro=True)
+            if subject and subject["entity_id"] == result["photo_reference_id"]:
+                return _site_uncertainty(message, subject), []
         return {"intent": "MEDIA", "data_status": "UNKNOWN", "confidence": "LOW",
                 "knowledge_evidence": [], "answer": "Ảnh tư liệu chưa sẵn sàng."}, []
     return display, images

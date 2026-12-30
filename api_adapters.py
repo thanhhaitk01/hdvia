@@ -82,6 +82,8 @@ def _route_cacheable(result, coords, *, alternatives=False):
 
 
 class OpenAPIAdapter:
+    supports_independent_images = True
+
     def __init__(self):
         self.timeout = max(2, min(int(os.getenv("HDVIA_OPEN_API_TIMEOUT", "10")), 30))
         self.live_routing = _enabled(
@@ -318,7 +320,16 @@ class OpenAPIAdapter:
     def image_exact(self, title: str) -> Dict[str, Any]:
         return self._cached(_cache_key("image_exact", title), lambda: wikimedia_image_exact(title), ttl=self.cache_ttls["image"])
 
-    def openverse_image(self, name: str, limit: int = 5) -> Dict[str, Any]:
+    def openverse_image(self, name: str, limit: int = 5, *, independent_reference_only=False) -> Dict[str, Any]:
+        if independent_reference_only:
+            if hold := _provider_hold("openverse", self.live_image_vision):
+                return hold
+            # Ordinary results can include Commons mirrors. Never share that cache.
+            return self._cached(_cache_key("openverse_independent", [name, limit]),
+                                lambda: openverse_image_search(name, limit, independent_reference_only=True),
+                                ttl=self.cache_ttls["openverse"],
+                                cacheable=lambda r: isinstance(r.get("data"), dict)
+                                and isinstance(r["data"].get("results"), list))
         return self._cached(_cache_key("openverse", [name, limit]), lambda: openverse_image_search(name, limit), ttl=self.cache_ttls["openverse"])
 
     def verify_image(self, image_url: str, entity_name: str, context: str = "") -> Dict[str, Any]:

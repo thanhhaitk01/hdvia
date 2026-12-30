@@ -29,10 +29,18 @@ class AnswerPhotos(unittest.TestCase):
                 self.assertEqual(len(images), 1)
                 self.assertEqual(images[0]["entity_name"], p.name)
                 self.assertIn(p.name, images[0]["caption"])
-                self.assertTrue(images[0]["source_url"].startswith("https://commons.wikimedia.org/wiki/File:"))
-                if p.license == "CC0 1.0":
+                self.assertEqual(images[0]["source_url"], p.source_url)
+                if p.license in photos.TERMS:
+                    expected = {"Pexels License": ("https://www.pexels.com/photo/", "https://www.pexels.com/license/"),
+                                "Unsplash License": ("https://unsplash.com/photos/", "https://unsplash.com/license")}
+                    root, terms = expected[p.license]
+                    self.assertTrue(p.source_url.startswith(root))
+                    self.assertEqual(images[0]["license_url"], terms)
+                elif p.license == "CC0 1.0":
+                    self.assertTrue(p.source_url.startswith("https://commons.wikimedia.org/wiki/File:"))
                     self.assertEqual(images[0]["license_url"], "https://creativecommons.org/publicdomain/zero/1.0/")
                 else:
+                    self.assertTrue(p.source_url.startswith("https://commons.wikimedia.org/wiki/File:"))
                     self.assertIn("creativecommons.org/licenses/", images[0]["license_url"])
                 self.assertIn(str(p.year), out["answer"])
                 self.assertEqual(out["data_status"], "REFERENCE")
