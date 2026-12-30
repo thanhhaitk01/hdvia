@@ -3381,6 +3381,38 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
     basis = {"data_status":result.get("data_status"),
              "reliability":reliability,
              "research_references":result.get("research_references") or []}
+    # Observe the actual screened response, not a planning draft or a replay.
+    # The existing scheduled review lane is the only writer of lifecycle receipts.
+    if (not (archived or withheld or error or replace_workspace or journey_id
+             or departure_proposal or change_proposal)
+            and os.environ.get("VERCEL_ENV") == "production"
+            and has_request_context() and request.endpoint == "conversation_api"
+            and session.get("uid") and shared_knowledge_authority()
+            and (result.get("cognition") or {}).get("action") == "GUIDE_SCRIPT"):
+        try:
+            from on_demand_guide_research import observe_learning
+            from production_knowledge_reader import production_current_claim
+            from release_identity import deployment_commit
+            learning = observe_learning(result, open_db=db, current_claim=production_current_claim,
+                                        commit=deployment_commit())
+            counts = learning["counts"]
+            if counts:
+                basis["gap_learning"] = learning
+                parts = []
+                for state, label in (("GAP_REVIEW_PENDING","chờ nghiên cứu và đối chiếu"),
+                    ("GAP_CANDIDATE_STAGED","chờ duyệt dữ kiện"),
+                    ("GAP_RETEST_PENDING","chờ kiểm tra lại trên web"),
+                    ("GAP_REVIEW_HOLD","cần xác minh lại quan hệ/nguồn"),
+                    ("GAP_RECHECK_FAILED","chưa truy xuất đúng khi thuyết minh"),
+                    ("GAP_ONLINE_VERIFIED","đã dùng dữ kiện có nguồn và qua kiểm tra trực tuyến")):
+                    if counts.get(state):
+                        parts.append(f"{counts[state]} mục {label}")
+                # This is progress on individual public scopes, not the duration
+                # or completeness of the guide. Do not upgrade data_status.
+                reliability = (reliability or "") + " Tiến độ tự bổ sung: " + "; ".join(parts) + "."
+                basis["reliability"] = reliability
+        except Exception:
+            pass
     if verified_sources:
         basis["verified_sources"] = list(dict.fromkeys(verified_sources))[:8]
     if result.get("supplement_status") == "REFERENCE":
