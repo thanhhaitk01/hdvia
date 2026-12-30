@@ -4222,8 +4222,12 @@ def self_update_run():
     def enabled():
         return os.environ.get("HDVIA_AUTOMATION_STOP") == "0"
 
-    if body.get("mode") == "online_review":
-        from online_learning_review import review, hold, MAX_CASES
+    if body.get("mode") in ("online_review", "adaptive_review"):
+        adaptive = body.get("mode") == "adaptive_review"
+        if adaptive:
+            from online_adaptive_review import review, hold, MAX_CASES, current_slot
+        else:
+            from online_learning_review import review, hold, MAX_CASES
         from production_knowledge_reader import production_read_enabled
         from knowledge_layer import knowledge_read_scope, load_typed_claims, request_knowledge_diagnostic
         from release_identity import deployment_commit
@@ -4255,8 +4259,10 @@ def self_update_run():
                     # a very short cooperative provider budget limits network work.
                     with provider_budget(0.05):
                         return conversation_engine.answer(question, allow_inline_research=False)
+                options = {"slot": current_slot()} if adaptive else {}
                 result = review(sha=sha, expected_sha=body.get("expected_sha"),
-                                approved_rows=rows, answer=answer, enabled=live_enabled, limit=limit)
+                                approved_rows=rows, answer=answer, enabled=live_enabled, limit=limit,
+                                **options)
                 return jsonify(result), 200 if result["ok"] else 503
         except Exception:
             app.logger.warning("HDVIA online review could not confirm execution")
