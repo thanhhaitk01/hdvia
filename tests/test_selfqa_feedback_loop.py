@@ -1,3 +1,4 @@
+import pytest
 import json
 from pathlib import Path
 import shutil
@@ -20,7 +21,9 @@ def failure(question=QUESTION, domain="HISTORY"):
 
 
 def inputs(rows, shas=SHAS):
-    report = json_bytes({"target_sha": shas["target_sha"], "questions_evaluated": 300,
+    from qa.score_policy import RUBRIC_VERSION
+    report = json_bytes({"target_sha": shas["target_sha"], "review_version": RUBRIC_VERSION,
+                         "questions_evaluated": 300,
                          "entities": sorted(SUBJECTS), "failures": rows, "failed": len(rows),
                          "passed": 300 - len(rows), "failure_types": {}, "evidence_layers": {}})
     return report, json_bytes(build_handoff(report, **shas))
@@ -49,6 +52,7 @@ class FeedbackLoopTests(unittest.TestCase):
     def entry(self, task_id):
         return json.loads(self.checkpoint.read_bytes())["tasks"][task_id]
 
+    @pytest.mark.usefixtures("model_research_stop", "reviewed_answer")
     def test_two_cycles_restore_identity_retest_and_replay(self):
         pair = inputs([failure(), failure("Thời tiết Huế hôm nay?", "WEATHER"),
                        failure("Cho tôi xem hình ảnh Huế", "MEDIA")])
@@ -64,7 +68,8 @@ class FeedbackLoopTests(unittest.TestCase):
                               "confidence": 0.9} for name in ("unesco", "wikidata")],
         }
         # An apparently improved sandbox answer still earns no Self-QA credit.
-        answer = {"intent": "HISTORY", "answer": "Huế có các giai đoạn triều Nguyễn, thời thuộc địa và thời hiện đại."}
+        answer = self.reviewed_answer("Huế", "topic:09", "HISTORY",
+                                      "Huế có các giai đoạn triều Nguyễn, thời thuộc địa và thời hiện đại.")
         tasks = {task_id: {"collection": collection, "answer": answer}}
         first = self.run_feedback(pair, "first", tasks=tasks)
         before = self.entry(task_id)
@@ -150,6 +155,7 @@ class FeedbackLoopTests(unittest.TestCase):
                               prior=first["checkpoint_sha256"], shas=changed_shas)
         self.assertEqual(digest(self.checkpoint.read_bytes()), first["checkpoint_sha256"])
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_provider_error_retry_pause_and_unapproved_retest(self):
         pair = inputs([failure()])
         task_id = self.task(pair)["task_id"]
@@ -158,7 +164,7 @@ class FeedbackLoopTests(unittest.TestCase):
         first = self.run_feedback(pair, "first", tasks=replay)
         self.assertEqual(self.entry(task_id)["status"], "RETRY_PENDING")
         self.assertEqual(self.entry(task_id)["evidence"]["status"], "LIVE_UNAVAILABLE")
-        with patch.dict("os.environ", {"HDVIA_AUTOMATION_STOP": "1"}):
+        with patch.dict(self.model_stop_settings, {"HDVIA_AUTOMATION_STOP": "1"}):
             paused = self.run_feedback(pair, "paused", prior=first["checkpoint_sha256"], tasks=replay)
         self.assertEqual(paused["status"], "PAUSED")
         self.assertEqual(self.entry(task_id)["attempts"], 1)
@@ -169,6 +175,7 @@ class FeedbackLoopTests(unittest.TestCase):
         self.assertEqual(third["re_tested"], 0)
         self.assertEqual(third["verified"], 0)
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_budget_cannot_be_exceeded_across_cycles(self):
         pair = inputs([failure(f"Lịch sử của Huế ở giai đoạn {i}?") for i in range(ATTEMPT_CAP + 1)])
         first = self.run_feedback(pair, "first")
@@ -181,6 +188,7 @@ class FeedbackLoopTests(unittest.TestCase):
             self.assertEqual(result["attempts_remaining"], 0)
             self.assertEqual(result["re_tested"], 0)
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_new_report_reuses_existing_task_and_admits_new_task(self):
         first_pair = inputs([failure()])
         old_id = self.task(first_pair)["task_id"]
@@ -196,6 +204,7 @@ class FeedbackLoopTests(unittest.TestCase):
         new_id, = [row["task_id"] for row in second["outcomes"] if row["task_id"] != old_id]
         self.assertEqual(self.entry(new_id)["task"]["provenance"]["event_sha"], next_shas["event_sha"])
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_scope_change_does_not_reuse_prior_completion_or_spend_budget(self):
         from selfqa_feedback_loop import validate_retained_plan
         from knowledge_recognition import recognize
@@ -218,6 +227,7 @@ class FeedbackLoopTests(unittest.TestCase):
         self.assertEqual(self.checkpoint.read_bytes(), raw)
         validate_retained_plan(original, original)
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_interrupted_attempt_does_not_reset_budget(self):
         pair = inputs([failure()])
         task_id = self.task(pair)["task_id"]

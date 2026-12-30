@@ -1,9 +1,20 @@
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from types import SimpleNamespace
+
+import pytest
 from unittest.mock import patch
 from hdvia_automation_control import Ledger, task_inputs, execute, validate_result, LEASE_SECONDS
+
+@pytest.fixture(autouse=True)
+def control_stop_model():
+    from selfqa_feedback_loop import offline
+
+    settings = {"HDVIA_AUTOMATION_STOP": "0"}
+    with offline(), patch("hdvia_automation_control.os", SimpleNamespace(getenv=settings.get)):
+        yield
+
 
 def inputs(n=4):
     q={"mode":"PLANNING_ONLY","formal_acceptance":"LOCKED","published_facts":0,"verified_facts":0,"production_write":False,"queued":n,"total":n,"remaining":0,"tasks":[]}
@@ -88,7 +99,7 @@ class ControlTests(unittest.TestCase):
         self.ledger.cycle()
         self.assertEqual(self.ledger.stats()["states"],{"BLOCKED":1,"DONE":6,"FAILED":1})
     def test_stop_and_pause(self):
-        with patch.dict(os.environ,{"HDVIA_AUTOMATION_STOP":"1"}):
+        with patch("hdvia_automation_control.os", SimpleNamespace(getenv={"HDVIA_AUTOMATION_STOP": "1"}.get)):
             self.assertEqual(self.ledger.cycle()["starts"],0)
         a=self.ledger.claim(100)
         self.ledger.pause()
@@ -231,20 +242,19 @@ def test_parallel_interrupted_feedback_chain_matches_serial_checkpoint_results(t
     try:
         serial.seed(rows)
         parallel.seed(rows)
-        with patch.dict(os.environ,{"HDVIA_AUTOMATION_STOP":"0"}):
-            assert serial.cycle(max_starts=12)["after"]["feedback_plans"]==4
-            interrupted=parallel.claim(100)
-            assert interrupted is not None
-            parallel.close()
-            parallel=Ledger(tmp_path/"parallel.sqlite")
-            parallel.seed(rows)
-            report=parallel.parallel_cycle(max_starts=12,workers=3)
-            assert report["after"]["checkpointed"]==12
-            assert report["after"]["feedback_plans"]==4
-            assert report["peak_batch"]<=3
-            assert completed(serial)==completed(parallel)
-            assert parallel.parallel_cycle()["starts"]==0
-            assert report["external_ai_calls"]==0 and not report["production_write"]
+        assert serial.cycle(max_starts=12)["after"]["feedback_plans"]==4
+        interrupted=parallel.claim(100)
+        assert interrupted is not None
+        parallel.close()
+        parallel=Ledger(tmp_path/"parallel.sqlite")
+        parallel.seed(rows)
+        report=parallel.parallel_cycle(max_starts=12,workers=3)
+        assert report["after"]["checkpointed"]==12
+        assert report["after"]["feedback_plans"]==4
+        assert report["peak_batch"]<=3
+        assert completed(serial)==completed(parallel)
+        assert parallel.parallel_cycle()["starts"]==0
+        assert report["external_ai_calls"]==0 and not report["production_write"]
     finally:
         serial.close()
         parallel.close()
@@ -281,32 +291,31 @@ def test_bounded_parallel_load_isolates_faults_and_resumes_without_duplicate_che
     try:
         serial.seed(rows)
         parallel.seed(rows)
-        with patch.dict(os.environ,{"HDVIA_AUTOMATION_STOP":"0"}):
-            reference=serial.cycle(max_starts=120)
-            assert reference["after"]["checkpointed"]==120
-            assert reference["timing_scope"]=="LOCAL_PLANNING_ONLY"
-            assert reference["elapsed_ms"]>=0
-            with patch("hdvia_automation_control.execute",side_effect=faulty):
-                first=parallel.parallel_cycle(max_starts=16,workers=4)
-                assert first["starts"]==16 and first["peak_batch"]<=4
-                assert first["after"]["checkpointed"]<120
-                parallel.close()
-                parallel=Ledger(path)
-                parallel.seed(rows)
-                final=parallel.parallel_cycle(max_starts=120,workers=4)
-            assert failures=={"research0":MAX_ATTEMPTS,"research1":2}
-            assert final["after"]["states"]=={"DONE":117,"FAILED":1,"BLOCKED":2}
-            assert final["after"]["feedback_plans"]==39
-            assert final["peak_batch"]<=4 and final["elapsed_ms"]>=0
-            assert final["timing_scope"]=="LOCAL_PLANNING_ONLY"
-            expected={r[0] for r in rows if json.loads(r[4])["research_task_id"]!="research0"}
-            assert completed(parallel)=={k:v for k,v in completed(serial).items() if k in expected}
-            receipts=parallel.db.execute(
-                "SELECT task_id,count(*) AS n FROM event WHERE kind='CHECKPOINT_DONE' GROUP BY task_id").fetchall()
-            assert len(receipts)==117 and all(row["n"]==1 for row in receipts)
-            assert parallel.parallel_cycle()["starts"]==0
-            assert not final["production_write"] and final["external_ai_calls"]==0
-            assert final["after"]["verified_facts"]==final["after"]["published_facts"]==0
+        reference=serial.cycle(max_starts=120)
+        assert reference["after"]["checkpointed"]==120
+        assert reference["timing_scope"]=="LOCAL_PLANNING_ONLY"
+        assert reference["elapsed_ms"]>=0
+        with patch("hdvia_automation_control.execute",side_effect=faulty):
+            first=parallel.parallel_cycle(max_starts=16,workers=4)
+            assert first["starts"]==16 and first["peak_batch"]<=4
+            assert first["after"]["checkpointed"]<120
+            parallel.close()
+            parallel=Ledger(path)
+            parallel.seed(rows)
+            final=parallel.parallel_cycle(max_starts=120,workers=4)
+        assert failures=={"research0":MAX_ATTEMPTS,"research1":2}
+        assert final["after"]["states"]=={"DONE":117,"FAILED":1,"BLOCKED":2}
+        assert final["after"]["feedback_plans"]==39
+        assert final["peak_batch"]<=4 and final["elapsed_ms"]>=0
+        assert final["timing_scope"]=="LOCAL_PLANNING_ONLY"
+        expected={r[0] for r in rows if json.loads(r[4])["research_task_id"]!="research0"}
+        assert completed(parallel)=={k:v for k,v in completed(serial).items() if k in expected}
+        receipts=parallel.db.execute(
+            "SELECT task_id,count(*) AS n FROM event WHERE kind='CHECKPOINT_DONE' GROUP BY task_id").fetchall()
+        assert len(receipts)==117 and all(row["n"]==1 for row in receipts)
+        assert parallel.parallel_cycle()["starts"]==0
+        assert not final["production_write"] and final["external_ai_calls"]==0
+        assert final["after"]["verified_facts"]==final["after"]["published_facts"]==0
     finally:
         serial.close()
         parallel.close()

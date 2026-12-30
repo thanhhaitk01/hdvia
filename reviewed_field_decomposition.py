@@ -1,0 +1,134 @@
+"""Decompose reviewed multi-fact claims into exact source-bound fields.
+
+A source row is never relabelled or rewritten. Retrieval is restricted to its
+original entity/topic and a compatible, independently parsed question family.
+A projection is a verbatim sentence (or adjacent sentences only for anaphora),
+not a generated answer or a new independently verified claim.
+"""
+import re
+from knowledge_recognition import normalize
+
+_WORD = r"[^\W\d_]+"
+_NAME = rf"{_WORD}(?: {_WORD}){{0,10}}"
+_UNCERTAIN = re.compile(r"\b(?:không|chưa|chẳng|có lẽ|có thể|dự kiến|đính chính|thu hồi|hoặc|hay|nào|gì|ai|vân vân|tạm ghi|bất kỳ)\b")
+_QUERY_PATTERNS = (
+    ("INSCRIPTION", "COUNT_SCRIPT", "topic:16", "HISTORY", "số chữ và loại văn tự",
+     rf"bài khắc trên bia (?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) có bao nhiêu chữ và viết bằng chữ gì"),
+    ("INSCRIPTION", "RELOCATION", "topic:16", "HISTORY", "lý do di dời bia",
+     rf"vì sao (?:người ta )?(?:phải )?tách bia (?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) ra khỏi vách núi"),
+    ("FISHING_VILLAGE", "LIVELIHOOD", "topic:17", "PEOPLE", "nghề nghiệp của nhóm cư dân",
+     rf"(?:ở|tại) (?P<local>{_NAME}) ngư dân (?P<site>{_NAME}) gắn với những nghề nào"),
+    ("FISHING_VILLAGE", "FISH_MATERIAL", "topic:17", "PEOPLE", "loại cá dùng làm nước mắm",
+     rf"người làm nước mắm (?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) thường dùng loại cá nào"),
+    ("TOWER", "ENTRANCE", "topic:27", "ARCHITECTURE", "hướng lối vào và các mặt tháp",
+     rf"tháp phía nam (?:ở|tại) (?P<site>{_NAME}) zzcommafieldzz (?P<local>{_NAME}) có bốn mặt(?: zzcommafieldzz)? vậy lối vào ở mặt nào"),
+    ("TOWER", "MATERIAL_JOIN", "topic:27", "ARCHITECTURE", "vật liệu và cách xếp gạch",
+     rf"quan sát tường tháp (?P<site>{_NAME}) (?:ở|tại) (?P<local>{_NAME}) có thể nhận thấy gì về vật liệu và cách xếp gạch"),
+)
+
+
+def parse_field(question):
+    if not isinstance(question, str) or not 0 < len(question) <= 280:
+        return None
+    text = normalize(question)
+    for family, field, facet, intent, label, expr in _QUERY_PATTERNS:
+        # Preserve the explicit delimiter between site and locality. A
+        # multi-word province cannot be greedily consumed by the site name.
+        candidate = normalize(question.replace(",", " zzcommafieldzz ")) if field == "ENTRANCE" else text
+        if match := re.fullmatch(expr, candidate):
+            parts = match.groupdict()
+            if any(_UNCERTAIN.search(part) or re.search(r"\b(?:và|này|đó|kia|khác)\b", part)
+                   for part in parts.values()):
+                return None
+            return dict(family=family,field=field,facet=facet,intent=intent,label=label,**parts)
+    return None
+
+
+def compatible_source_question(row, detail):
+    stored = parse_field(row.get("question"))
+    return bool(stored and all(stored[k] == detail[k] for k in ("family","site","local","facet")))
+
+
+def cross_field_lineage(row, detail):
+    if not compatible_source_question(row,detail):
+        return False
+    stored = parse_field(row["question"])
+    if stored["field"] == detail["field"]:
+        return True
+    # A different original question is eligible only for a genuine approved
+    # multi-candidate bundle, never a single unrelated reviewed fact.
+    ids = row.get("origin_candidate_ids")
+    return (isinstance(ids,list) and len(ids)>=2 and all(type(k) is int and k>0 for k in ids)
+            and len(set(ids)) == len(ids))
+
+
+def _sentences(raw):
+    if not isinstance(raw,str) or not raw.endswith(".") or re.search(r"[!?;\n]",raw):
+        return []
+    return re.split(r"(?<=\.)\s+",raw)
+
+
+def _one(matches):
+    # Multiple matching statements can disagree; do not break ties by rank.
+    return matches[0] if len(matches)==1 else None
+
+
+def project_field(row, detail):
+    """Return a verbatim span from the selected revision or nothing.
+
+    The caller checks complete row/provenance eligibility and uniqueness.
+    No text of another entity or adjacent record is ever stitched into it.
+    """
+    if not cross_field_lineage(row,detail):
+        return None
+    return _one(_literal_candidates(row, detail))
+
+
+def competing_field_assertion(row, detail):
+    """A differently worded stored question must not conceal a competing value."""
+    return bool(_literal_candidates(row, detail))
+
+
+def _literal_candidates(row, detail):
+    if row.get("event_year") is not None or row.get("event_date") is not None:
+        return []
+    raw = row.get("value")
+    parts = _sentences(raw)
+    if not parts or len(parts)>6:
+        return []
+    norm = [normalize(p) for p in parts]
+    if any(_UNCERTAIN.search(t) for t in norm):
+        return []
+    site, local = (re.escape(detail[k]) for k in ("site","local"))
+    family, field = detail["family"],detail["field"]
+    if family=="INSCRIPTION" and row.get("domain")=="HERITAGE":
+        count = rf"bài khắc trên bia {site} (?:ở|tại) {local} có [1-9][0-9]{{0,5}} chữ (?:hán|nôm|phạn|chăm|thái)"
+        relocation = (rf"bia {site} (?:ở|tại) {local} được tách khỏi vách núi để tránh (?:bị )?ngập "
+                      rf"khi hồ(?: thủy điện)? {_NAME} tích nước")
+        pattern = count if field=="COUNT_SCRIPT" else relocation
+        return [parts[i] for i,t in enumerate(norm) if re.fullmatch(pattern,t)]
+    if family=="FISHING_VILLAGE" and row.get("domain")=="PEOPLE":
+        # The second sentence's 'ở đây' is resolved only to its immediate,
+        # explicit antecedent and product. Preserve that antecedent verbatim.
+        occupation = (rf"người dân làng biển {site} (?:ở|tại) {local} làm nghề "
+                      r"(?:đánh bắt|khai thác) hải sản và (?:chế biến|sản xuất) nước mắm")
+        material = rf"loại cá thường được chọn để làm mắm ở đây là cá (?P<fish>{_NAME})"
+        matches=[]
+        for i,t in enumerate(norm):
+            if not re.fullmatch(occupation,t):
+                continue
+            if field=="LIVELIHOOD":
+                matches.append(parts[i]);continue
+            if i+1<len(norm) and (match:=re.fullmatch(material,norm[i+1])) and match["fish"] not in {"khác","này","đó","kia"}:
+                matches.append(" ".join(parts[i:i+2]))
+        return matches
+    if family=="TOWER" and row.get("domain") in {"DESTINATION","ARCHITECTURE"} and "architecture_annotations" not in row:
+        entrance = (rf"(?:ở|tại) tháp phía nam của {site} {local} cửa chính quay về hướng "
+                    r"(?:đông|tây|nam|bắc|đông nam|đông bắc|tây nam|tây bắc)")
+        materials = (rf"trong kiến trúc tháp {site} (?:ở|tại) {local} gạch nung được ghép "
+                     rf"(?:rất )?sát nhau và kết hợp với đá {_NAME}")
+        if field=="MATERIAL_JOIN":
+            return [parts[i] for i,t in enumerate(norm) if re.fullmatch(materials,t)]
+        return [" ".join(parts[i:i+2]) for i,t in enumerate(norm[:-1])
+                if re.fullmatch(entrance,t) and norm[i+1]=="ba mặt còn lại là cửa giả"]
+    return []

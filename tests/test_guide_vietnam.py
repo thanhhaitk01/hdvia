@@ -60,11 +60,9 @@ def test_specific_topic_in_conversation(chat, question, expected):
     _, post = user("references")
     result = post(question)
     assert all(word.casefold() in result["answer"].casefold() for word in expected), result["answer"]
+    assert result["result"]["data_status"] == "REFERENCE"
     if "Tràng An" in question:
-        assert result["result"]["data_status"] == "VERIFIED"
-        assert "Tham khảo" in result["answer"]
-    else:
-        assert result["result"]["data_status"] == "REFERENCE"
+        assert not result["result"]["knowledge_evidence"]
 
 
 def test_narrative_followup_not_across_accounts(chat):

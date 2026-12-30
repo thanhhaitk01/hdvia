@@ -6,6 +6,7 @@ change rate, geographic relevance and source availability.
 from __future__ import annotations
 from typing import Any, Dict, Iterable, List
 import math
+from collections import deque
 
 def _score_value(value):
     if isinstance(value, bool):
@@ -41,3 +42,40 @@ class LearningPriorityEngine:
         for task in tasks:
             item = dict(task); item.update(self.score(item)); out.append(item)
         return sorted(out, key=lambda x: float(x["score"]), reverse=True)
+
+
+    OPERATIONAL_DOMAINS = frozenset({"SAFETY", "RISK", "WEATHER", "TRAFFIC",
+                                     "ROUTE", "CURRENT", "CURRENT_STATUS", "OPENING_HOURS"})
+    OPERATIONAL_QUOTA = 3
+    BALANCED_POLICY = "OPERATIONAL_3_BACKGROUND_1_V1"
+
+    @classmethod
+    def balance_ranked(cls, ranked):
+        return balance_ranked(ranked)
+
+    def rank_balanced(self, tasks):
+        return balance_ranked(self.rank(tasks))
+
+
+# Separately importable planning policy keeps the ranker interface usable
+# with existing score-only implementations. It never grants permissions.
+OPERATIONAL_DOMAINS = LearningPriorityEngine.OPERATIONAL_DOMAINS
+OPERATIONAL_QUOTA = LearningPriorityEngine.OPERATIONAL_QUOTA
+BALANCED_POLICY = LearningPriorityEngine.BALANCED_POLICY
+
+
+def balance_ranked(ranked):
+    """Interleave a bounded, ranked batch; preserve order within each lane."""
+    operational, background = deque(), deque()
+    for task in ranked:
+        domain = str(task.get("domain") or "").strip().upper()
+        (operational if domain in OPERATIONAL_DOMAINS else background).append(task)
+    result = []
+    while operational and background:
+        for _ in range(OPERATIONAL_QUOTA):
+            if operational:
+                result.append(operational.popleft())
+        result.append(background.popleft())
+    result.extend(operational)
+    result.extend(background)
+    return result

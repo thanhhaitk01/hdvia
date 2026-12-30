@@ -112,7 +112,7 @@ def test_reference_fallback_tokenizes_query_once(monkeypatch):
         calls.append(value)
         return original(value)
     monkeypatch.setattr(knowledge_layer, "_tokens", tokens)
-    monkeypatch.setattr(knowledge_layer, "_public_revisions", lambda: ("fixture",))
+    monkeypatch.setattr(knowledge_layer, "_public_revisions", lambda: (("fixture-seed", "MISSING"), ("fixture-ledger", "MISSING")))
     monkeypatch.setattr(knowledge_layer, "_search_knowledge_cached", lambda *args: ())
     monkeypatch.setattr(knowledge_layer, "catalog_entries", lambda query: [])
     monkeypatch.setattr(knowledge_layer, "load_reference_warehouse", lambda: [

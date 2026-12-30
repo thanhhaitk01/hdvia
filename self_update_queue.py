@@ -70,7 +70,8 @@ def _run_claimed_queue(db, enrich, limit, enabled, now):
         try:
             claimed = conn.execute(
                 """UPDATE knowledge_update_jobs SET status='RUNNING',attempts=attempts+1,updated_at=?
-                   WHERE id=? AND status='PENDING' AND attempts=?""",
+                   WHERE id=? AND status='PENDING' AND attempts=?
+                     AND NOT EXISTS (SELECT 1 FROM knowledge_update_jobs WHERE status='RUNNING')""",
                 (now(), row["id"], row["attempts"]),
             ).rowcount == 1
             conn.commit()
@@ -84,6 +85,9 @@ def _run_claimed_queue(db, enrich, limit, enabled, now):
         if status == "HOLD":
             held += 1
         processed.append({"id": row["id"], "status": status, "candidate_stored": status == "CANDIDATE"})
+        if status == "HOLD":
+            # An uncertain or throttled attempt must settle before further dispatch.
+            break
     stopped = not enabled()
     state = "COMPLETE"
     if stopped:
@@ -106,6 +110,13 @@ def _collect_candidate(enrich, row, enabled):
             payload = json.dumps(candidate, ensure_ascii=False, allow_nan=False)
             return payload, "CANDIDATE", ""
         reason = result.get("status")
+        gateway = result.get("gateway")
+        attempts = gateway.get("attempts") if isinstance(gateway, dict) else None
+        sent = [a for a in attempts if isinstance(a, dict) and a.get("sent") is True] if isinstance(attempts, list) else []
+        if any(a.get("http_status") == 429 for a in sent):
+            return None, "HOLD", "HOLD_PROVIDER_THROTTLED"
+        if sent:
+            return None, "HOLD", "HOLD_PROVIDER_RESULT_UNCERTAIN"
         if isinstance(reason, str) and re.fullmatch(r"HOLD_[A-Z0-9_]{1,50}", reason):
             return None, "HOLD", reason
     except Exception:

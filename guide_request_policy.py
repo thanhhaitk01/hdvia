@@ -6,6 +6,9 @@ from knowledge_recognition import normalize
 
 def explicit_intro_script(query):
     q=normalize(query,fold=True)
+    if (re.match(r"^(?:hay |vui long |nho (?:ban|anh|chi|em) )?(?:ban )?gioi thieu\b", q)
+            and re.search(r"\bcho (?:doan(?: khach)?|khach|du khach)(?: nghe\b|$)", q)):
+        return True
     if (re.search(r"\b(?:viet|soan|chuan bi)\b.{0,60}\b(?:doan gioi thieu|loi gioi thieu|bai gioi thieu)\b",q)
             and re.search(r"\b(?:tren xe|cho doan|cho khach|phut|giay|dan doan|du khach)\b",q)):
         return True

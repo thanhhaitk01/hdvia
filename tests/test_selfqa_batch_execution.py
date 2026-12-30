@@ -1,3 +1,4 @@
+import pytest
 import unittest
 from unittest.mock import patch
 from qa.selfqa_batch_execution import retained,read_stable_batch,process_operational
@@ -30,6 +31,7 @@ class BatchExecutionTests(unittest.TestCase):
         self.assertFalse(ref["publication_authorized"])
         self.assertFalse(ref["commercial_permission_confirmed"])
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_operational_batch_runs_real_evidence_and_answer_check(self):
         from research_brain import ResearchBrain
         from qa.selfqa_operational_handoff import plan

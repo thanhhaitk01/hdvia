@@ -1,10 +1,11 @@
 """Adaptive QA layer over independent question expectations and real answers.
 
-The original 300-case contract is preserved for comparability. These
+The fixed 300 questions are scored under the current policy. These
 diagnostics never change its pass count or publish a fact. The national
 challenge rotates exact facets, independently of the answer's predicted intent.
 """
 from collections import Counter
+from qa.score_policy import RUBRIC_VERSION, meets_content
 from knowledge_integrity import record_bytes,content_digest
 
 POLICY="ADAPTIVE_QA_EVIDENCE_AND_SCOPE_V1"
@@ -21,6 +22,8 @@ def _digest(value):
 def audit_baseline(report,actual,*,target):
     if report.get("target_sha")!=target or actual.get("target_sha")!=target:
         raise ValueError("Adaptive QA checkout mismatch")
+    if report.get("review_version") != RUBRIC_VERSION:
+        raise ValueError("Unrecognized scoring version")
     checks=report.get("quality_checks")
     answers=actual.get("answers")
     failures=report.get("failures")
@@ -60,12 +63,12 @@ def audit_baseline(report,actual,*,target):
                 lane="LIVE_FRESHNESS_PROVIDER_AND_SCOPE_REVIEW"
             elif layer=="MEDIA_REVIEW":
                 lane="MEDIA_IDENTITY_RIGHTS_REVIEW"
-            elif "knowledge_gap_declared" in codes or check.get("missing_scopes"):
+            elif "knowledge_gap_declared" in codes or check.get("missing_scopes") or check.get("evidence_issue"):
                 lane="EXACT_KNOWLEDGE_EVIDENCE_REVIEW"
             elif any(c.startswith("intent:") for c in codes):
                 lane="INDEPENDENT_INTENT_REVIEW"
             else:
-                lane="LEGACY_CONTRACT_OR_EDITORIAL_REVIEW"
+                lane="ANSWER_OR_EDITORIAL_REVIEW"
         elif state=="TRACEABLE_ANSWER_PASSED" and layer=="STABLE_KNOWLEDGE":
             lane="TRACEABLE_CONTRACT_PASS_REVIEW_REQUIRED"
         else:
@@ -92,7 +95,7 @@ def audit_baseline(report,actual,*,target):
         raise ValueError("Baseline count mismatch")
     return {"policy":POLICY,"target_sha":target,"baseline_question_sha256":_digest({"cases":inventory}),
             "baseline_passed":passed,"baseline_evaluated":300,
-            "legacy_integration_threshold_met":passed>=210,
+            "integration_threshold_met":meets_content(passed, len(rows)),
             "owner_300_case_target_met":passed==300,
             "formal_acceptance":False,"lanes":dict(Counter(r["lane"] for r in rows)),
             "cognition_route_states":dict(route_states),

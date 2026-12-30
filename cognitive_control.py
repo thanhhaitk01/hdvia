@@ -114,8 +114,11 @@ def problem_structure(baseline, audit):
     pending = missing | (set(required) - confirmed_coverage)
     order = [d for d in _OPERATION_ORDER if d in pending]
     order += [d for d in requested if d in pending and d not in order]
+    if audit.get("identity_scope_unresolved"):
+        # Keep coverage gaps visible, but only plan after clarification.
+        order = []
     scenario = bool(required) or len(requested) > 1
-    blocked = bool(pending or audit.get("explicit_gap") or audit.get("answer_empty")
+    blocked = bool(pending or audit.get("identity_scope_unresolved") or audit.get("explicit_gap") or audit.get("answer_empty")
                    or audit.get("missing_subject_count") or audit.get("unmapped_intent_count")
                    or audit.get("status") != "COVERAGE_PRESENT")
     editorial_only = set(audit.get("editorial_only_dimensions", []))
@@ -293,7 +296,10 @@ def review(baseline, result):
     actual_focuses = contract.get("requested_focuses")
     focus_mismatch = bool(expected_focuses and isinstance(actual_focuses, list)
                           and expected_focuses != actual_focuses)
-    explicit_gap = (focus_mismatch or status in UNTRUSTED or _has_gap(result.get("answer"))
+    # A same-name place and province can both be in the catalog. Until the
+    # user disambiguates, a successful ID lookup is not proof of intent.
+    unresolved = _dict(result.get("scope_resolution")).get("state") == "UNRESOLVED_IDENTITY"
+    explicit_gap = (unresolved or focus_mismatch or status in UNTRUSTED or _has_gap(result.get("answer"))
                     or result.get("scope_incomplete") is True
                     or bool(result.get("answer_scope_gaps"))
                     or _dict(result.get("cognition")).get("complete") is False)
@@ -305,10 +311,12 @@ def review(baseline, result):
             "missing_subject_count": missing_subjects, "unmapped_intent_count": unmapped,
             "explicit_gap": explicit_gap,
             "reported_data_conflict": status == "CONFLICT",
+            "identity_scope_unresolved": unresolved,
             "requested_focuses": expected_focuses,
             "focus_mismatch": focus_mismatch,
             "answer_empty": answer_empty, "verified_truth": False,
-            "next_action": "CHECK_MISSING_EVIDENCE" if needs_review else "NORMAL_VALIDATION",
+            "next_action": "RESOLVE_SCOPE" if unresolved else
+                           "CHECK_MISSING_EVIDENCE" if needs_review else "NORMAL_VALIDATION",
             "provider_calls": 0}
 
 def model_review(gateway, audit):
@@ -325,7 +333,7 @@ def model_review(gateway, audit):
     if not provider or gateway is None:
         return {"status": "NOT_CONFIGURED", "provider_calls": 0}
     allowed = _unique(_dimension(d) for d in audit.get("coverage_unknown", []))
-    if not allowed:
+    if not allowed or audit.get("identity_scope_unresolved"):
         return {"status": "NOT_NEEDED", "provider_calls": 0}
     # Never include user input, entity names, account information, or factual text.
     prompt = json.dumps({"missing_dimensions": allowed,
@@ -386,7 +394,8 @@ def metacognitive_state(audit):
     conflicts = _dict(audit.get("typed_review")).get("conflict_count", 0)
     if conflicts or audit.get("reported_data_conflict"):
         state, action = "CONFLICT", "RECONCILE_EVIDENCE"
-    elif audit.get("missing_subject_count") or audit.get("unmapped_intent_count") or audit.get("focus_mismatch"):
+    elif (audit.get("identity_scope_unresolved") or audit.get("missing_subject_count")
+          or audit.get("unmapped_intent_count") or audit.get("focus_mismatch")):
         state, action = "SCOPE_UNCERTAIN", "RESOLVE_SCOPE"
     elif audit.get("answer_empty") or not audit.get("requested"):
         state, action = "INSUFFICIENT_OBSERVATION", "CHECK_REQUEST_AND_OUTPUT"
@@ -461,7 +470,7 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
     guide_scope=guide_evidence_scope_traceable(result,typed)
     actual_ids={r["entity_id"] for r in typed.get("matrix",[])}
     recognized_ids={eid for _,eid in baseline["subject_scopes"] if eid}
-    guide_only_review=bool(guide_scope and "script" in audit["requested"]
+    guide_only_review=bool(guide_scope and not audit["identity_scope_unresolved"] and "script" in audit["requested"]
         and set(audit["coverage_unknown"]) <= {"script"}
         and recognized_ids and recognized_ids==actual_ids
         and all(eid for _,eid in baseline["subject_scopes"])
@@ -494,6 +503,10 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
             audit["status"] = "NEEDS_REVIEW"
             audit["next_action"] = "CHECK_GUIDE_DELIVERY"
             audit["explicit_gap"] = True
+    if audit["identity_scope_unresolved"]:
+        # A coverage or editing gap must not turn clarification into a
+        # request for more evidence about either candidate.
+        audit["next_action"] = "RESOLVE_SCOPE"
     evidence_done = monotonic_ns()
     audit["problem_structure"] = problem_structure(baseline, audit)
     audit["quality_review"] = quality_review(audit, typed, result)
@@ -520,3 +533,4 @@ def attach(cns, query, primary, intents, places, result, *, gateway=None, feedba
         "external_export":False,"independent_monitor_verified":False}
     cns["cognitive_control"] = audit
     return cns
+

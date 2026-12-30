@@ -4,6 +4,7 @@ Retain manually inspected primary-publisher reports as exact-scope research
 leads. A launch report cannot verify today's timetable or availability.
 No network, no warehouse promotion, no provider or publication authority.
 """
+import re
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -154,18 +155,26 @@ def research_references(entity_id, domain, *, today=None):
             "requires_current_operator_check":True})
     return result
 
+def is_recent_change_request(question, place_name):
+    """Only an exact, generic update request for the named place."""
+    place = " ".join(str(place_name or "").casefold().split())
+    if not place:
+        return False
+    q = " ".join(str(question or "").casefold().strip(" ?.!").split())
+    place = re.escape(place)
+    kinds = r"(?:có gì mới|có thay đổi gì gần đây|có thông tin mới gì|có điểm mới, dịch vụ mới, quy định mới hoặc thay đổi vận hành nào cần cập nhật)"
+    return bool(re.fullmatch(
+        rf"(?:thông tin nào về {place} (?:đã )?thay đổi gần đây(?: và cần (?:cập nhật|xác minh lại))?|"
+        rf"(?:tại )?{place},? {kinds})",
+        q,
+    ))
+
+
 def recent_change_references(question, entity_id, *, today=None):
     """Only generic recent-change questions, never specific live status."""
-    today=today or datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
-    q=" ".join(str(question or "").casefold().strip(" ?.").split())
-    # Explicit generic recent-change scope only; do not answer a named
-    # hotel, tariff, live flight or date-specific question with an unrelated lead.
-    import re
-    place_name={"dst:da-nang":"đà nẵng"}.get(entity_id)
-    if not place_name or place_name not in q:
+    today = today or datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    place_name = {"dst:da-nang": "Đà Nẵng"}.get(entity_id)
+    if not is_recent_change_request(question, place_name):
         return []
-    pattern=rf"(?:thông tin nào về {re.escape(place_name)} (?:đã )?thay đổi gần đây(?: và cần xác minh lại)?|(?:tại )?{re.escape(place_name)},? (?:có gì mới|có thay đổi gì gần đây|có thông tin mới gì|có điểm mới, dịch vụ mới, quy định mới hoặc thay đổi vận hành nào cần cập nhật))"
-    if not re.fullmatch(pattern,q):
-        return []
-    return [r for r in research_references(entity_id,"CURRENT",today=today)
-            if timedelta(0)<=today-date.fromisoformat(r["event_date"])<=timedelta(days=30)]
+    return [r for r in research_references(entity_id, "CURRENT", today=today)
+            if timedelta(0) <= today - date.fromisoformat(r["event_date"]) <= timedelta(days=30)]

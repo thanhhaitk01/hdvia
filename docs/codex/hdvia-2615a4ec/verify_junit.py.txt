@@ -1,0 +1,106 @@
+"""Read-only HDVIA evidence reconciliation. Never grants CI or release approval.
+
+Usage: python verify_junit.py EXPECTED_HEAD reviewed.json ci.xml private.xml
+Supply a trusted, independently reviewed manifest. See test_verify_junit.py
+for a synthetic example. SHA bindings come from the two runners' receipts,
+not the names of files. This utility cannot authenticate a forged manifest.
+A zero exit code indicates overlap reconciliation only.
+"""
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def unique_dict(pairs):
+    result = {}
+    for k, v in pairs:
+        require(k not in result, "duplicate manifest field")
+        result[k] = v
+    return result
+
+
+def read_report(raw, binding, head):
+    require(binding["head_sha"] == head, "runner SHA mismatch")
+    require(hashlib.sha256(raw).hexdigest() == binding["xml_sha256"], "report digest mismatch")
+    require(b"<!DOCTYPE" not in raw and b"\0" not in raw, "unsupported XML")
+    root = ET.fromstring(raw.decode("utf-8"))
+    require(root.tag in ("testsuite", "testsuites"), "invalid JUnit root")
+    suites = [root] if root.tag == "testsuite" else list(root)
+    results = {}
+    # Pytest can count successful subtests without emitting testcase elements.
+    # The trusted reviewer must supply their exact counts from the runner log.
+    subtests = binding.get("passed_subtests_by_suite", [0] * len(suites))
+    require(isinstance(subtests, list) and len(subtests) == len(suites)
+            and all(type(n) is int and n >= 0 for n in subtests), "invalid subtest counts")
+    for suite, extra in zip(suites, subtests):
+        require(suite.tag == "testsuite", "unexpected suite element")
+        cases = suite.findall("testcase")
+        require(len(cases) + extra == int(suite.attrib["tests"]), "test count mismatch")
+        require(int(suite.attrib["errors"]) == int(suite.attrib["failures"]) == 0,
+                "nonzero error or failure count")
+        skipped = 0
+        for case in cases:
+            key = (case.attrib["classname"], case.attrib["name"])
+            require(all(s.strip() for s in key) and key not in results, "invalid or repeated case")
+            require(case.get("status", "passed") in {"passed", "run"}, "unknown case status")
+            require(all(n.tag in {"properties", "system-out", "system-err", "skipped"}
+                        for n in case), "failure or unsupported result")
+            count = len(case.findall("skipped"))
+            require(count <= 1, "duplicate skip")
+            skipped += count
+            results[key] = bool(count)
+        require(skipped == int(suite.attrib["skipped"]), "skip count mismatch")
+    require(results and len(results) == len(list(root.iter("testcase"))), "missing or nested tests")
+    require(not list(root.iter("failure")) and not list(root.iter("error")), "JUnit failure")
+    require(sum(results.values()) == len(list(root.iter("skipped"))), "unexpected skip")
+    if root.tag == "testsuites":
+        for field, n in (("tests", len(results) + sum(subtests)), ("errors", 0), ("failures", 0),
+                         ("skipped", sum(results.values()))):
+            require(int(root.get(field, n)) == n, "aggregate count mismatch")
+    return results
+
+
+def inventory(rows):
+    return hashlib.sha256(json.dumps(sorted(rows), ensure_ascii=False,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
+def verify(head, manifest, ci_bytes, private_bytes):
+    require(re.fullmatch("[0-9a-f]{40}", head) and manifest["head_sha"] == head,
+            "expected full HEAD SHA")
+    ci = read_report(ci_bytes, manifest["ci"], head)
+    private = read_report(private_bytes, manifest["private"], head)
+    skipped = {k for k, skip in ci.items() if skip}
+    require(len(skipped) == 17 and len(private) == 21, "unexpected scope")
+    require(not any(private.values()), "private suite incomplete")
+    require(skipped <= private.keys() <= ci.keys(), "missing skip or unexpected private case")
+    for label, rows in (("ci", ci), ("private", private), ("skipped", skipped)):
+        require(inventory(rows) == manifest["inventory_sha256"][label], "unreviewed inventory")
+    return dict(status="RECONCILED_ONLY", head_sha=head, ci_passed=len(ci)-len(skipped),
+                ci_skipped=len(skipped), private_passed=len(private),
+                overlap=len(private)-len(skipped), unique_covered=len(ci),
+                ci_status="BLOCKED", deployment_authorized=False)
+
+
+def main(args):
+    try:
+        head, manifest, ci, private = args
+        data = json.loads(Path(manifest).read_text(encoding="utf-8"), object_pairs_hook=unique_dict)
+        output = verify(head, data, Path(ci).read_bytes(), Path(private).read_bytes())
+    except (OSError, ValueError, KeyError, TypeError, ET.ParseError, RecursionError):
+        print(json.dumps(dict(status="UNVERIFIED", ci_status="BLOCKED", deployment_authorized=False)))
+        return 1
+    print(json.dumps(output))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -53,7 +53,7 @@ def test_real_held_input(bundle, tmp_path):
     assert rejected['state'] == 'INPUT_OR_PLANNER_ERROR' and 'plan' not in rejected
 
 
-def test_regular_learning_is_not_replaced_or_displaced(tmp_path, bundle):
+def test_regular_learning_is_not_replaced_or_displaced(tmp_path, bundle, model_research_stop):
     a=tmp_path/'baseline'; b=tmp_path/'sidecar'; write_bundle(b,bundle)
     plain=run_once(records(), sandbox_root=a, task_cap=1)
     extra=run_once(records(), sandbox_root=b, task_cap=1, include_national_review=True)
@@ -69,7 +69,7 @@ def test_regular_learning_is_not_replaced_or_displaced(tmp_path, bundle):
 
 
 @pytest.mark.parametrize('kind',['missing','bad_json','wrong_scope','approval','oversized','bad_envelope'])
-def test_optional_lane_failure_does_not_stop_learning(tmp_path,bundle,kind):
+def test_optional_lane_failure_does_not_stop_learning(tmp_path,bundle,kind,model_research_stop):
     if kind!='missing':
         if kind=='wrong_scope':bundle['handoff']['plans'][0]['entity_id']='adm:99'
         elif kind=='approval':bundle['handoff']['plans'][0]['execution_authorized']=True
@@ -83,13 +83,13 @@ def test_optional_lane_failure_does_not_stop_learning(tmp_path,bundle,kind):
     assert 'plan' not in lane and not lane['publication_authorized'] and not lane['execution_authorized']
 
 
-def test_default_path_does_not_parse_review_input(tmp_path,bundle):
+def test_default_path_does_not_parse_review_input(tmp_path,bundle,model_research_stop):
     p=write_bundle(tmp_path,bundle);p.write_text('{bad')
     result=run_once(records(),sandbox_root=tmp_path,task_cap=1)
     assert result['task_count']==1 and 'national_review' not in result
 
 
-def test_scheduled_main_routes_to_optional_lane(tmp_path, bundle, monkeypatch):
+def test_scheduled_main_routes_to_optional_lane(tmp_path, bundle, monkeypatch, model_research_stop):
     import continuous_learning_worker as worker
     import festival_discovery_watch as festival
     write_bundle(tmp_path,bundle)
@@ -158,10 +158,9 @@ def test_current_input_producer_and_scheduler_agree(tmp_path, large_report):
         assert 'plan' not in rejected and rejected['execution_authorized'] is False
 
 
-def test_same_host_learning_scheduler_busy_or_stopped_preserves_queue(tmp_path,monkeypatch):
+def test_same_host_learning_scheduler_busy_or_stopped_preserves_queue(tmp_path,model_research_stop):
     from research_task_admission import local_execution_guard
     from continuous_learning_worker import run_once
-    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
     first=run_once(records(),sandbox_root=tmp_path,task_cap=1)
     assert first["ok"]
     queue=tmp_path/"data/acquisition/continuous_learning_candidates.json"
@@ -171,15 +170,15 @@ def test_same_host_learning_scheduler_busy_or_stopped_preserves_queue(tmp_path,m
         assert acquired
         held=run_once(records(),sandbox_root=tmp_path,task_cap=1)
         assert held["state"]=="HOLD_SCHEDULER_BUSY" and not held["ok"]
-    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    model_research_stop["HDVIA_AUTOMATION_STOP"] = "1"
     stopped=run_once(records(),sandbox_root=tmp_path,task_cap=1)
     assert stopped["state"]=="HOLD_AUTOMATION_STOPPED" and not stopped["ok"]
     assert (queue.read_bytes(),state.read_bytes())==before
-    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    model_research_stop["HDVIA_AUTOMATION_STOP"] = "0"
     assert run_once(records(),sandbox_root=tmp_path,task_cap=1)["ok"]
 
 
-def test_scheduled_stop_or_busy_does_not_write_festival_watch(tmp_path,monkeypatch):
+def test_scheduled_stop_or_busy_does_not_write_festival_watch(tmp_path,monkeypatch,model_research_stop):
     import continuous_learning_worker as worker
     import festival_discovery_watch as festival
     from research_task_admission import local_execution_guard
@@ -188,9 +187,9 @@ def test_scheduled_stop_or_busy_does_not_write_festival_watch(tmp_path,monkeypat
     monkeypatch.setattr(festival,"WATCH_STATE",tmp_path/"watch.json")
     planner=Mock(return_value={"tasks":[],"coverage_units":0})
     monkeypatch.setattr(festival,"plan_watch",planner)
-    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","1")
+    model_research_stop["HDVIA_AUTOMATION_STOP"] = "1"
     assert worker.main()["state"]=="HOLD_AUTOMATION_STOPPED"
-    monkeypatch.setenv("HDVIA_AUTOMATION_STOP","0")
+    model_research_stop["HDVIA_AUTOMATION_STOP"] = "0"
     with local_execution_guard(tmp_path,"scheduler:learning-entry") as acquired:
         assert acquired
         assert worker.main()["state"]=="HOLD_SCHEDULER_BUSY"

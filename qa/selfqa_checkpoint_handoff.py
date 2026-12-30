@@ -58,11 +58,13 @@ def pin_from_job_log(log):
 
 def seed_fixture(root, identity):
     from self_qa_loop import evaluate_case
+    from qa.score_policy import RUBRIC_VERSION
 
     failure = evaluate_case("Lịch sử của Huế có những giai đoạn nào?", "HISTORY", {
         "answer": "Huế chưa có đủ bằng chứng cho câu hỏi này.", "intent": "HISTORY", "data_status": "UNKNOWN",
     })
-    report = json_bytes({"target_sha": identity["target_sha"], "questions_evaluated": 300,
+    report = json_bytes({"target_sha": identity["target_sha"], "review_version": RUBRIC_VERSION,
+                         "questions_evaluated": 300,
                          "entities": sorted(SUBJECTS), "failures": [{**failure, "entity_name": "Huế"}],
                          "failed": 1, "passed": 299, "failure_types": {}, "evidence_layers": {},
                          "fixture_only": True})

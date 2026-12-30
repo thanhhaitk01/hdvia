@@ -32,16 +32,25 @@ def inspect(root, ledger):
     return _inspect(root, ledger, expected_inventory(root))
 
 
-def inspect_worker(root, ledger, store, sha):
-    """Use the reviewed historical bytes on a clean, exactly migrated QA checkout."""
-    root = Path(root)
+class CarryoverRequired(RuntimeError):
+    """No matching issue 64 transition receipt for a retired packaged ledger."""
+
+
+def _packaged_inventory_retired(root):
     warehouse = root / "data" / "warehouse"
     seed_file = warehouse / "typed_knowledge_seed_v3.json"
     archive = warehouse / "validated_knowledge.jsonl"
-    if (json.loads(seed_file.read_text(encoding="utf8")).get("records") != []
-            or archive.exists() or Path(str(archive) + ".sha256").exists()):
-        return inspect(root, ledger)
-    from qa.checkpoint_transition import LEGACY_SHA, matches_carryover
+    return (json.loads(seed_file.read_text(encoding="utf8")).get("records") == []
+            and not archive.exists() and not Path(str(archive) + ".sha256").exists())
+
+
+def inspect_worker(root, ledger, store, sha, *, inventory_version=None):
+    """Use the reviewed historical bytes on a clean, exactly migrated QA checkout."""
+    root = Path(root)
+    scope = {} if inventory_version is None else {"revocation_scope": (sha, inventory_version)}
+    if not _packaged_inventory_retired(root):
+        return _inspect(root, ledger, expected_inventory(root), **scope)
+    from qa.checkpoint_transition import matches_carryover
     from qa.unified_review_feedback import HANDOFF_KEY
     if os.environ.get("VERCEL_ENV") != "qa":
         raise RuntimeError("Isolated QA carryover required")
@@ -50,21 +59,30 @@ def inspect_worker(root, ledger, store, sha):
             or current["payload"].get("target_sha") != sha
             or current["payload"].get("handoff_revision") != current["revision"]
             or not matches_carryover(store, store.current(HANDOFF_KEY, at_revision=2), sha)):
-        raise RuntimeError("Historical QA carryover receipt does not match")
+        raise CarryoverRequired("Historical QA carryover receipt does not match")
+    return _inspect_history(root, ledger, **scope)
+
+
+def _inspect_history(root, ledger, *, revocation_scope=None):
+    """Compare reviewed bytes only after the caller has checked the exact #64 receipt."""
     import subprocess
+    from qa.checkpoint_transition import LEGACY_SHA
+
     def blob(filename):
         return subprocess.check_output(["git", "show", f"{LEGACY_SHA}:data/warehouse/{filename}"],
                                        cwd=root, stderr=subprocess.DEVNULL, timeout=10)
     try:
-        seed = json.loads(blob(seed_file.name))["records"]
-        retained = parse_packaged_ledger(blob(archive.name), blob(archive.name + ".sha256").decode("ascii").strip())
+        seed = json.loads(blob("typed_knowledge_seed_v3.json"))["records"]
+        retained = parse_packaged_ledger(blob("validated_knowledge.jsonl"),
+                                         blob("validated_knowledge.jsonl.sha256").decode("ascii").strip())
     except (ValueError, KeyError, OSError, subprocess.SubprocessError):
         raise RuntimeError("Reviewed historical inventory unavailable") from None
-    report = _inspect(root, ledger, _inventory(seed, retained))
+    scope = {} if revocation_scope is None else {"revocation_scope": revocation_scope}
+    report = _inspect(root, ledger, _inventory(seed, retained), **scope)
     return {**report, "expected_inventory_sha": LEGACY_SHA}
 
 
-def _inspect(root, ledger, expected):
+def _inspect(root, ledger, expected, *, revocation_scope=None):
     with ledger._connect() as conn:
         conn.execute("SET TRANSACTION READ ONLY")
         ledger._timeouts(conn)
@@ -80,7 +98,7 @@ def _inspect(root, ledger, expected):
             conn.execute("SELECT task_key FROM hdvia_knowledge.task_checkpoint_revision LIMIT 1").fetchall()
             checkpoint_read = True
     current = [json.loads(raw) for raw in ledger.snapshot()]
-    alignment = compare_inventory(expected, current)
+    alignment = compare_inventory(expected, current, revocation_scope=revocation_scope)
     return {"schema_present": schema["schema_present"],
             "missing_relations": schema["missing_relations"],
             "missing_functions": schema["missing_functions"],

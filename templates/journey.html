@@ -3,9 +3,12 @@
 {% block body_class %}journey-workspace-body{% endblock %}
 {% macro image_attributes(name, place) -%}
 data-place-image="{{ name }}"
+{% if place.get('type') %}data-place-type="{{ place.type }}"{% endif %}
+{% if place.get('image_title') %}data-image-title="{{ place.image_title }}"{% endif %}
 {% if place.get('lat') is not none and place.get('lon') is not none -%}
 data-lat="{{ place.lat }}" data-lon="{{ place.lon }}"
 {% endif -%}
+{% if place.get('image_status') %}data-image-status="{{ place.image_status }}"{% endif %}
 {% if place.get('image_url') -%}
 data-image-url="{{ place.image_url }}" data-image-artist="{{ place.image_artist or '' }}"
 data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place.image_source_url or '' }}"
@@ -81,7 +84,23 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     {% endif %}
     {% endif %}
 
-    <div id="hdvia-chat-log" class="hdvia-chat-log" aria-live="polite" aria-label="Nội dung hội thoại"></div>
+    {% if hdvia_trial|default(false) %}
+    <style>
+      .hdvia-trial-note { font-size: .94rem; line-height: 1.5; scroll-margin-bottom: 9rem; }
+      .hdvia-trial-note summary { width: fit-content; font-weight: 600; }
+      .hdvia-trial-panel { display: grid; gap: .8rem; padding: 1rem; max-width: 34rem;
+        background: var(--hdvia-surface-raised); border: 1px solid var(--hdvia-border); border-radius: 14px; }
+      .hdvia-trial-panel > div { display: grid; gap: .75rem;
+        grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); }
+      .hdvia-trial-panel label { display: grid; gap: .35rem; min-width: 0; }
+      .hdvia-trial-panel :is(select, textarea) { padding: .6rem; font: inherit; font-size: 16px;
+        min-height: 44px; width: 100%; min-width: 0; box-sizing: border-box; resize: vertical;
+        color: var(--hdvia-ink); background: var(--hdvia-field); border: 1px solid var(--hdvia-border); border-radius: 8px; }
+      .hdvia-trial-panel button { min-height: 44px; justify-self: start; }
+      .hdvia-trial-panel [role=status]:empty { display: none; }
+    </style>
+    {% endif %}
+    <div id="hdvia-chat-log" class="hdvia-chat-log" aria-live="polite" aria-label="Nội dung hội thoại"{% if hdvia_trial|default(false) %} data-hdvia-trial="1"{% endif %}></div>
     {% include 'narration_controls.html' %}
   </section>
   </div>
@@ -192,11 +211,11 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
                        {% if matches|length <= 1 %}{{ image_attributes(place_name, ns.place_info or {}) }}{% endif %}>
                     <div class="journey-place-icon">📍</div>
                     <img class="journey-place-image" alt="Ảnh {{place_name}}" loading="lazy" hidden>
-                    <span>{{place_name}}</span>
                     <small class="journey-image-source" hidden></small>
                   </div>
 
                   <div class="journey-place-main">
+                    <strong class="journey-place-name">{{place_name}}</strong>
                     {% if ns.place_info %}
                       {% if ns.place_info.get('region') %}<span class="ai-knowledge-region">{{ns.place_info.get('region')}}</span>{% endif %}
                       {% if ns.place_info.get('overview') %}<p class="journey-place-overview">{{ns.place_info.get('overview')}}</p>{% endif %}
@@ -393,5 +412,5 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 <script src="{{url_for('static',filename='hdvia-journey-map.js')}}?v=maplibre-5.24.2-compat" defer></script>
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=maplibre-5.24.2-compat" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=field-brief-4" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=field-references-4" defer></script>
 {% endblock %}

@@ -150,8 +150,8 @@ def comparison(task, baseline, replay):
 
     after = evaluate_case(task["question"], task["domain"], replay["answer"])
     return {
-        "before": {k: baseline[k] for k in ("ok", "failures", "contract_score")},
-        "after": {k: after[k] for k in ("ok", "failures", "contract_score")},
+        "before": {k: baseline[k] for k in ("ok", "failures")},
+        "after": {k: after[k] for k in ("ok", "failures")},
         "scope": "APPROVED_SANDBOX_ONLY", "counts_toward_selfqa": False,
     }
 
@@ -181,11 +181,12 @@ def run_cycle(root, report_raw, handoff_raw, *, handoff_sha, expected_checkpoint
 
 def validate_retained_plan(plan, prior):
     """A stable question ID is not an approval to reuse changed claim scope."""
-    from research_brain import requested_claim_scopes
+    from research_brain import requested_claim_scopes, claim_qualifiers
     require(all(plan.get(k) == prior.get(k) for k in
                 ("task_id", "question_id", "question", "domain", "entity",
                  "entity_id", "topic_id", "related_entity_id"))
-            and requested_claim_scopes(plan) == requested_claim_scopes(prior),
+            and requested_claim_scopes(plan) == requested_claim_scopes(prior)
+            and claim_qualifiers(plan) == claim_qualifiers(prior),
             "Retained research scope changed; independent reconciliation required")
 
 
@@ -306,6 +307,8 @@ def _apply(root, handoff, report, replay, handoff_sha, expected_checkpoint, cycl
             for row in scoped
         ],
     }
+    from adaptive_learning_review import cycle_review
+    result["adaptive_learning_review"] = cycle_review(scoped, eligible_ids)
     cycle["result"] = result
     state["ledger_sha256"] = digest(ledger_path.read_bytes() if ledger_path.exists() else b"")
     return {**result, "checkpoint_sha256": save_checkpoint(path, state), "replayed": False}

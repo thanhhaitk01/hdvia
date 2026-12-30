@@ -1,4 +1,5 @@
 
+import pytest
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +39,7 @@ class SourceDiscoveryCycleTest(unittest.TestCase):
             self.assertEqual((first["new"], again["new"], again["total"]), (2, 0, 2))
             self.assertEqual(MemoryBrain(Path(tmp)).data["claims"], {})
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_real_orchestrator_discovery_stays_outside_evidence(self):
         with tempfile.TemporaryDirectory() as tmp, offline():
             orch = IntelligenceOrchestrator(Path(tmp))

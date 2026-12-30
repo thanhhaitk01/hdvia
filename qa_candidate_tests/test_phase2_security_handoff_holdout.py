@@ -1,5 +1,6 @@
 """Isolated verification-to-reader holdout on an unchanged fixture set."""
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
@@ -9,6 +10,7 @@ from internet_acquisition_pipeline import run
 from knowledge_event_bus import KnowledgeEventBus, read_event_rows, read_knowledge_events
 from knowledge_promotion_engine import KnowledgePromotionEngine
 from knowledge_sync_engine import KnowledgeSyncEngine
+from selfqa_feedback_loop import offline
 from validation_brain import ValidationBrain
 
 
@@ -41,9 +43,11 @@ def lane(tmp_path, monkeypatch):
     def execute(rows):
         collector = SimpleNamespace(collect=lambda task, limit: {"observations": rows, "sources": []})
         # Re-open the same independent file authority and checkpoint on each call.
-        return run(TASK, collector, ValidationBrain(), EvidenceEngine(),
-                   KnowledgePromotionEngine(tmp_path), KnowledgeEventBus(tmp_path),
-                   KnowledgeSyncEngine(tmp_path))
+        settings = SimpleNamespace(environ={"HDVIA_AUTOMATION_STOP": "0"})
+        with offline(), patch("research_task_admission.os", settings):
+            return run(TASK, collector, ValidationBrain(), EvidenceEngine(),
+                       KnowledgePromotionEngine(tmp_path), KnowledgeEventBus(tmp_path),
+                       KnowledgeSyncEngine(tmp_path))
 
     receipts = sync.state.with_name("downstream_propagation_receipts.jsonl")
     paths = [promoter.path, bus.path, receipts, sync.state]

@@ -163,9 +163,10 @@ TECHNOLOGY_GROUPS = (
      ("intelligence_orchestrator.py","knowledge_cognition.py","cognitive_control.py","ai_gateway.py"),
      ("Adaptive reasoning","Metacognitive review","Rule-based reasoning"),
      ("Hybrid AI with model","Neuro-symbolic AI","Agentic AI execution")),
-    ("02","knowledge",("recognition","reasoning","verification"),("01","03","04","06","07"),
-     ("knowledge_layer.py","knowledge_ledger.py","knowledge_recognition.py","relationship_intelligence_engine.py"),
-     ("Indexed evidence retrieval","Typed knowledge","Relationship inference"),
+    ("02","knowledge",("recognition","reasoning","verification","research"),("01","02","03","04","06","07"),
+     ("knowledge_layer.py","knowledge_ledger.py","knowledge_recognition.py","relationship_intelligence_engine.py",
+      "source_auto_discovery_engine.py","source_research_engine.py"),
+     ("Indexed evidence retrieval","Typed knowledge","Relationship inference","Source lead discovery"),
      ("Hybrid RAG","GraphRAG","Vector embedding and semantic search")),
     ("03","recognition",("reasoning","knowledge"),("04","06","08","09"),
      ("entity_resolution.py","temporal_entity_engine.py","entity_context_engine.py","journey_operations.py"),
@@ -187,13 +188,18 @@ TECHNOLOGY_GROUPS = (
      ("image_entity_resolution.py","ai_gateway.py","guide_structure.py","language_interaction_engine.py"),
      ("Image identity review","Speech draft contract"),
      ("Multimodal model","Neural TTS","Speech-to-text","Prosody modeling","Streaming audio")),
-    ("08","verification",("knowledge","synthesis","evaluation"),("03","05","06","10","22"),
-     ("evidence_engine.py","source_freshness.py","cognitive_evidence_bridge.py","self_qa_engine.py"),
-     ("Evidence and provenance","Freshness review","Reflective coverage review"),
+    ("08","verification",("knowledge","synthesis","evaluation","ecosystem","championship"),
+     ("03","05","06","10","11","12","13","14","15","22"),
+     ("evidence_engine.py","source_freshness.py","cognitive_evidence_bridge.py","self_qa_engine.py",
+      "auto_verification_policy.py","app.py","championship.py"),
+     ("Evidence and provenance","Freshness review","Reflective coverage review",
+      "Application and role checks","Question bank review"),
      ("Independent factual and semantic evaluation",)),
-    ("09","coordination",("memory","operations","evaluation"),("18","20","21","23","24","25","26","28"),
-     ("hdvia_automation_control.py","knowledge_event_bus.py","research_completion_ledger.py","provider_budget.py"),
-     ("Durable checkpoints","Event coordination","Bounded parallel execution","Recovery controls"),
+    ("09","coordination",("memory","operations","evaluation","championship"),("16","17","18","20","21","23","24","25","26","28"),
+     ("hdvia_automation_control.py","knowledge_event_bus.py","research_completion_ledger.py","provider_budget.py",
+      "championship.py"),
+     ("Durable checkpoints","Event coordination","Bounded parallel execution","Recovery controls",
+      "Exam attempt locking, scoring and individual results"),
      ("OpenTelemetry integration","Full runtime load and fault benchmark")),
     ("10","evolution",("research","evaluation","coordination","operations"),("07","19","20","25","26","27","28"),
      ("adaptive_research_engine.py","hdvia_evolution_control.py","research_result_evaluator.py","self_qa_engine.py"),
@@ -205,14 +211,19 @@ TECHNOLOGY_GROUPS = (
 # These are not evidence that a provider, model or process runs in production.
 TECHNOLOGY_OFFLINE_ENTRYPOINTS = {
     "01": (("cognitive_control.py", "reconcile_model_review"),),
-    "02": (("knowledge_layer.py", "search_knowledge"), ("knowledge_synthesis.py", "reviewed_two_hop_paths")),
+    "02": (("knowledge_layer.py", "search_knowledge"), ("knowledge_synthesis.py", "reviewed_two_hop_paths"),
+           ("source_auto_discovery_engine.py", "SourceAutoDiscoveryEngine.discover"),
+           ("source_research_engine.py", "SourceResearchEngine.collect")),
     "03": (("knowledge_cognition.py", "_typed_value"), ("knowledge_cognition.py", "_time_constraint")),
     "04": (("language_interaction_engine.py", "LanguageInteractionEngine.analyze"),),
     "05": (("knowledge_cognition.py", "build_guide_narrative"), ("guide_structure.py", "guide_delivery_review")),
     "06": (("journey_operations.py", "transfer_delay_scenarios"), ("journey_operations.py", "connected_delay_review")),
     "07": (("guide_structure.py", "speech_segment_drafts"),),
-    "08": (("knowledge_claims.py", "has_public_evidence"), ("deep_intelligence_review.py", "quality_review")),
-    "09": (("cognitive_control.py", "attach"),),
+    "08": (("knowledge_claims.py", "has_public_evidence"), ("deep_intelligence_review.py", "quality_review"),
+           ("auto_verification_policy.py", "assess"), ("app.py", "role_required"),
+           ("championship.py", "register_championship.review_question_candidate")),
+    "09": (("cognitive_control.py", "attach"), ("championship.py", "_score_attempt"),
+           ("championship.py", "register_championship.submit_attempt")),
     "10": (("hdvia_evolution_control.py", "local_interoperability_review"), ("hdvia_evolution_control.py", "compare_technology_trial")),
 }
 
@@ -261,6 +272,8 @@ def validate_technology_inventory(root):
     owners=BRAIN_OWNERS | SUPPORT_OWNERS
     if tuple(row[0] for row in TECHNOLOGY_GROUPS)!=tuple(f"{i:02d}" for i in range(1,11)):
         raise ValueError("Technology group inventory mismatch")
+    if {pid for row in TECHNOLOGY_GROUPS for pid in row[3]} != set(PROCESS_IDS):
+        raise ValueError("Technology process coverage mismatch")
     for gid,owner,participants,processes,files,anchors,trials in TECHNOLOGY_GROUPS:
         if (owner not in owners or owner in participants or not participants
                 or len(set(participants))!=len(participants)

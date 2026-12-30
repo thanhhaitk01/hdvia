@@ -492,6 +492,7 @@ def test_shared_knowledge_event_dispatch_and_replay(postgres_dsn, tmp_path, monk
     assert not producer.path.exists() and not consumer.state.exists()
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_pipeline_replays_after_commit_before_event(postgres_dsn, tmp_path, monkeypatch):
     from internet_acquisition_pipeline import run
     from knowledge_event_bus import KnowledgeEventBus
@@ -715,6 +716,7 @@ def test_shared_catalog_advance_excludes_concurrent_worker_and_resumes(postgres_
     assert not c.memory.path.exists()
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_general_executor_rechecks_lock_and_retained_review(postgres_dsn, tmp_path, monkeypatch):
     from types import SimpleNamespace
     import intelligence_orchestrator as module
@@ -764,6 +766,7 @@ def test_shared_general_executor_rechecks_lock_and_retained_review(postgres_dsn,
     assert calls == [task["task_id"]]
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_followups_persist_before_parent_completion(postgres_dsn, tmp_path, monkeypatch):
     from types import SimpleNamespace
     import intelligence_orchestrator as module
@@ -872,6 +875,7 @@ def test_shared_source_reference_inventory_and_scope(postgres_dsn,tmp_path,monke
         c.reference_ids_for_task(task)
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_retained_followup_batch_recovers_eligible_work(postgres_dsn,tmp_path,monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from memory_brain import MemoryBrain
@@ -922,6 +926,7 @@ def test_shared_retained_followup_batch_recovers_eligible_work(postgres_dsn,tmp_
     assert recovered[0]["_retained_recovery"] is True
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp_path,monkeypatch):
     from types import SimpleNamespace
     import intelligence_orchestrator as module
@@ -968,9 +973,17 @@ def test_shared_recovery_cooldown_survives_interrupted_provider(postgres_dsn,tmp
     assert checkpoint["revision"]==1 and checkpoint["payload"]["status"]=="STARTED_NOT_COMPLETED"
 
 
+@pytest.fixture
+def isolated_review_settings(monkeypatch):
+    """Keep simulated review flags inside this test and out of the OS environment."""
+    monkeypatch.setattr(os, "environ", os.environ.copy())
+
+
+@pytest.mark.usefixtures("isolated_review_settings")
 @pytest.mark.parametrize("clean_scope",[False,True],ids=["historical-contract","exact-clean-1-0"])
-def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch,clean_scope,record_property):
+def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_path,monkeypatch,clean_scope,record_property,model_research_stop):
     """Real engines, disposable shared DB, separate roots, fake providers only."""
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path / "runtime"))
     from types import SimpleNamespace
     from intelligence_orchestrator import IntelligenceOrchestrator
     from memory_brain import MemoryBrain
@@ -1176,6 +1189,13 @@ def test_shared_research_to_cognition_and_followup_recovery(postgres_dsn,tmp_pat
         assert all(planned_gap[k] is False for k in
                    ("execution_authorized","source_read_authorized","publication_authorized"))
     a.memory.remember_task(task)
+    # Exercise the stop branch before admitting a synthetic collector. The
+    # existing fixture only models admission, with provider sockets disabled.
+    with monkeypatch.context() as held:
+        held.setitem(model_research_stop, "HDVIA_AUTOMATION_STOP", "1")
+        blocked = execute(a, task)
+        assert blocked["stopped"] and blocked["executed_tasks"] == 0
+        assert not calls and ledger.snapshot() == ()
     first=execute(a,task)
     assert first["executed_tasks"]==1 and first["promoted_claims"]==1
     assert first["evidence_records_written"]==2 and first["knowledge_sync_events"]==2
@@ -1387,6 +1407,7 @@ def test_shared_nonfacet_consumer_checks_current_revision(postgres_dsn,tmp_path,
     for consumer in consumers:
         assert not _confirm_selected_rows([current],[claim["knowledge_id"]],consumer)
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_recovery_rejects_stale_selection_after_source_hold(postgres_dsn,tmp_path,monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from memory_brain import MemoryBrain
@@ -1419,6 +1440,7 @@ def test_shared_recovery_rejects_stale_selection_after_source_hold(postgres_dsn,
     assert reader.retained_followup_batch(limit=1)==[]
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_shared_recovery_rechecks_recent_outcome_and_ineligible_retained_lane(postgres_dsn,tmp_path,monkeypatch):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from memory_brain import MemoryBrain
@@ -1456,6 +1478,7 @@ def test_shared_recovery_rechecks_recent_outcome_and_ineligible_retained_lane(po
 
 
 def test_shared_reference_review_receipt_is_exact_immutable_and_held(postgres_dsn,tmp_path,monkeypatch):
+    monkeypatch.setenv("HDVIA_RUNTIME_ROOT", str(tmp_path / "runtime"))
     from memory_brain import MemoryBrain
     from research_brain import task_identity
     from research_reference_bridge import attach_reference
@@ -2830,6 +2853,7 @@ def test_issue64_carryover_rechecks_inventory_and_recovers_lost_ack(postgres_dsn
                        parents=2,children=3,attempts=3)
 
 
+@pytest.mark.usefixtures("isolated_review_settings")
 def test_shared_answer_feedback_retained_and_replayed(postgres_dsn,tmp_path,monkeypatch,record_property):
     from intelligence_orchestrator import IntelligenceOrchestrator
     from knowledge_recognition import recognize
@@ -4006,10 +4030,12 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert after["data_status"]!="VERIFIED" and not after["cognition"]["complete"]
 
 
-    # Positive delivery control: no prescribed duration or translation,
-    # so the source-backed Vietnamese draft should satisfy its structure
-    # contract. This is not a human quality score or a production rehearsal.
-    guide_query="Thuyết minh tại điểm Mỹ Sơn về lịch sử và văn hóa"
+    # Positive delivery control: explicitly concise Vietnamese draft, no
+    # prescribed duration or translation. A full spoken guide without a
+    # duration now has a five-minute target; this small fixture cannot fill
+    # it and must still report the duration gap.
+    guide_full_query="Thuyết minh tại điểm Mỹ Sơn về lịch sử và văn hóa"
+    guide_query=guide_full_query+" ngắn gọn"
     interpretive_value="Ý nghĩa QA giả lập về di sản, không phải nhận định thực tế."
     url="https://example.invalid/qa/guide_significance"
     claim=reviewed_claim(knowledge_id="qa:scenario:guide_significance",entity_id=myson[0],
@@ -4023,11 +4049,26 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     bus.publish("KNOWLEDGE_VERIFIED",ledger.current(claim["knowledge_id"]))
     assert sync.sync()["processed"]==1
 
-    def retest_guide(row,consumer,*,lookup):
-        return consumer.answer(guide_query,allow_inline_research=False)
-    def guide_snapshot():
+    def guide_snapshot(query=guide_query):
+        def retest_guide(row,consumer,*,lookup):
+            return consumer.answer(query,allow_inline_research=False)
         return clean_snapshot_retest({},engine,ledger=ledger,store=configured_task_checkpoints(),
                                      expected_epoch=epoch,retest=retest_guide)
+
+    def assert_default_duration_gap(result, keys):
+        report=result["cognition"]["guide_quality"]
+        audit=guide_delivery_review(guide_full_query,["script"],result)
+        assert selected_keys(result)==keys
+        assert report["delivery_request"]["duration_state"]=="DEFAULT"
+        assert report["delivery_request"]["duration_minutes"]==30
+        assert report["duration_target"]["target_seconds"]==1800
+        assert report["duration_target"]["state"]=="BELOW_TARGET"
+        assert report["duration_target"]["missing_units"]>0 and not report["duration_fit"]
+        assert audit["state"]=="DELIVERY_REVIEW_REQUIRED"
+        assert audit["gaps"]==["DURATION_NOT_CONFIRMED"],audit["gaps"]
+        assert not report["accepted"] and not audit["publication_authorized"]
+    assert_default_duration_gap(guide_snapshot(guide_full_query),
+                                {"ms_other_year","ms_culture","guide_significance"})
     result=guide_snapshot()
     report=result["cognition"]["guide_quality"]
     audit=guide_delivery_review(guide_query,["script"],result)
@@ -4057,6 +4098,7 @@ def test_clean_guide_scenarios_on_initialized_empty_shared_ledger(postgres_dsn,m
     assert after_report["spoken_facets"]==2 and after_report["fact_count"]==2
     assert after_audit["state"]=="DRAFT_STRUCTURE_PRESENT",after_audit["gaps"]
     assert not after_report["accepted"]
+    assert_default_duration_gap(guide_snapshot(guide_full_query),{"ms_other_year","ms_culture"})
     print("HDVIA_GUIDE_DEPTH_RECEIPT "+json.dumps({
         "target_sha":sha,"scope":"DISPOSABLE_SYNTHETIC_GUIDE_POSITIVE_AND_WITHDRAWAL",
         "with_interpretive_evidence":{"state":audit["state"],"facts":report["fact_count"],
@@ -4367,6 +4409,11 @@ def test_shared_research_dispatch_backpressure_drains_or_defers_without_new_atte
         pressure=report["dispatch_backpressure"]
         assert pressure["state"]=="DEFER_PENDING_DISPATCH"
         assert pressure["replay_attempted"] and pressure["processed"]==0
+        assert pressure["replay_metrics"]["pending_scanned"]==1
+        assert pressure["replay_metrics"]["pending_deferred"]==1
+        assert pressure["replay_metrics"]["dispatch_attempts"]==0
+        assert pressure["replay_metrics"]["consumer_confirmed"] is False
+        assert pressure["replay_metrics"]["publication_authorized"] is False
         assert pressure["deferred_new_starts"] and pressure["pending_at_least"]==1
         assert orch.completion_ledger.get(first) is None
         assert store.current("knowledge-dispatch:"+event["event_id"]) is None
@@ -4378,6 +4425,9 @@ def test_shared_research_dispatch_backpressure_drains_or_defers_without_new_atte
         pressure=report["dispatch_backpressure"]
         assert calls==[first["task_id"]] and report["executed_tasks"]==1
         assert pressure["state"]=="BELOW_HIGH_WATER" and pressure["processed"]==1
+        assert pressure["replay_metrics"]["head_dispatch_attempts"]==1
+        assert pressure["replay_metrics"]["pending_deferred"]==0
+        assert pressure["replay_metrics"]["elapsed_ms"]>=0
         assert pressure["pending_at_least"]==0 and not pressure["deferred_new_starts"]
         saved=store.current("knowledge-dispatch:"+event["event_id"])
         assert saved["payload"]["consumer_confirmed"] is False
@@ -4819,3 +4869,117 @@ def test_phase1_independent_official_fixture_adapters_and_scoped_comparison(post
     monkeypatch.setenv("VERCEL_ENV","production")
     with pytest.raises(RuntimeError):
         collector.collect(task)
+
+
+def test_shared_dispatch_quota_real_postgres(postgres_dsn, tmp_path, monkeypatch):
+    """Exercise cursor SQL, CAS, quota and restart on a disposable DB only."""
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine
+    from task_checkpoint_store import configured_task_checkpoints
+
+    monkeypatch.setenv("VERCEL_ENV", "qa")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND", "postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL", postgres_dsn)
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    ledger = PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch = conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    store = configured_task_checkpoints()
+    bus = KnowledgeEventBus(tmp_path / "producer")
+    kind = "KNOWLEDGE_UPDATED"
+    payloads = [{"knowledge_id": f"qa:dispatch-quota-{i}", "revision": 1} for i in range(250)]
+    payloads.sort(key=lambda payload: bus.identity(kind, payload))
+    def key(payload):
+        return "knowledge-dispatch:" + bus.identity(kind, payload)
+
+    for payload in payloads[100:]:
+        bus.publish(kind, payload)
+    first = KnowledgeSyncEngine(tmp_path / "first").sync()
+    assert first["processed"] == 100
+    cursor = store.current(KnowledgeSyncEngine.REPLAY_CURSOR_KEY)
+    assert cursor["revision"] == 1
+    assert cursor["payload"]["after_key"] == "knowledge-event:" + bus.identity(kind, payloads[199])
+    for payload in payloads[:100]:
+        bus.publish(kind, payload)
+    second = KnowledgeSyncEngine(tmp_path / "restart").sync()
+    assert second["processed"] == 100
+    assert second["head_dispatch_attempts"] == second["tail_dispatch_attempts"] == 50
+    assert second["tail_quota_reserved"]
+    assert all(store.current(key(payload)) is not None for payload in payloads[200:])
+    assert len(store.pending_knowledge_events()) == 50
+    third = KnowledgeSyncEngine(tmp_path / "finish").sync()
+    assert third["processed"] == 50
+    assert store.pending_knowledge_events() == []
+    receipts = store.current_many([key(payload) for payload in payloads])
+    assert len(receipts) == 250
+    assert all(row["revision"] == 1 and row["payload"]["consumer_confirmed"] is False
+               and row["payload"]["status"] == "UPDATE_NOTIFICATION_ONLY"
+               and not row["payload"]["targets"] for row in receipts.values())
+    assert ledger.snapshot() == ()
+
+
+def test_selection_receipt_reconciliation_after_interruption(postgres_dsn,tmp_path,monkeypatch):
+    """Lost readback, replay, cross-scope selection and a bad dispatch in a disposable DB."""
+    from knowledge_event_bus import KnowledgeEventBus
+    from knowledge_sync_engine import KnowledgeSyncEngine, confirm_cognition_selection
+    from research_result_evaluator import ResearchResultEvaluator
+    from task_checkpoint_store import configured_task_checkpoints
+    from selfqa_feedback_loop import offline
+    from unittest.mock import patch
+
+    monkeypatch.setenv("VERCEL_ENV","qa")
+    monkeypatch.setenv("HDVIA_KNOWLEDGE_LEDGER_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_TASK_CHECKPOINT_BACKEND","postgres")
+    monkeypatch.setenv("HDVIA_QA_KNOWLEDGE_DATABASE_URL",postgres_dsn)
+    ledger=PostgresKnowledgeLedger(postgres_dsn)
+    with ledger._connect() as conn:
+        epoch=conn.execute("SELECT epoch FROM hdvia_knowledge.ledger_version WHERE singleton").fetchone()[0]
+    ledger.initialize_empty_foundation(expected_epoch=epoch)
+    claim=reviewed_claim(knowledge_id="qa:readback")
+    assert ledger.append(claim,expected_revision=0)=="COMMITTED"
+    bus, sync=KnowledgeEventBus(tmp_path), KnowledgeSyncEngine(tmp_path)
+    event=bus.publish("KNOWLEDGE_VERIFIED",claim)
+    receipt=sync.sync()
+    assert receipt["processed"]==1
+    task={k:claim[k] for k in ("entity_id","entity","question","topic_id","domain")}
+    promotion={"promoted":True,"record":claim}
+    current=sync._shared.current
+    observed=[]
+    def interrupted(key,*args,**kwargs):
+        if key.startswith("knowledge-consumer:"):
+            observed.append(key)
+            raise LedgerUnavailable("Synthetic readback interruption")
+        return current(key,*args,**kwargs)
+    with offline(), patch.object(PostgresKnowledgeLedger,"snapshot",side_effect=AssertionError("full ledger")):
+        with patch.object(sync._shared,"current",side_effect=interrupted):
+            held=sync.confirm_research_consumption(task,promotion,receipt)
+            assert not held["consumer_confirmed"] and held["status"]=="CONSUMER_CHECK_UNAVAILABLE"
+        key,=observed
+        original=current(key)
+        assert original["revision"]==1 and original["payload"]["ui_delivery_confirmed"] is False
+        selected=sync.confirm_research_consumption(task,promotion,receipt)
+        assert selected["consumer_confirmed"] and selected["dispatch_event_id"]==event["event_id"]
+        assert current(key)==original and sync.sync()["processed"]==0
+        expanded=dict(task,required_claim_scopes=[
+            {"topic_id":tid,"entity_id":task["entity_id"]} for tid in ("topic:09","topic:25")])
+        partial=sync.confirm_research_consumption(expanded,promotion,receipt)
+        assert partial["consumer_confirmed"] and not partial["complete_traceable_scope"]
+        result=ResearchResultEvaluator().evaluate(expanded,{"status":"VERIFIED"},[],
+            pipeline={"promotion":promotion,"sync":receipt,"consumer_check":partial})
+        assert result["quality_state"]=="WAITING_REMAINING_SCOPE" and not result["quality_gap_closed"]
+        wrong=dict(task,event_year=1951)
+        assert not sync.confirm_research_consumption(wrong,promotion,receipt)["consumer_confirmed"]
+        mismatched=ResearchResultEvaluator().evaluate(wrong,{"status":"VERIFIED"},[],
+            pipeline={"promotion":promotion,"sync":receipt,"consumer_check":selected})
+        assert mismatched["consumer_check"]=={"status":"HOLD_CONSUMER_SCOPE","consumer_confirmed":False}
+        assert mismatched["quality_state"]=="WAITING_ACTUAL_ANSWER_RETEST"
+        store=configured_task_checkpoints()
+        dispatch_key="knowledge-dispatch:"+event["event_id"]
+        payload=current(dispatch_key)["payload"]
+        assert store.append(dispatch_key,dict(payload,domain="FOOD"),expected_revision=1)=="COMMITTED"
+        assert not sync.confirm_research_consumption(task,promotion,receipt)["consumer_confirmed"]
+        assert not confirm_cognition_selection(claim["entity_id"],claim["topic_id"],{
+            "claim_ids":[claim["knowledge_id"]],"claim_revisions":[{"knowledge_id":claim["knowledge_id"],"revision":1}]})
+        assert current(key)==original

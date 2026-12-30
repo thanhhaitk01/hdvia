@@ -43,6 +43,8 @@ class AdaptiveResearchEngine:
         "CONFLICTING": "các dữ kiện mâu thuẫn có cùng đối tượng, định nghĩa và thời điểm hiệu lực không?",
         "SINGLE_FAMILY": "có tài liệu độc lập, không sao chép nguồn hiện tại, xác nhận cùng dữ kiện không?",
         "MULTI_FAMILY": "bằng chứng trực tiếp nào còn thiếu để xác nhận chính xác dữ kiện?",
+        "CORRELATED_DOCUMENT": "tài liệu gốc độc lập nào xác nhận dữ kiện mà không dùng lại tài liệu trùng của các nguồn hiện có?",
+        "TEMPORAL_EVIDENCE_REJECTED": "văn bản hoặc dữ kiện nào có thời điểm hiệu lực phù hợp với phạm vi cần xác minh?",
     }
 
     def next_questions(self, task: Dict[str,Any], validation: Dict[str,Any]) -> List[str]:
@@ -51,6 +53,18 @@ class AdaptiveResearchEngine:
         grade = str(validation.get("evidence_grade") or "").upper()
         if status == "CONFLICT":
             grade = "CONFLICTING"
+        elif status in {"UNVERIFIED", "CANDIDATE", "STRONG_CANDIDATE"}:
+            correlated = validation.get("correlated_family_count")
+            temporal = validation.get("temporal_rejected_observation_count")
+            rejections = validation.get("task_scope_rejections")
+            if grade == "SINGLE_FAMILY" and type(correlated) is int and correlated > 0:
+                grade = "CORRELATED_DOCUMENT"
+            elif status == "UNVERIFIED" and (
+                (type(temporal) is int and temporal > 0) or
+                (isinstance(rejections, dict) and any(
+                    type(rejections.get(key)) is int and rejections[key] > 0
+                    for key in ("PLANNED", "INVALID_VALIDITY", "EXPIRED_OR_HISTORICAL")))):
+                grade = "TEMPORAL_EVIDENCE_REJECTED"
         # Keep catalog review's supervised question sequence unchanged.
         diagnostic = None if task.get("catalog_reference_review") else self.DIAGNOSTIC_QUESTIONS.get(grade)
         fallback = self.DOMAIN_QUESTIONS.get(domain, self.DOMAIN_QUESTIONS["GENERAL"])

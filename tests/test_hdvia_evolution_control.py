@@ -86,7 +86,9 @@ class ActualFeedbackTests(unittest.TestCase):
                 "repair_routes":["RETRIEVAL_RUNTIME_REPAIR"] if i==0 else [],
                 "editorial":{"flags":[]}} for i in range(300)]
         failure={"entity_name":"Huế","expected_domain":"HISTORY","query":"Câu 0"}
-        return {"target_sha":SHA,"questions_evaluated":300,"passed":299,"quality_checks":cases,
+        from qa.score_policy import RUBRIC_VERSION
+        return {"target_sha":SHA,"review_version":RUBRIC_VERSION,
+                "questions_evaluated":300,"passed":299,"quality_checks":cases,
                 "failures":[failure]}
 
     def test_feedback_assigns_runtime_and_editorial_without_score_change(self):
@@ -104,9 +106,10 @@ class ActualFeedbackTests(unittest.TestCase):
 
     def test_reject_stale_incomplete_and_unrecognized_routes(self):
         from hdvia_evolution_control import quality_feedback_plan
-        for change in ("stale","missing","route","outcome"):
+        for change in ("stale","missing","route","outcome","obsolete"):
             data=self.fixture()
             if change=="stale": data["target_sha"]="b"*40
+            elif change=="obsolete": data.pop("review_version")
             elif change=="missing": data["quality_checks"].pop()
             elif change=="route": data["quality_checks"][0]["repair_routes"]=["RUN_ARBITRARY_CODE"]
             else: data["quality_checks"][0]["ok"]=True

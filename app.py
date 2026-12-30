@@ -23,7 +23,7 @@ from media_warehouse import (
 from image_entity_resolution import VerifiedImageResolver
 from smart_knowledge_acquisition import SmartKnowledgeAcquirer
 from province_data import PROVINCES_CURRENT, PROVINCE_CATALOG_CURRENT, BY_PROVINCE_SLUG, resolve_province
-from knowledge_layer import answer_from_knowledge, load_reference_warehouse
+from knowledge_layer import answer_from_knowledge, load_reference_warehouse, shared_knowledge_authority
 from knowledge_access import community_posts
 from conversation_engine import ConversationIntelligenceEngine, reuse_place_resolution
 from chat_context import MAX_AGE as CHAT_CONTEXT_MAX_AGE, read_context, issue_context, contextualize, relevant_suggestions, answer_reliability_notice
@@ -77,6 +77,8 @@ DB=os.path.join(RUNTIME_DIR,'data','hdvia.db')
 UPLOAD=os.path.join(RUNTIME_DIR,'private_uploads')
 os.makedirs(os.path.dirname(DB),exist_ok=True); os.makedirs(UPLOAD,exist_ok=True)
 app=Flask(__name__)
+# The consent revision is independent of the deploy version. Keep historical receipts intact.
+app.config["HDVIA_POLICY_VERSION"] = "HDVIA BETA 2.4.2"
 # Only a checksum-pinned, separately reviewed release may be served.
 app.config["HDVIA_MAP_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_RELEASE_SHA256", "")
 app.config["HDVIA_MAP_TILE_RELEASE_SHA256"] = os.environ.get("HDVIA_MAP_TILE_RELEASE_SHA256", "")
@@ -224,7 +226,9 @@ def _response_hardening(response):
         if "ai_ms" in timing:
             metrics.append(f"ai;dur={timing['ai_ms']:.1f}")
         # Fixed labels and numeric durations only; no identity, text or tokens.
-        for phase in ("context", "analysis", "reference", "postprocess"):
+        for phase in ("bootstrap", "db_open", "db_verify", "learning_probe",
+                      "context", "analysis", "resolve", "recognition", "ledger",
+                      "typed_read", "retrieval", "evidence_filter", "synthesis", "reference", "postprocess"):
             if phase + "_ms" in timing:
                 metrics.append(f"{phase};dur={timing[phase + '_ms']:.1f}")
         response.headers.add("Server-Timing", ", ".join(metrics))
@@ -274,9 +278,12 @@ def db():
         if checked is not None:
             return checked
     started = time.perf_counter()
+    opened = None
     try:
         connection = persistent_db_connect(DB)
         if getattr(connection, "backend", "sqlite") == "postgres":
+            if timing is not None:
+                opened = time.perf_counter()
             try:
                 with connection.raw.transaction():
                     connection.raw.execute("""SET TRANSACTION READ ONLY;
@@ -289,7 +296,13 @@ def db():
         raise RuntimeDatabaseHold("HDVIA_DB_UNAVAILABLE") from None
     finally:
         if timing is not None:
-            timing["db_connect_ms"] += (time.perf_counter() - started) * 1000
+            # Preserve the aggregate. The two sub-durations must not be added to it.
+            finished = time.perf_counter()
+            timing["db_connect_ms"] += (finished - started) * 1000
+            until_open = finished if opened is None else opened
+            timing["db_open_ms"] = timing.get("db_open_ms", 0.0) + (until_open - started) * 1000
+            if opened is not None:
+                timing["db_verify_ms"] = timing.get("db_verify_ms", 0.0) + (finished - opened) * 1000
             timing["db_connect_count"] += 1
     if timing is not None and hasattr(connection, "observe_sql"):
         def observe(milliseconds):
@@ -1407,7 +1420,7 @@ def register():
             flash("Vui lòng đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.")
             return redirect(url_for("register", provider=provider, next=nxt))
         accepted_at = now()
-        policy_version = "HDVIA BETA 2.4.2"
+        policy_version = app.config["HDVIA_POLICY_VERSION"]
         for key in ("policies_accepted", "policies_accepted_at", "policies_version"):
             session.pop(key, None)
         if provider in ("google","facebook","zalo"):
@@ -1656,7 +1669,7 @@ def login():
             # Keep registration's existing legal policy version, not the release label.
             if _policies_accepted():
                 accepted_at=now()
-                policy_version="HDVIA BETA 2.4.2"
+                policy_version = app.config["HDVIA_POLICY_VERSION"]
                 c=db()
                 try:
                     c.execute("UPDATE users SET terms_accepted_at=?, terms_version=? WHERE id=?",
@@ -2328,7 +2341,7 @@ def _journey_ui_labels(result):
     r["confidence_label"]=confidence_labels.get(r.get("confidence"),r.get("confidence","CHƯA XÁC ĐỊNH"))
     return r
 
-def _merge_conversation_result(journey_result, conversation_result):
+def _merge_conversation_result(journey_result, conversation_result, *, include_schedule=True):
     """Overlay conversational fields without destroying Journey Intelligence data.
 
     ConversationIntelligence returns a lightweight answer contract with empty/default
@@ -2336,6 +2349,10 @@ def _merge_conversation_result(journey_result, conversation_result):
     risk, Plan B or briefing data already produced by Journey Intelligence.
     """
     merged = dict(journey_result or {})
+    if not include_schedule:
+        for field in ("itinerary", "journey_id", "operations"):
+            merged.pop(field, None)
+        merged["days"] = []
     conv = dict(conversation_result or {})
     for key in ("ok", "engine", "query", "intent", "intents", "answer",
                 "confidence", "data_status", "sources", "knowledge_evidence", "predicted_questions",
@@ -2395,9 +2412,53 @@ def _queue_knowledge_update(result):
         (q, " – ".join(place_names), str((result or {}).get("intent") or "GENERAL_QA"), "PENDING", now(), now())); c.commit(); c.close()
 
 
+def _screen_chat_evidence(result, *, archived=False):
+    """Keep restricted facts out of responses, persisted results and follow-up tokens."""
+    from knowledge_claims import public_source_url, requires_curator_review
+    from source_freshness import temporal_status
+
+    instant = datetime.now(timezone.utc)
+    verified_sources = []
+    withheld_urls = set()
+    withheld = False
+    for evidence in result.get("knowledge_evidence") or []:
+        if not isinstance(evidence, dict):
+            continue
+        if (requires_curator_review(evidence)
+                or evidence.get("status") in ("REVOKED", "EXPIRED", "CANDIDATE", "PENDING_REVIEW", "REJECTED")
+                or evidence.get("publication_status") not in (None, "APPROVED_FOR_PUBLICATION")
+                or (evidence.get("status") == "VERIFIED" and (
+                    evidence.get("valid_to") not in (None, "")
+                    or temporal_status(evidence, instant) != "CURRENT_OR_UNDATED"
+                    or ("revision" in evidence and (
+                        type(evidence["revision"]) is not int or evidence["revision"] <= 0))))):
+            withheld = True
+            if isinstance(evidence.get("source_urls"), list):
+                withheld_urls.update(url for url in evidence["source_urls"] if isinstance(url, str))
+            continue
+        if (not archived and result.get("data_status") in {"VERIFIED", "PARTIAL"}
+                and evidence.get("status") == "VERIFIED" and isinstance(evidence.get("source_urls"), list)):
+            verified_sources.extend(url for url in evidence["source_urls"] if public_source_url(url))
+
+    if withheld:
+        # Render from a new result, including on replay. A mixed answer may
+        # repeat a withheld fact in its prose, cards or nested references.
+        result = {"answer": "HDVIA cần đối chiếu lại nguồn trước khi trả lời câu này.",
+                  "data_status": "UNKNOWN", "confidence": "LOW", "knowledge_evidence": []}
+        verified_sources = [url for url in verified_sources if url not in withheld_urls]
+    return result, verified_sources, withheld
+
+
 @interactive_provider_budget
 @reuse_place_resolution
 def _ai_query_analyze(query, *, chat_context=None):
+    result, error = _analyze_before_evidence_check(query, chat_context=chat_context)
+    if isinstance(result, dict) and result.get("knowledge_evidence"):
+        result, _, _ = _screen_chat_evidence(result)
+    return result, error
+
+
+def _analyze_before_evidence_check(query, *, chat_context=None):
     """Unified Hành Trình AI adapter with conversation understanding.
 
     The conversation layer first identifies intent/place and predicts useful
@@ -2422,14 +2483,27 @@ def _ai_query_analyze(query, *, chat_context=None):
     routing_query = ("Lập lịch trình " + q) if explicit_tour and not supplied else q
     intents = conversation_engine.detect_intents(routing_query)
     primary_intent = "ITINERARY" if explicit_tour or supplied else conversation_engine._primary_intent(q, intents)
-    places = conversation_engine.resolve_places(q)
+    from answer_photos import request_subject
+    photo_subject = (request_subject(q, conversation_engine.recognition)
+                     if not (explicit_tour or supplied or (chat_context or {}).get("journey_id")) else None)
+    if photo_subject:
+        primary_intent, intents = "MEDIA", ["MEDIA"]
+    # Resolve a narrowly scoped, sourced fact before a city or a generic word
+    # such as "hướng dẫn viên" can divert the request to operational services.
+    from guide_field_references import field_reference_answer
+    field = None if (photo_subject or explicit_tour or supplied or (chat_context or {}).get("journey_id")) else field_reference_answer(q)
+    if field:
+        primary_intent, intents = field["intent"], field["intents"]
+    places = [] if field else ([photo_subject] if photo_subject else conversation_engine.resolve_places(q))
     from guide_reference import reference_reply
     from guide_dialogue import spoken_reference
-    guide = None if explicit_tour or supplied else reference_reply(q) or reference_reply(spoken_reference(q))
-    if not guide and not explicit_tour and not supplied and not chat_context:
+    guide = None if explicit_tour or supplied or field else reference_reply(q) or reference_reply(spoken_reference(q))
+    if not field and not guide and not explicit_tour and not supplied and not chat_context:
         from guide_dialogue import destination_fallback
         from guide_vietnam import reference as vietnam_reference
         guide = vietnam_reference(q) or destination_fallback(q)
+    if photo_subject:
+        guide = None
     if guide and guide.get("guide_help"):
         primary_intent, intents = "HELP", ["HELP"]
     # Centralize the route decision while retaining specialist handlers.
@@ -2441,10 +2515,26 @@ def _ai_query_analyze(query, *, chat_context=None):
     start_date = resolve_departure(original_query)
     if supplied or explicit_tour:
         chat_context = {}
-    weather_intent = "WEATHER" in intents or "CURRENT_STATUS" in intents
+    weather_intent = primary_intent == "WEATHER"
     service_advice = None
     def _attach_cns(payload):
         if isinstance(payload, dict):
+            from answer_requirements import apply_detail_gaps, requested_details
+
+            if (supplied or explicit_tour) and payload.get("days"):
+                payload["journey_status"] = "PREPARED"
+                if payload.get("data_status") == "ERROR":
+                    payload["provider_data_status"] = payload["data_status"]
+                    payload["data_status"] = "PARTIAL"
+                    payload["answer"] = (payload.get("answer") or "") + (
+                        "\nĐã chuẩn bị lịch trình. Dữ liệu nguồn ngoài chưa đủ để xác nhận mọi điều kiện.")
+            if (not (supplied or explicit_tour or (chat_context or {}).get("journey_id"))
+                    and payload.get("days")):
+                for field in ("itinerary", "journey_id", "operations"):
+                    payload.pop(field, None)
+                payload["days"] = []
+            if not (supplied or explicit_tour):
+                payload = apply_detail_gaps(payload, requested_details(q))
             if (service_advice and not any(payload.get(k) for k in ("official_alerts","pending_clarification","error"))
                     and (payload.get("intent")=="ADMIN" or (
                         payload.get("data_status") in {"UNKNOWN","REFERENCE"}
@@ -2464,7 +2554,13 @@ def _ai_query_analyze(query, *, chat_context=None):
                          and payload.get("data_status") == "PARTIAL"
                          and not payload.get("research_references")
                          and not payload.get("official_alerts"))
-            if (guide and (payload.get("data_status") in {"UNKNOWN", "REFERENCE"} or city_only)
+            from knowledge_claims import public_source_url
+            guide_has_authority = guide and (
+                payload.get("intent") != "FOOD" or not shared_knowledge_authority()
+                or (guide.get("intent") == "FOOD" and guide.get("guide_sources")
+                    and all(public_source_url(url) for url in guide["guide_sources"]))
+            )
+            if (guide_has_authority and (payload.get("data_status") in {"UNKNOWN", "REFERENCE"} or city_only)
                     and not any(payload.get(k) for k in ("pending_clarification", "official_alerts"))
                     and all(isinstance(row, dict) and row.get("status") == "REFERENCE"
                             and row.get("source") == "HDVIA Destination Catalog" and not row.get("source_urls")
@@ -2488,6 +2584,10 @@ def _ai_query_analyze(query, *, chat_context=None):
                 cns["cognitive_control"] = {"status": "AUDIT_UNAVAILABLE"}
             payload["central_nervous_system"] = cns
         return payload
+    if field:
+        return _attach_cns(_journey_ui_labels(field)), None
+    if photo_subject:
+        return _attach_cns(conversation_engine.answer(q, allow_inline_research=False)), None
     if guide and guide.get("guide_help"):
         return _attach_cns({"data_status": "REFERENCE"}), None
     if not supplied and not explicit_tour and not (chat_context or {}).get("journey_id"):
@@ -2513,7 +2613,10 @@ def _ai_query_analyze(query, *, chat_context=None):
             from guide_intent import natural_reference
             guide = topic_reference(q) or natural_reference(q)
         service_advice = advice
-    route_policy = cns["request_route"]
+    from intelligence_orchestrator import request_route
+
+    route_policy = request_route(primary_intent, intents, query=original_query)
+    cns["request_route"] = route_policy
     journey_like = route_policy["journey_like"] and not service_advice
     from chat_context import DAY as tour_day
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(tour_day.search(q))
@@ -2631,8 +2734,11 @@ def _ai_query_analyze(query, *, chat_context=None):
         # same point-level forecast, risk and weather-watch contracts.
         result, error = _safe_journey_analyze(f"Thời tiết {place_title}", weather_itinerary, start_date=start_date, quick_plan=True)
         if result is not None:
+            if not result.get("places"):
+                result["places"] = places
             result = _merge_conversation_result(
-                result, conversation_engine.answer(original_query, journey=result, allow_inline_research=False)
+                result, conversation_engine.answer(original_query, journey=result, allow_inline_research=False),
+                include_schedule=False,
             )
             result["intent"] = "WEATHER"
             if not result.get("destination_context") and places:
@@ -2684,7 +2790,8 @@ def _ai_query_analyze(query, *, chat_context=None):
         result, error = _safe_journey_analyze(title, original_query, start_date=start_date, quick_plan=explicit_tour)
         if result is not None:
             result = _merge_conversation_result(
-                result, conversation_engine.answer(routing_query, journey=result, allow_inline_research=not explicit_tour)
+                result, conversation_engine.answer(routing_query, journey=result, allow_inline_research=not explicit_tour),
+                include_schedule=route_policy["creates_itinerary"],
             )
             if explicit_tour:
                 result["query"] = q
@@ -2722,18 +2829,29 @@ def _ai_query_analyze(query, *, chat_context=None):
         guide and guide.get("guide_sources") and not weather_intent and not remembered_journey
         and guide.get("intent") not in {"CURRENT_STATUS", "RISK", "PLAN_B", "ROUTE", "ITINERARY"}
     )
+    if not stable_fast_path and primary_intent == "GENERAL_QA" and len(places) == 1:
+        from knowledge_recognition import normalize
+
+        recognized = conversation_engine.recognition(q)
+        mentions = recognized["mention_spans"]
+        stable_fast_path = (recognized["purpose"] == "LOOKUP" and len(mentions) == 1
+                            and mentions[0]["entity_id"] == places[0].get("entity_id")
+                            and (mentions[0]["start"], mentions[0]["end"]) == (0, len(normalize(q).split())))
     journey_context = None
-    if places and not stable_fast_path:
+    needs_operational_context = not stable_fast_path and bool(weather_intent or service_advice)
+    if places and needs_operational_context:
         context_itinerary = "\n".join(f"Ngày {i+1}: {p['name']}" for i, p in enumerate(places))
         place_title = " – ".join(p["name"] for p in places[:3])
         # A verification question needs alerts, not synchronous enrichment
         # of destination profiles. Use the same fast path as a forecast.
         journey_context, _ = _safe_journey_analyze(place_title, context_itinerary, quick_plan=bool(service_advice))
-    result = conversation_engine.answer(q, journey=journey_context, allow_inline_research=not stable_fast_path)
+    result = conversation_engine.answer(q, journey=journey_context, allow_inline_research=needs_operational_context)
     if journey_context:
         # Keep the existing Journey Intelligence contract while replacing only
         # conversational fields. Do not overwrite route/weather/risk/Plan B.
-        journey_context = _merge_conversation_result(journey_context, result)
+        journey_context = _merge_conversation_result(journey_context, result, include_schedule=False)
+        if not journey_context.get("places") and result.get("places"):
+            journey_context["places"] = result["places"]
         journey_context["title"] = journey_context.get("title") or places[0]["name"]
         journey_context["query"] = q
         # _safe_journey_analyze already resolved destination context; do not repeat live research.
@@ -2748,7 +2866,10 @@ def _ai_query_analyze(query, *, chat_context=None):
     result["risk_map"] = {}
     result["risks"] = []
     result["recommendations"] = ["Chọn một câu hỏi gợi ý để HDVIA phân tích tiếp."]
-    result["destination_context"] = _destination_context_for_places(result.get("places") or [], allow_live_research=not stable_fast_path, defer_media=bool(guide and stable_fast_path))
+    result["destination_context"] = _destination_context_for_places(
+        result.get("places") or [], allow_live_research=needs_operational_context,
+        defer_media=not needs_operational_context,
+    )
     brain_places = result.get("places") or places
     brain_name = (brain_places[0].get("name") if brain_places and isinstance(brain_places[0], dict) else None) or q
     brain_profile = {
@@ -2910,6 +3031,7 @@ def journey(view=None, unified=False):
                 connection.close()
         response = app.make_response(render_template(
             "journey.html", recent_journey=recent, view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=_journey_for_display(result), journey_error=error,
+            hdvia_trial=os.environ.get("VERCEL_ENV") == "preview",
             assistant_mode=mode, assistant_active=True, index_page=False,
             assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
             workspace_data=workspace, query=query, initial_query=bool(request.method == "GET" and query),
@@ -3029,9 +3151,14 @@ def conversation_api():
         # Only local recognition is used for this gate; the specialist engine
         # still performs its normal retrieval/verification for the actual query.
         explicit_subject = False
-        if context:
+        explicit_places = []
+        if context or message.casefold().startswith("chuyển sang "):
             recognized = conversation_engine.recognition(message)
             explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(message))
+            if not recognized.get("ambiguities") and not recognized.get("unresolved_specific"):
+                explicit_places = [entity["name"] for entity in recognized.get("entities", [])
+                                   if entity.get("is_geographic")
+                                   and entity.get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"]
         from chat_context import departure_answer, issue_departure_proposal, valid_departure_proposal
         from journey_operations import explicit_tour_request, requested_departure, supplied_tour
         departure = requested_departure(message) if confirmation is not None else None
@@ -3042,7 +3169,9 @@ def conversation_api():
         ):
             return jsonify({"ok": False, "error": "Đề xuất đã hết hiệu lực. Hãy phân tích lại ngày khởi hành."}), 409
         new_tour = supplied_tour(message) or explicit_tour_request(message)
-        effective, scoped, clarification = (message, False, "") if new_tour else contextualize(message, context, explicit_subject)
+        effective, scoped, clarification = (message, False, "") if new_tour else contextualize(
+            message, context, explicit_subject, explicit_places=explicit_places,
+        )
         if change_confirmation is not None and (not scoped or not context.get("journey_id")):
             return jsonify({"ok": False, "error": "Hãy mở lại hành trình để xác nhận đề xuất."}), 409
         if clarification:
@@ -3058,7 +3187,10 @@ def conversation_api():
         if food_reply:
             result, error = food_reply, None
         else:
-            result, error = _ai_query_analyze(effective, chat_context=context if scoped or use_profile or visit_context else {})
+            from request_timing import trace_phases
+            with trace_phases(request.environ.get("hdvia.performance")):
+                result, error = _ai_query_analyze(
+                    effective, chat_context=context if scoped or use_profile or visit_context else {})
         if context and result and result.get("guide_help"):
             from guide_reference import reference_reply
             from guide_dialogue import spoken_reference
@@ -3185,7 +3317,7 @@ def conversation_api():
             active_token = context_token
         else:
             active_token = issue_context(app.secret_key, user["id"], sv, result, journey_id,
-                                         retained_journey_id=retained_journey_id) if not error else ""
+                                         retained_journey_id=retained_journey_id, message=message) if not error else ""
         if active_token and not error:
             from chat_context import with_tour_state
             from guide_session import tour_party
@@ -3211,8 +3343,17 @@ def conversation_api():
 
 def _conversation_reply(message, result, journey_id, context_token, replace_workspace, error=None, *, archived=False, original_itinerary=None, departure_proposal=None, change_proposal=None):
     from adaptive_content import adaptive_content
-    from knowledge_claims import public_source_url
+    result, verified_sources, withheld = _screen_chat_evidence(result, archived=archived)
+    if withheld:
+        replace_workspace = False
+        departure_proposal = change_proposal = None
+        context_token = ""
 
+    # Explicit empty list disables the legacy name-only profile image fallback.
+    illustrations = []
+    if not (withheld or archived or error or replace_workspace or departure_proposal or change_proposal):
+        from answer_photos import illustrate
+        result, illustrations = illustrate(message, result)
     reliability = answer_reliability_notice(result)
     archived_alerts = archived and any(row.get("official_alerts") for row in result.get("weather_impact", []))
     if archived_alerts:
@@ -3221,11 +3362,6 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
     basis = {"data_status":result.get("data_status"),
              "reliability":reliability,
              "research_references":result.get("research_references") or []}
-    verified_sources = []
-    if not archived and result.get("data_status") in {"VERIFIED", "PARTIAL"}:
-        for evidence in result.get("knowledge_evidence") or []:
-            if isinstance(evidence, dict) and evidence.get("status") == "VERIFIED":
-                verified_sources.extend(url for url in evidence.get("source_urls") or [] if public_source_url(url))
     if verified_sources:
         basis["verified_sources"] = list(dict.fromkeys(verified_sources))[:8]
     if result.get("supplement_status") == "REFERENCE":
@@ -3244,7 +3380,7 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
         "predicted_questions": result.get("predicted_questions") or [],
         "reliability_notice": reliability,
-        "answer_basis": basis,
+        "answer_basis": basis, "answer_illustrations": illustrations,
         "result": _journey_for_display(result), "workspace": workspace,
         "adaptive_content": adaptive_content(result, workspace, archived=archived),
         **({"departure_proposal": departure_proposal} if departure_proposal else {}),
@@ -3263,7 +3399,7 @@ def _replay_conversation(receipt, digest, user_id, session_version, message):
     journey_id = receipt["id"]
     created_at = datetime.fromisoformat(receipt["created_at"])
     age = (datetime.now(timezone.utc) - created_at).total_seconds()
-    token = (issue_context(app.secret_key, user_id, session_version, result, journey_id)
+    token = (issue_context(app.secret_key, user_id, session_version, result, journey_id, message=message)
              if 0 <= age <= CHAT_CONTEXT_MAX_AGE else "")
     return _conversation_reply(message, result, journey_id, token, True, archived=True,
                                original_itinerary=receipt["itinerary"])
@@ -4099,13 +4235,23 @@ def self_update_run():
 def admin_learning_status():
     from admin_operations import learning_status
     report = learning_status(db)
+    if request.args.get("acceptance") == "1":
+        from qa.acceptance_board import readiness
+        from release_identity import deployment_commit
+        report["acceptance"] = readiness(os.environ, deployment_commit(), phase=request.args.get("phase"))
     return jsonify(report), 200 if report["ok"] else 503
 
 @app.get("/health")
 def health():
     if request.args.get("learning") == "1":
-        from guide_cycle import health as practice_health
-        return jsonify(practice_health()), 200, {"Cache-Control":"no-store"}
+        started = time.perf_counter()
+        try:
+            from guide_cycle import health as practice_health
+            status = practice_health()
+        finally:
+            if timing := request.environ.get("hdvia.performance"):
+                timing["learning_probe_ms"] = (time.perf_counter() - started) * 1000
+        return jsonify(status), 200, {"Cache-Control":"no-store"}
     return jsonify({"status":"ok","service":"HDVIA","version":f"HDVIA {HDVIA_RELEASE_VERSION}","modules":["journey_intelligence","ai_copilot","ai_agent","external_connect","open_api","knowledge_learning","mobile_contract","weather_7_day","route_intelligence","geo_temporal_intelligence","continuous_learning","knowledge_hub","admin_full_control","continuous_knowledge_media_learning","autonomous_warehouse_sync"],"time":now()})
 
 @app.get("/__version")
@@ -4487,7 +4633,11 @@ def counts_core():
 @role_required("ADMIN","SUPER_ADMIN")
 def admin_learning_center():
     from admin_operations import learning_status
-    report = learning_status(db)
+    from qa.acceptance_board import readiness
+    from release_identity import deployment_commit
+
+    report = learning_status(db, review=request.args)
+    report["acceptance"] = readiness(os.environ, deployment_commit(), phase=request.args.get("phase"))
     return render_template("admin_learning_center.html", learning=report), 200 if report["ok"] else 503
 
 @app.get("/admin/kho-du-lieu")
@@ -5024,7 +5174,7 @@ _runtime_initialized = False
 def _ensure_runtime_ready():
     global _runtime_initialized
     # Request-local measurement contains only durations, never identity or query text.
-    if request.endpoint in {'home', 'login', 'register', 'journey', 'conversation_api'}:
+    if request.endpoint in {'home', 'login', 'register', 'journey', 'conversation_api', 'health'}:
         request.environ['hdvia.performance'] = {'start': time.perf_counter(), 'db_connect_ms': 0.0, 'db_connect_count': 0}
     # Anonymous production homepage is a public template with no DB read.
     # Keep the existing persistence guard for unconfigured deployments and
@@ -5057,6 +5207,8 @@ def _ensure_runtime_ready():
         # Check the actual database on requests even after a warm invocation.
         # The first connection is reused by the request's initial DB operation.
         g.runtime_db = db()
+        if timing := request.environ.get("hdvia.performance"):
+            timing["bootstrap_ms"] = (time.perf_counter() - timing["start"]) * 1000
         return
     if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") == "preview":
         return jsonify(ok=False, persistent=False, backend="unavailable",
@@ -5075,6 +5227,8 @@ def _ensure_runtime_ready():
                     "message": "Kho dữ liệu bền vững chưa được cấu hình."
                 }), 503
             _runtime_initialized = True
+            if timing := request.environ.get("hdvia.performance"):
+                timing["bootstrap_ms"] = (time.perf_counter() - timing["start"]) * 1000
 
 @app.teardown_request
 def _close_unused_runtime_connection(_error):

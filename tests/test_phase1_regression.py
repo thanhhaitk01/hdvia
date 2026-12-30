@@ -1,9 +1,35 @@
 import xml.etree.ElementTree as ET
 import json
+import os
 
 import pytest
 
-from qa.phase1_regression import ROOT, PG, history, matches, partition
+from qa.phase1_regression import ROOT, PG, history, matches, partition, stopped_environment
+
+
+def test_offline_lanes_keep_stop_and_remove_other_connections():
+    parent = {
+        "HDVIA_AUTOMATION_STOP": "1", "PATH": "test-path",
+        "HDVIA_QA_KNOWLEDGE_DATABASE_URL": "test-placeholder",
+    }
+    assert stopped_environment(parent, ("PATH",)) == {
+        "HDVIA_AUTOMATION_STOP": "1", "HDVIA_PRODUCTION_LEDGER_READ": "0", "PATH": "test-path",
+    }
+    with pytest.raises(ValueError, match="STOP=1"):
+        stopped_environment({**parent, "HDVIA_AUTOMATION_STOP": "0"}, ("PATH",))
+    with pytest.raises(ValueError, match="production ledger"):
+        stopped_environment({**parent, "HDVIA_PRODUCTION_LEDGER_READ": "1"}, ("PATH",))
+
+
+def test_local_research_model_keeps_process_stop(model_research_stop):
+    from research_task_admission import research_stopped
+
+    parent = os.environ.get("HDVIA_AUTOMATION_STOP")
+    assert model_research_stop["HDVIA_AUTOMATION_STOP"] == "0"
+    assert not research_stopped()
+    model_research_stop["HDVIA_AUTOMATION_STOP"] = "1"
+    assert research_stopped()
+    assert os.environ.get("HDVIA_AUTOMATION_STOP") == parent
 
 
 def test_contexts_are_disjoint_even_in_one_module():
@@ -62,3 +88,42 @@ def test_execution_observations_bind_sha_and_ignore_failed_case_traces(tmp_path)
     ET.SubElement(case, "failure")
     ET.ElementTree(suite).write(report)
     assert execution_observations([report], sha)["traces"] == []
+
+
+def test_stopped_selection_holds_only_the_exact_live_reader(monkeypatch, capsys):
+    from qa.phase1_regression import LIVE_READER_CASE, stopped_cases
+    monkeypatch.setenv("HDVIA_AUTOMATION_STOP", "1")
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "0")
+    other = "tests/other.py::" + LIVE_READER_CASE.split("::")[1]
+    similar = LIVE_READER_CASE + "_stopped"
+    nodes = [other, LIVE_READER_CASE, similar]
+    assert stopped_cases(nodes) == [other, similar]
+    assert LIVE_READER_CASE in capsys.readouterr().out
+    assert len(nodes) == 3
+    for invalid in ([other], [LIVE_READER_CASE], nodes + [LIVE_READER_CASE], nodes + [other]):
+        with pytest.raises(ValueError):
+            stopped_cases(invalid)
+    monkeypatch.setenv("HDVIA_PRODUCTION_LEDGER_READ", "1")
+    with pytest.raises(ValueError, match="production"):
+        stopped_cases(nodes)
+
+
+def test_partial_offline_regression_never_grants_full_acceptance():
+    from qa.phase1_regression import LIVE_READER_CASE, regression_outcome
+    assert regression_outcome(False, [LIVE_READER_CASE]) == ("FAIL", False)
+    assert regression_outcome(True, [LIVE_READER_CASE]) == ("HOLD", False)
+    assert regression_outcome(True, []) == ("PASS", True)
+
+
+def test_public_ci_runs_the_independent_selfqa_on_the_head_and_declares_the_hold():
+    flow = (ROOT / ".github/workflows/hdvia-performance-baseline.yml").read_text()
+    selection = next(line for line in flow.splitlines() if "knowledge-boundaries.xml" in line)
+    assert "--hold-live-reader" in selection and "tests/test_issue59_release_gates.py" in selection
+    assert flow.count("--hold-live-reader") == 1
+    job = flow.split("\n  selfqa-pr-head:\n", 1)[1].split("\n  performance:\n")[0]
+    assert "ref: ${{ github.event.pull_request.head.sha }}" in job
+    assert "persist-credentials: false" in job and "--mode pr-head" in job
+    assert "ci_fixture_replay tests --offline" in job
+    assert "continue-on-error" not in job and "secrets." not in job
+    for suite in ("temporal_reasoning", "detail_inference", "review_reasoning", "phase1_regression"):
+        assert f"tests/test_{suite}.py" in job

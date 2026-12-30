@@ -1,3 +1,4 @@
+import pytest
 import json
 import tempfile
 import unittest
@@ -7,6 +8,7 @@ from unittest.mock import patch
 from intelligence_orchestrator import IntelligenceOrchestrator
 
 class TestAutonomousSourceLoop21(unittest.TestCase):
+    @pytest.mark.usefixtures("model_research_stop")
     def test_research_is_executed_and_verified_into_memory(self):
         with tempfile.TemporaryDirectory() as td:
             orch = IntelligenceOrchestrator(Path(td), runtime_root=Path(td))

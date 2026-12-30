@@ -1,0 +1,31 @@
+{
+  "bins": {
+    "DETAIL/CONTRADICTED": [
+      3,
+      3
+    ],
+    "DETAIL/ENTAILED": [
+      7,
+      7
+    ],
+    "DETAIL/UNKNOWN": [
+      5,
+      10
+    ],
+    "TIME/CONTRADICTED": [
+      17,
+      17
+    ],
+    "TIME/ENTAILED": [
+      19,
+      19
+    ],
+    "TIME/UNKNOWN": [
+      21,
+      22
+    ]
+  },
+  "origin": "synthetic",
+  "set_sha256": "a0bd0c989f22dee6c861ac6ce7d9ed68c8a0456acfe4c8fb114e1f945ce7d36b",
+  "version": "vi-claims-1"
+}

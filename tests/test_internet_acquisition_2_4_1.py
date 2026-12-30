@@ -15,7 +15,7 @@ def test_normalize_fetch_preserves_lineage_and_health():
     assert r["freshness_policy"]["requires_live"] is True
 
 
-def test_live_unavailable_is_explicit_without_promotion(tmp_path):
+def test_live_unavailable_is_explicit_without_promotion(tmp_path, model_research_stop):
     class C:
         def collect(self, task, limit=5):
             return {"ok": True, "sources": [{"source": "open_meteo", "result": {"ok": False, "provider": "open_meteo", "error": "dns", "error_type": "URLError"}}], "observations": []}

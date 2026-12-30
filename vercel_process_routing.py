@@ -7,6 +7,7 @@ No scheduler rights are granted by this routing table.
 """
 from collections import Counter
 from hdvia_process_registry import PROCESS_IDS, ROUTES, owner_for
+from native_automation_preflight import RECEIPT_STATES, native_preflight
 from vercel_automation_tick import native_enabled, native_owns, PERIOD_SECONDS, WEATHER_LIMIT, weather_counts_valid
 import time
 
@@ -97,11 +98,7 @@ def routing_report(env, receipts, *, clock=time.time):
     latest=receipts.get("latest")
     # Accept only states that the receipt reader/classifier can produce.
     # A caller cannot inject a process-specific or accepted runtime state.
-    valid_states=("RECEIPT_PRESENT","NO_TICK_RECEIPT","HOLD_PERSISTENT_POSTGRES",
-                  "HOLD_TICK_MIGRATION","HOLD_RECEIPT_UNAVAILABLE",
-                  "HOLD_INVALID_TICK_RECEIPT","HOLD_STALE_TICK_RECEIPT",
-                  "HOLD_TICK_RECONCILIATION")
-    if (receipts.get("state") not in valid_states
+    if (receipts.get("state") not in RECEIPT_STATES
             or (receipts.get("state")=="NO_TICK_RECEIPT" and latest is not None)):
         receipts={"state":"HOLD_INVALID_TICK_RECEIPT","latest":None}
         latest=None
@@ -111,6 +108,7 @@ def routing_report(env, receipts, *, clock=time.time):
         if observed!="RECEIPT_PRESENT":
             receipts={**receipts,"state":observed if observed.startswith("HOLD_")
                       else "HOLD_INVALID_TICK_RECEIPT"}
+    owner, enabled = native_owns(env), native_enabled(env)
     rows=[]
     for pid in PROCESS_IDS:
         route,trigger,scope=ROUTES[pid]
@@ -118,7 +116,7 @@ def routing_report(env, receipts, *, clock=time.time):
         if route=="HOLD_SHARED_LEDGER":
             state="HOLD_SHARED_LEDGER_AND_WORKER"
         elif route=="VERCEL_NATIVE_PARTIAL":
-            state=("HOLD_NATIVE_DISABLED" if not native_enabled(env) else
+            state=("HOLD_NATIVE_DISABLED" if not enabled else
                    "PARTIAL_TICK_RECEIPT_REVIEW" if latest and receipts.get("state") == "RECEIPT_PRESENT" else receipts.get("state","NO_TICK_RECEIPT"))
         elif route=="PLAN_ONLY":
             state="PLAN_ONLY"
@@ -128,14 +126,15 @@ def routing_report(env, receipts, *, clock=time.time):
     states = {row["id"]:row["runtime_state"] for row in rows}
     group_states = {name:dict(Counter(states[pid] for pid in ids))
                     for name,ids in ABILITY_GROUPS.items()}
-    weather_work = ("NOT_OBSERVED" if not native_enabled(env) or receipts.get("state")!="RECEIPT_PRESENT" or not isinstance(latest,dict)
+    weather_work = ("NOT_OBSERVED" if not enabled or receipts.get("state")!="RECEIPT_PRESENT" or not isinstance(latest,dict)
                     or not weather_counts_valid(latest.get("weather_count"),latest.get("weather_failed"))
                     or latest.get("weather_failed")!=0 else
                     "IDLE_NO_DUE_WEATHER" if latest["weather_count"]==0 else "WEATHER_WORK_OBSERVED")
     return {"inventory_total":len(rows),"routes":dict(Counter(row["route"] for row in rows)),
             "weather_work":weather_work,
             "group_runtime_states":group_states,
-            "native_owner":native_owns(env),"native_enabled":native_enabled(env),
+            "native_owner":owner,"native_enabled":enabled,
+            "native_preflight":native_preflight(owner=owner, enabled=enabled, receipt_state=receipts["state"]),
             "tick_receipt":receipts,"processes":rows,"all_processes_running":False,
             "supervision":supervision_review(rows, receipts),
             "technical_followup":technical_followup(rows),

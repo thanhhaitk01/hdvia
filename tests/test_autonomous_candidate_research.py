@@ -1,3 +1,4 @@
+import pytest
 import json
 
 from autonomous_learning_loop import discover_entities
@@ -75,6 +76,7 @@ def test_wikipedia_and_wikivoyage_are_not_independent_families():
     assert result["independent_source_families"] == 1
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_candidate_claim_is_held_until_identity_and_curator_approval():
     class Collector:
         def collect(self, task, limit=5):
@@ -171,6 +173,7 @@ def test_completion_ledger_reopens_when_candidate_identity_changes(tmp_path):
     assert ledger.is_completed(resolved) is False
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_candidate_with_weak_evidence_is_not_marked_curator_ready():
     class Collector:
         def collect(self, task, limit=5):

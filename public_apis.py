@@ -134,6 +134,34 @@ def _retry_delay(error: urllib.error.HTTPError, attempt: int) -> float:
     return min(0.5 * (2 ** attempt), 4.0)
 
 
+# Explicit long Retry-After windows must survive distinct requests in one
+# worker, not just the original retry loop. No distributed quota guarantee.
+_HOST_COOLDOWN_LOCK = threading.Lock()
+_HOST_COOLDOWN_UNTIL: dict[str, float] = {}
+
+
+def _cooldown_remaining(url):
+    host = urllib.parse.urlsplit(url).hostname or ""
+    with _HOST_COOLDOWN_LOCK:
+        now = time.monotonic()
+        for key in list(_HOST_COOLDOWN_UNTIL):
+            if _HOST_COOLDOWN_UNTIL[key] <= now:
+                del _HOST_COOLDOWN_UNTIL[key]
+        return max(0.0, _HOST_COOLDOWN_UNTIL.get(host, 0.0) - now)
+
+
+def _retain_long_retry_after(url, error, attempt):
+    if error.code not in (429, 503) or not error.headers or not error.headers.get("Retry-After"):
+        return
+    delay = _retry_delay(error, attempt)
+    if delay <= 8.0:
+        return
+    host = urllib.parse.urlsplit(url).hostname or ""
+    with _HOST_COOLDOWN_LOCK:
+        _HOST_COOLDOWN_UNTIL[host] = max(_HOST_COOLDOWN_UNTIL.get(host, 0.0),
+                                         time.monotonic() + delay)
+
+
 _RETRYABLE_HTTP_CODES = {429, 502, 503, 504, 520, 521, 522, 523, 524, 529, 629}
 
 
@@ -181,6 +209,14 @@ class PublicProvider:
             try:
                 bounded_timeout(timeout)
                 _throttle_public_host(url)
+                if (wait := _cooldown_remaining(url)) > 0:
+                    return {"ok": False, "provider": self.name,
+                            "failure_class": "RATE_LIMIT_COOLDOWN",
+                            "error": "RATE_LIMIT_COOLDOWN", "status_code": None,
+                            "error_type": "ProviderCooldown", "attempts": attempt,
+                            "retry_after_seconds": wait, "attribution": self.attribution,
+                            "latency_ms": round((time.perf_counter()-started)*1000, 1),
+                            "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
                 open_request = urllib.request.urlopen if follow_redirects else urllib.request.build_opener(NoRedirectPublicAPI()).open
                 with open_request(req, timeout=bounded_timeout(timeout)) as resp:
                     raw = resp.read(2_000_001)
@@ -193,6 +229,7 @@ class PublicProvider:
                             "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
             except urllib.error.HTTPError as exc:
                 error = exc
+                _retain_long_retry_after(url, exc, attempt)
                 exc.close()
                 if exc.code in _RETRYABLE_HTTP_CODES and attempt + 1 < max_attempts:
                     delay = _retry_delay(exc, attempt)
@@ -301,12 +338,17 @@ def _weather_once(lat: float, lon: float, days: int) -> Dict[str, Any]:
                 "retry_after_seconds": left,
                 "attribution": PROVIDERS["open_meteo"].attribution,
                 "latency_ms": 0.0, "fetched_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
-    result = PROVIDERS["open_meteo"].get("/v1/forecast", {
+    params = {
         "latitude": lat, "longitude": lon, "forecast_days": min(max(int(days), 1), 16),
         "timezone": WEATHER_TIMEZONE.key,
         "temperature_unit": "celsius", "wind_speed_unit": "kmh", "precipitation_unit": "mm",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,precipitation_sum"
-    }, timeout=6, max_attempts=1)
+    }
+    # Opt-in only, same existing provider, same request/limiter. Do not increase
+    # default traffic or provider variable budget without an explicit release review.
+    if os.getenv("HDVIA_HOURLY_FORECAST_ENABLED","").lower() in {"1","true","yes"}:
+        params["hourly"]="precipitation_probability,wind_speed_10m,temperature_2m,weather_code"
+    result = PROVIDERS["open_meteo"].get("/v1/forecast", params, timeout=6, max_attempts=1)
     if result.get("ok") is False and result.get("status_code") == 429:
         delay = result.get("retry_after_seconds")
         # Without a reliable header, wait at least 60 seconds. Never shorten
@@ -433,6 +475,20 @@ def wikimedia_image_geosearch(lat: float, lon: float, radius_m: int = 5000, limi
         "prop": "imageinfo|coordinates", "iiprop": "url|extmetadata", "iiurlwidth": 1200, "origin": "*"
     })
 
+
+
+def wikimedia_depicts_search(entity_id: str) -> Dict[str, Any]:
+    """Bounded Commons file search by depicts statement. Results are leads only."""
+    if not isinstance(entity_id, str) or not re.fullmatch(r"Q[1-9][0-9]{0,14}", entity_id):
+        return {"ok": False, "error": "invalid_entity_id"}
+    provider = PublicProvider("wikimedia_commons", "https://commons.wikimedia.org",
+                              "Wikimedia Commons / Wikimedia Foundation")
+    return provider.get("/w/api.php", {
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": f"haswbstatement:P180={entity_id} filetype:bitmap",
+        "gsrnamespace": 6, "gsrlimit": 5, "prop": "imageinfo|coordinates",
+        "iiprop": "url|extmetadata|size|mime", "origin": "*"
+    }, max_attempts=1, follow_redirects=False)
 
 
 def wikimedia_image_search(q: str, limit: int = 3) -> Dict[str, Any]:

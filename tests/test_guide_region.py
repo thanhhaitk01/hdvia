@@ -111,3 +111,33 @@ def test_broader_region_does_not_replace_or_contradict_province():
     assert "Hết Chá" in regional_reference(phrase.format("Sơn La"))["answer"]
     assert not regional_reference(phrase.format("Cần Thơ"))
     assert not regional_reference("Lúc đón đoàn ở Huế, giới thiệu một nét văn hóa Đà Nẵng.")
+
+
+def test_exact_story_titles_without_a_request_verb():
+    from guide_region import TITLES
+    for name, title in TITLES.items():
+        for phrase in (title, title + " là gì?"):
+            data = regional_reference(phrase)
+            assert data and data["subjects"][0]["name"] == name, phrase
+            assert data["guide_sources"] == [STORIES[name].source]
+
+
+@pytest.mark.parametrize("phrase", [
+    "Hát Xoan Phú Thọ", "Hat Xoan Phu Tho", "Hát Xoan là gì?", "Hát Xoan ở Phú Thọ",
+])
+def test_short_xoan_question_uses_local_story_without_claiming_verification(chat, phrase):
+    _, user = chat
+    _, post = user("short-xoan")
+    result = post(phrase)
+    assert "hát cửa đình" in result["answer"]
+    assert result["answer_basis"]["data_status"] == "REFERENCE"
+    assert not result["answer_basis"].get("verified_sources")
+
+
+@pytest.mark.parametrize("phrase", [
+    "Hát Xoan ở Huế", "Hát Xoan Phú Thọ năm nay diễn ngày nào?",
+    "Hát Xoan Phú Thọ và tranh Đông Hồ", "Hát Xoan có mấy chặng?",
+    "Hát Xoan Phú Thọ có bao nhiêu phường Xoan?", "Giá vé hát Xoan Phú Thọ",
+])
+def test_short_story_never_replaces_a_specific_or_conflicting_request(phrase):
+    assert regional_reference(phrase) is None

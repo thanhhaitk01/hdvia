@@ -104,9 +104,18 @@ def test_technology_groups_share_process_ownership_and_review_boundary():
             "execution_authorized", "data_acquisition_authorized",
             "provider_activation_authorized", "integration_authorized",
             "release_authorized"))
-    assert {"03", "04", "07", "08", "09", "10", "22", "27", "28"} <= covered
+    assert covered == set(registry.PROCESS_IDS)
 
 
 def test_single_technology_trial_is_not_split_into_characters():
     row = next(row for row in registry.validate_technology_inventory(ROOT) if row["id"] == "08")
     assert row["pending_technology_trials"] == ["Independent factual and semantic evaluation"]
+
+
+def test_removing_a_single_technology_process_link_fails_validation():
+    for pid in ("02", "11", "12", "13", "14", "15", "16", "17"):
+        groups = tuple((*row[:3], tuple(k for k in row[3] if k != pid), *row[4:])
+                       for row in registry.TECHNOLOGY_GROUPS)
+        with patch.object(registry, "TECHNOLOGY_GROUPS", groups):
+            with pytest.raises(ValueError, match="Technology process coverage mismatch"):
+                registry.validate_technology_inventory(ROOT)

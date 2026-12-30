@@ -1,3 +1,4 @@
+import pytest
 import json
 from knowledge_gap_engine import KnowledgeGapEngine
 from knowledge_change_detector import KnowledgeChangeDetector
@@ -56,6 +57,7 @@ def test_gap_engine_accepts_conversation_confidence_and_coverage_metadata():
         assert "UNRECOGNIZED_CONFIDENCE" in gap["reason"]
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_worker_keeps_partial_answer_as_research_gap(tmp_path):
     from continuous_learning_worker import run_once
     result = run_once([{"entity":"Địa phương mẫu", "entity_id":"qa:1",
@@ -106,6 +108,7 @@ def test_legacy_refresh_is_held_without_inventing_scope(tmp_path):
     assert not report["held_preview_truncated"]
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_refresh_queue_replay_is_not_a_new_observation(tmp_path):
     from continuous_learning_worker import run_once
     from knowledge_change_detector import KnowledgeChangeDetector, now
@@ -135,6 +138,7 @@ def test_refresh_queue_replay_is_not_a_new_observation(tmp_path):
     assert stored["recent_revisions"]["smart:fixture"][-1]["value"] == {"name":"Fixture"}
 
 
+@pytest.mark.usefixtures("model_research_stop")
 def test_corrupt_continuous_queue_is_never_reset_or_reported_empty(tmp_path):
     import pytest
     from continuous_learning_worker import run_once, load_candidate_queue

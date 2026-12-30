@@ -1,0 +1,144 @@
+diff --git a/admin_operations.py b/admin_operations.py
+index a49b855..3f141c0 100644
+--- a/admin_operations.py
++++ b/admin_operations.py
+@@ -65,6 +65,8 @@ def _practice_summary(connection, backend, evidence=None, records=None):
+                {field('retest','sha')} AS tested_sha,
+                {field('retest','revision')} AS rev,
+                {field('retest','source_urls')} AS urls,
++               {field('entity_id')} AS candidate_entity,
++               {field('topic_id')} AS candidate_topic,
+                {field('claim_id')} AS claim
+           FROM knowledge_candidates
+          WHERE {field('origin')}='national_practice'
+@@ -110,7 +112,8 @@ def _practice_summary(connection, backend, evidence=None, records=None):
+                 urls = json.loads(row["urls"] or "[]")
+             except (ValueError, TypeError, RecursionError):
+                 urls = []
+-            evidence.append((item, urls if isinstance(urls, list) else [], key))
++            scope = (row["candidate_entity"], row["candidate_topic"])
++            evidence.append((item, urls if isinstance(urls, list) else [], key, scope))
+         if len(details) < 30:
+             details.append(item)
+     approved = sum(counts.values())
+diff --git a/practice_verification.py b/practice_verification.py
+index c137bc6..e4c6268 100644
+--- a/practice_verification.py
++++ b/practice_verification.py
+@@ -10,7 +10,7 @@ def reconcile(evidence, rows, current_sha):
+         if isinstance(row, dict) and isinstance(row.get("knowledge_id"), str):
+             claims[row["knowledge_id"]].append(row)
+ 
+-    def check(item, urls, key):
++    def check(item, urls, key, scope):
+         matches = claims.get(item["claim_id"], ())
+         if len(matches) != 1:
+             return "CHECK_CLAIM"
+@@ -22,6 +22,10 @@ def reconcile(evidence, rows, current_sha):
+                 or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+                 or not has_public_evidence(row)):
+             return "CHECK_CLAIM"
++        # Exact scope only. Matching a question at the wrong place is not proof.
++        if (scope != (row.get("entity_id"), row.get("topic_id"))
++                or not all(isinstance(code, str) and code.strip() for code in scope)):
++            return "CHECK_SCOPE"
+         from selfqa_catalog import fingerprint
+         question = row.get("question")
+         if not isinstance(question, str) or not question.strip() or fingerprint(question) != key:
+@@ -42,8 +46,8 @@ def reconcile(evidence, rows, current_sha):
+         return "CONFIRMED"
+ 
+     counts = Counter()
+-    for item, urls, key in evidence:
+-        reason = check(item, urls, key)
++    for item, urls, key, *scope in evidence:
++        reason = check(item, urls, key, scope[0] if len(scope) == 1 else None)
+         counts[reason] += 1
+         item["audit_state"] = reason
+     return dict(counts)
+diff --git a/templates/admin_learning_center.html b/templates/admin_learning_center.html
+index 3858e78..8ba2e8b 100644
+--- a/templates/admin_learning_center.html
++++ b/templates/admin_learning_center.html
+@@ -20,7 +20,7 @@
+     {% if n.current_sha %}
+       <p>Đã xác minh trên bản <code>{{ n.current_sha[:8] }}</code> với đủ mã dữ kiện và phiên bản ghi nhận <b>{{ n.verified_on_version }}/{{ n.approved }}</b></p>
+     {% else %}<p>Chưa xác định được phiên bản web để so khớp.</p>{% endif %}
+-    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'CHECK_QUESTION':'Đối chiếu lại câu gốc', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
++    {% set actions = {'CONFIRMED':'Khớp dữ kiện và nguồn', 'CHECK_CLAIM':'Kiểm tra liên kết dữ kiện', 'CHECK_SCOPE':'Đối chiếu mã địa danh và chủ đề', 'CHECK_QUESTION':'Đối chiếu lại câu gốc', 'NO_VERSION':'Thiếu thông tin phiên bản', 'RETEST_CHANGED':'Phiên bản đã đổi, cần thử lại', 'CHECK_SOURCE':'Kiểm tra liên kết nguồn', 'CHECK_ANSWER':'Rà soát câu trả lời', 'NEEDS_WEB':'Chờ kiểm tra trên web'} %}
+     {% if n.audit is defined %}
+       <h3>Đối chiếu với kho hiện hành</h3>
+       <p>Khớp mã hồ sơ, phiên bản dữ kiện, bản web và liên kết nguồn <b>{{ n.audit.get('CONFIRMED', 0) }}/{{ n.approved }}</b></p>
+diff --git a/tests/test_admin_operational_status.py b/tests/test_admin_operational_status.py
+index 390f1d8..912d994 100644
+--- a/tests/test_admin_operational_status.py
++++ b/tests/test_admin_operational_status.py
+@@ -271,11 +271,11 @@ def test_live_retest_reconciliation(monkeypatch):
+     monkeypatch.setattr(knowledge_claims, "has_public_evidence", lambda row: True)
+     monkeypatch.setattr(knowledge_claims, "claim_source_urls", lambda row: ["https://example.invalid/1"])
+     item = dict(id=8, claim_id="qa:subject", revision=2, sha="a"*40, state="ONLINE_VERIFIED")
+-    row = dict(knowledge_id="qa:subject", question="Câu gốc", revision=2, publication_authorized=True,
++    row = dict(knowledge_id="qa:subject", entity_id="dst:hue", topic_id="topic:09", question="Câu gốc", revision=2, publication_authorized=True,
+                publication_status="APPROVED_FOR_PUBLICATION", origin_candidate_ids=[8])
+     def check(record=item, claims=(row,), urls=("https://example.invalid/1",), sha="a"*40):
+         copy = record.copy()
+-        result = reconcile([(copy, urls, fingerprint("Câu gốc"))], claims, sha)
++        result = reconcile([(copy, urls, fingerprint("Câu gốc"), ("dst:hue", "topic:09"))], claims, sha)
+         assert result == {copy["audit_state"]: 1}
+         return copy["audit_state"]
+     assert check() == "CONFIRMED"
+diff --git a/tests/test_practice_scope.py b/tests/test_practice_scope.py
+new file mode 100644
+index 0000000..2438f8c
+--- /dev/null
++++ b/tests/test_practice_scope.py
+@@ -0,0 +1,49 @@
++"""Synthetic receipts for the read-only national practice reconciliation."""
++import json
++import sqlite3
++import unittest
++from unittest.mock import patch
++
++
++class PracticeScope(unittest.TestCase):
++    def audit(self, **changes):
++        from admin_operations import _practice_summary
++        from practice_verification import reconcile
++        sha = "f" * 40
++        url = "https://example.invalid/fact"
++        candidate = dict(origin="national_practice", entity_id="dst:hue", topic_id="topic:09",
++                         claim_id="qa:hue", retest=dict(state="ONLINE_VERIFIED", sha=sha,
++                                                         revision=1, source_urls=[url]))
++        candidate.update(changes)
++        db = sqlite3.connect(":memory:")
++        db.row_factory = sqlite3.Row
++        db.execute("CREATE TABLE knowledge_candidates(id,job_id,status,question,payload_json)")
++        db.execute("INSERT INTO knowledge_candidates VALUES(7,NULL,'APPROVED','Q',?)",
++                   (json.dumps(candidate),))
++        evidence = []
++        try:
++            summary = _practice_summary(db, "sqlite", evidence)
++        finally:
++            db.close()
++        row = dict(knowledge_id="qa:hue", question="Q", entity_id="dst:hue",
++                   topic_id="topic:09", revision=1, origin_candidate_ids=[7],
++                   publication_authorized=True, publication_status="APPROVED_FOR_PUBLICATION")
++        with patch("knowledge_claims.has_public_evidence", return_value=True), \
++                patch("knowledge_claims.claim_source_urls", return_value=[url]):
++            result = reconcile(evidence, [row], sha)
++        self.assertNotIn("dst:hue", json.dumps(summary))
++        self.assertNotIn("topic:09", json.dumps(summary))
++        return result
++
++    def test_exact_scope(self):
++        self.assertEqual(self.audit(), {"CONFIRMED": 1})
++
++    def test_wrong_entity(self):
++        self.assertEqual(self.audit(entity_id="dst:ha-noi"), {"CHECK_SCOPE": 1})
++
++    def test_wrong_topic(self):
++        self.assertEqual(self.audit(topic_id="topic:09/other"), {"CHECK_SCOPE": 1})
++
++    def test_missing_scope(self):
++        self.assertEqual(self.audit(entity_id=None), {"CHECK_SCOPE": 1})
++        self.assertEqual(self.audit(topic_id=None), {"CHECK_SCOPE": 1})

@@ -110,22 +110,27 @@ class IntegratedInternetQATests(unittest.TestCase):
 
     def test_adaptive_qa_baseline_separates_contract_from_evidence_and_rejects_stale_answers(self):
         from qa.adaptive_selfqa import audit_baseline
+        from qa.score_policy import RUBRIC_VERSION
         target="a"*40
         checks=[{"entity_name":"Hội An","query":f"Câu hỏi {i}","domain":"HISTORY",
-                 "ok":True,"state":"CONTRACT_PASS_ONLY"} for i in range(300)]
+                 "ok":True,"state":"TRACEABLE_ANSWER_PASSED"} for i in range(300)]
         checks[-1].update(ok=False,state="OPEN")
         answers=[{"question":r["query"],"answer":"Nội dung thử nghiệm","intent":"HISTORY","data_status":"VERIFIED"} for r in checks]
         report={"target_sha":target,"questions_evaluated":300,"passed":299,"failed":1,
                 "quality_checks":checks,"failures":[{**checks[-1],"expected_domain":"HISTORY","failures":["topic_missing"]}]}
         actual={"target_sha":target,"answers":answers,"count":300}
         answers[0]["cognition_route_diagnostics"]={"state":"TYPED_READ_FAILED_LEGACY_FALLBACK"}
+        for obsolete in (report, dict(report, review_version="retired")):
+            with self.assertRaisesRegex(ValueError, "scoring version"):
+                audit_baseline(obsolete, actual, target=target)
+        report["review_version"] = RUBRIC_VERSION
         out=audit_baseline(report,actual,target=target)
         self.assertEqual(out["typed_read_failure_count"],1)
         self.assertTrue(out["typed_read_failure_cases"][0]["contract_pass"])
         self.assertFalse(out["typed_read_health_verified"])
         self.assertEqual(out["baseline_passed"],299)
-        self.assertEqual(out["lanes"]["CONTRACT_PASS_NOT_INDEPENDENT_FACT_VALIDATION"],299)
-        self.assertEqual(out["lanes"]["LEGACY_CONTRACT_OR_EDITORIAL_REVIEW"],1)
+        self.assertEqual(out["lanes"]["TRACEABLE_CONTRACT_PASS_REVIEW_REQUIRED"],299)
+        self.assertEqual(out["lanes"]["ANSWER_OR_EDITORIAL_REVIEW"],1)
         self.assertFalse(out["owner_300_case_target_met"])
         self.assertFalse(out["formal_acceptance"])
         self.assertEqual(out["score_delta"],0)

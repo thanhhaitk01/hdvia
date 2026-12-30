@@ -8,7 +8,8 @@ import sys
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
 
-from qa.phase1_regression import ARCHIVE, B2_PATH, PG, ROOT, history, inventory, matches
+from qa.phase1_regression import (ARCHIVE, B2_PATH, PG, ROOT, history, inventory, matches,
+                                  stopped_cases, stopped_environment)
 
 
 EXTRA_FIXTURES = {
@@ -25,10 +26,8 @@ EXTRA_FIXTURES = {
 
 
 def offline_environment():
-    env = {key: os.environ[key] for key in ("PATH", "HOME", "LANG", "LC_ALL", "GITHUB_SHA")
-           if key in os.environ}
-    env.update(HDVIA_AUTOMATION_STOP="1", HDVIA_PRODUCTION_LEDGER_READ="0",
-               HDVIA_TASK_CHECKPOINT_BACKEND="file", HDVIA_KNOWLEDGE_LEDGER_BACKEND="file",
+    env = stopped_environment(os.environ, ("PATH", "HOME", "LANG", "LC_ALL", "GITHUB_SHA"))
+    env.update(HDVIA_TASK_CHECKPOINT_BACKEND="file", HDVIA_KNOWLEDGE_LEDGER_BACKEND="file",
                HDVIA_FREE_ADVISORY_ENABLED="0", HDVIA_AI_AUTO_ENRICH="0",
                HDVIA_AUTO_ENTITY_RESOLVE="0", HDVIA_AUTO_KNOWLEDGE_ENRICH="0",
                HDVIA_LIVE_GEOCODING="false", HDVIA_LIVE_WEATHER="false",
@@ -58,6 +57,7 @@ def run_tests(args, temp):
             self.nodes = tuple(item.nodeid for item in session.items
                                if not args.unittest or isinstance(item, TestCaseFunction))
 
+    env = offline_environment()
     os.environ["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     selection = Selection()
     options = ["-qqq", "--collect-only"]
@@ -67,8 +67,9 @@ def run_tests(args, temp):
     if result or not selection.nodes or len(set(selection.nodes)) != len(selection.nodes):
         raise ValueError("CI selection is empty, duplicated or failed to collect")
 
+    if args.hold_live_reader:
+        selection.nodes = tuple(stopped_cases(selection.nodes))
     historical = set(inventory("cases"))
-    env = offline_environment()
     offline_nodes = [node for node in selection.nodes if node not in historical]
     replay_nodes = [node for node in selection.nodes if node in historical]
     # PG may also have ordinary file/SQLite tests selected by a workflow's -k
@@ -86,9 +87,6 @@ def run_tests(args, temp):
         if not nodes:
             continue
         run_env = env.copy()
-        # Match the phase 1 simulation subprocess. Individual tests exercise
-        # STOP transitions using mocks while the outer workflow stays stopped.
-        run_env.pop("HDVIA_AUTOMATION_STOP")
         flags = ["--disable-socket"] if args.offline else ["--allow-hosts=127.0.0.1,localhost,::1"]
         if root == replay:
             run_env.update(HDVIA_SMART_KNOWLEDGE="0", HDVIA_JOURNEY_DEEP_RESEARCH="0")
@@ -136,6 +134,8 @@ def main():
     tests.add_argument("--junit", required=True, type=Path)
     tests.add_argument("--unittest", action="store_true")
     tests.add_argument("--offline", action="store_true")
+    tests.add_argument("--hold-live-reader", action="store_true",
+                       help="Require the exact STOP=0 live-reader ID and report it as HOLD")
     tests.add_argument("-k", dest="keyword")
     tests.add_argument("selectors", nargs="+")
     replay = subcommands.add_parser("history")

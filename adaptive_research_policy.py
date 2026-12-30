@@ -27,7 +27,7 @@ def failed_source_families(sources):
 
 
 def order_sources(task, sources, family_for):
-    """Prioritize independent eligible families, then reuse seen families.
+    """Try each eligible, non-failed publisher before reusing any of them.
 
     Apply diversity on the first ordinary attempt as well as recovery. Keep
     within-family ranking; unknown lineages never count as new publishers.
@@ -47,13 +47,12 @@ def order_sources(task, sources, family_for):
             groups.setdefault(family,[]).append(source)
         else:
             unknown.append(source)
+    # Unseen publishers lead each round. A previous successful attempt
+    # must not put a publisher behind every sibling of a new provider.
+    healthy = [k for k in groups if k not in seen]
+    healthy.extend(k for k in groups if k in seen and k not in failed)
     ordered=[]
-    for bucket in (
-        [k for k in groups if k not in seen],
-        [k for k in groups if k in seen and k not in failed],
-        [k for k in groups if k in failed],
-    ):
-        # One from each family before another service in the same family.
+    for bucket in (healthy, [k for k in groups if k in failed]):
         for index in range(max((len(groups[k]) for k in bucket),default=0)):
             ordered.extend(groups[k][index] for k in bucket if index<len(groups[k]))
     return ordered+unknown

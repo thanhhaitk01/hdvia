@@ -32,8 +32,10 @@ def require(condition, message):
 
 def build_handoff(raw, *, event_sha, checkout_sha, target_sha):
     from self_qa_loop import evidence_layer
+    from qa.score_policy import RUBRIC_VERSION
 
     report = json.loads(raw)
+    require(report.get("review_version") == RUBRIC_VERSION, "Unrecognized Self-QA scoring version")
     failures, passed = report["failures"], report["passed"]
     require(report["target_sha"] == target_sha == checkout_sha, "Self-QA target/checkout mismatch")
     require(report["questions_evaluated"] == 300 and type(passed) is int and

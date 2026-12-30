@@ -3,6 +3,8 @@ import json
 import os
 from pathlib import Path
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import psycopg
 from qa.apply_preview_map_quota import (
@@ -16,7 +18,17 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(params["host"],HOST)
         self.assertEqual(params["sslmode"],"verify-full")
         self.assertEqual(params["sslrootcert"],TRUSTED_CA_FILE)
-        self.assertEqual(trusted_ca_file(),TRUSTED_CA_FILE)
+        ca = Mock(spec=Path)
+        ca.is_file.return_value = True
+        ca.__str__ = Mock(return_value=TRUSTED_CA_FILE)
+        with patch("qa.apply_preview_map_quota.Path", return_value=ca) as path:
+            ca.stat.return_value = SimpleNamespace(st_uid=0, st_mode=0o100644, st_size=1)
+            self.assertEqual(trusted_ca_file(), TRUSTED_CA_FILE)
+            path.assert_called_once_with(TRUSTED_CA_FILE)
+            for owner, mode, size in ((65534, 0o100644, 1), (0, 0o100664, 1), (0, 0o100644, 0)):
+                ca.stat.return_value = SimpleNamespace(st_uid=owner, st_mode=mode, st_size=size)
+                with self.assertRaises(Hold):
+                    trusted_ca_file()
         self.assertEqual(params["gssencmode"],"disable")
         self.assertEqual(params["channel_binding"],"require")
 

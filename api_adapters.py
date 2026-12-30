@@ -8,7 +8,7 @@ import os, time, json, hashlib, threading, copy
 from collections import OrderedDict
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from provider_budget import remaining
+from provider_budget import remaining, bounded_timeout, submit_with_budget
 from forecast_recovery import fetch_forecast
 from weather_tour_analysis import (
     FIELDS as FORECAST_FIELDS, LOCAL, align_forecast_slots, daily_rows, forecast_daily, planning_metric,
@@ -21,7 +21,7 @@ from public_apis import (
     marine as open_meteo_marine, search_place as osm_search_place,
     wikipedia_search, wikipedia_page, wikidata_search, overpass_query, sun_times,
     opentripmap_places, opentripmap_details,
-    wikimedia_image_search, wikidata_entity, wikimedia_image_exact, wikimedia_image_geosearch, openverse_image_search,
+    wikimedia_depicts_search, wikimedia_image_search, wikidata_entity, wikimedia_image_exact, wikimedia_image_geosearch, openverse_image_search,
     reverse_admin_lookup, production_provider_hold, provider_failure,
 )
 
@@ -82,6 +82,8 @@ def _route_cacheable(result, coords, *, alternatives=False):
 
 
 class OpenAPIAdapter:
+    supports_independent_images = True
+
     def __init__(self):
         self.timeout = max(2, min(int(os.getenv("HDVIA_OPEN_API_TIMEOUT", "10")), 30))
         self.live_routing = _enabled(
@@ -143,6 +145,7 @@ class OpenAPIAdapter:
                     return out
                 self._cache.pop(key, None)
             try:
+                bounded_timeout(1.0)
                 out = fn()
                 if not isinstance(out, dict):
                     out = {"ok": False, "error": "invalid_response"}
@@ -308,10 +311,25 @@ class OpenAPIAdapter:
     def wikidata_entity(self, entity_id: str) -> Dict[str, Any]:
         return self._cached(_cache_key("wikidata_entity", entity_id), lambda: wikidata_entity(entity_id), ttl=self.cache_ttls["wikidata"])
 
+    def image_depicts(self, entity_id: str) -> Dict[str, Any]:
+        if hold := _provider_hold("wikimedia_commons", self.live_wikidata and self.live_image_vision):
+            return hold
+        return self._cached(_cache_key("commons_p180", entity_id),
+                            lambda: wikimedia_depicts_search(entity_id), ttl=self.cache_ttls["image"])
+
     def image_exact(self, title: str) -> Dict[str, Any]:
         return self._cached(_cache_key("image_exact", title), lambda: wikimedia_image_exact(title), ttl=self.cache_ttls["image"])
 
-    def openverse_image(self, name: str, limit: int = 5) -> Dict[str, Any]:
+    def openverse_image(self, name: str, limit: int = 5, *, independent_reference_only=False) -> Dict[str, Any]:
+        if independent_reference_only:
+            if hold := _provider_hold("openverse", self.live_image_vision):
+                return hold
+            # Ordinary results can include Commons mirrors. Never share that cache.
+            return self._cached(_cache_key("openverse_independent", [name, limit]),
+                                lambda: openverse_image_search(name, limit, independent_reference_only=True),
+                                ttl=self.cache_ttls["openverse"],
+                                cacheable=lambda r: isinstance(r.get("data"), dict)
+                                and isinstance(r["data"].get("results"), list))
         return self._cached(_cache_key("openverse", [name, limit]), lambda: openverse_image_search(name, limit), ttl=self.cache_ttls["openverse"])
 
     def verify_image(self, image_url: str, entity_name: str, context: str = "") -> Dict[str, Any]:
@@ -394,9 +412,14 @@ class OpenAPIAdapter:
 
         out: Dict[str, Any] = {}
         with ThreadPoolExecutor(max_workers=len(checks)) as ex:
-            futures = {ex.submit(timed_check, name, fn): name for name, fn in checks.items()}
+            futures = {submit_with_budget(ex, timed_check, name, fn): name for name, fn in checks.items()}
             for future in as_completed(futures):
-                out[futures[future]] = future.result()
+                name = futures[future]
+                try:
+                    out[name] = future.result()
+                except TimeoutError as exc:
+                    out[name] = {"status":"ERROR","ok":False,"provider":name,
+                                 "response_ms":0.0,**provider_failure(exc)}
         live = sum(1 for v in out.values() if v.get("ok"))
         total = len(out)
         return {

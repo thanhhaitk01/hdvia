@@ -152,7 +152,10 @@ def test_field_service_and_attraction_precedence(chat):
     ]:
         answer = post(message)
         assert probe in answer["answer"] and answer["result"]["data_status"] == "REFERENCE"
-    assert post("Bến Ninh Kiều ở đâu?")["result"]["data_status"] == "VERIFIED"
+    location = post("Bến Ninh Kiều ở đâu?")
+    assert "Cần Thơ" in location["answer"]
+    assert location["result"]["data_status"] == "REFERENCE"
+    assert not location["result"]["knowledge_evidence"]
     from guide_reference import site_note
     for other in ("Giá vé địa đạo Củ Chi", "Giờ mở cửa Bến Ninh Kiều", "Địa đạo Củ Chi hay Bến Ninh Kiều"):
         assert not site_note(other)

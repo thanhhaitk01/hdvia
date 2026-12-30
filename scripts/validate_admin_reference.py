@@ -10,6 +10,8 @@ import argparse
 import json
 import sys
 import urllib.request
+import urllib.error
+import time
 from pathlib import Path
 from typing import Any
 
@@ -33,8 +35,22 @@ def _download(name: str) -> dict[str, Any]:
         UPSTREAM_BASE + name,
         headers={"User-Agent": "HDVIA-admin-reference-audit/1.0"},
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.loads(response.read().decode("utf-8"))
+    # Only retry an idempotent QA read of the same pinned GitHub object.
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            if attempt == 2 or error.code not in (502, 503, 504):
+                raise
+            delay = 2 ** (attempt + 1)
+            retry_after = (error.headers or {}).get("Retry-After")
+            if retry_after is not None:
+                if not retry_after.isdecimal() or len(retry_after) > 2 or int(retry_after) > 15:
+                    raise
+                delay = max(delay, int(retry_after))
+            error.close()
+            time.sleep(delay)
 
 
 def validate_payloads(

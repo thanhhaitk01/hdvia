@@ -118,6 +118,7 @@ class NationalResearchScopeTests(unittest.TestCase):
         self.assertTrue(all(not r["coverage_credit"] and not r["identity_equivalence_approved"]
                             for r in result["rows"]))
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_held_national_task_cannot_enter_executor(self):
         from intelligence_orchestrator import IntelligenceOrchestrator
         from types import SimpleNamespace
@@ -332,6 +333,7 @@ class NationalResearchScopeTests(unittest.TestCase):
             with TemporaryDirectory() as tmp,self.assertRaises(ValueError):
                 stage_name_source_review(bad,Path(tmp))
 
+    @pytest.mark.usefixtures("model_research_stop")
     def test_all_review_only_tasks_are_blocked_before_provider_access(self):
         from intelligence_orchestrator import IntelligenceOrchestrator
         from types import SimpleNamespace

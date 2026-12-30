@@ -105,6 +105,8 @@ def _index():
             names["dinh doc lap" + sep + fold(place)] = "Dinh Độc Lập"
     for alias in ("van mieu ha noi", "van mieu o ha noi", "quoc tu giam ha noi"):
         names[alias] = "Văn Miếu – Quốc Tử Giám"
+    for alias in places.get("Bà Nà Hills", {}).get("aliases", ()):
+        names.setdefault(fold(alias), "Bà Nà Hills")
     names.update({"thap ba po nagar":"Tháp Bà Ponagar", "ban gioc":"Thác Bản Giốc", "pho co hoi an":"Hội An"})
     return places, hubs, names
 

@@ -1,0 +1,23 @@
+{
+  "head_sha": "2615a4ec259405b6439d0306050fa00c76982543",
+  "ci": {
+    "head_sha": "2615a4ec259405b6439d0306050fa00c76982543",
+    "xml_sha256": "f0c97cde684ed3143b5ee0e96733a79c130e19e468ee84fe52bf7c31177a1f7e",
+    "passed_subtests_by_suite": [
+      0,
+      10,
+      747,
+      0,
+      0
+    ]
+  },
+  "private": {
+    "head_sha": "2615a4ec259405b6439d0306050fa00c76982543",
+    "xml_sha256": "1100f84a48e573a9a4767a236a856880ee37690baa2c050ce3618226910db2c0"
+  },
+  "inventory_sha256": {
+    "ci": "3c75eeb93f1e4832e0d27c2acc485ed94fe9c98fcfef38214d0dad140b3e3591",
+    "private": "5fed6908fe674d9f9f5d083143d1ee5e58278d83cb1be2fd1b88c226bb4ad573",
+    "skipped": "5c25eaca2075ea817c15511857bdb6dffd40819fd7e585c9811e2170f72bf818"
+  }
+}

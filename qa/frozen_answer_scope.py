@@ -9,6 +9,7 @@ import os
 
 _scope = ContextVar("hdvia_manual_frozen_answer_scope", default=None)
 _clean_scope = ContextVar("hdvia_clean_frozen_answer_scope", default=None)
+_stopped_scope = ContextVar("hdvia_stopped_frozen_answer_scope", default=None)
 
 
 def dispatch_snapshot(store, claims):
@@ -50,12 +51,70 @@ def manual_review_enabled():
     return bool(view and isinstance(view[0],tuple) and view[0][0] is None)
 
 
+@contextmanager
+def stopped_review_scope(ledger, store, *, supplement=None, target_sha=None, target_tree=None, instant=None):
+    """Read-only answer selection for the reviewed Self-QA score while stopped."""
+    import json
+    from knowledge_claims import validate_ledger_record
+    from knowledge_layer import stopped_qa_snapshot
+
+    if any(scope.get() is not None for scope in (_scope, _clean_scope, _stopped_scope)):
+        raise RuntimeError("Nested answer review scope")
+    with stopped_qa_snapshot(ledger, supplement=supplement, target_sha=target_sha,
+                             target_tree=target_tree, instant=instant) as (raw, summary):
+        if not isinstance(raw, tuple) or len(raw) > 10000 or sum(map(len, raw)) > 32_000_000:
+            raise RuntimeError("Invalid stopped QA snapshot")
+        claims = {}
+        for value in raw:
+            record = json.loads(value)
+            key = validate_ledger_record(record)
+            if key in claims:
+                raise RuntimeError("Duplicate stopped QA claim")
+            claims[key] = record
+        if instant is not None and supplement is None:
+            from qa.reviewed_snapshot import check_clock
+            check_clock(claims.values(), instant)
+        dispatches = dispatch_snapshot(store, claims)
+        from qa.retrieval_diagnostics import inventory_context
+        token = _stopped_scope.set((claims, dispatches))
+        try:
+            with inventory_context():
+                yield summary
+        finally:
+            _stopped_scope.reset(token)
+        if dispatch_snapshot(store, claims) != dispatches:
+            raise RuntimeError("Stopped QA dispatch inventory changed")
+
+
+def stopped_review_enabled():
+    return (_stopped_scope.get() is not None and os.environ.get("VERCEL_ENV") == "qa"
+            and os.environ.get("HDVIA_AUTOMATION_STOP") == "1")
+
+
+
+def stopped_reference_answer(result):
+    """Bind an exact reference selection to the frozen claim and dispatch."""
+    if not result or not stopped_review_enabled():
+        return None
+    evidence = result["knowledge_evidence"]
+    if len(evidence) != 1:
+        return None
+    row = evidence[0]
+    if frozen_selection(row["entity_id"], row["claim_key"], row["claim_revisions"]):
+        return result
+    return None
+
+
 def frozen_selection(entity_id, topic_id, revisions):
     clean=_clean_scope.get()
     if clean is not None:
         if not clean_review_enabled():
             return False
         _,claims,dispatches,_=clean
+    elif _stopped_scope.get() is not None:
+        if not stopped_review_enabled():
+            return False
+        claims,dispatches = _stopped_scope.get()
     else:
         if _scope.get() is None:
             return None
@@ -76,13 +135,9 @@ def frozen_selection(entity_id, topic_id, revisions):
         dispatch=dispatches.get("knowledge-dispatch:"+event_id)
         if clean is not None and not dispatch:
             return False
-        if dispatch:
-            payload=dispatch["payload"]
-            if (dispatch["revision"]!=1 or payload.get("event_id")!=event_id
-                    or payload.get("knowledge_id")!=kid or payload.get("revision")!=rev
-                    or payload.get("entity_id")!=entity_id or payload.get("topic_id")!=topic_id
-                    or payload.get("status")!="READY_FOR_DOWNSTREAM_CONSUMPTION"
-                    or "CONVERSATION" not in (payload.get("targets") or [])):
+        if dispatch is not None:
+            from knowledge_sync_engine import matches_ready_dispatch
+            if not matches_ready_dispatch(dispatch, event_id, row):
                 return False
     return bool(revisions)
 
@@ -250,3 +305,66 @@ def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped
             "selected_rows":len(raw),"full_snapshot_used":False,
             "production_authorized":False,"quality_accepted":False}}
     return result
+
+
+def review_claims():
+    """Select the independent active authority for content examination."""
+    if _stopped_scope.get() is not None:
+        return _stopped_scope.get()[0] if stopped_review_enabled() else {}
+    if _clean_scope.get() is not None:
+        return _clean_scope.get()[1] if clean_review_enabled() else {}
+    if _scope.get() is not None:
+        return _scope.get()[1] if manual_review_enabled() else {}
+    from knowledge_layer import load_typed_claims, shared_knowledge_authority
+    return {} if shared_knowledge_authority() else {r["knowledge_id"]: r for r in load_typed_claims()}
+
+
+def matches_review_evidence(evidence, *, instant):
+    """Require the current authoritative record, never a self-certified answer.
+
+    Use a frozen scope when provided. File-only jobs may consult the same
+    published file ledger. Never open a shared connection to grade an answer.
+    """
+    from knowledge_claims import claim_source_urls, has_public_evidence
+    from knowledge_cognition import _typed_value
+
+    eid, topic = evidence["entity_id"], evidence["claim_key"]
+    refs = evidence["claim_revisions"]
+    selected = frozen_selection(eid, topic, refs)
+    if selected is False:
+        return False
+    claims = review_claims()
+    urls = set()
+    for ref in refs:
+        record = claims.get(ref["knowledge_id"])
+        if (not record or not has_public_evidence(record, now=instant)
+                or record.get("entity_id") != eid or record.get("entity") != evidence.get("subject")
+                or record.get("topic_id") != topic or record.get("revision") != ref["revision"]
+                or record.get("valid_from") != evidence.get("valid_from")
+                or record.get("valid_to") != evidence.get("valid_to")
+                or (evidence.get("rights_verified") and record.get("rights_verified") is not True)):
+            return False
+        # Reproduce the qualified display from the authoritative record.
+        # The answer cannot supply its own scope, date, unit or rounded figure.
+        job = {"entity": {"entity_id": eid}, "facet": topic}
+        if topic == "topic:27":
+            # Display qualification checks the canonical location as well as
+            # its ID. Two copies of the same wrong label must not validate it.
+            from knowledge_recognition import recognize
+            label = record.get("entity")
+            if not isinstance(label, str) or not label.strip() or len(label) > 200:
+                return False
+            match = recognize(label)
+            places = match.get("entities") or ()
+            if (len(places) != 1 or match.get("ambiguities") or match.get("unresolved_specific")
+                    or match.get("unresolved_geographic_mentions")
+                    or not places[0].get("is_geographic") or places[0].get("entity_id") != eid
+                    or places[0].get("name") != label
+                    or places[0].get("recognition_status") not in ("CATALOG", "NAME_REFERENCE", "ADMIN_REFERENCE")):
+                return False
+            job["entity"]["name"] = places[0]["name"]
+        rendered = _typed_value(record, job, None)
+        if not rendered or rendered != evidence.get("fact"):
+            return False
+        urls.update(claim_source_urls(record))
+    return bool(urls) and set(evidence["source_urls"]) == urls

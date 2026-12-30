@@ -8,7 +8,7 @@ from collections import Counter
 from knowledge_claims import validate_ledger_record,has_public_evidence,claim_revision
 from knowledge_integrity import content_digest,record_bytes
 
-def compare_inventory(expected,current):
+def compare_inventory(expected,current, *, revocation_scope=None):
     def indexed(rows):
         result={}
         for row in rows:
@@ -39,7 +39,7 @@ def compare_inventory(expected,current):
             "state":state,"expected_sha256":content_digest(record_bytes(row)),
             "current_sha256":content_digest(record_bytes(observed)) if observed else None})
     counts=dict(Counter(r["state"] for r in details))
-    return {"expected_records":len(wanted),"current_records":len(actual),
+    report = {"expected_records":len(wanted),"current_records":len(actual),
             "expected_public_records":sum(has_public_evidence(r) for r in wanted.values()),
             "current_public_records":sum(has_public_evidence(r) for r in actual.values()),
             "extra_current_records_preserved":len(set(actual)-set(wanted)),
@@ -47,3 +47,19 @@ def compare_inventory(expected,current):
             "all_expected_exact":bool(wanted) and counts.get("EXACT",0)==len(wanted),
             "details":details,"publication_authorized":False,
             "production_writes":0,"external_calls":0}
+    if revocation_scope is not None:
+        candidate_sha, (epoch, generation) = revocation_scope
+        records = [
+            {"knowledge_id": kid, "revision": claim_revision(row), "status": row["status"],
+             "content_sha256": content_digest(record_bytes(row))}
+            for kid, row in sorted(actual.items())
+            if kid not in wanted and row["status"] == "REVOKED"
+        ]
+        report["outside_baseline_revoked_sha256"] = content_digest(record_bytes({
+            "schema": "hdvia-qa-revoked-inventory-v1",
+            "candidate_sha": candidate_sha,
+            "epoch": str(epoch),
+            "generation": generation,
+            "records": records,
+        }))
+    return report

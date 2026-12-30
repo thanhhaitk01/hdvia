@@ -6,6 +6,7 @@ publication approval or fabricated future date is implied.
 """
 from datetime import datetime, timedelta, timezone
 import re
+from answer_focus import request_phrase
 
 
 # Multiple labels are allowed. They describe the festival only after a
@@ -15,14 +16,80 @@ FESTIVAL_TYPES=("BELIEF_RELIGIOUS","HISTORICAL_COMMEMORATION","FOLK_COMMUNITY",
                 "TOURISM_FOOD","INTERNATIONAL_EVENT")
 
 
-def festival_request(question, domain="FESTIVAL"):
+_ANNOUNCEMENT_FRAME = re.compile(
+    r"^(?:theo|căn cứ(?: vào)?) (?:thông báo|công bố|bản tin)\b[^,;.!?]*[,;]\s*")
+_TRIP_PREPARATION = re.compile(
+    r"\s+(?:để (?:(?:tôi|mình|đoàn) )?(?:chuẩn bị|lên kế hoạch (?:đi|tour)|lập tour|đi (?:chơi|tham quan))"
+    r"|cho chuyến (?:đi|tham quan))\b")
+# Use the same time grammar for the requested event and a traveller's
+# arrival. An arrival qualifies the event unless the next clause asks
+# explicitly about cultural background.
+_DURATION = (
+    r"(?:\d{1,4} ?(?:h|giờ|tiếng|phút|ngày|tuần|tháng)|"
+    r"(?:một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|vài|mấy) (?:giờ|tiếng|phút|ngày|tuần|tháng))"
+    r"(?: đồng hồ)?")
+_RELATIVE_WINDOW = (
+    r"(?:(?:tuần|tháng|năm) (?:này|tới|sau)|"
+    r"(?:sáng|trưa|chiều|tối|đêm) (?:nay|mai|mốt|ngày mai)|"
+    r"(?:thứ (?:hai|ba|tư|năm|sáu|bảy|bẩy|[2-7])|chủ nhật) (?:này|tới|sắp tới|sau)|"
+    rf"(?:trong (?:vòng )?)?{_DURATION} (?:tới(?: đây)?|sắp tới|tiếp theo|nữa))")
+_EVENT_WINDOW = re.compile(rf"\b{_RELATIVE_WINDOW}\b")
+# A clock can be part of a ritual description. Treat it as a programme
+# constraint only for an event search, never for the date of a source.
+_CLOCK = r"(?:(?:lúc|vào) )?(?:[01]?\d|2[0-3])(?::[0-5]\d| ?(?:h|giờ)(?: ?[0-5]\d(?: phút)?)?)"
+_TIME_FOCUS = rf"(?:{_RELATIVE_WINDOW}|{_CLOCK}|trong (?:vòng )?{_DURATION})"
+_SEARCH_TIME = re.compile(rf"\b(?:{_CLOCK}|trong (?:vòng )?{_DURATION}|(?:vào )?tháng (?:0?[1-9]|1[0-2]))\b")
+_EVENT_SEARCH = re.compile(
+    r"\b(?:(?:lễ hội|sự kiện)(?: \w+){0,4} (?:nào|gì)|có (?:những |các )?(?:lễ hội|sự kiện))\b")
+_VISIT_FRAME = re.compile(
+    rf"^{_TIME_FOCUS} (?:tôi|mình|đoàn) (?:đi|đến|tới) "
+    r"(?P<destination>[^,;.!?]{1,70})[,;.]\s*(?=\w)")
+_VISIT_BACKGROUND = re.compile(
+    r"\b(?:nguồn gốc|ý nghĩa|lịch sử|giới thiệu (?:về )?lễ hội truyền thống)\b")
+_EXCLUDED_SCHEDULE = re.compile(
+    rf"[,;]\s*không hỏi (?:về )?lịch {_TIME_FOCUS}[.!?]*$")
+_EXPLICIT_PROGRAMME = (
+    "sắp tới", "sắp diễn ra", "hôm nay", "ngày mai", "năm nay", "năm sau",
+    "ngày kia", "ngày mốt", "sẽ có", "cuối tuần", "cuối tháng", "cuối năm",
+    "sắp có", "sắp tổ chức", "sắp được tổ chức", "sẽ diễn ra", "sẽ tổ chức", "sẽ được tổ chức",
+    "tuần này", "tuần tới", "tuần sau", "tháng này", "tháng tới", "tháng sau", "năm tới", "ngày tới",
+    "dự kiến", "kế hoạch", "lịch tổ chức", "lịch diễn ra",
+)
+
+
+def festival_activity_question(question):
+    """Set aside a citation lead-in whose date qualifies the announcement."""
+    q = " ".join(str(question or "").casefold().split())
+    return _ANNOUNCEMENT_FRAME.sub("", q)
+
+
+def festival_request(question, domain="FESTIVAL", *, explicit_programme_only=False):
     """Classify the requested evidence, not an unverified festival identity."""
-    q=" ".join(str(question or "").casefold().split())
+    q = _TRIP_PREPARATION.split(festival_activity_question(question), maxsplit=1)[0]
+    q = _EXCLUDED_SCHEDULE.sub("", q)
+    visit = _VISIT_FRAME.match(q)
+    if visit:
+        focus = q[visit.end():]
+        if (_VISIT_BACKGROUND.search(focus)
+                and not request_phrase(focus, "lễ hội nào", "khi nào", "lịch", "diễn ra", "sự kiện nào")):
+            q = focus
     # Completed activities require evidence of actual occurrence, not a plan.
-    if re.search(r"\b(?:đã diễn ra|đã tổ chức|đã thực hiện|đã kết thúc|sau khi kết thúc|sau lễ hội|tổng kết|kết quả|hoạt động thực tế)\b",q):
+    if re.search(r"\b(?:đã (?:thực sự |thực tế )?(?:diễn ra|tổ chức|thực hiện|kết thúc)|"
+                 r"vừa kết thúc|sau khi kết thúc|sau lễ hội|tổng kết|kết quả|hoạt động thực tế)\b", q):
         return "ACTUAL_OUTCOME"
     if re.search(r"\b(?:đang diễn ra|đang tổ chức|đang thực hiện)\b",q):
         return "IN_PROGRESS"
+    if _SEARCH_TIME.search(q) and _EVENT_SEARCH.search(q):
+        return "ANNOUNCED_PROGRAMME"
+    if _EVENT_WINDOW.search(q) or request_phrase(q, *_EXPLICIT_PROGRAMME) or (
+        re.search(r"\b(?:năm|nam) \d{4}\b", q)
+        and request_phrase(q, "lịch", "chương trình", "tổ chức khi nào")
+    ):
+        return "ANNOUNCED_PROGRAMME"
+    if re.search(r"\b(?:vừa qua|(?:thực tế )?đã có (?:những )?hoạt động)\b", q):
+        return "ACTUAL_OUTCOME"
+    if explicit_programme_only:
+        return "FESTIVAL_PROFILE"
     if re.search(r"\b(?:sắp tới|năm nay|năm sau|năm\s+\d{4}|lịch tổ chức|lịch diễn ra|chương trình|hoạt động đi kèm|ngày tổ chức|khi nào|thời gian)\b",q):
         return "ANNOUNCED_PROGRAMME"
     if re.search(r"\b(?:nguồn gốc|lịch sử|ý nghĩa|ngày lệ|nghi lễ|thường có|theo lệ|phong tục|truyền thống)\b",q):
@@ -31,6 +98,20 @@ def festival_request(question, domain="FESTIVAL"):
             r"\b(?:festival|tuần lễ du lịch|lễ hội pháo hoa|hoạt động)\b",q):
         return "ANNOUNCED_PROGRAMME"
     return "FESTIVAL_PROFILE"
+
+
+def local_festival_profile_focus(question, locality_names):
+    """Remove only non-event timing from an explicitly local profile request."""
+    if festival_request(question) not in {"FESTIVAL_PROFILE", "TRADITION_OR_BACKGROUND"}:
+        return ""
+    text = _EXCLUDED_SCHEDULE.sub("", " ".join(str(question or "").casefold().split()))
+    visit = _VISIT_FRAME.match(text)
+    if visit:
+        # Never discard an unrecognized destination or an additional task.
+        if visit.group("destination").strip() not in locality_names:
+            return ""
+        text = text[visit.end():]
+    return text
 
 
 def policy_for(domain, question=""):
