@@ -52,7 +52,10 @@ def source_key(url, *, block=False):
         return None
     try:
         u = urlsplit(url)
-        if u.scheme != "https" or u.username is not None or u.password is not None or u.port is not None:
+        # Accept the default port only in a withdrawal record. Display links
+        # must still match the canonical URL on the reviewed source page.
+        if (u.scheme != "https" or u.username is not None or u.password is not None
+                or (u.port is not None and not (block and u.port == 443))):
             return None
         if not block and (u.query or u.fragment or u.netloc != u.hostname):
             return None

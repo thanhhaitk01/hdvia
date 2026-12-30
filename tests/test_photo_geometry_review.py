@@ -20,7 +20,7 @@ class OptionalReview(unittest.TestCase):
             check.assert_not_called()
 
 
-@unittest.skipIf(geometry.np is None, "Optional NumPy, SciPy and Pillow required")
+@unittest.skipIf(geometry.np is None, "Optional NumPy and Pillow required")
 class PhotoGeometryReview(unittest.TestCase):
     def setUp(self):
         self.photo = photos.CATALOGUE[0]

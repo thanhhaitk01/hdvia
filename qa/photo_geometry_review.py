@@ -13,8 +13,6 @@ import answer_photos as photos
 try:
     import numpy as np
     from PIL import Image
-    from scipy import ndimage
-    from scipy.spatial.distance import cdist
 except ImportError:
     np = None
 
@@ -23,6 +21,21 @@ MAX_INPUT = 4 * 1024 * 1024
 MAX_PIXELS = 12_000_000
 SIDE = 384
 MAX_CORNERS = 180
+
+
+def _separable(values, radius, sigma=None):
+    """Small bounded filters using only the existing QA NumPy install."""
+    if sigma is not None:
+        x = np.arange(-radius, radius + 1, dtype=np.float32)
+        kernel = np.exp(-0.5 * (x / sigma) ** 2)
+        kernel /= kernel.sum()
+    for axis in (0, 1):
+        padding = [(0, 0), (0, 0)]
+        padding[axis] = (radius, radius)
+        padded = np.pad(values, padding, mode="symmetric")
+        window = np.lib.stride_tricks.sliding_window_view(padded, 2 * radius + 1, axis=axis)
+        values = window.max(axis=-1) if sigma is None else np.einsum("ijk,k->ij", window, kernel)
+    return values
 
 
 def _features(raw):
@@ -40,12 +53,12 @@ def _features(raw):
         raise ValueError("Unsupported aspect ratio")
 
     # Harris corners with non-maximum suppression and a fixed descriptor budget.
-    gray = ndimage.gaussian_filter(gray, 1)
+    gray = _separable(gray, 4, 1)
     dy, dx = np.gradient(gray)
-    a, b, c = (ndimage.gaussian_filter(x, 1.5) for x in (dx * dx, dy * dy, dx * dy))
+    a, b, c = (_separable(x, 6, 1.5) for x in (dx * dx, dy * dy, dx * dy))
     response = a * b - c * c - 0.04 * (a + b) ** 2
     response[:9] = response[-9:] = response[:, :9] = response[:, -9:] = 0
-    peaks = (response == ndimage.maximum_filter(response, size=11)) & (response > 1)
+    peaks = (response == _separable(response, 5)) & (response > 1)
     y, x = np.nonzero(peaks)
     order = np.argsort(-response[y, x], kind="stable")[:MAX_CORNERS]
     y, x = y[order], x[order]
@@ -104,7 +117,8 @@ def compare_photo_geometry(reference, candidate_bytes):
     if min(len(a), len(b)) < 2:
         return report
     # Mutual nearest neighbours, absolute similarity and Lowe's ratio test.
-    distances = cdist(desc_a, desc_b, metric="sqeuclidean")
+    # Squared distance for unit descriptors, without allocating N x M x 81.
+    distances = np.maximum(0, 2 - 2 * np.einsum("ik,jk->ij", desc_a, desc_b))
     j = distances.argmin(axis=1)
     nearest, second = np.partition(distances, 1, axis=1)[:, :2].T
     good = ((distances.argmin(axis=0)[j] == np.arange(len(a))) &

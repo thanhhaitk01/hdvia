@@ -91,3 +91,22 @@ class PhotoProviders(unittest.TestCase):
                        {"locality": "Huế"}, {"asset_sha256": p.asset_sha256}):
             with patch.object(photos, "OTHER_VIEWS", (replace(photos.other_views(p)[0], **change),)):
                 self.assertIsNone(photos._match("Ảnh khác về " + p.name))
+
+    def test_https_default_port_hold_is_equivalent_for_all_reviewed_views(self):
+        for p in photos.CATALOGUE + photos.OTHER_VIEWS:
+            label = p.license.split()[0] if p.license in photos.TERMS else "Wikimedia Commons"
+            q = f"Cho xem ảnh từ {label} về {p.name}"
+            subject = {"entity_id": p.entity_id, "name": p.name}
+            self.index.return_value = ({"records": []}, b"")
+            answer = photos.reference_answer(q, subject)
+            default_port = p.source_url.replace(".org/", ".org:443/").replace(".com/", ".com:443/")
+            self.assertIsNone(photos.source_key(default_port))
+            for reason in ({"status": "REVOKED"}, {"status": "QUARANTINED"}, {"publication_authorized": False}):
+                with self.subTest(photo=p.asset_sha256, state=reason):
+                    for url, block in ((default_port.replace(":443/", ":444/"), False), (default_port, True)):
+                        self.index.return_value = ({"records": [dict(reason, media_id="qa", source_url=url)]}, b"")
+                        result, images = photos.illustrate(q, answer)
+                        self.assertEqual(bool(images), not block)
+                        self.assertEqual(result["data_status"], "UNKNOWN" if block else "REFERENCE")
+                        if block:
+                            self.assertNotIn(p.caption, result["answer"])
