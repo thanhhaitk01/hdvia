@@ -362,3 +362,50 @@ class RecheckSignals(TestCase):
                         dict(comparison=dict(audit, pairs=[dict(pair=[True, 2], flag=True)]))):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 run(**invalid)
+
+    def followup(self, **changes):
+        row = dict(**HOLD, entity_id="dst:hue", topic_id="topic:09",
+                   original_pack="sample.json", draft_sha256=self.proposal["draft_sha256"],
+                   source_index=0, url=self.proposal["provenance"][0]["url"],
+                   summary="PRIVATE", replacement_candidates=["https://example.org/replacement"])
+        row.update(changes)
+        return dict(self.pack, prior_packs=[self.binding], source_quality_followup=row)
+
+    def test_quality_notice_flags_repeated_document_not_other_items(self):
+        note = _bytes(self.followup())
+        row = dict(**HOLD, entity_id="dst:hue", topic_id="topic:09",
+                   original_pack="sample.json", draft_sha256=self.proposal["draft_sha256"],
+                   provenance=[dict(_source("?item=1#p"), source_number=1),
+                               dict(_source("?item=2"), source_number=2)],
+                   fact_checks=[dict(fact="PRIVATE", source_numbers=[n]) for n in (1, 2)])
+        checks = _bytes(dict(self.pack, prior_packs=[self.binding], existing_source_recheck=[row]))
+        data = review_index(self.rows, SHA, [note, self.raw, checks, note])
+        self.assertEqual(data, review_index(self.rows, SHA, [checks, self.raw, note]))
+        entry, = data["items"]
+        self.assertEqual(entry["source_alerts"]["reopen_at"], [0, 1])
+        self.assertEqual(entry["source_alerts"]["failed_reopen_at"], [])
+        self.assertEqual(entry["source_alerts"]["quality_followups"],
+                         [dict(pack_sha256=sha256(note).hexdigest(), source_index=0)])
+        self.assertEqual(data["summary"]["pointers"], 3)
+        self.assertEqual(data["summary"]["facts_to_reopen"], 1)
+        self.assertEqual(entry["recheck"]["documents_to_reopen"], 1)
+        self.assertEqual(entry["recheck"]["fact_links"][0]["reopen_at"], [1])
+        self.assertFalse(entry["recheck"]["fact_links"][1]["requires_reopen"])
+        self.assertNotIn("PRIVATE", str(data))
+        self.assertNotIn("example.org", str(data))
+
+    def test_quality_notice_is_bound_to_original_held_source(self):
+        pointer = self.index()["items"][0]["pointers"][0]
+        valid = self.followup(original_pointer=pointer)
+        data = review_index(self.rows, SHA, [self.raw, _bytes(valid)])
+        self.assertEqual(data["summary"]["drafts_to_reopen"], 1)
+        self.assertEqual(data["summary"]["pointers"], 1)
+        for changes in (dict(source_index=False), dict(source_index=-1), dict(source_index=1),
+                        dict(original_pointer={**pointer, "index":1}), dict(url="https://example.org/other"),
+                        dict(draft_sha256="0"*64), dict(topic_id="topic:27"), dict(applied=True),
+                        dict(publication_authorized=True), dict(original_pack="other.json")):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                review_index(self.rows, SHA, [self.raw, _bytes(self.followup(**changes))])
+        for ancestry in ([], [self.binding, self.binding], [dict(self.binding, sha256="0"*64)]):
+            with self.assertRaises(ValueError):
+                review_index(self.rows, SHA, [self.raw, _bytes(dict(valid, prior_packs=ancestry))])

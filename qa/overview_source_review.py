@@ -329,6 +329,39 @@ def _supplement_flags(inputs, entries):
     return flags
 
 
+def _quality_followups(inputs, entries):
+    """Pin cautions to original proposal sources. Never import replacement leads."""
+    notices = {}
+    for file_id, pack in sorted(inputs.items()):
+        if "source_quality_followup" not in pack:
+            continue
+        row = pack["source_quality_followup"]
+        _held(row)
+        key = _key(row)
+        entry = entries.get(key)
+        _require(pack["schema"] == _PACK and entry and row.get("applied", False) is False)
+        origin = entry["pointers"][0]
+        parent = origin["pack_sha256"]
+        ancestry = pack.get("prior_packs")
+        name = row.get("original_pack")
+        _require(isinstance(name, str) and name.strip() and isinstance(ancestry, list)
+                 and all(isinstance(p, dict) for p in ancestry)
+                 and [p.get("sha256") for p in ancestry if p.get("filename") == name] == [parent]
+                 and row.get("original_pack_sha256", parent) == parent)
+        draft = inputs[parent]["proposals"][origin["index"]]
+        _same_scope(row, draft)
+        pos = row.get("source_index")
+        _require(row.get("draft_sha256") == entry["draft_sha256"]
+                 and type(pos) is int and 0 <= pos < len(draft["provenance"])
+                 and row.get("url") == draft["provenance"][pos]["url"]
+                 and isinstance(row.get("summary"), str) and row["summary"].strip())
+        pointer = entry["pointers"][pos]
+        if "original_pointer" in row:
+            _require(digest(row["original_pointer"]) == digest(pointer))
+        notices.setdefault(key, []).append(dict(pack_sha256=file_id, source_index=pos))
+    return notices
+
+
 def _failed_reads(row, draft):
     """Failed attempts can flag an existing document but cannot supply evidence."""
     attempts = row.get("failed_reopens", [])
@@ -345,7 +378,7 @@ def _failed_reads(row, draft):
         yield _document_digest(attempt)
 
 
-def _source_alerts(pointers, links, inputs, flags):
+def _source_alerts(pointers, links, inputs, flags, notices):
     """Keep every locator and its role even when the document repeats.
 
     Compare only within this draft. Shared document keys indicate possible
@@ -371,12 +404,15 @@ def _source_alerts(pointers, links, inputs, flags):
     # All rechecks have been indexed, even when pack order differs from read order.
     _require(failed.issubset(documents))
     failed_at = sorted(i for key in failed for i in documents[key])
+    affected = {i for notice in notices
+                for i in documents[pointers[notice["source_index"]]["document_sha256"]]}
     return dict(contrary_at=sorted(contrary), review_flags=flags, supplement_limits_at=limited,
-                failed_reopen_at=failed_at, reopen_at=sorted(set(reopen).union(failed_at)),
+                quality_followups=notices, quality_at=sorted(affected),
+                failed_reopen_at=failed_at, reopen_at=sorted(set(reopen).union(failed_at, affected)),
                 same_document_at=[group for group in documents.values() if len(group) > 1])
 
 
-def _fact_links(row, start, pointers, draft):
+def _fact_links(row, start, pointers, draft, flagged):
     """Bind one-based references to this recheck only, keeping context separate.
 
     The first source pointer identifies the pack and row. The index identifies
@@ -414,14 +450,15 @@ def _fact_links(row, start, pointers, draft):
             _require(set(positions(fact["indexed_only_numbers"])) == set(snippets))
         if "direct_section_numbers" in fact:
             _require(set(positions(fact["direct_section_numbers"])) == set(support) - set(snippets))
-        reopen = [i for i in support if i in snippets or refs[i - start].get("requires_reopen")]
+        reopen = [i for i in support if i in snippets or refs[i - start].get("requires_reopen")
+                  or pointers[i]["document_sha256"] in flagged]
         links.append(dict(index=index, row_at=start, support_at=support, context_at=context,
                           contrary_at=contrary, distinct_support_documents=len(distinct),
                           reopen_at=reopen, requires_reopen=bool(reopen or fact.get("requires_reopen"))))
     return links
 
 
-def _recheck_signals(pointers, packs):
+def _recheck_signals(pointers, packs, flagged):
     """Return positions in the item pointer list, never untrusted note text.
 
     Source additions are not reviews. A later direct read cannot clear an
@@ -440,11 +477,11 @@ def _recheck_signals(pointers, packs):
         row = packs[key[0]][p["section"]][key[1]]
         ref = row["provenance"][p["source_index"]]
         documents.add(p["document_sha256"])
-        if p["excerpt_only"] or ref.get("requires_reopen"):
+        if p["excerpt_only"] or ref.get("requires_reopen") or p["document_sha256"] in flagged:
             reopen.add(p["document_sha256"])
         if key not in seen:
             seen.add(key)
-            links.extend(_fact_links(row, offset, pointers, draft))
+            links.extend(_fact_links(row, offset, pointers, draft, flagged))
             excerpts.extend(_excerpt_alerts(row, offset))
             if row.get("notes") or row.get("review_notes"):
                 notes.append(offset)
@@ -507,11 +544,15 @@ def review_index(rows, sha, packs):
                     entry["pointers"].extend(_sources(file_id, section, i, row, draft))
 
     flags = _supplement_flags(inputs, entries)
+    notices = _quality_followups(inputs, entries)
     items = [entries[key] for key in sorted(entries)]
     for item in items:
-        item["recheck"] = _recheck_signals(item["pointers"], inputs)
+        followups = notices.get(_key(item), [])
+        flagged = {item["pointers"][r["source_index"]]["document_sha256"] for r in followups}
+        item["recheck"] = _recheck_signals(item["pointers"], inputs, flagged)
         item["source_alerts"] = _source_alerts(item["pointers"], item["recheck"]["fact_links"],
-                                                inputs, flags.get(_key(item), []))
+                                                inputs, flags.get(_key(item), []),
+                                                followups)
         item["distinct_documents"] = len({p["document_sha256"] for p in item["pointers"]})
     pointers = [p for item in items for p in item["pointers"]]
     detached = [p for r in separate for p in r["pointers"]]
