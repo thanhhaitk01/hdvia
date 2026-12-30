@@ -560,6 +560,18 @@ def guide_faq_subject(query, recognition):
     return subjects[0]["entity_id"]
 
 
+_BROAD_INTRO = re.compile(
+    r"(?:(?:hãy |bạn có thể )?(?:giới thiệu(?: chi tiết| đầy đủ)?(?: về)?|"
+    r"tổng quan(?: về)?|tìm hiểu về|cho (?:tôi|mình) biết về|"
+    r"kể cho (?:tôi|mình) nghe về) SUBJECT(?: chi tiết| đầy đủ)?"
+    r"|SUBJECT (?:có gì đặc biệt|có gì nổi bật))")
+# Derive the unaccented grammar once, preserving the pattern syntax. Names
+# are already masked. Never fold an accented request into a different one.
+_PLAIN_BROAD_INTRO = re.compile("".join(
+    ch for ch in unicodedata.normalize("NFD", _BROAD_INTRO.pattern.replace("đ", "d"))
+    if not unicodedata.combining(ch)))
+
+
 def _rich_overview_plan(masked, subjects, recognition, primary):
     """Expand an explicitly broad introduction, never a pinpoint/live question.
 
@@ -567,23 +579,29 @@ def _rich_overview_plan(masked, subjects, recognition, primary):
     catalog-reference rules, rather than generating new factual content.
     """
     if (len(subjects)!=1 or not subjects[0].get("is_geographic")
-            or recognition.get("purpose","LOOKUP")!="LOOKUP"
-            or primary not in {"GENERAL_QA","DESTINATION","TOURISM","GUIDE_SCRIPT"}):
+            or recognition.get("purpose","LOOKUP")!="LOOKUP"):
+        return None
+    # A market name alone can trigger the shopping intent. The complete
+    # masked request must still be an introduction, with no purchase terms.
+    named_market = primary == "SHOPPING" and normalize(subjects[0].get("name")).startswith("chợ ")
+    if primary not in {"GENERAL_QA","DESTINATION","TOURISM","GUIDE_SCRIPT"} and not named_market:
         return None
     # Only the entire broad request qualifies. Explicit qualifiers such as
     # dates, prices, safety, why, exclusions and "briefly" stay on old routes.
     request=re.sub(r"\bzzsubjectboundaryzz(?: zzsubjectboundaryzz)*\b",
                    " SUBJECT ",masked)
     request=" ".join(request.split())
-    if not re.fullmatch(
-            r"(?:(?:hãy |bạn có thể )?(?:giới thiệu(?: chi tiết| đầy đủ)?(?: về)?|"
-            r"tổng quan(?: về)?|tìm hiểu về|cho (?:tôi|mình) biết về|"
-            r"kể cho (?:tôi|mình) nghe về) SUBJECT(?: chi tiết| đầy đủ)?"
-            r"|SUBJECT (?:có gì đặc biệt|có gì nổi bật))",request):
+    if request.isascii():
+        if (len(recognition.get("mention_spans", ())) != 1
+                or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+                or recognition.get("unresolved_geographic_mentions")
+                or not _PLAIN_BROAD_INTRO.fullmatch(request)):
+            return None
+    elif not _BROAD_INTRO.fullmatch(request):
         return None
     entity=subjects[0]
     entity_type=entity.get("entity_type")
-    detailed=bool(re.search(r"\b(?:chi tiết|đầy đủ)\b",request))
+    detailed=bool(re.search(r"\b(?:chi tiết|đầy đủ|chi tiet|day du)\b",request))
     if entity_type in {"DESTINATION","PROVINCE","CITY","DISTRICT","COMMUNE"}:
         facets=["overview","topic:09","topic:18","topic:27","topic:26","topic:36"]
         if detailed:
