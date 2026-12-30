@@ -135,3 +135,23 @@ class ReviewedContextTests(TestCase):
         self.assertTrue(traceable(self.lookup(row,rec=SUBJECT,answer_rec=SUBJECT),row))
         self.assertIsNone(self.lookup(row,rec=SUBJECT,answer_rec={**SUBJECT,"entities":[SITE]}))
         self.assertIsNone(self.lookup({**row,"sources":row["sources"][:1]},rec=SUBJECT,answer_rec=SUBJECT))
+
+    def test_complete_approved_record_for_a_verified_excerpt_only(self):
+        row=record(value="Ở Huế, chùa Hương Trà có mái màu xanh. Mái lợp ngói.")
+        excerpt="Ở Huế, chùa Hương Trà có mái màu xanh."
+        full=reviewed_answer(row)
+        ev={**full["knowledge_evidence"][0],"fact":excerpt}
+        def replay(evidence=ev,**changes):
+            answer=Mock(return_value={**UNKNOWN, **full, "answer":excerpt,
+                                       "knowledge_evidence":[evidence], **changes})
+            return recover("Một vị khách đặt câu hỏi: "+row["question"],
+                           UNKNOWN,[row],answer,recognize=Mock(return_value=REC),
+                           active=True,confirm=Mock(return_value=True))
+        self.assertTrue(traceable(replay(),row))
+        for bad in ({"fact":"Một kết luận khác."},{"claim_ids":["another"]},
+                    {"claim_revisions":[{"knowledge_id":row["knowledge_id"],"revision":1}]},
+                    {"source_urls":["https://example.net/wrong"]}):
+            self.assertIsNone(replay({**ev,**bad}))
+        for invalid in ({"data_status":"PARTIAL"},{"answer_scope_gaps":["thiếu"]},{"scope_incomplete":True},
+                        {"operational_evidence":[{}]},{"answer":"Chưa rõ"}):
+            self.assertIsNone(replay(**invalid))

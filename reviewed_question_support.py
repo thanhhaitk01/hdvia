@@ -165,3 +165,30 @@ def contextual_subject(rec, row, recognize):
         return False
     return bool(anchors) and _same_sites(unicodedata.normalize("NFC", q), value,
                                          rec.get("unresolved_specific", ()))
+
+
+def reviewed_excerpt(result, row):
+    """A verified excerpt can be completed only from the identical revision."""
+    if (not isinstance(result, dict) or result.get("ok") is not True
+            or result.get("data_status") != "VERIFIED" or result.get("scope_incomplete")
+            or result.get("answer_scope_gaps") or result.get("operational_evidence")
+            or result.get("route_alternatives") or not scoped_record(row)
+            or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")):
+        return False
+    evidence = result.get("knowledge_evidence")
+    if not isinstance(evidence, list) or len(evidence) != 1:
+        return False
+    item = evidence[0]
+    fact = item.get("fact")
+    if not isinstance(fact, str) or not isinstance(result.get("answer"), str):
+        return False
+    excerpt = fact.removesuffix(f' (phạm vi: {row["scope"]}).')
+    revisions = item.get("claim_revisions")
+    return (item.get("status") == "VERIFIED" and item.get("claim_key") == row["topic_id"]
+            and item.get("entity_id") == row["entity_id"]
+            and item.get("claim_ids") == [row["knowledge_id"]]
+            and revisions == [{"knowledge_id": row["knowledge_id"], "revision": row["revision"]}]
+            and type(revisions[0]["revision"]) is int
+            and item.get("source_urls") == claim_source_urls(row)
+            and excerpt.endswith(".") and excerpt in result["answer"]
+            and row["value"].startswith(excerpt + " "))

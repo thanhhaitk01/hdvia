@@ -15,8 +15,7 @@ from knowledge_recognition import normalize
 from learning_recheck import reviewed_answer, traceable
 from answer_requirements import requested_details, unsupported_details
 from reviewed_question_support import (additional_domain, consistent_citations, contextual_subject,
-                                       retryable_details,
-                                       scoped_record)
+                                       reviewed_excerpt, retryable_details, scoped_record)
 
 ENVELOPES=frozenset(("mot vi khach dat cau hoi", "khach dang tham quan thac mac",
                      "anh chi trong doan muon biet", "xin giai thich va cho biet nguon tham khao"))
@@ -108,6 +107,8 @@ def _retry_plain(query, base, row, answer, recognize, confirm):
     result = answer(row["question"])
     if eligible_base(result):
         result = _curated_exact(row["question"], result, row, recognize, confirm)
+    elif reviewed_excerpt(result, row):
+        result = _curated_exact(row["question"], base, row, recognize, confirm)
     if (not isinstance(result, dict) or result.get("ok") is not True
             or result.get("scope_incomplete") or result.get("answer_scope_gaps")
             or result.get("operational_evidence") or result.get("route_alternatives")
@@ -168,8 +169,9 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
             return {**result,"adaptive_route":{"strategy":"REVIEWED_EXACT_QUESTION_RETRY",
                                                "previous_status":"UNKNOWN","jobs":1,
                                                "additional_plans":1,"new_identity_created":False}}
-        if (not eligible_base(result) or result.get("scope_incomplete")
-                or result.get("answer_scope_gaps")):
+        if not (eligible_base(result) or (active and reviewed_excerpt(result, row))):
+            return None
+        if result.get("scope_incomplete") or result.get("answer_scope_gaps"):
             return None
     return _curated_exact(lookup, base, row, recognize, confirm) if active else None
 
