@@ -78,3 +78,34 @@ class ReviewedQuestionRecoveryTests(TestCase):
             result=ConversationIntelligenceEngine().answer(query,allow_inline_research=False)
             self.assertTrue(traceable(result,CLAIM))
             self.assertEqual(result["query"],query)
+
+    def test_web_adapter_routes_only_exact_reviewed_inscription(self):
+        from reviewed_question_recovery import route_reviewed_inscription
+        route=Mock(return_value=(VERIFIED,None))
+        loader=Mock(return_value=[CLAIM])
+        out=route_reviewed_inscription(PREFIX+QUESTION,loader,route)
+        self.assertTrue(traceable(out[0],CLAIM))
+        self.assertEqual(out[0]["query"],PREFIX+QUESTION)
+        route.assert_called_once_with(QUESTION)
+        route.reset_mock();loader.reset_mock()
+        self.assertIsNone(route_reviewed_inscription(QUESTION,loader,route))
+        loader.assert_not_called()
+        for rows in ([{**CLAIM,"domain":"FOOD"}],
+                     [CLAIM,{**CLAIM,"knowledge_id":"other"}],
+                     [{**CLAIM,"publication_authorized":False}]):
+            self.assertIsNone(route_reviewed_inscription(PREFIX+QUESTION,lambda:rows,route))
+        self.assertIsNone(route_reviewed_inscription(PREFIX+QUESTION+" Năm xây dựng?",loader,route))
+        route.assert_not_called()
+        self.assertIsNone(route_reviewed_inscription(PREFIX+QUESTION,loader,
+            Mock(return_value=(UNKNOWN,None))))
+
+    def test_web_adapter_uses_native_inscription_path(self):
+        from reviewed_question_recovery import route_reviewed_inscription
+        from qa.adaptive_training import Manifest, isolated_engine
+        from provider_budget import provider_budget
+        manifest = Manifest([CLAIM],"a"*40)
+        with isolated_engine(manifest) as engine, provider_budget(.05):
+            result=route_reviewed_inscription(PREFIX+QUESTION,lambda:[CLAIM],
+                lambda body:(engine.answer(body,allow_inline_research=False),None))
+        self.assertTrue(traceable(result[0],CLAIM))
+        self.assertEqual(result[0]["query"],PREFIX+QUESTION)
