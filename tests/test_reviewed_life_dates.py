@@ -107,3 +107,26 @@ class ScopedDecisionTests(unittest.TestCase):
                 self.assertFalse(_domestic_decision_year({**row,**bad}, request))
             recognize.return_value={"entities":[site],"ambiguities":["other"]}
             self.assertFalse(_domestic_decision_year(row, request))
+
+class MissingYearTests(unittest.TestCase):
+    def test_a_birthplace_does_not_answer_a_question_about_the_year_of_a_move(self):
+        question = "Trần Minh Anh rời quê hương lần đầu vào năm nào?"
+        fact = "Trần Minh Anh quê ở miền Trung."
+        result = dict(ok=True, query=question, data_status="VERIFIED", answer=fact,
+                      knowledge_evidence=[evidence(fact)])
+        rejected = apply_detail_gaps(result, requested_details(question))
+        self.assertEqual(rejected["data_status"], "PARTIAL")
+        self.assertTrue(rejected["scope_incomplete"])
+        self.assertEqual(rejected["answer_scope_gaps"], ["năm diễn ra sự kiện"])
+        self.assertIn(fact, rejected["answer"])
+        self.assertEqual(result["data_status"], "VERIFIED")
+        for query in ("Quê Trần Minh Anh ở đâu?", "Năm nào Trần Minh Anh cũng về quê phải không?"):
+            other = {**result, "query":query}
+            self.assertIs(apply_detail_gaps(other, requested_details(query)),other)
+
+    def test_unsupported_year_stays_missing_with_an_unrelated_year_in_the_scope(self):
+        question = "Trần Minh Anh rời quê hương lần đầu vào năm nào?"
+        fact = "Trần Minh Anh sinh tại Huế. (phạm vi: báo cáo 1980)."
+        result = dict(ok=True, query=question, data_status="VERIFIED", answer=fact,
+                      knowledge_evidence=[evidence(fact)])
+        self.assertEqual(apply_detail_gaps(result, requested_details(question))["data_status"],"PARTIAL")

@@ -325,10 +325,21 @@ def unsupported_details(requirements, evidence, *, question=None):
 
 
 def apply_detail_gaps(result, requirements):
-    if not requirements or not result.get('ok') or result.get('data_status') in {'ERROR', 'UNAVAILABLE'}:
+    if not result.get('ok') or result.get('data_status') in {'ERROR', 'UNAVAILABLE'}:
         return result
     evidence = result.get('knowledge_evidence') or []
-    missing = unsupported_details(requirements, evidence, question=result.get("query"))
+    if not requirements:
+        # A biographical lookup can retrieve a birthplace when the question
+        # asks for the year of a different event. A scope label is not a date.
+        if (result.get("data_status") != "VERIFIED" or not evidence
+                or not all(isinstance(r, dict) and r.get("claim_key") == "topic:15" for r in evidence)
+                or not re.search(r"\bnam (?:nao|bao nhieu)$", normalize(result.get("query"), fold=True))
+                or any(re.search(r"\b[1-9][0-9]{2,3}\b", str(r.get("fact", "")).split(" (phạm vi:")[0])
+                       for r in evidence)):
+            return result
+        missing = ["năm diễn ra sự kiện"]
+    else:
+        missing = unsupported_details(requirements, evidence, question=result.get("query"))
     if not missing:
         return result
     resolved = any(row.get('status') == 'VERIFIED' and row.get('source_urls')

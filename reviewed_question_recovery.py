@@ -8,6 +8,7 @@ ledger mutation, or broadening of compound/operational requests.
 """
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
 from knowledge_claims import has_public_evidence, validate_ledger_record
@@ -153,6 +154,9 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
              and len(lookup.split()) >= 4
              and re.fullmatch(r"""[a-zA-Z0-9 ,.'/()“”"–-]+[?]?""", lookup.strip()) is not None)
     row = _match(lookup, rows, plain=plain)
+    if (row is None and active and body is None and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1"):
+        from reviewed_suggestions import suggest
+        return suggest(query, base, rows, recognize, STABLE_DOMAINS)
     if row is None or (polite and (not scoped_record(row) or base.get("answer_scope_gaps")
                                    or base.get("scope_incomplete"))):
         return None
