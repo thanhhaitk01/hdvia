@@ -85,3 +85,32 @@ class SpellingScopeTests(unittest.TestCase):
                             self.assertEqual([entry["topic_id"] for entry in coverage], TOPICS)
                             self.assertEqual([entry["status"] for entry in coverage], ["AVAILABLE"] + ["MISSING"]*5)
                             self.assertIn(intro["value"], result["answer"])
+
+    def test_polite_overview_keeps_the_original_question_and_all_evidence_gaps(self):
+        intro = {**fixture("overview", "Dữ kiện thử của điểm đến.", "DESTINATION"),
+                 "question": "Giới thiệu về Huế"}
+        with isolated_engine(Manifest([intro], "b"*40)) as engine:
+            def ask(text):
+                with provider_budget(.05):
+                    return engine.answer(text, allow_inline_research=False)
+            for question in ("Giới thiệu về Huế", "Huế có gì đặc biệt?", "Hãy tìm hiểu về Huế",
+                             "Tổng quan về Huế", "Giới thiệu đầy đủ về Huế"):
+                for prefix in ("Cho em hỏi, ", "Xin hỏi: ", "Bạn cho mình hỏi "):
+                    for plain in (False, True):
+                        key = (lambda s: normalize(s, fold=True)) if plain else (lambda s: s)
+                        prompt = key(prefix + question)
+                        with self.subTest(prompt=prompt):
+                            direct, reported = ask(key(question)), ask(prompt)
+                            self.assertEqual(reported["query"], prompt)
+                            self.assertEqual(reported["data_status"], "PARTIAL")
+                            self.assertEqual(reported["knowledge_evidence"], direct["knowledge_evidence"])
+                            self.assertEqual(reported["cognition"]["coverage"], direct["cognition"]["coverage"])
+
+    def test_polite_intro_does_not_remove_a_condition_or_an_extra_subject(self):
+        for request in ("Giới thiệu về Huế trừ ẩm thực", "Giới thiệu về Huế và Hội An",
+                        "Huế có gì nổi bật năm 2026", "Giới thiệu về Huế và giá vé",
+                        "không giới thiệu về Huế", "Giới thiệu về Huế ngắn gọn"):
+            for query in ("Cho mình hỏi, " + request, "xin hoi " + normalize(request, fold=True)):
+                with self.subTest(query=query):
+                    plan = plan_query(query, recognize(query), "DESTINATION", typed_view=(frozenset(), {}))
+                    self.assertFalse((plan or {}).get("rich_overview"))

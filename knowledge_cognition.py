@@ -561,6 +561,9 @@ def guide_faq_subject(query, recognition):
 
 
 _BROAD_INTRO = re.compile(
+    # A polite opener may precede either form, but the complete masked
+    # request must still match. Keep all constraints and names in place.
+    r"(?:(?:bạn )?(?:cho (?:tôi|mình|em|anh|chị) hỏi|xin hỏi) )?"
     r"(?:(?:hãy |bạn có thể )?(?:giới thiệu(?: chi tiết| đầy đủ)?(?: về)?|"
     r"tổng quan(?: về)?|tìm hiểu về|cho (?:tôi|mình) biết về|"
     r"kể cho (?:tôi|mình) nghe về) SUBJECT(?: chi tiết| đầy đủ)?"

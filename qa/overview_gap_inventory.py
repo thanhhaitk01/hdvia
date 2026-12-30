@@ -8,6 +8,7 @@ import argparse
 from collections import Counter, defaultdict
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
@@ -68,7 +69,7 @@ def _links(rows, entity):
     return [{"original_topic_id": topic, "urls": sorted(values)} for topic, values in sorted(urls.items())]
 
 
-def _requests(coverage, entity, brain):
+def _requests(coverage, entity, brain, records):
     eid = entity["entity_id"]
     matrix = [{"entity_id": eid, "topic_id": c["topic_id"], "state": c["status"]}
               for c in coverage if c["status"] != "AVAILABLE"]
@@ -78,9 +79,21 @@ def _requests(coverage, entity, brain):
     for gap in matrix:
         topic, status = gap["topic_id"], gap["state"]
         task = questions.get(topic, {})
+        # A missing answer can still have a published record in a different
+        # domain or a narrower scope. Route it to review before re-collecting.
+        prior = [r for r in records if r["entity_id"] == eid and r["topic_id"] == topic
+                 and r.get("entity") == entity["name"] and not r.get("related_entity_id")]
+        if prior:
+            task = {**task, "existing_scope": {
+                "records": len(prior),
+                "missing_slots": sum(not isinstance(r.get("claim_slot"), str)
+                                     or not re.fullmatch(r"[a-z][a-z0-9_:-]{0,79}", r["claim_slot"])
+                                     for r in prior),
+                "domain_mismatch": sum(bool(task.get("domain")) and r.get("domain") != task["domain"]
+                                       for r in prior)}}
         if "CONFLICT" in status:
             action = "REVIEW_CONFLICT"
-        elif status == "MISSING" and task:
+        elif status == "MISSING" and task and not prior:
             action = "RESEARCH_MISSING"
         else:
             action = "REVIEW_SCOPE"
@@ -130,7 +143,7 @@ def inventory(rows, sha):
                     or any(c["entity_id"] != eid for c in coverage)):
                 totals["outside_balanced_scope"] += 1
                 continue
-            requests = _requests(coverage, entity, brain)
+            requests = _requests(coverage, entity, brain, by_entity[eid])
             if not requests:
                 totals["complete_coverage"] += 1
                 continue
@@ -145,6 +158,7 @@ def inventory(rows, sha):
     return {"schema": "hdvia-private-overview-gaps-v1", "split": "development",
             "private": True, "target_sha": sha, "development_snapshot": manifest.identity["snapshot_sha256"],
             "summary": {**totals, "entities": len(entities), "unresolved_slots": len(requests),
+                        "by_action": dict(Counter(q["action"] for q in requests)),
                         "by_state": dict(Counter(q["state"] for q in requests)),
                         "by_topic": dict(Counter(q["topic_id"] for q in requests)),
                         "by_result": dict(Counter(e["overview_result"] for e in entities))},

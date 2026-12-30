@@ -98,3 +98,29 @@ class OverviewGapInventoryTests(TestCase):
         intro["provenance"][0]["url"] = intro["sources"][0]
         result = inventory([intro], SHA)
         self.assertNotIn("PRIVATE_VALUE", str(result))
+
+    def test_existing_unusable_claim_goes_to_scope_review_before_new_research(self):
+        narrow = claim(topic="topic:27", domain="DESTINATION")
+        other = claim("adm:46", "Thành phố Huế", topic="topic:27", domain="ARCHITECTURE")
+        result = inventory([claim(), narrow, other], SHA)
+        req, = [q for q in result["entities"][0]["requests"] if q["topic_id"] == "topic:27"]
+        self.assertEqual(req["state"], "MISSING")
+        self.assertEqual(req["action"], "REVIEW_SCOPE")
+        self.assertEqual(req["existing_scope"], {"records": 1, "missing_slots": 1, "domain_mismatch": 1})
+        self.assertNotIn("PRIVATE_FINGERPRINT", str(req))
+        self.assertFalse(req["execution_authorized"])
+        self.assertFalse(req["publication_authorized"])
+        self.assertTrue(req["review_only"])
+        self.assertNotIn(narrow["question"], str(req))
+        requests = result["entities"][0]["requests"]
+        self.assertEqual(sum(q["action"] == "RESEARCH_MISSING" for q in requests), 4)
+
+    def test_review_summary_does_not_override_a_conflict_or_disclose_claims(self):
+        a = claim(topic="topic:18", domain="CULTURE")
+        b = {**a, "value":"Private alternative", "knowledge_id":"qa:private", "question":"Private query"}
+        res = inventory([a, b, claim()], SHA)
+        cell, = [q for q in res["entities"][0]["requests"] if q["topic_id"] == "topic:18"]
+        self.assertEqual(cell["action"], "REVIEW_CONFLICT")
+        self.assertEqual(cell["existing_scope"], {"records": 2, "missing_slots": 2, "domain_mismatch": 0})
+        self.assertNotIn("Private", str(res))
+        self.assertNotIn("qa:private", str(res))
