@@ -334,3 +334,31 @@ class RecheckSignals(TestCase):
         for bad in (None, {}, [None]):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.index(dict(provenance=[_source("?item=2")], failed_reopens=bad))
+
+    def test_recheck_comparison_positions_belong_to_the_comparison_not_provenance(self):
+        audit = dict(**HOLD, insufficient_sources=[3], pairs=[dict(pair=[1, 2], flag=True)])
+        comparison = dict(source_keys=["old_PRIVATE", "new_PRIVATE", "other_PRIVATE"], comparison=audit)
+        check = dict(provenance=[dict(_source("?item=2"), comparison_key="new_PRIVATE")],
+                     excerpt_comparison=comparison)
+        data = self.index(dict(provenance=[_source("?item=3")]), check)
+        item, = data["items"]
+        self.assertEqual(item["recheck"]["excerpt_alerts"], [
+            dict(row_at=2, keyed=True, insufficient_indices=[2], overlap_indices=[[0, 1]])])
+        self.assertEqual(len(item["pointers"]), 3)
+        self.assertNotIn("PRIVATE", str(data))
+
+    def test_legacy_comparison_stays_local_and_rejects_bad_indices_or_credit(self):
+        audit = dict(insufficient_sources=[2], pairs=[])
+        check = dict(provenance=[_source("?item=2"), _source("?item=3")])
+        def run(**changes):
+            comparison = {**dict(line_ranges=[[1, 3], [4, 6]], comparison=audit), **changes}
+            return self.index(dict(check, excerpt_comparison=comparison))
+        item, = run()["items"]
+        self.assertEqual(item["recheck"]["excerpt_alerts"], [
+            dict(row_at=1, keyed=False, insufficient_indices=[1], overlap_indices=[])])
+        for invalid in (dict(source_keys=["a", "a"]), dict(source_keys=[None, "b"]),
+                        dict(verified=True), dict(comparison=dict(audit, score_credit=1)),
+                        dict(comparison=dict(audit, insufficient_sources=[3])),
+                        dict(comparison=dict(audit, pairs=[dict(pair=[True, 2], flag=True)]))):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                run(**invalid)

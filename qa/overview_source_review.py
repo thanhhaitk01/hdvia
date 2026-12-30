@@ -252,25 +252,52 @@ def _draft_alerts(row):
                   insufficient_at=[], overlap_at=[])
     if "source_overlap_audit" not in row:
         return alerts
-    audit = row["source_overlap_audit"]
+    short, overlaps = _overlap_indices(row["source_overlap_audit"], len(row["provenance"]))
+    alerts.update(insufficient_at=short, overlap_at=overlaps)
+    return alerts
+
+
+def _overlap_indices(audit, count):
     _held(audit, optional=True)
     short, pairs = audit.get("insufficient_sources"), audit.get("pairs")
-    count = len(row["provenance"])
 
     def offsets(values):
         _require(isinstance(values, list) and all(type(n) is int and 1 <= n <= count for n in values)
                  and len(values) == len(set(values)))
         return [n - 1 for n in values]
 
-    alerts["insufficient_at"] = offsets(short)
+    overlaps = []
     _require(isinstance(pairs, list))
     for pair in pairs:
         _held(pair, optional=True)
         positions = offsets(pair.get("pair"))
         _require(len(positions) == 2 and type(pair.get("flag")) is bool)
         if pair["flag"]:
-            alerts["overlap_at"].append(positions)
-    return alerts
+            overlaps.append(positions)
+    return offsets(short), overlaps
+
+
+def _excerpt_alerts(row, start):
+    """Report offsets into this comparison only, including previously known sources.
+
+    Keys can include omitted reprints and come in a different order from
+    provenance. Older comparisons have only an ordered list of line ranges.
+    Never turn comparison positions into evidence pointers.
+    """
+    if "excerpt_comparison" not in row:
+        return []
+    group = row["excerpt_comparison"]
+    _held(group, optional=True)
+    keyed = "source_keys" in group
+    slots = group.get("source_keys" if keyed else "line_ranges")
+    _require(isinstance(slots, list) and 2 <= len(slots) <= 8)
+    if keyed:
+        _require(all(isinstance(k, str) and k.strip() for k in slots)
+                 and len(set(slots)) == len(slots))
+    short, overlaps = _overlap_indices(group.get("comparison"), len(slots))
+    if not short and not overlaps:
+        return []
+    return [dict(row_at=start, keyed=keyed, insufficient_indices=short, overlap_indices=overlaps)]
 
 
 def _supplement_flags(inputs, entries):
@@ -405,7 +432,7 @@ def _recheck_signals(pointers, packs):
     draft = packs[original["pack_sha256"]]["proposals"][original["index"]]
     known = {p["document_sha256"] for p in pointers if p["section"] != "existing_source_recheck"}
     seen, documents, reopen = set(), set(), set()
-    notes, attention, links = [], [], []
+    notes, attention, links, excerpts = [], [], [], []
     for offset, p in enumerate(pointers):
         if p["section"] != "existing_source_recheck":
             continue
@@ -418,11 +445,13 @@ def _recheck_signals(pointers, packs):
         if key not in seen:
             seen.add(key)
             links.extend(_fact_links(row, offset, pointers, draft))
+            excerpts.extend(_excerpt_alerts(row, offset))
             if row.get("notes") or row.get("review_notes"):
                 notes.append(offset)
             if row.get("attention"):
                 attention.append(offset)
-    return dict(records=len(seen), fact_links=links, additional_documents=len(documents - known),
+    return dict(records=len(seen), fact_links=links, excerpt_alerts=excerpts,
+                additional_documents=len(documents - known),
                 documents_to_reopen=len(reopen), notes_at=notes, attention_at=attention)
 
 
