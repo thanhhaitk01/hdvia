@@ -3,13 +3,15 @@ on:
   pull_request:
     paths:
       - 'qa/adaptive_training.py'
-      - 'tests/test_adaptive_training*.py'
+      - 'tests/test_adaptive_training_engine.py'
+      - 'qa/adaptive_training_postgres_test.py'
       - '.github/workflows/hdvia-adaptive-training-qa.yml'
   push:
     branches: [main]
     paths:
       - 'qa/adaptive_training.py'
-      - 'tests/test_adaptive_training*.py'
+      - 'tests/test_adaptive_training_engine.py'
+      - 'qa/adaptive_training_postgres_test.py'
       - '.github/workflows/hdvia-adaptive-training-qa.yml'
 permissions:
   contents: read
@@ -48,4 +50,6 @@ jobs:
       - name: Install pinned dependencies
         run: python -m pip install -r requirements.txt
       - name: Validate adaptive learning, native answer, and durable queue contracts
-        run: python -m unittest discover -s tests -p 'test_adaptive_training*.py' -v
+        run: |
+          python -m unittest discover -s tests -p 'test_adaptive_training_engine.py' -v
+          python -m qa.adaptive_training_postgres_test -v
