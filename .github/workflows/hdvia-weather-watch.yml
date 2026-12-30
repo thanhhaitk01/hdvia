@@ -6,6 +6,7 @@ name: HDVIA Weather Watch 24/7
 permissions:
   contents: read
   id-token: write
+  actions: read
 
 jobs:
   weather-watch:
@@ -24,11 +25,16 @@ jobs:
           python-version: '3.12'
       - name: Require current main and Production
         run: python production_version_gate.py
+      - name: Apply shared capacity budget
+        id: capacity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python capacity_gate.py
       - name: Refresh tracked Journey points using GitHub OIDC
         env:
           HDVIA_SELF_UPDATE_URL: https://hdvia.vn
           HDVIA_REQUIRE_EXACT_VERSION: "1"
-        run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh 3
+        run: python workflow_remote_refresh.py weather-watch /api/v1/weather-watch/refresh "${{ steps.capacity.outputs.weather }}"
 
       - name: Record non-content result
         if: always()
