@@ -289,6 +289,34 @@ def museum_intro(row):
                 f"giới thiệu về bảo tàng {name} tại {name}"})
 
 
+def direct_museum_evidence(row, recognition):
+    """Only a direct approved title can anchor an otherwise unnamed description.
+
+    Do not demand that every paragraph repeat the institution. Any explicit
+    site, proper name or landmark still needs the full attribution checks.
+    Never use this exception for a guessed spelling or an inferred title.
+    """
+    text = unicodedata.normalize("NFC", row["value"])
+    named = re.search(r"\b(?:bao tang|di tich|nha trung bay|phong trung bay|dinh|chua|den|"
+                      r"mieu|lang|nha tho|dia dao|khu luu niem)\b", normalize(text, fold=True))
+    if named or any(w[0].isupper() for w in re.findall(r"[^\W\d_]+", text)[1:]):
+        return museum_evidence(row, recognition)
+    if (recognition.get("unresolved_geographic_mentions")
+            or row.get("conflicts") or row.get("conflict_count")
+            or row.get("domain") != "CULTURE"):
+        return False
+    if any(key in row for key in ("scope", "curator_approved_for_publication",
+                                  "identity_resolution_status", "rights_status")):
+        from reviewed_question_support import scoped_record
+        return scoped_record(row)
+    # Older descriptions may omit optional citation fields. If present,
+    # every such field must agree with the current published revision.
+    citations = claim_citations(row)
+    return (bool(citations) and len(citations) == len(row["provenance"])
+            and all(key not in item or item[key] == row[key] for item in citations
+                    for key in ("entity_id", "topic_id", "revision", "status")))
+
+
 def museum_evidence(row, recognition, canonical=None):
     """Do not infer a museum from the parent locality alone, even for a direct title."""
     from reviewed_question_support import consistent_citations, scoped_record

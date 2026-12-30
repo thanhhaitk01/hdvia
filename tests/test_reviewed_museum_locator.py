@@ -145,3 +145,21 @@ class MuseumLocatorTests(TestCase):
                          recognize=lambda text: rec if text == self.query else wrong, confirm=Mock(return_value=True))
         self.assertIsNone(result)
         native.assert_not_called()
+
+    def test_direct_description_can_inherit_an_unambiguous_approved_title(self):
+        rec = {**self.rec, "entities":[{k:self.subject[k] for k in ("entity_id", "name", "is_geographic")}]}
+        row = {**self.row, "value":"Gian đầu trưng bày trang phục truyền thống.",
+               "provenance":[{"source":p["source"], "url":p["url"], "locator":"Mục trưng bày"}
+                             for p in self.row["provenance"]]}
+        self.assertTrue(traceable(self.direct(row, rec), row))
+        changed = {**row, "revision":row["revision"]+1, "value":"Phòng này trưng bày công cụ dệt vải."}
+        self.assertEqual(self.direct(changed, rec)["answer"], changed["value"])
+        for delta in ({"value":"Bảo tàng Huế Đông trưng bày gốm."},
+                      {"value":"Nhà trưng bày Hoa Mai ở Huế trưng bày gốm."},
+                      {"value":"Di tích xưởng dệt Huế trưng bày gốm."},
+                      {"value":"Bảo tàng ở Huế có gốm."}, {"conflict_count":1},
+                      {"rights_status":"HOLD"}, {"provenance":[]}, {"publication_authorized":False}):
+            self.assertIsNone(self.direct({**row, **delta}, rec))
+        self.assertIsNone(self.direct(row, {**rec,"unresolved_geographic_mentions":["khác"]}))
+        self.assertIsNone(self.lookup(rows=[row], recognition=rec))
+        self.native.assert_not_called()
