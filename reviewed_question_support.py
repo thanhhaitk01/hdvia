@@ -328,6 +328,10 @@ def contextual_subject(rec, row, recognize):
         return False
     if not entities and (len(targets) != 1 or not _place(targets, row)):
         return False
+    if not entities and row.get("domain") == "HERITAGE" and targets[0].get("is_geographic"):
+        from reviewed_rank_groups import ranked_pair
+        if ranked_pair(row, rec.get("unresolved_specific", ())):
+            return True
     if entities and not ((_place(entities, row) and _place(targets, row))
                          or _role_pair(entities, targets, row)
                          or _locality(entities, targets, row)
