@@ -2452,7 +2452,19 @@ def _screen_chat_evidence(result, *, archived=False):
 @interactive_provider_budget
 @reuse_place_resolution
 def _ai_query_analyze(query, *, chat_context=None):
-    result, error = _analyze_before_evidence_check(query, chat_context=chat_context)
+    # The actual web adapter must recognize an exact reviewed inscription
+    # envelope before it allocates an operational context. Keep other turns,
+    # follow-ups and all source/STOP checks on the existing path.
+    recovered = None
+    if not chat_context and shared_knowledge_authority() and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1":
+        from reviewed_question_recovery import route_reviewed_inscription
+        from knowledge_layer import load_typed_claims
+        try:
+            recovered = route_reviewed_inscription(query, load_typed_claims,
+                lambda body: _analyze_before_evidence_check(body, chat_context=None))
+        except (ValueError, TypeError, KeyError, OSError, RuntimeError, AttributeError):
+            pass
+    result, error = recovered if recovered is not None else _analyze_before_evidence_check(query, chat_context=chat_context)
     if isinstance(result, dict) and result.get("knowledge_evidence"):
         result, _, _ = _screen_chat_evidence(result)
     return result, error
