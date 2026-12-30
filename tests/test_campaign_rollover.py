@@ -104,3 +104,141 @@ class CampaignRolloverTests(TestCase):
             self.assertGreater(s["cursor"],cursor)
             self.assertEqual(s["level_cap"],2)
             worker.validate_state(json.loads(gzip.decompress(worker.STATE_PATH.read_bytes())))
+
+class CampaignRoundTests(TestCase):
+    def test_full_round_required_before_promotion(self):
+        s=worker.empty_state()
+        for level in (1,2):
+            for split in ("development","acceptance"):
+                q=worker.qgroup(s,dict(level=level,split=split))
+                q.update(families={digest([split,i]):True for i in range(30)},**{"pass":30})
+        s["cursor"]=120
+        # Excellent prefix, but two eligible families still untested.
+        self.assertFalse(worker.promote_complete(s,62))
+        self.assertEqual(s["level_cap"],2)
+        s["cursor"]=124
+        with self.assertRaises(ValueError):
+            worker.promote_complete(s,62)
+        s["cursor"]=120
+        self.assertTrue(worker.promote_complete(s,60))
+        self.assertEqual(s["level_cap"],3)
+        self.assertFalse(worker.promote_complete(s,60))
+
+    def test_complete_round_restarts_without_spending_distinct_credit(self):
+        a=p()
+        s=dict(worker.empty_state(),scope_sha=SHA,snapshot=a["snapshot_sha256"],
+               cursor=160,status="HOLD_QUALITY_GATE_OR_NEW_EVIDENCE")
+        for page in [a,p(128)]:
+            for c in page["cases"]:
+                if c["level"]<=2:
+                    worker.record(s,c)
+                    worker.qgroup(s,c)["families"][c["family"]]=True
+        old_masks=dict(s["masks"])
+        for i in range(1,105):
+            worker.resume_round(s,a)
+            self.assertEqual(s["calibration_round"],i+1)
+            self.assertEqual((s["cursor"],s["level_cap"],s["quality"]),(0,2,{}))
+            self.assertEqual(s["masks"],old_masks)
+            self.assertFalse(worker.record(s,a["cases"][0]))
+            self.assertEqual((s["total"],s["stage"],s["stage_progress"]),(160,1,160))
+            s["cursor"]=160
+        s["cursor"]=44
+        worker.resume_round(s,a)
+        self.assertEqual((s["cursor"],s["calibration_round"]),(44,105))
+        worker.resume_round(s,dict(a,snapshot_sha256="b"*64))
+        self.assertEqual((s["cursor"],s["level_cap"],s["calibration_round"]),(0,2,1))
+        self.assertEqual(s["masks"],old_masks)
+
+    def test_largest_level_and_invalid_boundaries(self):
+        a=p()
+        s=dict(worker.empty_state(),scope_sha=SHA,snapshot=a["snapshot_sha256"],
+               cursor=a["pool_size"],level_cap=4,calibration_round=18)
+        worker.resume_round(s,a)
+        self.assertEqual((s["cursor"],s["level_cap"],s["calibration_round"]),(0,4,19))
+        with self.assertRaises(ValueError):
+            worker.resume_round(dict(s,cursor=a["pool_size"]+1),a)
+        with self.assertRaises(ValueError):
+            worker.resume_round(s,dict(a,pool_size=1))
+        for n in (True,0,-1,2.5):
+            with self.assertRaises(ValueError):
+                worker.validate_state(dict(s,calibration_round=n))
+
+    def test_replay_uses_real_plan_keeps_split_and_respects_wait(self):
+        # Use actual plan, step and receipt validation with a tiny synthetic ledger.
+        from capacity_control import CONTRACT, KEYS
+        from event_relay import decide
+        data=rows()[:3]
+        s=worker.empty_state()
+        calls=[]
+        def remote(url,credential,path,body,**kwargs):
+            if body["mode"]=="capacity_snapshot":
+                r=dict(ok=True,contract=CONTRACT,sha=SHA,
+                       snapshot={**dict.fromkeys(KEYS,0),"db_ms":20,"sample_limit":128})
+            elif body["mode"]=="campaign_plan":
+                r=plan(sha=SHA,expected_sha=SHA,approved_rows=data,enabled=lambda:True,
+                       cursor=body["cursor"],limit=body["limit"])
+            else:
+                calls.extend(body["case_ids"])
+                r=step(sha=SHA,expected_sha=SHA,approved_rows=data,enabled=lambda:True,
+                       answer=gap,snapshot=body["snapshot"],case_ids=body["case_ids"])
+            self.assertTrue(kwargs["validate"](r))
+            return {"ok":True,"response":r}
+        with tempfile.TemporaryDirectory() as d, patch.object(worker,"STATE_PATH",Path(d)/"state.gz"), \
+             patch.object(worker,"RECEIPTS_PATH",Path(d)/"receipts.json"), \
+             patch.object(worker,"CAPACITY_PATH",Path(d)/"capacity.json"),patch.object(worker,"restore",return_value=s), \
+             patch.object(worker,"verify",return_value=True),patch.object(worker,"token",return_value="test"), \
+             patch.object(worker,"call_json",side_effect=remote),patch.object(worker.time,"sleep"), \
+             patch.dict(os.environ,{"GITHUB_SHA":SHA,"GITHUB_REF":"refs/heads/main","GITHUB_REPOSITORY":worker.REPO}):
+            for i in range(3):
+                if i==2:
+                    s["hold_until"]=0
+                run=worker.ANCHOR_RUN+i+1
+                os.environ["GITHUB_RUN_ID"]=str(run)
+                worker.main()
+                envs=json.loads(worker.RECEIPTS_PATH.read_bytes())
+                handoff=decide(s,json.loads(worker.CAPACITY_PATH.read_bytes()),envs,SHA,run)
+                self.assertEqual(handoff["evaluated"],0 if i==1 else 6)
+                self.assertEqual(handoff["new_countable"],6 if i==0 else 0)
+                self.assertEqual(s["level_cap"],2)
+                self.assertEqual(s["stage_progress"],6)
+                self.assertEqual(s["calibration_round"],1 if i<2 else 2)
+                self.assertEqual(sum(len(g["families"]) for g in s["quality"]["2"].values()),3)
+                self.assertNotIn("training",handoff["actions"])
+                worker.validate_state(json.loads(gzip.decompress(worker.STATE_PATH.read_bytes())))
+            self.assertEqual(len(calls),12)
+            self.assertEqual(calls[:6],calls[6:])
+            self.assertEqual(len(set(calls)),6)
+
+    def test_replay_does_not_pool_votes_or_previous_development_failures(self):
+        a=p()
+        s=dict(worker.empty_state(),scope_sha=SHA,snapshot=a["snapshot_sha256"],
+               cursor=160,calibration_round=7)
+        c=next(item for item in a["cases"] if item["split"]=="development")
+        r=step(sha=SHA,expected_sha=SHA,approved_rows=rows(),enabled=lambda:True,answer=gap,
+               snapshot=s["snapshot"],case_ids=[c["case_id"]])
+        s["development_review"]=worker.prepare_review(s,[c],r)
+        worker.record(s,c)
+        worker.qgroup(s,c)["families"][c["family"]]=True
+        worker.validate_state(s)
+        worker.resume_round(s,a)
+        self.assertNotIn("development_review",s)
+        self.assertTrue(worker.quality_needed(s,c))
+        self.assertTrue(worker.seen(s,c))
+        self.assertEqual(s["calibration_round"],8)
+        self.assertEqual(s["batch"],4)
+        worker.validate_state(s)
+
+    def test_mixing_split_membership_or_using_extra_votes_cannot_promote(self):
+        s=worker.empty_state()
+        for level in (1,2):
+            for split in ("development","acceptance"):
+                q=worker.qgroup(s,dict(level=level,split=split))
+                q["families"]={digest([split,i]):True for i in range(30)}
+                q["pass"]=30
+        s["cursor"]=120
+        dev=s["quality"]["2"]["development"]["families"]
+        del dev[digest(["development",0])]
+        dev[digest(["acceptance",0])]=True
+        with self.assertRaises(ValueError):
+            worker.promote_complete(s,60)
+        self.assertEqual(s["level_cap"],2)

@@ -10,7 +10,7 @@ from online_training_campaign import valid_receipt, MAX_CASES
 from online_adaptive_review import SHA, HEX64
 from production_version_gate import verify
 from workflow_resilience import call_json
-from qa.adaptive_training import digest
+from qa.adaptive_training import TEMPLATES, digest
 from capacity_control import make_plan, valid_snapshot
 from development_review_queue import prepare_review, validate_review
 
@@ -29,6 +29,59 @@ MAX_WIRE=64*1024*1024
 MAX_STEPS=24
 BUDGET=200
 SCHEMA=1
+
+# The catalogue drops punctuation and orders both spellings by level.
+# Use the same bit numbering as campaign_rollover.descriptor.
+_BIT_LEVELS=tuple(2 if level==1 and plain else level
+                  for _,_,level in TEMPLATES for plain in (False,True))
+
+
+def level_end(level,claims):
+    return claims*sum(value<=level for value in _BIT_LEVELS)
+
+
+def resume_round(s,plan):
+    """Restore the exact calibration prefix, or start a fresh unlocked sweep.
+
+    Called once per admitted runner, after cooldown, capacity and plan checks.
+    Only the calibration and its development queue are per sweep. Exact masks,
+    bootstrap identities and cohort progress span every round and release.
+    """
+    n=plan["eligible_claims"]
+    if plan["pool_size"]!=level_end(4,n):
+        raise ValueError("incomplete campaign catalogue")
+    scope=plan["sha"],plan["snapshot_sha256"]
+    if (s["scope_sha"],s["snapshot"])!=scope:
+        s.update(scope_sha=scope[0],snapshot=scope[1],cursor=0,quality={},
+                 level_cap=2,batch=4,calibration_round=1)
+        s.pop("development_review",None)
+        return
+    end=level_end(s["level_cap"],n)
+    if s["cursor"]>end:
+        raise ValueError("checkpoint outside unlocked levels")
+    s.setdefault("calibration_round",1)
+    if s["cursor"]==end:
+        # Keep the previous round's results in its immutable artifact. Never
+        # pool votes, cherry-pick successful retries or train on acceptance.
+        s.update(cursor=0,quality={},calibration_round=s["calibration_round"]+1)
+        s.pop("development_review",None)
+
+
+def promote_complete(s,claims):
+    """A good prefix cannot certify a level with unseen families."""
+    level=s["level_cap"]
+    if s["cursor"]!=level_end(level,claims):
+        return False
+    baseline=None
+    for i in range(1,level+1):
+        groups=s["quality"][str(i)]
+        split=tuple(set(groups[key]["families"]) for key in ("development","acceptance"))
+        if (not split[0].isdisjoint(split[1]) or sum(map(len,split))!=claims
+            or (baseline is not None and split!=baseline)):
+            raise ValueError("incomplete or inconsistent round")
+        baseline=split
+    return promote(s)
+
 
 def empty_state():
     return {"schema":SCHEMA,"program":PROGRAM,"contract":CONTRACT,"masks":{},"legacy":[],
@@ -63,6 +116,7 @@ def validate_state(s, *, target=TARGET):
         or any(not HEX64.fullmatch(k) for k in s["legacy"])
         or s.get("total")!=sum(v.bit_count() for v in s["masks"].values())+len(s["legacy"])
         or s.get("stage")!=s["total"]//target+1 or s.get("stage_progress")!=s["total"]%target
+        or type(s.get("calibration_round",1)) is not int or s.get("calibration_round",1)<1
         or type(s.get("cursor")) is not int or s["cursor"]<0
         or type(s.get("batch")) is not int or not 1<=s["batch"]<=MAX_CASES
         or type(s.get("level_cap")) is not int or not 2<=s["level_cap"]<=4
@@ -259,7 +313,7 @@ def main():
         s["status"]=status;s["hold_until"]=time.time()+cooldown
         save(s,receipts)
         print(json.dumps({"status":status,"sha":sha,"stage":s["stage"],"stage_progress":s["stage_progress"],
-                          "total_distinct":s["total"],"level_cap":s["level_cap"],"next_batch":s["batch"],
+                          "total_distinct":s["total"],"calibration_round":s.get("calibration_round",1),"level_cap":s["level_cap"],"next_batch":s["batch"],
                           "receipts":len(receipts),"new_countable":sum(r["new_countable"] for r in receipts),
                           "evaluated":sum(r["receipt"]["evaluated"] for r in receipts)}))
     def remote(body,validator):
@@ -299,9 +353,7 @@ def main():
         first=remote({"mode":"campaign_plan","limit":PAGE,"cursor":0},
                      lambda p:valid_plan(p,sha,0))
         snapshot=first["snapshot_sha256"]
-        if (s["scope_sha"],s["snapshot"])!=(sha,snapshot):
-            s.update(scope_sha=sha,snapshot=snapshot,cursor=0,quality={},level_cap=2,batch=4)
-            s.pop("development_review",None)
+        resume_round(s,first)
         save(s,receipts)
         pages=0;steps=0;p=None
         while time.monotonic()-start<BUDGET and steps<max_steps and pages<max_steps:
@@ -311,19 +363,23 @@ def main():
             if p is None or not p["cursor"]<=cursor<p["next_cursor"]:
                 p=first if cursor==0 else remote({"mode":"campaign_plan","limit":PAGE,"cursor":cursor},
                     lambda p:valid_plan(p,sha,cursor) and p["snapshot_sha256"]==snapshot
-                             and p["pool_size"]==first["pool_size"])
+                             and p["pool_size"]==first["pool_size"]
+                             and p["eligible_claims"]==first["eligible_claims"])
                 pages+=1
             wanted=[];positions=[];qflag=None;level=None;families=set()
             for pos in range(cursor,p["next_cursor"]):
                 c=p["cases"][pos-p["cursor"]]
+                if (_BIT_LEVELS[c["bit"]]!=c["level"] or not
+                    level_end(c["level"]-1,first["eligible_claims"])<=pos<level_end(c["level"],first["eligible_claims"])):
+                    raise ValueError("case outside catalogue level")
                 if c["level"]>s["level_cap"]:
                     if wanted:break
                     finish("HOLD_QUALITY_GATE_OR_NEW_EVIDENCE",3600);return
                 migrate_legacy(s,c)
                 q=quality_needed(s,c)
-                if seen(s,c) and not q:
-                    if not wanted:s["cursor"]=pos+1
-                    continue
+                # The cursor, not lifetime coverage, owns evaluation order.
+                # All variants run once per sweep; only the first family
+                # observation per level is eligible for the Wilson gate.
                 if wanted and (c["level"]!=level or q!=qflag or (q and c["family"] in families)):
                     break
                 qflag=q;level=c["level"];families.add(c["family"])
@@ -336,6 +392,9 @@ def main():
             r=remote({"mode":"campaign_step","limit":len(ids),"snapshot":snapshot,"case_ids":ids},
                      lambda p:valid_step(p,sha,snapshot,ids))
             latency=time.monotonic()-t;steps+=1
+            if (r["pool_size"]!=first["pool_size"] or r["eligible_claims"]!=first["eligible_claims"]
+                or any(not c["countable"] for c in r["cases"][:-1])):
+                raise ValueError("receipt is not a contiguous catalogue prefix")
             review=prepare_review(s,wanted,r)
             new=0;stage_before=s["stage"]
             for i,case in enumerate(r["cases"]):
@@ -350,14 +409,14 @@ def main():
             if qflag:
                 for split,g in r["by_split"].items():
                     s["quality"][str(level)][split]["pass"]+=g.get("PASS",0)
-            promoted=promote(s)
+            promoted=promote_complete(s,first["eligible_claims"])
             if latency<4 and not r["totals"].get("ERROR",0) and r["evaluated"]==len(ids):
                 s["batch"]=min(max_batch,s["batch"]+2)
             elif latency>7 or r["evaluated"]<len(ids):
                 s["batch"]=max(1,s["batch"]//2)
             envelope={"ok":True,"status":"SUCCESS","http_status":200,"receipt":{k:v for k,v in r.items() if k!="ok"},
                       "new_countable":new,"stage_before":stage_before,"stage_after":s["stage"],
-                      "quality_promoted":promoted,"latency_seconds":round(latency,3)}
+                      "quality_promoted":promoted,"calibration_round":s["calibration_round"],"latency_seconds":round(latency,3)}
             receipts.append(envelope)
             save(s,receipts)
             # Same receipt shape as the original campaign: coordinator can archive every run.
@@ -365,6 +424,15 @@ def main():
             if r["totals"].get("ERROR",0) or latency>12:
                 s["batch"]=max(1,s["batch"]//2)
                 finish("HOLD_BACKPRESSURE",1800);return
+            if s["cursor"]==level_end(s["level_cap"],first["eligible_claims"]):
+                # End even when the final step consumed the runner budget.
+                # The watchdog starts a fresh round after normal exhaustion
+                # backoff, even if neither code nor evidence has changed.
+                verify(sha,require_learning=True)
+                status=("HOLD_WAITING_FOR_NEW_APPROVED_CASES" if s["cursor"]==first["pool_size"]
+                        else "HOLD_QUALITY_GATE_OR_NEW_EVIDENCE")
+                finish(status,3600)
+                return
             time.sleep(1.0)
         verify(sha,require_learning=True)
         finish("RESUME_NEXT_WATCHDOG")
