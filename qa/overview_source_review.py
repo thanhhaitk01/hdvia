@@ -85,6 +85,9 @@ def _pointer(pack, section, index, position, ref, draft):
     _held(ref, optional=True)
     _require(all(isinstance(ref.get(k), str) and ref[k].strip()
                  for k in ("source", "locator", "summary", "accessed_at")))
+    relation = ref.get("relation", "UNSPECIFIED")
+    _require(relation in ("UNSPECIFIED", "REVIEW_LEAD_ONLY", "CONTRARY")
+             and type(ref.get("score_credit", 0)) is int and ref.get("score_credit", 0) == 0)
     day = date.fromisoformat(ref["accessed_at"])
     _require(day.isoformat() == ref["accessed_at"] and day <= date.today())
     # Registry locators intentionally strip query strings. Use the document
@@ -92,6 +95,7 @@ def _pointer(pack, section, index, position, ref, draft):
     identity = _document_key(ref.get("url"))
     _require(identity is not None)
     return dict(pack_sha256=pack, section=section, index=index, source_index=position,
+                contrary=relation == "CONTRARY",
                 document_sha256=_hash(json.dumps(identity, separators=(",", ":"))),
                 excerpt_only=ref.get("read_scope") in ("INDEXED_EXCERPT_ONLY", "INDEX_SNIPPET_ONLY"))
 
@@ -215,6 +219,22 @@ def _separate_review(file_id, index, row, ledger, slots):
                 different_target=row.get("requested_entity_id", key[0]) != key[0])
 
 
+def _source_alerts(pointers, links):
+    """Keep every locator and its role even when the document repeats.
+
+    Compare only within this draft. Shared document keys indicate possible
+    reuse. Different document keys do not establish source independence.
+    """
+    documents = {}
+    contrary = {i for link in links for i in link["contrary_at"]}
+    for offset, pointer in enumerate(pointers):
+        documents.setdefault(pointer["document_sha256"], []).append(offset)
+        if pointer["contrary"]:
+            contrary.add(offset)
+    return dict(contrary_at=sorted(contrary),
+                same_document_at=[group for group in documents.values() if len(group) > 1])
+
+
 def _fact_links(row, start, pointers):
     """Bind one-based references to this recheck only, keeping context separate.
 
@@ -241,7 +261,11 @@ def _fact_links(row, start, pointers):
                  and type(fact.get("score_credit", 0)) is int and fact.get("score_credit", 0) == 0)
         support = positions(fact.get("source_numbers"))
         context = positions(fact.get("other_context", []))
-        _require(support and set(support).isdisjoint(context))
+        contrary = positions(fact.get("contrary_numbers", []))
+        _require(support and set(support).isdisjoint(context)
+                 and set(contrary).isdisjoint(support + context)
+                 and not any(pointers[i]["contrary"] for i in support + context))
+        distinct = {pointers[i]["document_sha256"] for i in support}
         snippets = [i for i in support if pointers[i]["excerpt_only"]]
         if "indexed_only_numbers" in fact:
             _require(set(positions(fact["indexed_only_numbers"])) == set(snippets))
@@ -249,6 +273,7 @@ def _fact_links(row, start, pointers):
             _require(set(positions(fact["direct_section_numbers"])) == set(support) - set(snippets))
         reopen = [i for i in support if i in snippets or refs[i - start].get("requires_reopen")]
         links.append(dict(index=index, row_at=start, support_at=support, context_at=context,
+                          contrary_at=contrary, distinct_support_documents=len(distinct),
                           reopen_at=reopen, requires_reopen=bool(reopen or fact.get("requires_reopen"))))
     return links
 
@@ -336,12 +361,19 @@ def review_index(rows, sha, packs):
     items = [entries[key] for key in sorted(entries)]
     for item in items:
         item["recheck"] = _recheck_signals(item["pointers"], inputs)
+        item["source_alerts"] = _source_alerts(item["pointers"], item["recheck"]["fact_links"])
         item["distinct_documents"] = len({p["document_sha256"] for p in item["pointers"]})
     pointers = [p for item in items for p in item["pointers"]]
     detached = [p for r in separate for p in r["pointers"]]
     return dict(**_HOLD, private=True, split="development", target_sha=sha, separate_reviews=separate,
                 schema="hdvia-overview-review-index-v1", development_snapshot=gaps["development_snapshot"],
                 summary=dict(open_scopes=len(slots), drafts_linked=len(items),
+                             drafts_with_contrary_sources=sum(bool(r["source_alerts"]["contrary_at"])
+                                                              for r in items),
+                             drafts_with_document_reuse=sum(bool(r["source_alerts"]["same_document_at"])
+                                                            for r in items),
+                             facts_with_contrary_sources=sum(bool(f["contrary_at"]) for r in items
+                                                             for f in r["recheck"]["fact_links"]),
                              fact_links=sum(len(r["recheck"]["fact_links"]) for r in items),
                              facts_to_reopen=sum(f["requires_reopen"] for r in items
                                                  for f in r["recheck"]["fact_links"]),

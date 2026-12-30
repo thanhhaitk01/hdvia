@@ -95,3 +95,63 @@ class RecheckSignals(TestCase):
                 self.index(dict(provenance=refs,fact_checks=[fact]))
         with self.assertRaises(ValueError):
             self.index(dict(provenance=refs[::-1],fact_checks=[dict(**HOLD,fact="text",source_numbers=[1])]))
+
+    def test_contrary_supplement_survives_repeated_documents(self):
+        ref = dict(**HOLD, **_source("?item=1#other"), entity_id="dst:hue", topic_id="topic:09",
+                   draft_sha256=self.proposal["draft_sha256"], relation="CONTRARY")
+        extra = dict(self.pack, schema="HDVIA-95-supplement-handoff-v1", base_pack=self.binding,
+                     source_supplement=[ref, dict(ref, relation="REVIEW_LEAD_ONLY", url=ref["url"]+"2")])
+        result = review_index(self.rows, SHA, [_bytes(extra), self.raw, _bytes(extra)])
+        item, = result["items"]
+        self.assertEqual(item["distinct_documents"],1)
+        self.assertEqual(item["source_alerts"]["contrary_at"], [1])
+        self.assertEqual(item["source_alerts"]["same_document_at"], [[0,1,2]])
+        self.assertEqual(result["summary"]["drafts_with_contrary_sources"],1)
+        self.assertFalse(item["publication_authorized"])
+        self.assertNotIn("example.org",str(result))
+
+    def test_contrary_fact_is_not_support_or_context(self):
+        refs = [dict(_source("?item=2"),source_number=1),
+                dict(_source("?item=3"),source_number=2,relation="CONTRARY")]
+        fact = dict(**HOLD,fact="PRIVATE",source_numbers=[1],contrary_numbers=[2])
+        data = self.index(dict(provenance=refs,fact_checks=[fact]))
+        item, = data["items"]
+        link, = item["recheck"]["fact_links"]
+        self.assertEqual(link["contrary_at"],[2])
+        self.assertEqual(link["support_at"],[1])
+        self.assertEqual(link["context_at"],[])
+        self.assertEqual(data["summary"]["facts_with_contrary_sources"],1)
+        self.assertEqual(item["source_alerts"]["contrary_at"],[2])
+        for change in (dict(contrary_numbers=[1]),dict(contrary_numbers=[True]),
+                       dict(contrary_numbers=[3]),dict(other_context=[2]),
+                       dict(source_numbers=[2],contrary_numbers=[])):
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                self.index(dict(provenance=refs,fact_checks=[{**fact,**change}]))
+
+    def test_unknown_relation_or_credit_cannot_enter_the_index(self):
+        for change in (dict(relation="PRIVATE"),dict(relation=None),dict(relation=["CONTRARY"]),
+                       dict(score_credit=1),dict(score_credit=True)):
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                self.index(dict(provenance=[dict(_source("?item=7"),**change)]))
+
+    def test_fact_document_reuse_does_not_inflate_distinct_support(self):
+        refs = [dict(_source("?item=2"),source_number=1),
+                dict(_source("?item=2&utm_source=s"),source_number=2),
+                dict(_source("?item=21"),source_number=3)]
+        entry = dict(**HOLD,fact="PRIVATE",source_numbers=[1,2],other_context=[3])
+        item, = self.index(dict(provenance=refs,fact_checks=[entry]))["items"]
+        link, = item["recheck"]["fact_links"]
+        self.assertEqual(link["distinct_support_documents"],1)
+        self.assertEqual(item["source_alerts"]["same_document_at"],[[1,2]])
+        self.assertEqual(item["source_alerts"]["contrary_at"],[])
+
+    def test_fact_disagreement_only_applies_to_the_disputed_detail(self):
+        refs = [dict(_source("?item=3"),source_number=1),dict(_source("?item=4"),source_number=2)]
+        common = dict(**HOLD,fact="PRIVATE_YEAR",source_numbers=[1,2])
+        disputed = dict(**HOLD,fact="PRIVATE_DAY",source_numbers=[1],contrary_numbers=[2])
+        item, = self.index(dict(provenance=refs,fact_checks=[common,disputed]))["items"]
+        year, day = item["recheck"]["fact_links"]
+        self.assertEqual(year["contrary_at"],[])
+        self.assertEqual(year["distinct_support_documents"],2)
+        self.assertEqual(day["contrary_at"],[2])
+        self.assertEqual(item["source_alerts"]["contrary_at"],[2])
