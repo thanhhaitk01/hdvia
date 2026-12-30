@@ -58,3 +58,29 @@ class MixedPoliteQuestions(TestCase):
         self.confirm.assert_called_once()
         self.assertIsNone(self.ask(q,reply={**self.response,"data_status":"PARTIAL"}))
         self.assertIsNone(self.ask(q,active=False))
+
+    def test_plain_question_with_marked_particle_keeps_the_full_request(self):
+        plain = "O Hue, thap Ngan duoc xay nam nao"
+        for q in (plain+" ạ?", plain+" nhỉ?", "Cho tôi hỏi, "+plain+" vậy ạ?"):
+            with self.subTest(q=q):
+                reply = self.ask(q)
+                self.assertTrue(traceable(reply,self.row))
+                self.assertEqual(reply["query"],q)
+                self.assertEqual(reply["knowledge_evidence"],self.response["knowledge_evidence"])
+                self.native.assert_called_once_with(self.row["question"])
+                self.confirm.assert_called_once()
+        for fragment in (" A?", " a?", " vậy A?", " và giá vé ạ?", " ạ? Ai xây?",
+                         " ạ? ạ?", " 1905 ạ?", " nhỉ hôm nay?", " ở đâu ạ?"):
+            self.assertIsNone(self.ask(plain+fragment))
+            self.native.assert_not_called()
+
+    def test_plain_question_with_marked_suffix_must_be_unambiguous(self):
+        q = "O Hue, thap Ngan duoc xay nam nao ạ?"
+        for alt in (self.row["question"].replace("Ngân","Ngần"), q, q.replace("ạ","a")):
+            held = dict(self.row, knowledge_id="qa:competing", question=alt, publication_authorized=False)
+            self.assertIsNone(self.ask(q,rows=[self.row,held]))
+            self.native.assert_not_called()
+        self.assertIsNone(self.ask(q,active=False))
+        self.assertIsNone(self.ask(q,confirm=False))
+        self.confirm.assert_called_once()
+        self.assertIsNone(self.ask(q,reply={**self.response,"data_status":"PARTIAL"}))

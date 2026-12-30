@@ -93,7 +93,7 @@ def _pointer(pack, section, index, position, ref, draft):
     _require(identity is not None)
     return dict(pack_sha256=pack, section=section, index=index, source_index=position,
                 document_sha256=_hash(json.dumps(identity, separators=(",", ":"))),
-                excerpt_only=ref.get("read_scope") == "INDEXED_EXCERPT_ONLY")
+                excerpt_only=ref.get("read_scope") in ("INDEXED_EXCERPT_ONLY", "INDEX_SNIPPET_ONLY"))
 
 
 def _sources(pack, section, index, row, draft):
@@ -215,6 +215,35 @@ def _separate_review(file_id, index, row, ledger, slots):
                 different_target=row.get("requested_entity_id", key[0]) != key[0])
 
 
+def _recheck_signals(pointers, packs):
+    """Return positions in the item pointer list, never untrusted note text.
+
+    Source additions are not reviews. A later direct read cannot clear an
+    earlier caution or implicitly approve a document. Count a repeated URL
+    once even when several locators refer to it.
+    """
+    known = {p["document_sha256"] for p in pointers if p["section"] != "existing_source_recheck"}
+    seen, documents, reopen = set(), set(), set()
+    notes, attention = [], []
+    for offset, p in enumerate(pointers):
+        if p["section"] != "existing_source_recheck":
+            continue
+        key = p["pack_sha256"], p["index"]
+        row = packs[key[0]][p["section"]][key[1]]
+        ref = row["provenance"][p["source_index"]]
+        documents.add(p["document_sha256"])
+        if p["excerpt_only"] or ref.get("requires_reopen"):
+            reopen.add(p["document_sha256"])
+        if key not in seen:
+            seen.add(key)
+            if row.get("notes") or row.get("review_notes"):
+                notes.append(offset)
+            if row.get("attention"):
+                attention.append(offset)
+    return dict(records=len(seen), additional_documents=len(documents - known),
+                documents_to_reopen=len(reopen), notes_at=notes, attention_at=attention)
+
+
 def review_index(rows, sha, packs):
     rows = list(rows)
     gaps = inventory(rows, sha)
@@ -262,16 +291,21 @@ def review_index(rows, sha, packs):
                              and row["original_pack"] and all(isinstance(p, dict) for p in ancestry))
                     _require([p.get("sha256") for p in ancestry if p.get("filename") == row["original_pack"]]
                              == [file_hash])
+                    _require(row.get("original_pack_sha256", file_hash) == file_hash)
                     entry["pointers"].extend(_sources(file_id, section, i, row, draft))
 
     items = [entries[key] for key in sorted(entries)]
     for item in items:
+        item["recheck"] = _recheck_signals(item["pointers"], inputs)
         item["distinct_documents"] = len({p["document_sha256"] for p in item["pointers"]})
     pointers = [p for item in items for p in item["pointers"]]
     detached = [p for r in separate for p in r["pointers"]]
     return dict(**_HOLD, private=True, split="development", target_sha=sha, separate_reviews=separate,
                 schema="hdvia-overview-review-index-v1", development_snapshot=gaps["development_snapshot"],
                 summary=dict(open_scopes=len(slots), drafts_linked=len(items),
+                             drafts_rechecked=sum(bool(r["recheck"]["records"]) for r in items),
+                             drafts_to_reopen=sum(bool(r["recheck"]["documents_to_reopen"]) for r in items),
+                             drafts_with_recheck_notes=sum(bool(r["recheck"]["notes_at"]) for r in items),
                              scopes_without_draft=len(slots) - len(items),
                              by_action=dict(Counter(r["scope_action"] for r in items)),
                              separate_claim_reviews=len(separate), pointers=len(pointers),

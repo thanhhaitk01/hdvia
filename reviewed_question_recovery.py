@@ -369,7 +369,10 @@ def _suffix_match(query, lookup, base, rows):
     canonical = reviewed_question_key(row["question"])
     if canonical.split()[-1] not in _FINAL_INTERROGATIVES:
         return None
-    if not text.isascii() and reviewed_question_key(stem) != canonical:
+    # A keyboard may supply just the final particle with accents. Test the
+    # spelling of the actual question, not the combination with that particle.
+    # Its plain key still has to select a unique record across the whole view.
+    if not stem.isascii() and reviewed_question_key(stem) != canonical:
         # The particle may follow a partly plain question. Require the same
         # strict spelling gate as a bare mixed query, including punctuation,
         # stray marks, and whole-word substitutions only. Never infer a name.
