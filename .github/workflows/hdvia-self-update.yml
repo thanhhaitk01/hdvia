@@ -11,6 +11,17 @@ name: HDVIA Self-Update
           - self-update
           - campaign
         default: self-update
+      expected_sha:
+        description: Expected exact main and Production release for event continuation
+        type: string
+        required: false
+      parent_run:
+        description: Checkpoint origin run for event continuation
+        type: string
+        required: false
+concurrency:
+  group: hdvia-self-update-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
   id-token: write
@@ -18,9 +29,6 @@ permissions:
 jobs:
   self-update:
     if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'workflow_dispatch' && inputs.lane != 'campaign' && (vars.HDVIA_SELF_UPDATE_MODE == 'manual' || vars.HDVIA_SELF_UPDATE_MODE == 'scheduled')) || (github.event_name == 'schedule' && github.event.schedule == '17 1 * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'))
-    concurrency:
-      group: hdvia-self-update-${{ github.ref }}
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 3
     env:
@@ -72,9 +80,6 @@ jobs:
 
   campaign:
     if: github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && ((github.event_name == 'schedule' && github.event.schedule == '*/5 * * * *' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled') || (github.event_name == 'workflow_dispatch' && inputs.lane == 'campaign' && (vars.HDVIA_SELF_UPDATE_MODE == 'manual' || vars.HDVIA_SELF_UPDATE_MODE == 'scheduled')))
-    concurrency:
-      group: hdvia-self-update-${{ github.ref }}
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
@@ -96,6 +101,8 @@ jobs:
       - name: Run resumable adaptive campaign worker
         env:
           GH_TOKEN: ${{ github.token }}
+          HDVIA_CONTINUATION_SHA: ${{ inputs.expected_sha }}
+          HDVIA_CONTINUATION_PARENT: ${{ inputs.parent_run }}
         run: python campaign_rollover_worker.py
       - uses: actions/upload-artifact@v4
         if: always()
@@ -116,5 +123,48 @@ jobs:
         with:
           name: hdvia-capacity-plan
           path: data/system/workflow_state/capacity-plan.json
+          retention-days: 7
+          if-no-files-found: ignore
+
+  event-relay:
+    needs: campaign
+    if: needs.campaign.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && vars.HDVIA_AUTOMATION_STOP == '0' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'
+    permissions:
+      contents: read
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-training-rollover-state
+          path: data/system/workflow_state
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-training-rollover-receipts
+          path: data/system/workflow_state
+      - uses: actions/download-artifact@v4
+        with:
+          name: hdvia-capacity-plan
+          path: data/system/workflow_state
+      - name: Route validated work and request next run once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HDVIA_RELAY_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+          HDVIA_RELAY_MODE: ${{ vars.HDVIA_SELF_UPDATE_MODE }}
+          HDVIA_RELAY_LEARNING: ${{ vars.HDVIA_LEARNING_MODE }}
+        run: python event_relay.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-event-handoff
+          path: data/system/workflow_state/event-handoff.json
           retention-days: 7
           if-no-files-found: ignore
