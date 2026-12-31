@@ -89,10 +89,11 @@ def valid_plan(p,sha,cursor):
     except (TypeError,KeyError,ValueError,AttributeError):
         return False
 
-def step(*,sha,expected_sha,approved_rows,enabled,answer,snapshot,case_ids,max_seconds=8):
+def step(*,sha,expected_sha,approved_rows,enabled,answer,snapshot,case_ids,max_seconds=8,fixed_probe=False):
     if not ready(sha,expected_sha,enabled):
         return hold("HOLD_VERSION_OR_DISABLED")
-    if (not isinstance(case_ids,list) or not 1<=len(case_ids)<=MAX_CASES
+    if (type(fixed_probe) is not bool or not isinstance(case_ids,list)
+        or not 1<=len(case_ids)<=MAX_CASES-int(fixed_probe)
         or any(not isinstance(c,str) or not HEX64.fullmatch(c) for c in case_ids)
         or len(set(case_ids))!=len(case_ids)
         or not isinstance(snapshot,str) or not HEX64.fullmatch(snapshot)):
@@ -136,8 +137,17 @@ def step(*,sha,expected_sha,approved_rows,enabled,answer,snapshot,case_ids,max_s
        "by_split":{k:dict(v) for k,v in counts.items()},"release_authorized":False,"publication_authorized":False,
        "model_weights_updated":False,"next_stage_authorized":False}
     p["receipt_id"]=receipt_id(p)
+    if fixed_probe and len(completed)==len(case_ids) and not p["totals"].get("ERROR"):
+        # One reserved slot only. Leave 1s margin on the existing time budget.
+        from fixed_ledger_probe import probe
+        p["fixed_qa"]=probe(answer=answer,seed=case_ids[0],
+                            admitted=lambda: enabled() and monotonic()-start < max_seconds-1)
+        if not enabled():
+            return hold("HOLD_DISABLED")
     return p
 
 def valid_step(p,sha,snapshot,case_ids):
+    from fixed_ledger_probe import valid_summary
     return (valid_receipt(p,sha,len(case_ids)) and p["snapshot_sha256"]==snapshot
+            and ("fixed_qa" not in p or (len(case_ids)<MAX_CASES and valid_summary(p["fixed_qa"])))
             and [c["case_id"] for c in p["cases"]]==case_ids[:p["evaluated"]])

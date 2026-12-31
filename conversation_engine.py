@@ -2618,6 +2618,20 @@ class ConversationIntelligenceEngine:
         result = self._answer_request(question, journey=journey, allow_inline_research=allow_inline_research)
         if journey is None and _published_cognition_enabled() and shared_knowledge_authority():
             from reviewed_question_recovery import eligible_base, recover
+            if (os.getenv("HDVIA_AUTOMATION_STOP") == "0"
+                    and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1"
+                    and result.get("data_status") in ("UNKNOWN", "PARTIAL")
+                    and result.get("intent") in {"GUIDE_SCRIPT","GENERAL_QA","DESTINATION","NATURE",
+                                                 "GEOGRAPHY","HISTORY","CULTURE","FOOD","TOURISM"}):
+                from curated_question_scope import select
+                from knowledge_layer import load_typed_claims
+                from knowledge_sync_engine import confirm_cognition_selection
+                try:
+                    selected = select(query, result, load_typed_claims(), confirm_cognition_selection)
+                    if selected:
+                        return {**selected, "query": query}
+                except (ValueError, TypeError, KeyError, OSError, RuntimeError, AttributeError):
+                    pass  # Retain original response if any contract field is malformed.
             if eligible_base(result):
                 from knowledge_layer import load_typed_claims
                 from knowledge_sync_engine import confirm_cognition_selection

@@ -1,0 +1,120 @@
+"""Read-only matching for independently reviewed, complete, stable Q&A.
+
+Only the existing ledger writer can provide a contract. Its digest detects
+drift, not authority. No question, URL or verdict comes from client metadata.
+"""
+from datetime import date
+from hashlib import sha256
+import json
+import re
+import unicodedata
+from urllib.parse import urlsplit
+
+from knowledge_claims import (claim_citations, has_public_evidence,
+                              requires_curator_review, validate_ledger_record)
+from learning_recheck import reviewed_answer, traceable
+from reviewed_question_recovery import reviewed_question_key
+
+VERSION = "stable-curator-answer-v1"
+RIGHTS = "ORIGINAL_FACT_SUMMARY_WITH_ATTRIBUTION"
+SCOPES = {"HISTORY": "topic:09", "GEOGRAPHY": "topic:01", "CULTURE": "topic:18",
+          "FOOD": "topic:26", "TOURISM": "topic:36"}
+LIVE = re.compile(r"\b(hom nay|hien tai|an toan|di ung|gia ve|lich trinh|duong di|thoi tiet|"
+                  r"mo cua|khoang cach|chi duong|bao gia|dat cho|tu van|canh bao|dong cua|"
+                  r"ngay mai|gio hoat dong|suc khoe|thuoc chua|ruou|bia|thuoc la)\b")
+
+
+def _fold(key):
+    return ''.join(ch for ch in unicodedata.normalize("NFD", key.replace("đ", "d"))
+                   if not unicodedata.combining(ch))
+
+
+def binding(row, forms):
+    data = [VERSION, forms, *[row.get(k) for k in (
+        "knowledge_id", "revision", "origin_candidate_ids", "entity_id", "entity",
+        "domain", "topic_id", "scope", "question", "value", "sources", "provenance")]]
+    return sha256(json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                             allow_nan=False).encode()).hexdigest()
+
+
+def valid_contract(row):
+    try:
+        validate_ledger_record(row)
+        check = row["answer_review"]
+        forms = check["equivalent_questions"]
+        if (check["version"] != VERSION or check["complete"] is not True
+                or check["independently_checked"] is not True or requires_curator_review(check)
+                or not isinstance(forms, list) or len(forms) > 8
+                or row["domain"] not in SCOPES or row["topic_id"] != SCOPES[row["domain"]]
+                or row.get("related_entity_id") or row.get("valid_to")
+                or row["publication_authorized"] is not True
+                or row["publication_status"] != "APPROVED_FOR_PUBLICATION"
+                or row["curator_approved_for_publication"] is not True
+                or row["identity_resolution_status"] != "SAME_ENTITY_CONFIRMED"
+                or row["rights_status"] != RIGHTS or not row["origin_candidate_ids"]
+                or not isinstance(row["scope"], str) or not row["scope"].strip()
+                or not row["entity"] or not row["value"] or not has_public_evidence(row)
+                or check["binding"] != binding(row, forms)):
+            return False
+        keys = [reviewed_question_key(q) for q in [row["question"], *forms]]
+        name = reviewed_question_key(row["entity"])
+        if (not name or len(set(keys)) != len(keys) or any(not key or (name not in key and not (key.isascii() and _fold(name) in key))
+                or LIVE.search(_fold(key)) for key in keys) or LIVE.search(_fold(row["value"].casefold()))):
+            return False
+        citations = claim_citations(row)
+        if (not citations or len(citations) != len(row["sources"]) or len(citations) != len(row["provenance"])
+                or any(item.get(flag) for item in (row, *citations)
+                       for flag in ("reference_only", "synthetic", "fixture_only", "manual_hold"))):
+            return False
+        for c in citations:
+            host = urlsplit(c["url"]).hostname
+            if (not (host.endswith(".gov.vn") or host == "whc.unesco.org")
+                    or c["review_method"] != "PUBLISHER_PAGE_TEXT"
+                    or c["rights_status"] != RIGHTS or type(c["revision"]) is not int
+                    or any(c[k] != row[k] for k in ("entity_id", "topic_id", "revision", "status"))
+                    or date.fromisoformat(c["accessed_at"]) > date.today()):
+                return False
+        return True
+    except (AttributeError, ValueError, KeyError, TypeError):
+        return False
+
+
+def select(query, base, rows, confirm):
+    """Only answer a full, reviewed wording. Never concatenate adjacent facts."""
+    key = reviewed_question_key(query)
+    if (not key or len(key.split()) < 4 or base.get("ok") is not True
+            or base.get("data_status") not in {"UNKNOWN", "PARTIAL"}
+            or base.get("intent") not in {*SCOPES, "GUIDE_SCRIPT", "GENERAL_QA", "DESTINATION", "NATURE"}
+            or any(base.get(k) for k in ("answer_scope_gaps", "scope_incomplete",
+                                         "operational_evidence", "route_alternatives"))
+            or (base.get("cognition") or {}).get("synthesis", {}).get("conflicts")):
+        return None
+    matches = []
+    folded = set()
+    for row in rows:
+        forms = (row.get("answer_review") or {}).get("equivalent_questions", [])
+        questions = [row.get("question"), *forms]
+        if key.isascii() and any(key == _fold(reviewed_question_key(q)) for q in questions):
+            folded.add(row["knowledge_id"])
+        if any(key == reviewed_question_key(q) for q in questions):
+            matches.append(row)
+    if len(folded) > 1 or len(matches) != 1 or not valid_contract(matches[0]):
+        return None
+    row = matches[0]
+    allowed = (row["value"], row["value"] + " (phạm vi: " + row["scope"] + ").")
+    if any(e.get("claim_ids") != [row["knowledge_id"]] or e.get("fact") not in allowed
+           or e.get("claim_revisions") != [{"knowledge_id":row["knowledge_id"],"revision":row["revision"]}]
+           or e.get("entity_id") != row["entity_id"] or e.get("claim_key") != row["topic_id"]
+           or e.get("status") != "VERIFIED" or e.get("source_urls") != row["sources"]
+           for e in base.get("knowledge_evidence") or ()):
+        return None
+    result = reviewed_answer(row)
+    if not traceable(result, row) or not confirm(row["entity_id"], row["topic_id"],
+                                                  result["knowledge_evidence"][0]):
+        return None
+    keep = ("ok", "query", "intent", "intents", "places", "routing", "query_contract",
+            "knowledge_input_diagnostics", "subjects")
+    return {**{k: base[k] for k in keep if k in base}, **result,
+            "scope_resolution": {"state": "CURATOR_CHECKED_COMPLETE_QUESTION",
+                                 "new_identity_created": False},
+            "predicted_questions": [], "knowledge_enrichment": None, "self_healing": None}

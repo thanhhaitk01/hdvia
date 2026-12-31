@@ -12,7 +12,8 @@ from production_version_gate import verify
 from workflow_resilience import call_json
 from qa.adaptive_training import TEMPLATES, digest
 from capacity_control import make_plan, valid_snapshot
-from development_review_queue import prepare_review, validate_review
+from development_review_queue import (prepare_review, validate_review, start_recheck,
+                                      prepare_recheck, validate_recheck, recheck_summary)
 
 ROOT=Path(__file__).resolve().parent
 STATE_PATH=ROOT/"data/system/workflow_state/campaign-rollover-state.json.gz"
@@ -52,6 +53,7 @@ def resume_round(s,plan):
         raise ValueError("incomplete campaign catalogue")
     scope=plan["sha"],plan["snapshot_sha256"]
     if (s["scope_sha"],s["snapshot"])!=scope:
+        start_recheck(s)
         s.update(scope_sha=scope[0],snapshot=scope[1],cursor=0,quality={},
                  level_cap=2,batch=4,calibration_round=1)
         s.pop("development_review",None)
@@ -64,6 +66,7 @@ def resume_round(s,plan):
         validate_complete(s,n)
         # Keep the previous round's results in its immutable artifact. Never
         # pool votes, cherry-pick successful retries or train on acceptance.
+        start_recheck(s)
         s.update(cursor=0,quality={},calibration_round=s["calibration_round"]+1)
         s.pop("development_review",None)
 
@@ -146,6 +149,7 @@ def validate_state(s, *, target=TARGET):
                 or type(q["pass"]) is not int or not 0<=q["pass"]<=len(q["families"])):
                 raise ValueError("invalid quality")
     validate_review(s)
+    validate_recheck(s)
     return s
 
 def migrate_legacy(s,c):
@@ -327,6 +331,7 @@ def main():
         print(json.dumps({"status":status,"sha":sha,"stage":s["stage"],"stage_progress":s["stage_progress"],
                           "total_distinct":s["total"],"calibration_round":s.get("calibration_round",1),"level_cap":s["level_cap"],"next_batch":s["batch"],
                           "receipts":len(receipts),"new_countable":sum(r["new_countable"] for r in receipts),
+                          "paired_development_recheck":recheck_summary(s),
                           "evaluated":sum(r["receipt"]["evaluated"] for r in receipts)}))
     def remote(body,validator):
         verify(sha,require_learning=True)
@@ -378,6 +383,9 @@ def main():
                              and p["pool_size"]==first["pool_size"]
                              and p["eligible_claims"]==first["eligible_claims"])
                 pages+=1
+            # Reserve one slot for an independent fixed-catalog diagnostic.
+            # Never increase the live-answer budget or mix its grade with campaign votes.
+            probe=max_batch>=8 and s["batch"]>=8 and steps%3==2
             wanted=[];positions=[];qflag=None;level=None;families=set()
             for pos in range(cursor,p["next_cursor"]):
                 c=p["cases"][pos-p["cursor"]]
@@ -396,18 +404,24 @@ def main():
                     break
                 qflag=q;level=c["level"];families.add(c["family"])
                 wanted.append(c);positions.append(pos)
-                if len(wanted)>=min(max_batch,s["batch"]):break
+                if len(wanted)>=min(max_batch,s["batch"])-int(probe):break
             if not wanted:
                 save(s,receipts);continue
             ids=[c["case_id"] for c in wanted]
             t=time.monotonic()
-            r=remote({"mode":"campaign_step","limit":len(ids),"snapshot":snapshot,"case_ids":ids},
+            r=remote({"mode":"campaign_step","limit":len(ids),"snapshot":snapshot,"case_ids":ids,
+                      **({"fixed_probe":True} if probe else {})},
                      lambda p:valid_step(p,sha,snapshot,ids))
             latency=time.monotonic()-t;steps+=1
+            if "fixed_qa" in r:
+                if not probe:
+                    raise ValueError("unrequested fixed QA diagnostic")
+                print(json.dumps({"fixed_qa":r.pop("fixed_qa"),"sha":sha,"snapshot":snapshot}),flush=True)
             if (r["pool_size"]!=first["pool_size"] or r["eligible_claims"]!=first["eligible_claims"]
                 or any(not c["countable"] for c in r["cases"][:-1])):
                 raise ValueError("receipt is not a contiguous catalogue prefix")
             review=prepare_review(s,wanted,r)
+            comparison=prepare_recheck(s,wanted,r)
             new=0;stage_before=s["stage"]
             for i,case in enumerate(r["cases"]):
                 c=wanted[i]
@@ -418,6 +432,7 @@ def main():
                 s["cursor"]=positions[i]+1
                 if qflag:qgroup(s,c)["families"][c["family"]]=True
             s["development_review"]=review
+            s.update(comparison)
             if qflag:
                 for split,g in r["by_split"].items():
                     s["quality"][str(level)][split]["pass"]+=g.get("PASS",0)
