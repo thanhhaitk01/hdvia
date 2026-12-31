@@ -17,6 +17,7 @@
     "backpressure_seconds": 1800,
     "cohort_size": 1000000,
     "auto_rollover": true,
+    "calibration_rounds": "Unlimited full sweeps of unlocked levels after exhaustion cooldown. Only first family observations in the current complete level count for promotion. Replays never increase distinct coverage.",
     "quality_gate": "30 distinct claim families in each split and Wilson 95% lower bound >=0.80 before harder level",
     "state_storage": "same-workflow immutable artifacts; fail closed if checkpoint missing/invalid; no runtime DB DDL",
     "event_continuation": true,
