@@ -299,3 +299,104 @@ class CampaignRoundTests(TestCase):
                 else:
                     self.assertEqual((len(seen),s["calibration_round"]),(12,2))
                     self.assertEqual(s["stage_progress"],6)
+
+
+class PairedDevelopmentRecheckTests(TestCase):
+    def observe(self, s, plan, data, cases, outcomes, *, legacy=False):
+        ids = [c["case_id"] for c in cases]
+        sha = plan["sha"]
+        with patch("campaign_rollover.grade", side_effect=outcomes):
+            r = step(sha=sha, expected_sha=sha, approved_rows=data, enabled=lambda:True,
+                     answer=gap,snapshot=plan["snapshot_sha256"],case_ids=ids)
+        self.assertTrue(valid_step(r,sha,plan["snapshot_sha256"],ids))
+        review = worker.prepare_review(s,cases,r)
+        comparison = {} if legacy else worker.prepare_recheck(s,cases,r)
+        for c, case in zip(cases, r["cases"]):
+            if case["countable"]:
+                worker.record(s,c)
+        s.update(development_review=review,**comparison)
+        worker.validate_state(s)
+
+    def test_legacy_failures_after_sha_and_snapshot_change_use_only_matching_development(self):
+        a=p()
+        s=worker.empty_state()
+        worker.resume_round(s,a)
+        dev=[c for c in a["cases"] if c["split"]=="development" and c["bit"]==0][:4]
+        blind=next(c for c in a["cases"] if c["split"]=="acceptance")
+        self.observe(s,a,rows(),[*dev,blind],["GAP","UNMATCHED_VERIFIED","PARTIAL","PASS","GAP"],legacy=True)
+        newer=rows()+[claim(91,"entity:91")]
+        sha="b"*40
+        b=plan(sha=sha,expected_sha=sha,approved_rows=newer,enabled=lambda:True,cursor=0)
+        worker.resume_round(s,b)
+        self.assertNotIn("development_review",s)
+        self.assertEqual(worker.recheck_summary(s)["targets"],3)
+        self.assertNotIn(blind["case_id"],json.dumps(s["development_recheck"]))
+        self.observe(s,b,newer,[dev[0],dev[1],blind],["PASS","GAP","PASS"])
+        s=worker.validate_state(json.loads(gzip.decompress(gzip.compress(json.dumps(s).encode()))))
+        worker.resume_round(s,b)
+        self.observe(s,b,newer,[dev[2]],["ERROR"])
+        report=worker.recheck_summary(s)
+        self.assertEqual(report["transitions"],{"GAP->PASS":1,"UNMATCHED_VERIFIED->GAP":1})
+        self.assertEqual((report["paired"],report["unpaired"],report["recovered"],report["controls"]),(2,1,1,0))
+        self.assertEqual((report["from_sha"],report["to_sha"]),(SHA,sha))
+        self.assertNotEqual(report["from_snapshot"],report["to_snapshot"])
+        self.assertEqual((s["total"],s["level_cap"],s["quality"]),(5,2,{}))
+        self.assertNotIn(dev[0]["case_id"],json.dumps(report))
+
+    def test_controls_regressions_revision_exclusion_and_tamper_checks(self):
+        from copy import deepcopy
+        a=p()
+        s=worker.empty_state()
+        worker.resume_round(s,a)
+        dev=[c for c in a["cases"] if c["split"]=="development" and c["bit"]==0][:3]
+        self.observe(s,a,rows(),dev,["PASS","PASS","GAP"])
+        newer=rows()
+        from campaign_rollover import catalogue
+        claim_id=next(case.claim_id for case in catalogue(newer,SHA)[2] if case.case_id==dev[2]["case_id"])
+        row=next(r for r in newer if r["knowledge_id"]==claim_id)
+        row["revision"]=2
+        row["provenance"][0]["revision"]=2
+        b=plan(sha=SHA,expected_sha=SHA,approved_rows=newer,enabled=lambda:True,cursor=0)
+        revised=next(c for c in b["cases"] if c["bit"]==0 and c not in a["cases"])
+        worker.resume_round(s,b)
+        self.observe(s,b,newer,[*dev[:2],revised],["PARTIAL","PASS","PASS"])
+        report=worker.recheck_summary(s)
+        self.assertEqual((report["controls"],report["recovered"],report["regressed"],report["unpaired"]),(2,0,1,1))
+        self.assertNotIn(revised["case_id"],s["development_recheck"]["observed"])
+        for changes in ({"from_sha":"wrong"},{"observed":{"bad":"PASS"}},{"observed":{dev[0]["case_id"]:"ERROR"}},
+                        {"targets":{dev[0]["case_id"]:["f"*64,0,"UNMAPPED","GAP"]}}):
+            altered=deepcopy(s)
+            altered["development_recheck"].update(changes)
+            with self.assertRaises(ValueError):
+                worker.validate_state(altered)
+
+    def test_probe_does_not_increase_live_budget_or_receipt_votes(self):
+        from capacity_control import CONTRACT, KEYS
+        s=worker.empty_state()
+        calls=[]
+        def remote(url,credential,path,body,**kwargs):
+            if body["mode"]=="capacity_snapshot":
+                r=dict(ok=True,contract=CONTRACT,sha=SHA,
+                       snapshot={**dict.fromkeys(KEYS,0),"db_ms":20,"sample_limit":128})
+            elif body["mode"]=="campaign_plan":
+                r=p()
+            else:
+                calls.append((len(body["case_ids"]),body.get("fixed_probe",False)))
+                r=step(sha=SHA,expected_sha=SHA,approved_rows=rows(),enabled=lambda:True,
+                       answer=gap,snapshot=body["snapshot"],case_ids=body["case_ids"],
+                       fixed_probe=body.get("fixed_probe",False))
+            self.assertTrue(kwargs["validate"](r))
+            return {"ok":True,"response":r}
+        with tempfile.TemporaryDirectory() as d, patch.object(worker,"STATE_PATH",Path(d)/"state.gz"), \
+             patch.object(worker,"RECEIPTS_PATH",Path(d)/"receipts.json"), \
+             patch.object(worker,"CAPACITY_PATH",Path(d)/"capacity.json"),patch.object(worker,"restore",return_value=s), \
+             patch.object(worker,"verify",return_value=True),patch.object(worker,"token",return_value="test"), \
+             patch.object(worker,"call_json",side_effect=remote),patch.object(worker.time,"sleep"), \
+             patch.object(worker,"MAX_STEPS",3),patch.dict(os.environ,{"GITHUB_SHA":SHA,"GITHUB_REF":"refs/heads/main",
+                 "GITHUB_REPOSITORY":worker.REPO,"GITHUB_RUN_ID":str(worker.ANCHOR_RUN+1)}):
+            worker.main()
+            self.assertEqual(calls,[(4,False),(6,False),(7,True)])
+            envelopes=json.loads(worker.RECEIPTS_PATH.read_bytes())
+            self.assertTrue(all("fixed_qa" not in env["receipt"] for env in envelopes))
+            self.assertEqual((s["cursor"],s["total"]),(17,17))
+            self.assertEqual(sum(len(g["families"]) for g in s["quality"]["1"].values()),17)

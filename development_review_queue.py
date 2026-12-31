@@ -130,7 +130,120 @@ def review_summary(s, limit=8):
         items.extend(x[-1] for x in sorted(ranked))
     return {"available": bool(q), "families_retained": len(items), "variants_retained": variants,
             "truncated": q.get("truncated", False), "by_route": dict(sorted(counts.items())),
-            "priorities": items[:limit]}
+            "priorities": items[:limit], "paired_recheck": recheck_summary(s)}
+
+
+def start_recheck(s):
+    """Pin one failed example per family and separate canonical PASS controls.
+
+    Run only at a sweep boundary, before discarding the previous review queue.
+    Legacy checkpoints have no explicit PASS controls. Never infer them from a
+    missing issue, the distinct masks, or aggregate acceptance totals.
+    """
+    validate_review(s)
+    targets = {}
+    for family, row in s.get("development_review", {}).get("families", {}).items():
+        result, bit = _example(row)
+        targets[row["case_id"]] = [family, bit, row["province_code"], result]
+    for cid, control in s.get("development_controls", {}).items():
+        if cid in targets:
+            raise ValueError("conflicting recheck baseline")
+        targets[cid] = [*control, "PASS"]
+    s.pop("development_controls", None)
+    s.pop("development_recheck", None)
+    if targets:
+        s["development_recheck"] = {
+            "from_sha": s["scope_sha"], "from_snapshot": s["snapshot"],
+            "from_round": s.get("calibration_round", 1),
+            "targets": targets, "observed": {},
+        }
+
+
+def validate_recheck(s):
+    """Fail closed on unbounded or mismatched historical references."""
+    def valid_member(cid, meta):
+        return (isinstance(cid, str) and HEX64.fullmatch(cid)
+                and isinstance(meta, list) and len(meta) in (3, 4)
+                and isinstance(meta[0], str) and HEX64.fullmatch(meta[0])
+                and type(meta[1]) is int and 0 <= meta[1] < 24
+                and s["masks"].get(meta[0], 0) & (1 << meta[1])
+                and isinstance(meta[2], str) and meta[2] in CODES)
+
+    controls = s.get("development_controls", {})
+    if (not isinstance(controls, dict) or len(controls) > MAX_FAMILIES
+            or any(not valid_member(cid, meta) or len(meta) != 3 or meta[1] != 0
+                   for cid, meta in controls.items())
+            or len({meta[0] for meta in controls.values()}) != len(controls)):
+        raise ValueError("invalid development controls")
+    if "development_recheck" not in s:
+        return
+    q = s["development_recheck"]
+    if (not isinstance(q, dict)
+            or set(q) != {"from_sha", "from_snapshot", "from_round", "targets", "observed"}
+            or not isinstance(q["from_sha"], str) or not SHA.fullmatch(q["from_sha"])
+            or not isinstance(q["from_snapshot"], str) or not HEX64.fullmatch(q["from_snapshot"])
+            or type(q["from_round"]) is not int or q["from_round"] < 1
+            or s["scope_sha"] is None
+            or ((q["from_sha"], q["from_snapshot"]) == (s["scope_sha"], s["snapshot"])
+                and q["from_round"] + 1 != s.get("calibration_round", 1))
+            or not isinstance(q["targets"], dict) or not 0 < len(q["targets"]) <= 2 * MAX_FAMILIES
+            or any(not valid_member(cid, meta) or len(meta) != 4
+                   or meta[3] not in ("PASS", *ISSUES) or (meta[3] == "PASS" and meta[1] != 0)
+                   for cid, meta in q["targets"].items())
+            or not isinstance(q["observed"], dict)
+            or not q["observed"].keys() <= q["targets"].keys()
+            or any(result not in ("PASS", *ISSUES) for result in q["observed"].values())):
+        raise ValueError("invalid development recheck")
+
+
+def prepare_recheck(s, wanted, receipt):
+    """Join the same validated development prefix, without scheduling extra calls.
+
+    A revised or removed claim, changed split, or different variant cannot earn
+    a recovery. The first paired observation is final for this sweep.
+    """
+    controls = dict(s.get("development_controls", {}))
+    pending = s.get("development_recheck", {})
+    observed = dict(pending.get("observed", {}))
+    for c, case in zip(wanted, receipt["cases"]):
+        if not case["countable"]:
+            break
+        if c["split"] != "development" or case["split"] != "development":
+            continue
+        cid, result = c["case_id"], case["development_result"]
+        meta = [c["family"], c["bit"], c["province_code"]]
+        if result == "PASS" and c["bit"] == 0:
+            controls[cid] = meta
+            if len(controls) > MAX_FAMILIES:
+                del controls[max(controls)]
+        before = pending.get("targets", {}).get(cid)
+        if before and before[:3] == meta:
+            if cid in observed and observed[cid] != result:
+                raise ValueError("conflicting development recheck")
+            observed[cid] = result
+    changes = {"development_controls": controls}
+    if pending:
+        changes["development_recheck"] = {**pending, "observed": observed}
+    return changes
+
+
+def recheck_summary(s):
+    """Only paired, development-only transitions. Never grant release or stage credit."""
+    validate_recheck(s)
+    q = s.get("development_recheck")
+    if not q:
+        return {"available": False}
+    transitions = Counter()
+    for cid, result in q["observed"].items():
+        transitions[(q["targets"][cid][3], result)] += 1
+    return {"available": True, "from_sha": q["from_sha"], "from_snapshot": q["from_snapshot"],
+            "from_round": q["from_round"], "to_sha": s["scope_sha"], "to_snapshot": s["snapshot"],
+            "to_round": s["calibration_round"], "targets": len(q["targets"]),
+            "controls": sum(meta[3] == "PASS" for meta in q["targets"].values()),
+            "paired": len(q["observed"]), "unpaired": len(q["targets"]) - len(q["observed"]),
+            "recovered": sum(n for (a, b), n in transitions.items() if a != "PASS" and b == "PASS"),
+            "regressed": sum(n for (a, b), n in transitions.items() if a == "PASS" and b != "PASS"),
+            "transitions": {f"{a}->{b}": n for (a, b), n in sorted(transitions.items())}}
 
 
 if __name__ == "__main__":

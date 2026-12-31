@@ -4314,7 +4314,8 @@ def self_update_run():
                         if not isinstance(ids,list) or len(ids)!=limit:
                             return jsonify(hold("HOLD_INVALID_CASES")),400
                         result=step(sha=sha,expected_sha=body.get("expected_sha"),approved_rows=rows,
-                                    enabled=live_enabled,answer=answer,snapshot=body.get("snapshot"),case_ids=ids)
+                                    enabled=live_enabled,answer=answer,snapshot=body.get("snapshot"),case_ids=ids,
+                                    fixed_probe=body.get("fixed_probe",False))
                     return jsonify(result),200 if result["ok"] else 503
                 options = {"slot": current_slot()} if adaptive or campaign else {}
                 result = review(sha=sha, expected_sha=body.get("expected_sha"),

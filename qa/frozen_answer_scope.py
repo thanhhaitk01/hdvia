@@ -307,6 +307,51 @@ def clean_snapshot_retest(row,engine,*,ledger,store,expected_epoch,retest,scoped
     return result
 
 
+_live_probe = ContextVar("hdvia_fixed_probe_scope", default=None)
+
+
+@contextmanager
+def live_probe_scope():
+    """Bind a single diagnostic to the *already read* Production snapshot.
+
+    No external rows, credential lookup, dispatch, cache fallback, or DB access.
+    Freshly decode immutable database values independently of the answer.
+    """
+    import json
+    from knowledge_claims import validate_ledger_record
+    from knowledge_layer import _request_ledger, request_knowledge_diagnostic
+    from production_knowledge_reader import production_read_enabled
+
+    if any(scope.get() is not None for scope in (_scope, _clean_scope, _stopped_scope, _live_probe)):
+        raise RuntimeError("Nested answer review scope")
+    view = _request_ledger.get()
+    trace = request_knowledge_diagnostic()
+    if (not production_read_enabled() or not view
+            or trace.get("state") != "LEDGER_VIEW_AVAILABLE"
+            or trace.get("authority") != "PRODUCTION_READER"
+            or view[0][0] is not None):
+        raise RuntimeError("No live probe view")
+    raw = view[0][1]
+    if not isinstance(raw, tuple) or not 0 < len(raw) <= 10000 or sum(map(len, raw)) > 32_000_000:
+        raise RuntimeError("Invalid live probe view")
+    claims = {}
+    for value in raw:
+        record = json.loads(value)
+        key = validate_ledger_record(record)
+        if key in claims or "revision" not in record:
+            raise RuntimeError("Ambiguous live probe revision")
+        if (record.get("publication_authorized") is True
+                and record.get("publication_status") == "APPROVED_FOR_PUBLICATION"):
+            claims[key] = record
+        else:
+            claims[key] = None
+    token = _live_probe.set((view, {k:v for k,v in claims.items() if v is not None}))
+    try:
+        yield
+    finally:
+        _live_probe.reset(token)
+
+
 def review_claims():
     """Select the independent active authority for content examination."""
     if _stopped_scope.get() is not None:
@@ -315,6 +360,10 @@ def review_claims():
         return _clean_scope.get()[1] if clean_review_enabled() else {}
     if _scope.get() is not None:
         return _scope.get()[1] if manual_review_enabled() else {}
+    probe = _live_probe.get()
+    if probe is not None:
+        from knowledge_layer import _request_ledger
+        return probe[1] if _request_ledger.get() is probe[0] else {}
     from knowledge_layer import load_typed_claims, shared_knowledge_authority
     return {} if shared_knowledge_authority() else {r["knowledge_id"]: r for r in load_typed_claims()}
 
