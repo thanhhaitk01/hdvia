@@ -8,6 +8,7 @@ import unicodedata
 from collections import defaultdict
 from functools import lru_cache
 from knowledge_claims import has_public_evidence
+from source_independence_engine import _document_key
 from heritage_scope import elapsed_years, heritage_plan, historical_assertion, inscription_fact
 from response_structure import build_response_structure, editorial_review
 from guide_composition import render_guide_clause
@@ -560,6 +561,37 @@ def guide_faq_subject(query, recognition):
     return subjects[0]["entity_id"]
 
 
+_RECIPIENT = r"(?:tôi|mình|em|anh|chị)"
+_BROAD_INTRO = (
+    # Match complete requests after names have been masked. Never remove
+    # particles from the original text: a name can itself end in "Nhé".
+    rf"(?:(?:bạn )?(?:cho {_RECIPIENT} hỏi|xin hỏi) )?"
+    r"(?:(?:(?:bạn )?hãy |bạn có thể )?"
+    rf"(?:giới thiệu(?: (?:cho|giúp) {_RECIPIENT})?(?: chi tiết| đầy đủ)?(?: về)?|"
+    rf"(?:cho {_RECIPIENT} biết )?tổng quan(?: về)?|tìm hiểu về|cho (?:tôi|mình) biết về|"
+    r"kể cho (?:tôi|mình) nghe về) SUBJECT(?: chi tiết| đầy đủ)?"
+    r"|SUBJECT (?:có gì đặc biệt|có gì nổi bật))"
+    r"(?: được không)?(?: nhé| ạ)?")
+
+
+def _word_spellings(match):
+    # Expand only literal words in our grammar. Folding the user's request
+    # would make a different accented word (e.g. "thiêu") match "thiệu".
+    word = match.group()
+    # A standalone "A" may identify a site or a section of a building.
+    return word if word.isascii() or word == "ạ" else f"(?:{word}|{normalize(word, fold=True)})"
+
+
+_MIXED_BROAD_INTRO = re.compile(re.sub(r"[^\W\d_]+", _word_spellings, _BROAD_INTRO))
+
+
+def is_place_overview(query, recognition):
+    """Allow intent routing to use the exact same scoped grammar as synthesis."""
+    entities = recognition.get("entities", ())
+    return _rich_overview_plan(_without_names(query, recognition), entities, recognition,
+                               "DESTINATION") is not None
+
+
 def _rich_overview_plan(masked, subjects, recognition, primary):
     """Expand an explicitly broad introduction, never a pinpoint/live question.
 
@@ -567,23 +599,27 @@ def _rich_overview_plan(masked, subjects, recognition, primary):
     catalog-reference rules, rather than generating new factual content.
     """
     if (len(subjects)!=1 or not subjects[0].get("is_geographic")
-            or recognition.get("purpose","LOOKUP")!="LOOKUP"
-            or primary not in {"GENERAL_QA","DESTINATION","TOURISM","GUIDE_SCRIPT"}):
+            or len(recognition.get("mention_spans", ())) != 1
+            or recognition.get("ambiguities") or recognition.get("unresolved_specific")
+            or recognition.get("unresolved_geographic_mentions")
+            or subjects[0].get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"
+            or recognition.get("purpose","LOOKUP")!="LOOKUP"):
+        return None
+    # A market name alone can trigger the shopping intent. The complete
+    # masked request must still be an introduction, with no purchase terms.
+    named_market = primary == "SHOPPING" and normalize(subjects[0].get("name")).startswith("chợ ")
+    if primary not in {"GENERAL_QA","DESTINATION","TOURISM","GUIDE_SCRIPT"} and not named_market:
         return None
     # Only the entire broad request qualifies. Explicit qualifiers such as
     # dates, prices, safety, why, exclusions and "briefly" stay on old routes.
     request=re.sub(r"\bzzsubjectboundaryzz(?: zzsubjectboundaryzz)*\b",
                    " SUBJECT ",masked)
     request=" ".join(request.split())
-    if not re.fullmatch(
-            r"(?:(?:hãy |bạn có thể )?(?:giới thiệu(?: chi tiết| đầy đủ)?(?: về)?|"
-            r"tổng quan(?: về)?|tìm hiểu về|cho (?:tôi|mình) biết về|"
-            r"kể cho (?:tôi|mình) nghe về) SUBJECT(?: chi tiết| đầy đủ)?"
-            r"|SUBJECT (?:có gì đặc biệt|có gì nổi bật))",request):
+    if not _MIXED_BROAD_INTRO.fullmatch(request):
         return None
     entity=subjects[0]
     entity_type=entity.get("entity_type")
-    detailed=bool(re.search(r"\b(?:chi tiết|đầy đủ)\b",request))
+    detailed=bool(re.search(r"\b(?:chi tiet|day du)\b", normalize(request, fold=True)))
     if entity_type in {"DESTINATION","PROVINCE","CITY","DISTRICT","COMMUNE"}:
         facets=["overview","topic:09","topic:18","topic:27","topic:26","topic:36"]
         if detailed:
@@ -1309,9 +1345,11 @@ def _facet_value(row, job, year, *, for_guide=False):
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if not has_public_evidence(row): return ""
     # The tourism database's item 16 covers Ngũ Hành Sơn alone. A city
-    # tag on that site record cannot establish a Đà Nẵng overview.
+    # tag on that site record cannot establish a Đà Nẵng overview. Use
+    # document identity only to withhold, never to transfer citation rights.
     if (job["facet"] == "overview" and row["entity_id"] in {"dst:da-nang", "adm:48"}
-            and "https://csdl.vietnamtourism.gov.vn/dest/?item=16" in row["sources"]):
+            and any(_document_key(url) == ("csdl.vietnamtourism.gov.vn", "/dest/", "item=16")
+                    for url in row["sources"])):
         return ""
     # A relation-specific assertion needs an explicit pair request. Ordinary
     # facet jobs have no second identity, even if their primary entity matches.
@@ -2331,7 +2369,12 @@ def synthesize(plan):
     if plan["action"]=="RELATION": return _synthesize_pair(plan)
     if plan["action"]=="EXPLAIN": return _synthesize_explanation(plan)
     _,claim_index=_typed_index()
-    return _synthesize_facets(plan, claim_index, allow_catalog=not shared_knowledge_authority())
+    shared = shared_knowledge_authority()
+    result = _synthesize_facets(plan, claim_index, allow_catalog=not shared)
+    if shared and plan.get("rich_overview"):
+        from reviewed_overview import enrich_overview
+        return enrich_overview(plan, result, claim_index, _synthesize_facets, BY_ID)
+    return result
 
 
 def synthesize_scoped_qa(plan, *, limit=2000, expected_version=None):

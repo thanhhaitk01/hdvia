@@ -6,7 +6,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from knowledge_recognition import recognize
 from research_brain import ResearchBrain
@@ -194,3 +194,113 @@ class GuideGapTests(unittest.TestCase):
                         {"entity_id":entities[0]["entity_id"],"topic_id":"overview","state":"MISSING"}]}
                     planned=ResearchBrain().answer_gap_questions(typed,{},entities,guide_full_scope=True)
                     assert len(lane._canonical(planned))==1
+
+
+class ScopedReferenceTests(unittest.TestCase):
+    """A heading is a boundary even when the following section is nested."""
+
+    def test_parent_cannot_borrow_a_child_or_its_heading(self):
+        scopes = [{"topic_id": "topic:18"}, {"topic_id": "topic:26"}]
+        text = ("== Văn hóa ==\nMột dòng ngắn.\n=== Ẩm thực ===\n"
+                "Đoạn mô phỏng món ăn của làng thuộc phần riêng.")
+        self.assertEqual(_spans(text, scopes), [
+            ("topic:26", "Ẩm thực", "Đoạn mô phỏng món ăn của làng thuộc phần riêng.")])
+
+    def test_mixed_line_endings_and_section_boundaries(self):
+        lead = "Đoạn giới thiệu thử nghiệm cho một thành phố giả định."
+        history = "Đoạn lịch sử đủ dài để lưu một chỉ dẫn."
+        text = lead + "\r\n== Lịch sử ==\r\n" + history + "\r=== Ghi chú ===\rKhông trích."
+        self.assertEqual(_spans(text, [{"topic_id": "overview"}, {"topic_id": "topic:09"}]),
+                         [("overview", "Tổng quan", lead), ("topic:09", "Lịch sử", history)])
+
+    def test_prefer_dedicated_section_over_earlier_mention(self):
+        text = ("== Lịch sử du lịch ==\nNội dung phụ về quá trình hình thành của ngành này.\n"
+                "== Du lịch ==\nPhần riêng giới thiệu các địa điểm của vùng này.")
+        self.assertEqual(_spans(text, [{"topic_id": "topic:36"}])[0][1], "Du lịch")
+
+    def test_unbalanced_heading_stops_extraction(self):
+        raw = "== Kiến trúc ==\nRất ngắn.\n=== Sự kiện ==\nNội dung mô phỏng về một lễ hội của làng."
+        self.assertEqual(_spans(raw, [{"topic_id":"topic:27"}]), [])
+
+    def test_no_revision_outside_the_four_requested_topics(self):
+        rows = lane._canonical(questions())
+        forbidden = Mock()
+        with patch.object(lane, "_active", return_value=True):
+            self.assertEqual(lane._record_revision(rows, self.receipt(rows[5], 71), forbidden), 0)
+        forbidden.assert_not_called()
+
+    @staticmethod
+    def receipt(row, *versions):
+        return {"observations": [
+            dict(source="wikipedia", confidence=0.0, entity_id=row["entity_id"], topic_id=row["topic_id"],
+                 revision_id=v, source_url="https://vi.wikipedia.org/w/index.php?oldid=" + str(v))
+            for v in versions]}
+
+    def test_conflicting_revisions_are_not_resolved_by_last_writer(self):
+        rows = lane._canonical(questions())
+        with patch.object(lane, "_active", return_value=True):
+            database = Mock()
+            self.assertEqual(lane._record_revision(rows, self.receipt(rows[0], 71, 72), database), 0)
+            database.assert_not_called()
+
+    def test_keep_existing_review_notes_and_reassigned_scopes(self):
+        rows = lane._canonical(questions())[:3]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(lane, "_active", return_value=True):
+            db = Path(tmp) / "test.db"
+            with sqlite3.connect(db) as conn:
+                conn.execute("CREATE TABLE knowledge_update_jobs (id INTEGER PRIMARY KEY, question TEXT, "
+                             "place TEXT, domain TEXT, status TEXT, updated_at TEXT, last_error TEXT)")
+                for i, row in enumerate(rows, 1):
+                    row["id"] = i
+                    conn.execute("INSERT INTO knowledge_update_jobs VALUES(?,?,?,?,?,null,?)",
+                                 (i, row["job_question"], "Other" if i == 2 else row["entity"],
+                                  row["domain"], lane.STATUS, "review in progress" if i == 1 else None))
+            receipt = {"observations":[self.receipt(r, 12)["observations"][0] for r in rows]}
+            opened = lambda: FakePostgres(db)
+            self.assertEqual(lane._record_revision(rows, receipt, opened), 1)
+            self.assertEqual(lane._record_revision(rows, receipt, opened), 0)
+            with sqlite3.connect(db) as conn:
+                notes = conn.execute("SELECT last_error FROM knowledge_update_jobs ORDER BY id").fetchall()
+            self.assertEqual(notes[:2], [("review in progress",), (None,)])
+            self.assertTrue(notes[2][0].endswith("oldid=12"))
+
+    def test_no_partial_receipt_from_mixed_article_versions_or_malformed_rows(self):
+        rows = lane._canonical(questions())
+        ok = self.receipt(rows[0], 73)["observations"][0]
+        other = self.receipt(rows[1], 81)["observations"][0]
+        with patch.object(lane, "_active", return_value=True):
+            for entries in ([ok, other], [ok, None], [ok] * 5, [{**ok, "confidence": False}],
+                            [{**ok, "source_url": ok["source_url"] + "&extra=1"}]):
+                with self.subTest(entries=entries):
+                    database = Mock()
+                    self.assertEqual(lane._record_revision(rows, {"observations": entries}, database), 0)
+                    database.assert_not_called()
+
+    def test_single_equals_and_subtitles_end_an_excerpt(self):
+        intro = "Đoạn mở đầu có đủ từ để trích riêng."
+        raw = intro + "\n= Mục khác =\nĐây là thông tin không thuộc phần mở đầu."
+        self.assertEqual(_spans(raw, [{"topic_id":"overview"}]), [("overview", "Tổng quan", intro)])
+
+    def test_no_contradictory_article_receipt(self):
+        rows = lane._canonical(questions())
+        receipt = self.receipt(rows[0], 71)
+        with patch.object(lane, "_active", return_value=True):
+            for meta in ({"article_read": False}, {"article_read": True, "claim_verified": True},
+                         {"article_read": True, "publication_authorized": True},
+                         {"article_read": True, "reference_count": 2},
+                         {"article_read": True, "reference_only": False}):
+                with self.subTest(meta=meta):
+                    database = Mock()
+                    lane._record_revision(rows, dict(receipt, reference_review=meta), database)
+                    database.assert_not_called()
+
+    def test_wrong_title_or_revision_in_reference_payload(self):
+        rows = lane._canonical(questions())
+        obs = self.receipt(rows[0], 71)["observations"][0]
+        with patch.object(lane, "_active", return_value=True):
+            for extra in ({"entity": "Hà Nội"}, {"value": {"revision": 72}},
+                          {"value": {"reference_only": False}}):
+                with self.subTest(extra=extra):
+                    database = Mock()
+                    lane._record_revision(rows, {"observations": [{**obs, **extra}]}, database)
+                    database.assert_not_called()

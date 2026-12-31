@@ -81,10 +81,14 @@ def ready():
 # a geographic subject or domain cue. Match only complete known envelopes.
 # Never rewrite the body, infer a name, remove an extra condition, or enable
 # learned topic expansion while STOP is active.
+# Resolve reporting verbs before planning. Waiting for a successful exact
+# FAQ retry loses partially supported answers and their outstanding facets.
 _QUESTION_ENVELOPES = re.compile(
-    r"(?:khach(?: trong doan)? hoi|du khach(?: trong doan)? hoi|"
+    r"(?:(?:mot (?:vi )?)?(?:du )?khach(?: trong doan| (?:dang )?tham quan)?|"
+    r"ca doan|(?:anh chi|moi nguoi) trong doan) (?:hoi|dat cau hoi|thac mac|muon biet)|"
     r"cau hoi cua (?:du )?khach|"
-    r"(?:(?:xin|vui long) )?tra loi(?: dung trong tam)? va dan nguon cho cau hoi)"
+    r"(?:(?:xin|vui long) )?(?:tra loi(?: dung trong tam)? va dan nguon cho cau hoi|"
+    r"giai thich va cho biet nguon tham khao)"
 )
 
 
