@@ -61,3 +61,20 @@ class CapacityTests(unittest.TestCase):
         with patch("capacity_gate.artifacts",return_value=[{}]), \
              patch("capacity_gate.trusted_artifact",return_value={"head_sha":SHA,"id":101}):
             self.assertIsNone(load(SHA,102))
+
+    def test_active_backlog_and_pressure_boundaries(self):
+        for queued, expected in [(2,(24,12,6)),(7,(24,12,6)),(8,(18,10,3)),
+                                 (15,(18,10,3)),(16,(12,8,1))]:
+            for lane in ("gap_retest","gap_staged"):
+                sample=response(public_candidates=125, held_geo=125, **{lane:queued})
+                plan=make_plan(sample,SHA,101,elapsed=3.942,now=100)
+                self.assertTrue(valid_capacity_plan(plan,SHA,101,now=100))
+                caps=plan["caps"]
+                self.assertEqual(tuple(caps[k] for k in ("training_steps","training_batch","intake")),expected)
+                self.assertEqual(make_plan(sample,SHA,101,elapsed=7)["caps"],AMBER)
+                self.assertEqual(make_plan(sample,SHA,101,elapsed=13)["caps"],HOLD)
+
+    def test_legacy_and_partial_hold_still_throttle(self):
+        for extra in ({},{"held_geo":109}):
+            plan=make_plan(response(public_candidates=125,**extra),SHA,101,elapsed=1)
+            self.assertEqual(plan["caps"]["intake"],1)

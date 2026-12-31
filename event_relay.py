@@ -18,6 +18,9 @@ from production_version_gate import verify
 WORKFLOW = "hdvia-self-update.yml"
 INTAKE = "hdvia-continuous-knowledge-media.yml"
 MAX_STARTS_PER_UTC_DAY = 96
+# Four intake opportunities align with the four authorized curator slots.
+MAX_INTAKE_STARTS_PER_UTC_DAY = 4
+INTAKE_MIN_INTERVAL_SECONDS = 3 * 60 * 60
 OUT = STATE_PATH.parent / "event-handoff.json"
 
 
@@ -93,11 +96,15 @@ def decide(s, plan, receipts, sha, run_id, *, now=None):
     return out
 
 
-def admission(workflow, run_id, limit, *, today=None, read=gh):
-    day = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
+def admission(workflow, run_id, limit, *, today=None, now=None, read=gh):
+    clock = dt.datetime.now(dt.timezone.utc) if now is None else now
+    if clock.tzinfo is None or clock.utcoffset() is None:
+        return "HOLD_ADMISSION_CLOCK"
+    clock = clock.astimezone(dt.timezone.utc)
+    day = today or clock.date().isoformat()
     base = f"repos/{REPO}/actions/workflows/{workflow}/runs?branch=main"
     recent = read(base + f"&created={day}&per_page=100")
-    if (type(recent.get("total_count")) is not int or recent["total_count"] >= limit
+    if (type(recent.get("total_count")) is not int or not 0 <= recent["total_count"] < limit
         or not isinstance(recent.get("workflow_runs"), list)):
         return "DAILY_LIMIT_OR_UNKNOWN"
     # Also check older unfinished runs, e.g. a run queued at midnight.
@@ -105,8 +112,25 @@ def admission(workflow, run_id, limit, *, today=None, read=gh):
     runs = listing["workflow_runs"]
     if not isinstance(runs, list):
         raise ValueError("invalid workflow list")
+    if any(not isinstance(r, dict) or type(r.get("id")) is not int or not isinstance(r.get("status"), str) for r in runs):
+        return "HOLD_ADMISSION_HISTORY"
     if any(r.get("id") != run_id and r.get("status") != "completed" for r in runs):
         return "OTHER_RUN_ACTIVE"
+    if workflow == INTAKE:
+        # Across UTC midnight as well: admission must not burst or guess when
+        # the last candidate acquisition time is missing or inconsistent.
+        if recent["total_count"] > len(runs):
+            return "HOLD_ADMISSION_HISTORY"
+        for row in runs:
+            try:
+                raw = row["created_at"]
+                started = dt.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+                if started.tzinfo is None or started.utcoffset() is None or started > clock:
+                    raise ValueError("invalid run time")
+            except (KeyError, AttributeError, TypeError, ValueError):
+                return "HOLD_ADMISSION_HISTORY"
+            if (clock - started).total_seconds() < INTAKE_MIN_INTERVAL_SECONDS:
+                return "INTAKE_COOLDOWN"
     return "READY"
 
 
@@ -148,7 +172,8 @@ def main():
         print(json.dumps(out, sort_keys=True), flush=True)
     report()
     for role, workflow, limit, enabled in (
-        ("intake", INTAKE, 1, os.environ.get("HDVIA_RELAY_LEARNING") == "scheduled"),
+        ("intake", INTAKE, MAX_INTAKE_STARTS_PER_UTC_DAY,
+         os.environ.get("HDVIA_RELAY_LEARNING") == "scheduled"),
         ("training", WORKFLOW, MAX_STARTS_PER_UTC_DAY, True),
     ):
         action = out["actions"].get(role)

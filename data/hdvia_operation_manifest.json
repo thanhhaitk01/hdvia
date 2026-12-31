@@ -94,7 +94,7 @@
   "event_coordination": {
     "contract": "HDVIA_EVENT_HANDOFF_V1",
     "training": "successful receipt triggers next exact release runner; no progress or hold stops relay",
-    "intake": "bounded candidate-only on ready gap and capacity; at most one intake workflow start per UTC day",
+    "intake": "bounded candidate-only on ready gap and capacity; relay stops at four observed intake workflow starts per UTC day, with at least 3 hours between relay-admitted starts (including across UTC midnight)",
     "curator_review": "authorized external review consumes durable handoff; no automatic approval",
     "recheck": "authorized external retest consumes durable handoff",
     "field": "authorized external field review consumes durable handoff",

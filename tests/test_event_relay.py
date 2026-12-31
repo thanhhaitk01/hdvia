@@ -1,11 +1,12 @@
 import copy
+import datetime as dt
 import unittest
 from unittest.mock import Mock, patch
 from test_campaign_rollover import p, rows, gap, SHA
 from campaign_rollover import step
 from campaign_rollover_worker import empty_state, record
 from capacity_control import make_plan, CONTRACT, KEYS
-from event_relay import decide, admission, dispatch, WORKFLOW, INTAKE
+from event_relay import decide, admission, dispatch, WORKFLOW, INTAKE, MAX_INTAKE_STARTS_PER_UTC_DAY
 
 RUN = 123456789
 NOW = 10000
@@ -29,12 +30,12 @@ def fixture(**extra):
                    "receipt": {k:v for k,v in r.items() if k!="ok"}, "new_countable": 4}]
 
 class RelayTests(unittest.TestCase):
-    def test_manual_hold_does_not_starve_intake_or_increase_budgets(self):
+    def test_manual_hold_does_not_starve_intake_or_exceed_limits(self):
         s, q, r = fixture(gap_pending=16, gap_staged=2, public_candidates=127, held_geo=125)
         s["status"]="HOLD_QUALITY_GATE_OR_NEW_EVIDENCE"
         d = decide(s,q,r,SHA,RUN,now=NOW)
         self.assertEqual(d["intake_backlog"], 4)
-        self.assertEqual(d["actions"]["intake"]["cap"], 1)
+        self.assertEqual(d["actions"]["intake"]["cap"], 6)
         self.assertEqual(set(d["actions"]), {"curator_review", "intake"})
         self.assertFalse(d["publication_authorized"])
         self.assertEqual(d["development_review"]["priorities"], [])
@@ -81,6 +82,28 @@ class RelayTests(unittest.TestCase):
         read=Mock(side_effect=[{"total_count":1,"workflow_runs":[]},{"workflow_runs":[
             {"id":RUN,"status":"in_progress"}]}])
         self.assertEqual(admission(WORKFLOW,RUN,96,read=read),"READY")
+    def test_intake_four_daily_starts_and_cooldown(self):
+        now = dt.datetime(2026, 12, 31, 3, 30, tzinfo=dt.timezone.utc)
+        def check(total, rows):
+            read = Mock(side_effect=[{"total_count": total, "workflow_runs": []},
+                                     {"workflow_runs": rows}])
+            return admission(INTAKE, RUN, MAX_INTAKE_STARTS_PER_UTC_DAY, now=now, read=read)
+        self.assertEqual(MAX_INTAKE_STARTS_PER_UTC_DAY, 4)
+        self.assertEqual(check(4, []), "DAILY_LIMIT_OR_UNKNOWN")
+        self.assertEqual(check(0, []), "READY")
+        self.assertEqual(check(1, [{"id": 4, "status": "completed", "created_at": "2026-12-31T00:30:00Z"}]), "READY")
+        self.assertEqual(check(1, [{"id": 4, "status": "completed", "created_at": "2026-12-31T00:30:01Z"}]), "INTAKE_COOLDOWN")
+        self.assertEqual(check(0, [{"id": 4, "status": "in_progress", "created_at": "2026-12-30T23:30:00Z"}]), "OTHER_RUN_ACTIVE")
+        self.assertEqual(check(1, []), "HOLD_ADMISSION_HISTORY")
+        self.assertEqual(check(0, [{"id": 4, "status": "completed"}]), "HOLD_ADMISSION_HISTORY")
+        self.assertEqual(check(0, [{"id": 4, "status": "completed", "created_at": "2026-12-31T04:00:00Z"}]), "HOLD_ADMISSION_HISTORY")
+
+    def test_intake_cooldown_crosses_utc_midnight(self):
+        now = dt.datetime(2026, 12, 31, 0, 15, tzinfo=dt.timezone.utc)
+        read = Mock(side_effect=[{"total_count": 0, "workflow_runs": []},
+            {"workflow_runs": [{"id": 4, "status": "completed", "created_at": "2026-12-30T23:00:00Z"}]}])
+        self.assertEqual(admission(INTAKE, RUN, MAX_INTAKE_STARTS_PER_UTC_DAY, now=now, read=read), "INTAKE_COOLDOWN")
+
     def test_dispatch_exact_whitelist_no_retry(self):
         with patch("event_relay.verify"),patch("event_relay.subprocess.run",side_effect=TimeoutError) as command:
             with self.assertRaises(ValueError):

@@ -44,7 +44,7 @@ def valid_snapshot(p, sha):
 def intake_backlog(s):
     """Only an explicitly held manual batch may be excluded from intake routing.
 
-    Keep both the gross sample for capacity limits and all staged jobs. Legacy
+    Keep all staged jobs in the capacity budget. Legacy
     snapshots have no exclusion and retain the original conservative behavior.
     """
     return s["public_candidates"] - s.get("held_geo", 0) + s["gap_staged"]
@@ -118,9 +118,15 @@ def make_plan(p, sha, run_id, *, elapsed, now=None):
         pressure, reason, caps = "AMBER", "SLOW_PROBE", AMBER.copy()
     else:
         pressure, reason, caps = "GREEN", "BOUNDED_HEALTHY_PROBE", LIMITS.copy()
-        if s["gap_staged"] + s["public_candidates"] >= 16 or s["gap_retest"] >= 16:
+        # Only explicit review-only geographic batches are ineligible for
+        # this queue. Keep raw counts in the signed-off sample for auditing.
+        queue = max(intake_backlog(s), s["gap_retest"])
+        if queue >= 16:
             reason = "DOWNSTREAM_BACKLOG_SAMPLE"
             caps.update(training_steps=12, training_batch=8, intake=1)
+        elif queue >= 8:
+            reason = "DOWNSTREAM_BACKLOG_SAMPLE"
+            caps.update(training_steps=18, training_batch=10, intake=3)
     return {"contract": CONTRACT, "sha": sha, "run_id": run_id, "created_at": now,
             "expires_at": now+TTL, "pressure": pressure, "reason": reason,
             "snapshot": s, "caps": caps,
