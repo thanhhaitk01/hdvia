@@ -44,6 +44,19 @@ class SeparateSourceReviews(TestCase):
         self.assertEqual(entry["entity_id"], self.claim["entity_id"])
         self.assertNotIn("poi:PRIVATE", str(data))
 
+    def test_existing_review_honors_optional_content_pin(self):
+        # Target and source can be different places. Only the source revision is pinned.
+        pin = digest(self.claim)
+        row = dict(self.item, row_digest=pin, requested_entity_id="poi:PRIVATE")
+        entry, = self.index(row)["separate_reviews"]
+        self.assertTrue(entry["different_target"])
+        self.assertEqual(entry["revision_digests"], [pin])
+        self.assertFalse(entry["publication_authorized"])
+        other = digest(dict(self.claim, value="Other content at the same revision"))
+        for stale in (other, None, False, "", [pin]):
+            with self.subTest(pin=stale), self.assertRaises(ValueError):
+                self.index(dict(row, row_digest=stale))
+
     def test_wrong_origin_or_stale_revision_is_rejected(self):
         for delta in (dict(revision=2), dict(revision=True), dict(existing_id="no"),
                       dict(entity_id="adm:46"), dict(topic_id="overview"), dict(domain="FOOD"),

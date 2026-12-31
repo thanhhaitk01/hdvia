@@ -183,7 +183,10 @@ def _separate_review(file_id, index, row, ledger, slots):
         _require(not any(k in row for k in ("candidate_id", "claim_refs", "revision_review")))
         claim = current(row.get("existing_id"))
         _require(type(row.get("revision")) is int and row["revision"] == claim["revision"])
-        revisions = [digest(claim)]
+        # Older packs carry only the revision. Never discard a supplied content pin.
+        current_digest = digest(claim)
+        _require("row_digest" not in row or row["row_digest"] == current_digest)
+        revisions = [current_digest]
         binding = "CURRENT_REVISION"
     elif route == "REVIEW_CONFLICT":
         _require(key in slots and slots[key][1]["action"] == "REVIEW_CONFLICT"
