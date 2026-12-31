@@ -362,6 +362,46 @@ def _quality_followups(inputs, entries):
     return notices
 
 
+def _direct_read_reports(inputs, entries):
+    """Locate later full reads without erasing prior failures or adding support.
+
+    A changed URL needs a separate identity review. Only bind exact original
+    URLs to existing pointers after every recheck has been indexed.
+    """
+    for file_id, pack in sorted(inputs.items()):
+        reports = pack.get("additional_verification", [])
+        _require(isinstance(reports, list))
+        for index, row in enumerate(reports):
+            _require(isinstance(row, dict))
+            if row.get("outcome") != "DIRECT_FULL_TEXT_READ":
+                continue
+            _held(row)
+            entry = entries.get(_key(row))
+            _require(entry and row.get("draft_sha256") == entry["draft_sha256"])
+            pointers = entry["pointers"]
+            first = pointers[0]
+            draft = inputs[first["pack_sha256"]]["proposals"][first["index"]]
+            report = _pointer(file_id, "additional_verification", index, None, row, draft)
+            _require(not report["excerpt_only"] and not report["contrary"])
+            prior = row.get("prior_pointers")
+            _require(isinstance(prior, list) and prior)
+            by_digest = {digest(p): i for i, p in enumerate(pointers)}
+            positions = []
+            for ref in prior:
+                pos = by_digest.get(digest(ref))
+                _require(pos is not None and pos not in positions)
+                pointer = pointers[pos]
+                _require(pointer["pack_sha256"] != file_id)
+                source = inputs[pointer["pack_sha256"]][pointer["section"]][pointer["index"]]
+                if pointer["source_index"] is not None:
+                    source = source["provenance"][pointer["source_index"]]
+                _require(row["url"] == source["url"] and row["accessed_at"] >= source["accessed_at"])
+                positions.append(pos)
+            entry.setdefault("direct_read_reports", []).append(
+                dict(pack_sha256=file_id, section="additional_verification",
+                     index=index, pointer_positions=positions))
+
+
 def _failed_reads(row, draft):
     """Failed attempts can flag an existing document but cannot supply evidence."""
     attempts = row.get("failed_reopens", [])
@@ -543,6 +583,7 @@ def review_index(rows, sha, packs):
                     _require(row.get("original_pack_sha256", file_hash) == file_hash)
                     entry["pointers"].extend(_sources(file_id, section, i, row, draft))
 
+    _direct_read_reports(inputs, entries)
     flags = _supplement_flags(inputs, entries)
     notices = _quality_followups(inputs, entries)
     items = [entries[key] for key in sorted(entries)]

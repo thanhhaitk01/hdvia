@@ -409,3 +409,48 @@ class RecheckSignals(TestCase):
         for ancestry in ([], [self.binding, self.binding], [dict(self.binding, sha256="0"*64)]):
             with self.assertRaises(ValueError):
                 review_index(self.rows, SHA, [self.raw, _bytes(dict(valid, prior_packs=ancestry))])
+
+
+class DirectReadReports(TestCase):
+    def setUp(self):
+        self.rows = [_claim()]
+        self.pack = dict(**HOLD, schema="HDVIA-95-research-handoff-v1", private=True,
+                         development_snapshot=inventory(self.rows, SHA)["development_snapshot"])
+        self.source = dict(_source("?item=1"), requires_reopen=True)
+        draft = dict(**HOLD, entity_id="dst:hue", entity="Huế", topic_id="topic:09",
+                     domain="HISTORY", scope="PRIVATE", question="PRIVATE_Q", value="PRIVATE_VALUE",
+                     required_claim_scopes=[dict(entity_id="dst:hue", topic_id="topic:09")],
+                     provenance=[self.source])
+        draft["draft_sha256"] = draft_key(draft)
+        self.raw = _bytes(dict(self.pack, proposals=[draft]))
+        pointer = review_index(self.rows, SHA, [self.raw])["items"][0]["pointers"][0]
+        self.report = dict(_source("?item=1"), **HOLD, entity_id="dst:hue", topic_id="topic:09",
+                           draft_sha256=draft["draft_sha256"], prior_pointers=[pointer],
+                           outcome="DIRECT_FULL_TEXT_READ")
+
+    def index(self, reports):
+        raw = _bytes(dict(self.pack, additional_verification=reports))
+        return review_index(self.rows, SHA, [raw, self.raw, raw])
+
+    def test_read_after_failure_is_a_locator_only(self):
+        result = self.index([dict(self.report, outcome="ALTERNATE_URL_SAME_ARTICLE"), self.report])
+        item, = result["items"]
+        notice, = item["direct_read_reports"]
+        self.assertEqual(notice["pointer_positions"], [0])
+        self.assertEqual(notice["index"], 1)
+        self.assertEqual(notice["section"], "additional_verification")
+        self.assertEqual(item["source_alerts"]["reopen_at"], [0])
+        self.assertEqual(result["summary"], self.index([])["summary"])
+        self.assertFalse(item["publication_authorized"])
+        self.assertNotIn("PRIVATE", str(result))
+        self.assertNotIn("example.org", str(result))
+
+    def test_reject_unbound_or_elevated_direct_read(self):
+        pointer, = self.report["prior_pointers"]
+        for changes in (dict(entity_id="dst:other"), dict(draft_sha256="f"*64),
+                        dict(url=self.source["url"]+"#other"), dict(publication_authorized=True),
+                        dict(accessed_at="not-a-date"), dict(prior_pointers=[]),
+                        dict(prior_pointers=[dict(pointer, source_index=False)]),
+                        dict(prior_pointers=[pointer, pointer])):
+            with self.subTest(fields=list(changes)), self.assertRaises(ValueError):
+                self.index([dict(self.report, **changes)])
