@@ -2817,6 +2817,9 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
     if not (structured_tour or remembered_journey):
         scoped_result = conversation_engine._identity_scoped_answer(q, primary_intent, intents, places)
         if scoped_result is not None:
+            if not (explicit_tour or chat_context) and scoped_result.get("knowledge_evidence"):
+                from curated_question_scope import prefer_active_profile
+                scoped_result = prefer_active_profile(original_query, scoped_result) or scoped_result
             if not (explicit_tour or chat_context) and scoped_result.get("data_status") == "UNKNOWN":
                 from reviewed_question_recovery import retry_scoped_variant
                 try:

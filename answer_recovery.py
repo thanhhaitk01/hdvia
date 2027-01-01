@@ -191,7 +191,8 @@ def broad_visit(question, recognition, primary, rows):
         return None
     row = choices[0]
     fact = row.get("value")
-    if (row.get("entity") != subject or not isinstance(fact, str) or not fact.strip()
+    if (row.get("entity") != subject or row.get("related_entity_id") or row.get("answer_scope")
+            or not isinstance(fact, str) or not fact.strip()
             or (eid != target and focus.casefold() not in fact.casefold() and focus != subject)
             or not row.get("knowledge_id") or not row.get("revision")
             or row.get("publication_authorized") is not True or row.get("status") != "VERIFIED"
@@ -213,6 +214,13 @@ def broad_visit(question, recognition, primary, rows):
     if not tip:
         return None
     result["answer"] = fact + "\n\nGợi ý trải nghiệm — " + tip
+    if primary == "ARCHITECTURE":
+        # An overview may give a useful example. It does not establish
+        # coverage of the requested architectural or landscape survey.
+        result.update(data_status="PARTIAL", scope_incomplete=True,
+                      answer_scope_gaps=["đặc điểm kiến trúc hoặc cảnh quan"],
+                      answer=result["answer"] + "\n\nTư liệu này chỉ giới thiệu một ví dụ. "
+                             "Cần thêm dữ kiện để mô tả đầy đủ đặc điểm của " + name + ".")
     result["answer_recovery"] = {"state": "RECOVERED", "method": "REVIEWED_VISIT_EXAMPLE"}
     return result if _enabled() else None
 
@@ -250,7 +258,8 @@ def reviewed_feature_example(question, recognition, rows, confirm):
         try:
             validate_ledger_record(row)
             return (row.get("entity_id") == expected_id and row.get("entity") == subject
-                    and not row.get("related_entity_id") and row.get("publication_authorized") is True
+                    and not row.get("related_entity_id") and not row.get("answer_scope")
+                    and row.get("publication_authorized") is True
                     and row.get("publication_status") == "APPROVED_FOR_PUBLICATION"
                     and type(row.get("revision")) is int and row.get("revision") > 0
                     and isinstance(row.get("value"), str) and bool(row["value"].strip())
@@ -350,7 +359,7 @@ def reviewed_community_example(question, recognition, rows, confirm):
         try:
             validate_ledger_record(row)
             title, fact = row.get("question"), row.get("value")
-            if (row.get("entity") != name or row.get("domain") != "PEOPLE"
+            if (row.get("entity") != name or row.get("domain") != "PEOPLE" or row.get("answer_scope")
                     or row.get("related_entity_id") or row.get("publication_authorized") is not True
                     or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
                     or type(row.get("revision")) is not int or row["revision"] <= 0
@@ -1757,7 +1766,7 @@ def reviewed_local_example(entity, topics, load_rows, *, ritual=False, question=
         row for row in load_rows()
         if row.get("entity_id") == entity["entity_id"]
         and _fact_text(row.get("entity")) == _fact_text(entity["name"])
-        and row.get("topic_id") in topics and not row.get("related_entity_id")
+        and row.get("topic_id") in topics and not row.get("related_entity_id") and not row.get("answer_scope")
         and row.get("publication_authorized") is True
         and row.get("publication_status") == "APPROVED_FOR_PUBLICATION"
         and has_public_evidence(row) and accepts(row)

@@ -370,7 +370,13 @@ _VISIT_ASK = re.compile(
     r"(?:(?:du khach )?nen trai nghiem (?:o |tai )?@ nhu the nao va diem nao dang uu tien"
     r"|trai nghiem noi bat va cach tham quan hieu qua (?:o|tai) @ la gi"
     r"|(?:o |tai )?@ (?:thi )?nen uu tien diem nao"
-    r"|nen uu tien diem nao (?:o|tai) @)"
+    r"|nen uu tien diem nao (?:o|tai) @"
+    r"|(?:tham quan|den|di) @ (?:thi )?nen (?:chon|ghe|uu tien) (?:diem|noi) nao"
+    r"|(?:o |tai )?@ (?:thi )?nen ghe (?:diem|noi) nao"
+    r"|nen (?:chon|ghe) (?:diem|noi) nao (?:o|tai) @"
+    r"|(?:du lich |den |toi |di )?@ (?:thi )?nen (?:di dau|tham quan (?:dau|diem nao))"
+    r"|(?:toi|minh) (?:muon|dinh) (?:di )?du lich (?:o |tai )?@"
+    r"|@ co gi (?:hay|thu vi)(?: de tham quan)?)"
 )
 _VISIT_FILTER = re.compile(
     r"(?:neu )?(?:(?:toi|minh|khach|du khach|doan|nhom) )?(?P<neg>khong )?(?:thich|muon|me) "
@@ -448,7 +454,7 @@ def _visit_matches(text, preference):
     if len(detail.split()) < 2 or re.match(r"(?:mot|cac|nhung|bat ky) ", site):
         return False
     cues = {
-        "history": r"bao tang|di tich|thanh co|den tho|khu luu niem|di chi",
+        "history": r"bao tang|di tich|thanh co|den tho|khu luu niem|di chi|nha co|nha tho|dai noi",
         "caves": r"hang|dong|nui|vom da|thach nhu",
         "city": r"song|cau|pho|quang truong|ben cang",
     }
@@ -885,7 +891,13 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         if detail := comparison_plan(query, recognition):
             return {"version": VERSION, **detail}
     masked=_without_names(query,recognition)
-    if primary == "TOURISM" and (choice := visit_preference(query, recognition)):
+    if (typed_view is None and shared_knowledge_authority() and len(subjects) == 1
+            and primary in {"ARCHITECTURE", "PEOPLE", "HISTORY", "CULTURE", "HERITAGE",
+                            "GENERAL_QA", "DESTINATION", "ADMIN"}):
+        from reviewed_subject_profiles import profile_plan
+        if profile := profile_plan(masked, recognition, lambda: index_view()[1]):
+            return {"version": VERSION, **profile}
+    if primary in {"TOURISM", "DESTINATION", "GENERAL_QA"} and (choice := visit_preference(query, recognition)):
         return {"version": VERSION, "action": "LOOKUP", "scope_mode": "SHARED",
                 "topics": ["topic:40"], "excluded_topics": [], "duration_minutes": None,
                 "shared_qualified_gap_scope": True, "visit_preference": choice,
@@ -986,6 +998,11 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         and recognition.get("purpose", "LOOKUP") == "LOOKUP"
         and not set(facets) - {"overview", "topic:26", "topic:26/origin"}
         and not any(_phrase(masked, t) for t in ("tổng quan", "giới thiệu chung")))
+    if local_food_detail and not serving:
+        # Asking how to enjoy a dish is distinct from asking for a list.
+        # A generic local menu cannot supply the missing serving method.
+        serving = any(_phrase(food_text, cue) for cue in (
+            "thưởng thức như thế nào", "thưởng thức thế nào", "thưởng thức ra sao"))
     local_food_detail = local_food_detail and (serving or _phrase(food_text, "nguồn gốc"))
     if local_food_detail:
         details = []
@@ -1245,10 +1262,27 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         strict=((exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)
                 or f in _DEEP_IDS or (shared_qualified_gap and local_architecture_detail and f == "topic:27"))
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
+    if (primary == "CULTURE" and local_subject_request and len(jobs) == 1
+            and jobs[0]["facet"] == "topic:18" and not recognition.get("unresolved_geographic_mentions")):
+        jobs[0]["local_culture_examples"] = True
+    if (primary in {"FOOD", "GENERAL_QA"} and action == "LOOKUP" and len(jobs) == 1
+            and jobs[0]["facet"] == "topic:26" and jobs[0]["entity"].get("is_geographic")
+            and not (serving or food_requirements or food_exclusions or exclusion or year or time_unresolved)
+            and len(recognition.get("mention_spans", ())) == 1 and not recognition.get("unresolved_geographic_mentions")):
+        from local_evidence_examples import broad_cuisine
+        if broad_cuisine(masked):
+            jobs[0]["local_cuisine_examples"] = True
     if len(jobs) == 1 and facets == ["topic:09"] and not exclusion and not year and not time_unresolved:
         from historical_context_links import broad_history
         if broad_history(masked, primary):
             jobs[0]["broad_history"] = True
+    if (script and len(subjects) == 1 and jobs and not exclusion and not excluded and not year and not time_unresolved
+            and (long_broad or facets == ["topic:09"]) and not recognition.get("unresolved_geographic_mentions")):
+        from guide_editorial_notes import long_topic
+        if long_topic(masked):
+            jobs[-1]["long_topic"] = True
+            if len(jobs) == 1 and facets == ["topic:09"]:
+                jobs[0]["broad_history"] = True
     if (primary == "FOOD" and action == "LOOKUP" and len(jobs) == 1
             and jobs[0]["facet"] == "topic:26" and jobs[0]["entity"].get("is_geographic")
             and set(food_requirements) == {"local_produce"} and not serving
@@ -2134,6 +2168,9 @@ def build_guide_narrative(plan, sections):
     if arc is not None:
         from guide_story_arc import arc_profile
         report["story_arc"]=arc_profile(spoken,report["rendered_claims"])
+    if plan.get("reading_anchors"):
+        from guide_editorial_notes import weave
+        spoken = weave(plan["reading_anchors"], report, spoken, budget, bool(plan.get("historical_context")))
     # Connect the existing reviewed narrative with speech preparation.
     # Store aggregate readiness only, never duplicate the generated text
     # or expose SSML as if audio had actually been generated.
@@ -2184,13 +2221,15 @@ def build_guide_narrative(plan, sections):
     else:
         heading_note = " — bản nháp tiếng Việt theo dữ kiện hiện có" if foreign else " — bản nháp theo dữ kiện hiện có"
     lines = [language_notice + title + heading_note, ""]
+    if report.get("editorial_reading"):
+        lines[0] = "Bản nháp thuyết minh · Hội An, từ bến nước đến nhà phố"
     for paragraph in spoken: lines.extend([paragraph,""])
     if mode in {"ON_COACH", "ON_ROUTE"}:
         lines.append("Chưa xác minh thứ tự tuyến hoặc các địa phương đi qua; lời dẫn không khẳng định vị trí hiện tại của đoàn.")
     if mode == "ON_ROUTE":
         lines.append("Bản nháp chỉ gồm các địa danh đã xác định và có tư liệu phù hợp.")
     if budget is not None:
-        timer_label = "Thời lượng đọc tư liệu ước tính" if synthesis_state == "SOURCE_EXCERPT" else "Thời lượng ước tính"
+        timer_label = "Thời lượng đọc tư liệu ước tính" if synthesis_state == "SOURCE_EXCERPT" and not report.get("editorial_reading") else "Thời lượng ước tính"
         if seconds:
             estimated_seconds = round(report["spoken_units"] * 60 / GUIDE_UNITS_PER_MINUTE)
             lines.append(f"{timer_label} khoảng {estimated_seconds} giây. Cần đọc thử để xác nhận.")
@@ -2225,7 +2264,9 @@ def build_guide_narrative(plan, sections):
             lines.append(paragraph)
         if len(prioritized) > 12:
             lines.append("Các tư liệu đối chiếu còn lại được liệt kê ở phần nguồn.")
-    if synthesis_state == "MIXED_EVIDENCE_DRAFT":
+    if report.get("editorial_reading"):
+        lines.append("Phần kể do HDVIA biên soạn từ tư liệu của Trung tâm Bảo tồn Di sản Văn hóa Thế giới Hội An, Cục Di sản văn hóa và UNESCO. Các tình huống tưởng tượng dùng để gợi mở khi thuyết minh.")
+    elif synthesis_state == "MIXED_EVIDENCE_DRAFT":
         lines.append("Bản nháp giữ nguyên các dữ kiện chưa chuyển thành văn kể; cần biên tập và thẩm định trước khi sử dụng.")
     elif unparsed and not generated:
         lines.append("Phần trên là tư liệu trích để chuẩn bị. Lời thuyết minh còn cần bước biên soạn và thẩm định.")
@@ -2402,6 +2443,14 @@ def synthesize(plan):
                 details["fulfilled"] = details["total"] = len(details["coverage"])
                 return enriched
     result = _synthesize_facets(plan, claim_index, allow_catalog=not shared)
+    if (shared and result.get("data_status") == "UNKNOWN" and len(plan["jobs"]) == 1
+            and any(plan["jobs"][0].get(k) for k in ("local_culture_examples", "guide_faq"))):
+        from local_evidence_examples import supplement_lookup
+        return supplement_lookup(plan, result, claim_index, _synthesize_facets, BY_ID)
+    if (shared and result.get("data_status") == "VERIFIED" and len(plan["jobs"]) == 1
+            and plan["jobs"][0].get("local_cuisine_examples")):
+        from local_evidence_examples import enrich_cuisine
+        return enrich_cuisine(plan, result, claim_index, _synthesize_facets, BY_ID)
     if shared and plan.get("rich_overview"):
         from reviewed_overview import enrich_overview
         return enrich_overview(plan, result, claim_index, _synthesize_facets, BY_ID)
@@ -2621,7 +2670,19 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
             confirm_rows=lambda rows:_confirm_selected_rows(rows,[r["knowledge_id"] for r in rows],"COGNITION_COMPARISON"))
     guide_report=None
     if plan["action"]=="GUIDE_SCRIPT":
+        if (not allow_catalog and not conflict_count and not any(x["unconfirmed_fact_count"] for x in coverage)
+                and not any(x["status"] == "CONFLICT" for x in coverage)):
+            from guide_editorial_notes import reading_scope
+            if anchors := reading_scope(plan, claim_index, evidence):
+                plan = {**plan, "reading_anchors": anchors}
         lines,guide_report=build_guide_narrative(plan,sections)
+    elif ((plan.get("visit_preference") or plan.get("subject_profile")) and not missing
+          and len(sections) == 1 and len(sections[0]["facts"]) == 1
+          and len(evidence) == 1 and evidence[0]["fact"] == sections[0]["facts"][0]["value"]):
+        # A single self-contained recommendation already names its destination.
+        # Avoid adding a second heading or an unrelated generic travel tip.
+        subject, text = evidence[0]["subject"], evidence[0]["fact"]
+        lines = [text if normalize(subject) in normalize(text) else f"{subject}: {text}"]
     elif plan.get("historical_context"):
         lines = ["\n\n".join(f["value"] for s in sections for f in s["facts"])]
     else:
@@ -2659,7 +2720,7 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
         elif seconds: lines.append(f"Bản nháp lời dẫn cho yêu cầu {seconds} giây. Cần duyệt nội dung và đọc thử trước khi sử dụng.")
         elif minutes:
             if (guide_report.get("duration_fit") is True
-                    and guide_report.get("synthesis_state") == "CONTROLLED_NARRATIVE"):
+                    and (guide_report.get("synthesis_state") == "CONTROLLED_NARRATIVE" or guide_report.get("editorial_reading"))):
                 lines.append("Cần duyệt bản nháp trước khi sử dụng.")
             else:
                 lines.append(f"Đây là bản nháp lời dẫn, chưa phải bài thuyết minh đầy đủ {minutes} phút.")

@@ -141,3 +141,32 @@ class ReviewedScope(TestCase):
                 self.assertIsNone(reviewed_dish(q, engine))
             engine.answer.return_value["knowledge_evidence"] = []
             self.assertIsNone(reviewed_dish(q, engine))
+
+
+class LinkedGeneralProfile(TestCase):
+    def test_only_reviewed_exact_match_may_take_priority_over_a_linked_profile(self):
+        from curated_question_scope import prefer_scoped_answer
+        from learning_recheck import reviewed_answer
+        case = ReviewedScope()
+        case.setUp()
+        target = {**case.row, "answer_scope": "REVIEWED_QUESTION_ONLY"}
+        forms = target["answer_review"]["equivalent_questions"]
+        target["answer_review"] = {**target["answer_review"], "binding": binding(target, forms)}
+        profile = {k: v for k, v in target.items() if k not in {"question", "answer_review", "answer_scope"}}
+        profile.update(knowledge_id="typed-v3:test", value="Tổng quan về cảng.",
+                       narrow_answer_binding=target["answer_review"]["binding"])
+        base = {**case.base, **reviewed_answer(profile)}
+        def choose(query=case.form, extra=None, general=profile, candidate=target, confirm=True):
+            return prefer_scoped_answer(query, {**base, **(extra or {})}, [candidate, general],
+                                        Mock(return_value=confirm))
+        self.assertEqual(choose()["answer"], target["value"])
+        self.assertIsNone(choose(confirm=False))
+        self.assertIsNone(choose(case.form + " và giá vé?"))
+        for delta in ({"status": "REVOKED"}, {"value": "Khác"}, {"revision": 2},
+                      {"entity_id": "other"}, {"publication_authorized": False}):
+            self.assertIsNone(choose(general={**profile, **delta}))
+            self.assertIsNone(choose(candidate={**target, **delta}))
+        for extra in ({"scope_incomplete": True}, {"conflicts": True}, {"answer_scope_gaps": ["details"]},
+                      {"cognition": {"synthesis": {"conflicts": 1}}}, {"operational_evidence": [1]}):
+            self.assertIsNone(choose(extra=extra))
+        self.assertIsNone(choose(general={**profile, "narrow_answer_binding": "other"}))

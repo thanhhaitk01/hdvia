@@ -8,7 +8,6 @@ import unicodedata
 from knowledge_claims import has_public_evidence
 from knowledge_synthesis import collect_facet
 from learning_recheck import reviewed_answer
-from qa.frozen_answer_scope import stopped_reference_answer, stopped_review_enabled
 from tourism_temporal_policy import festival_activity_question, festival_request
 
 _STEMS = "giáp ất bính đinh mậu kỷ canh tân nhâm quý".split()
@@ -635,6 +634,10 @@ def _same_period(meta, period, *, start, end):
 
 
 def _approved_answer(row):
+    # Resolve the current scope here, even when the module was first
+    # imported under an isolated, stopped review.
+    from qa.frozen_answer_scope import stopped_reference_answer, stopped_review_enabled
+
     if (row.get("publication_authorized") is not True
             or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
             or not isinstance(row.get("value"), str) or not row["value"].strip()
