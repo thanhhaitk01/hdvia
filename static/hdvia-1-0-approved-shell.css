@@ -975,7 +975,7 @@ body.hdvia-start-page .hdvia-start .hdvia-home-hero {
 .hdvia-start .start-heading { width:var(--start-width); margin-inline:auto; }
 body.hdvia-start-page .page .hdvia-home-hero h1 {
   color:#fff!important; font-size:clamp(32px,3vw,36px); font-weight:700;
-  line-height:1.25; text-align:center; margin:0; text-wrap:balance; letter-spacing:-.6px;
+  line-height:1.25; text-align:center; margin:0 auto; text-wrap:balance; letter-spacing:-.6px;
 }
 .hdvia-start .guest-options { width:var(--start-width); gap:24px; margin:-68px auto 0; position:relative; }
 body .page .hdvia-start .guest-options a {
@@ -1014,7 +1014,7 @@ body .page .start-access .start-last { display:block; max-width:100%; word-break
       url("/static/optimized/hdvia-home-mobile-approved-v1.webp"),url("/static/backgrounds/hdvia-home-mobile-approved.jpg");
     background-position:50% 43%; padding-bottom:73px; min-height:clamp(254px,40svh,420px);
   }
-  body.hdvia-start-page .page .hdvia-home-hero h1 { font-size:clamp(26px,7vw,30px); max-width:410px; margin:auto; }
+  body.hdvia-start-page .page .hdvia-home-hero h1 { font-size:clamp(26px,7vw,30px); max-width:410px; margin:0 auto; }
   .hdvia-start .guest-options { grid-template-columns:1fr; margin-top:-49px; gap:12px; }
   body .page .hdvia-start .guest-options a { min-height:124px; border-radius:15px; }
   .hdvia-start .start-access { margin:22px auto; }
