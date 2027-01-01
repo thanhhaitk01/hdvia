@@ -54,10 +54,20 @@ class ScheduleTests(unittest.TestCase):
                     prefix + f"&& ((github.event_name == 'workflow_dispatch' && inputs.lane != 'campaign' && ({key} == 'manual' || {key} == 'scheduled')) || (github.event_name == 'schedule' && github.event.schedule == '17 1 * * *' && {key} == 'scheduled'))",
                     prefix + f"&& ((github.event_name == 'schedule' && github.event.schedule == '*/5 * * * *' && {key} == 'scheduled') || (github.event_name == 'workflow_dispatch' && inputs.lane == 'campaign' && ({key} == 'manual' || {key} == 'scheduled')))"
                 ])
-                self.assertEqual(len(gates),3)
-                self.assertIn("needs.campaign.result == 'success'",gates[2])
-                self.assertIn("vars.HDVIA_AUTOMATION_STOP == '0'",gates[2])
-                self.assertIn("vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'",gates[2])
+                self.assertEqual(len(gates),4)
+                self.assertEqual(gates[2], "if: >-")
+                evidence = text.split("  evidence:",1)[1].split("  event-relay:",1)[0]
+                for required in ("needs: [campaign, self-update]", "vars.HDVIA_AUTOMATION_STOP == '0'",
+                                 "github.ref == 'refs/heads/main'", "github.run_attempt == '1'",
+                                 "github.repository == 'thanhhaitk01/hdvia'", "!inputs.parent_run",
+                                 "needs.campaign.result == 'success'", "needs.self-update.result == 'success'",
+                                 "python -m qa.shared_review_worker", "python -m qa.live_selfqa_worker",
+                                 "steps.shared.outputs.catalog_ready == 'true'"):
+                    self.assertIn(required,evidence)
+                self.assertNotIn("actions: write", evidence)
+                self.assertIn("needs.campaign.result == 'success'",gates[3])
+                self.assertIn("vars.HDVIA_AUTOMATION_STOP == '0'",gates[3])
+                self.assertIn("vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'",gates[3])
                 self.assertEqual(text.count("group: hdvia-self-update-${{ github.ref }}"),1)
                 relay=text.split("  event-relay:",1)[1]
                 self.assertEqual(text.count("actions: write"),1)

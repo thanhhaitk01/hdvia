@@ -12,6 +12,8 @@ from production_version_gate import verify
 from workflow_resilience import call_json
 from qa.adaptive_training import TEMPLATES, digest
 from capacity_control import make_plan, valid_snapshot
+from operational_cycle import (campaign_observations, development_batch, emit,
+                               resume_checkpoint)
 from development_review_queue import (prepare_review, validate_review, start_recheck,
                                       prepare_recheck, validate_recheck, recheck_summary)
 
@@ -193,7 +195,7 @@ def promote(s):
         return True
     return False
 
-def save(s,receipts):
+def save(s,receipts,*,confirm=False):
     validate_state(s)
     raw=json.dumps(s,separators=(",",":"),sort_keys=True).encode()
     if len(raw)>CAP_BYTES:
@@ -206,6 +208,8 @@ def save(s,receipts):
     for path,content in ((STATE_PATH,zipped),(RECEIPTS_PATH,json.dumps(receipts,separators=(",",":")).encode())):
         tmp=path.with_suffix(path.suffix+".tmp")
         tmp.write_bytes(content);tmp.replace(path)
+        if confirm and path.read_bytes()!=content:
+            raise ValueError("runner checkpoint read-back mismatch")
 
 def gh(path,binary=False):
     # Existing job token, scoped actions:read. gh follows GitHub's signed archive redirect.
@@ -310,24 +314,33 @@ def main():
         raise ValueError("stale continuation release")
     if parent and (not parent.isdecimal() or not expected or not 0<int(parent)<run_id):
         raise ValueError("invalid continuation parent")
-    s=restore(run_id)
+    if run_id<=0 or os.getenv("GITHUB_RUN_ATTEMPT","1")!="1":
+        raise ValueError("invalid campaign attempt")
+    s,retried=resume_checkpoint(restore,run_id)
+    previous_run=s["last_run"]
     if parent and s["last_run"]!=int(parent):
         raise ValueError("stale continuation checkpoint")
     waiting=s["scope_sha"]==sha and s["hold_until"]>time.time()
     receipts=[]
     start=time.monotonic()
     round_complete=False
+    def checkpoint(status,active_budget):
+        save(s,receipts,confirm=True)
+        emit(sha,run_id,"campaign",campaign_observations(
+            s,sha,previous_run,retried,active_budget,len(receipts),status))
     def finish(status,cooldown=0):
         # When the last step is slow, both backoffs apply. Keep the pressure
         # signal for other lanes without shortening the exhaustion cooldown.
         if round_complete:
             cooldown=max(cooldown,3600)
+        active_budget=budget
         if status in ("HOLD_BACKPRESSURE","HOLD_RECONCILE_REMOTE_OR_VERSION"):
             reduced=make_plan(None,sha,run_id,elapsed=time.monotonic()-start)
             CAPACITY_PATH.write_text(json.dumps(reduced,separators=(",",":")))
             print(json.dumps({"capacity_plan_final":reduced}),flush=True)
+            active_budget=reduced
         s["status"]=status;s["hold_until"]=time.time()+cooldown
-        save(s,receipts)
+        checkpoint(status,active_budget)
         print(json.dumps({"status":status,"sha":sha,"stage":s["stage"],"stage_progress":s["stage_progress"],
                           "total_distinct":s["total"],"calibration_round":s.get("calibration_round",1),"level_cap":s["level_cap"],"next_batch":s["batch"],
                           "receipts":len(receipts),"new_countable":sum(r["new_countable"] for r in receipts),
@@ -355,7 +368,7 @@ def main():
     # The checkpoint chain must advance even during a watchdog wait.
     s["last_run"]=run_id
     if waiting:
-        save(s,receipts)
+        checkpoint("WATCHDOG_WAIT",budget)
         print(json.dumps({"status":"WATCHDOG_WAIT","stage":s["stage"],
                           "stage_progress":s["stage_progress"],"total_distinct":s["total"],
                           "reason":s["status"]}))
@@ -386,6 +399,9 @@ def main():
             # Reserve one slot for an independent fixed-catalog diagnostic.
             # Never increase the live-answer budget or mix its grade with campaign votes.
             probe=max_batch>=8 and s["batch"]>=8 and steps%3==2
+            # Preserve the fixed diagnostic cadence even when slowing the
+            # campaign after a regression in paired development controls.
+            batch_limit=development_batch(s,min(max_batch,s["batch"]))-int(probe)
             wanted=[];positions=[];qflag=None;level=None;families=set()
             for pos in range(cursor,p["next_cursor"]):
                 c=p["cases"][pos-p["cursor"]]
@@ -404,7 +420,7 @@ def main():
                     break
                 qflag=q;level=c["level"];families.add(c["family"])
                 wanted.append(c);positions.append(pos)
-                if len(wanted)>=min(max_batch,s["batch"])-int(probe):break
+                if len(wanted)>=batch_limit:break
             if not wanted:
                 save(s,receipts);continue
             ids=[c["case_id"] for c in wanted]
@@ -473,5 +489,10 @@ if __name__=="__main__":
     try:
         main()
     except Exception as exc:
+        sha=os.getenv("GITHUB_SHA","")
+        run=os.getenv("GITHUB_RUN_ID","")
+        if SHA.fullmatch(sha) and run.isdecimal() and int(run)>0:
+            emit(sha,int(run),"campaign",{
+                pid:{"status":"HOLD_CHECKPOINT_OR_RUNNER"} for pid in ("21","23","24","26","27","28")})
         print(json.dumps({"status":"HOLD_CHECKPOINT_OR_RUNNER","error_type":type(exc).__name__}))
         sys.exit(1)

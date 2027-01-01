@@ -1,6 +1,7 @@
 from __future__ import annotations
 import os,sys,json,urllib.request,urllib.parse,urllib.error
 from workflow_resilience import NoRedirect,call_json,save_state,valid_weather_refresh
+from capacity_control import LIMITS
 
 def github_actions_oidc_token(audience="hdvia-weather-watch"):
     request_url=os.getenv("ACTIONS_ID_TOKEN_REQUEST_URL","").strip()
@@ -17,8 +18,12 @@ def github_actions_oidc_token(audience="hdvia-weather-watch"):
 if len(sys.argv)<4: raise SystemExit('usage: workflow_remote_refresh.py <name> <path> <limit>')
 name,path,limit=sys.argv[1],sys.argv[2],int(sys.argv[3])
 base_url=os.getenv('HDVIA_SELF_UPDATE_URL','')
+tracked_weather=name=="weather-watch" and os.getenv("HDVIA_REQUIRE_EXACT_VERSION")=="1"
+payload=None
 if name=='weather-watch' and (base_url != 'https://hdvia.vn' or path != '/api/v1/weather-watch/refresh'):
     result={'ok':False,'status':'DEGRADED','reason':'INVALID_WEATHER_TARGET'}
+elif tracked_weather and not 1<=limit<=LIMITS["weather"]:
+    result={'ok':False,'status':'DEGRADED','reason':'WEATHER_CAPACITY_HOLD'}
 elif name=='weather-watch':
     try:
         token=github_actions_oidc_token()
@@ -149,6 +154,21 @@ elif name in ('online-review','adaptive-review','campaign-review'):
 else:
     token=os.getenv('HDVIA_SELF_UPDATE_CRON_TOKEN','')
     result=call_json(base_url,token,path,{'limit':limit},timeout=20,retries=2)
+if tracked_weather:
+    from operational_cycle import emit, weather_observations
+    from production_version_gate import verify
+    sha=os.environ["GITHUB_SHA"]
+    if result.get("ok") is True:
+        try:
+            verify(sha)
+        except Exception:
+            result={"ok":False,"status":"DEGRADED","reason":"HOLD_WEATHER_VERSION",
+                    "recovery_action":"REVIEW_REMOTE_RESULT_BEFORE_RETRY"}
+    observations=weather_observations(payload,limit,verified=result.get("ok"))
+    if observations["09"]["status"]=="HOLD_MISSING_IMPACT":
+        result={"ok":False,"status":"DEGRADED","reason":"HOLD_MISSING_IMPACT",
+                "recovery_action":"REVIEW_REMOTE_RESULT_BEFORE_RETRY"}
+    emit(sha,int(os.environ["GITHUB_RUN_ID"]),"weather-watch",observations)
 status=result.get('status','DEGRADED')
 save_state(name,status,endpoint=path,remote=result,mode='GITHUB_OIDC_REMOTE_REFRESH' if name in ('weather-watch','self-update','online-review','adaptive-review','campaign-review') else 'RESILIENT_REMOTE_REFRESH')
 print(json.dumps(result,ensure_ascii=False))

@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = "fbb48feb77a8b6c884c0411d51c797c4d8f61030"
-PG = {"tests/test_knowledge_ledger_postgres.py", "tests/test_quick_incident_repository.py"}
+PG = {"tests/test_shared_evidence_postgres.py", "tests/test_knowledge_ledger_postgres.py", "tests/test_quick_incident_repository.py"}
 OPERATIONAL_PG = {
     "tests/test_ai_spend_controls.py::test_postgres_reserves_a_shared_limit_and_keeps_uncertain_charges",
     "tests/test_learning_candidate_ledger.py::test_postgres_roles_restart_overlap_and_retention",

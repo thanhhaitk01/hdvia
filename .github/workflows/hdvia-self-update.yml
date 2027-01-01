@@ -126,6 +126,50 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  evidence:
+    needs: [campaign, self-update]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' && vars.HDVIA_AUTOMATION_STOP == '0' &&
+      github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' &&
+      (needs.campaign.result == 'success' || needs.self-update.result == 'success') &&
+      !inputs.parent_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      id-token: write
+      actions: read
+    env:
+      HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
+      FROM_CAMPAIGN: ${{ needs.campaign.result == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        if: needs.campaign.result == 'success'
+        with:
+          name: hdvia-capacity-plan
+          path: data/system/workflow_state
+      - name: Review approved ledger and enqueue held gaps once per slot
+        id: shared
+        run: python -m qa.shared_review_worker
+      - name: Audit current production answers on the fixed 300 questions
+        if: steps.shared.outputs.catalog_ready == 'true' && (github.event_name == 'workflow_dispatch' || needs.self-update.result == 'success')
+        run: python -m qa.live_selfqa_worker
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hdvia-live-evidence
+          path: |
+            qa-results/shared-review.json
+            qa-results/live-selfqa.json
+          retention-days: 7
+          if-no-files-found: ignore
+
   event-relay:
     needs: campaign
     if: needs.campaign.result == 'success' && github.ref == 'refs/heads/main' && github.repository == 'thanhhaitk01/hdvia' && github.run_attempt == '1' && vars.HDVIA_AUTOMATION_STOP == '0' && vars.HDVIA_SELF_UPDATE_MODE == 'scheduled'

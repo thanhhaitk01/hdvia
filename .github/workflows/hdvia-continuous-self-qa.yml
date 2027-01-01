@@ -75,6 +75,8 @@ jobs:
         run: python -m qa.workflow_version_receipt --mode selfqa --output qa-results/workflow-version.json
       - name: Cài đặt
         run: pip install -r requirements.txt
+      - name: Check fixed production catalogue and aggregate-only reader contract
+        run: python -m unittest discover -s tests -p test_online_catalog_review.py -v
       - name: Test isolated unified learning handoff contracts
         if: >-
           github.event_name == 'pull_request' && github.event.pull_request.number == 62 &&
@@ -1191,6 +1193,14 @@ jobs:
                   "other_release_evidence_not_certified_here":["LIVE_DATABASE_AUTH_AND_PERMISSIONS","ACTUAL_PC_MOBILE","LIVE_PROVIDER_AND_PERFORMANCE","RECOVERY_ROLLBACK_AND_DEPLOYMENT","PILOT_ACCEPTANCE"],
                   "formal_acceptance":"LOCKED","deployment_authorized":False}
           result["question_score_role"]="OFFLINE_QUALITY_DIAGNOSTIC_ONLY"
+          # Do not transfer a production ledger to CI, or treat the intentionally
+          # empty checkout as an observation of the serving production reader.
+          result["knowledge_authority_coverage"]=report["knowledge_authority_coverage"]
+          result["production_diagnostic"]={
+              "workflow":"hdvia-self-update.yml", "artifact":"hdvia-live-evidence",
+              "file":"live-selfqa.json",
+              "target_sha":target, "catalog_sha":receipt["catalog_sha"],
+              "state":"REQUIRES_INDEPENDENT_LIVE_RECEIPT"}
           result["review_version"]=report.get("review_version")
           result["primary_intelligence_assessment"]={"state":"NOT_ASSESSED_IN_THIS_RUN",
               "release_authorized":False}
@@ -1208,6 +1218,8 @@ jobs:
           Path("qa-results/hdvia-1-0-release-status.json").write_bytes(json_bytes(result))
           print("HDVIA_1_0_RELEASE_STATUS "+json.dumps(result,ensure_ascii=False))
           index = web_review_index(report, receipt)
+          index["scope"]="CLEAN_PACKAGE_DIAGNOSTIC"
+          index["production_diagnostic"]=result["production_diagnostic"]
           Path("qa-results/selfqa-web-index.json").write_bytes(json_bytes(index))
           print("SELFQA_WEB_INDEX", len(index["cases"]), len(index["references"]),
                 index["unresolved_ledger_states"])

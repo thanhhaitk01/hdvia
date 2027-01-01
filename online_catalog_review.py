@@ -1,0 +1,129 @@
+"""Read-only production diagnostic for the fixed public Self-QA catalogue.
+
+The server scores each answer with the existing evaluator. Nothing here
+publishes knowledge, changes a training checkpoint or certifies a release.
+"""
+from datetime import datetime, timezone
+from functools import lru_cache
+import hashlib
+import json
+import re
+from time import monotonic
+
+from qa.score_policy import RUBRIC_VERSION, TOTAL
+from selfqa_catalog import CATALOG_SHA, PLACES, catalog
+
+MAX_CASES = 20
+STATUS = "LIVE_CATALOG_PAGE_COMPLETE"
+COUNTERS = ("evaluated", "ledger_reads", "not_requested", "with_evidence", "passed")
+FLAGS = {"publication_authorized": False, "release_authorized": False,
+         "training_credit": False}
+
+
+def hold(reason):
+    return {"ok": False, "status": reason, "evaluated": 0, **FLAGS}
+
+
+@lru_cache(maxsize=1)
+def cases():
+    """Use the same question/domain pairing as SelfQALoop.run_many."""
+    from question_brain import QuestionBrain
+    brain = QuestionBrain()
+    count, extra = divmod(TOTAL, len(PLACES))
+    rows = tuple((row["question"].strip(), row["domain"].upper())
+                 for i, (name, code) in enumerate(PLACES)
+                 for row in brain.generate({"name": name, "entity_id": "selfqa-" + code},
+                                           limit=count + (i < extra)))
+    if tuple(q for q, _ in rows) != catalog():
+        raise ValueError("Unexpected Self-QA inventory")
+    return rows
+
+
+def valid_window(offset, limit):
+    return (type(offset) is int and type(limit) is int and limit == MAX_CASES
+            and offset in range(0, TOTAL, MAX_CASES) and offset + limit <= TOTAL)
+
+
+def identity(sha, offset, snapshot):
+    return {"ok": True, "status": STATUS, "sha": sha, "catalog_sha": CATALOG_SHA,
+            "rubric": RUBRIC_VERSION, "authority": "PRODUCTION_READER",
+            "snapshot_sha256": snapshot, "offset": offset, **FLAGS}
+
+
+def review(*, sha, expected_sha, approved_rows, answer, enabled, limit, offset, snapshot):
+    """Process one fixed window using the preflight's read-only claim view."""
+    from knowledge_layer import (load_typed_claims, observe_ledger_reads,
+                                 request_knowledge_diagnostic)
+    from qa.frozen_answer_scope import live_probe_scope, review_claims
+    from self_qa_loop import evaluate_case
+
+    if not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{40}", sha) or sha != expected_sha:
+        return hold("HOLD_VERSION_MISMATCH")
+    if not valid_window(offset, limit):
+        return hold("HOLD_INVALID_WINDOW")
+    if not enabled():
+        return hold("HOLD_DISABLED")
+    diagnostic = request_knowledge_diagnostic()
+    if (diagnostic.get("authority") != "PRODUCTION_READER"
+            or diagnostic["state"] != "LEDGER_VIEW_AVAILABLE"
+            or not approved_rows or approved_rows != load_typed_claims()):
+        return hold("HOLD_LEDGER_UNAVAILABLE")
+    # Production orders by claim ID. Include content, revisions and evidence,
+    # so a changed public view in a later request invalidates the entire run.
+    current = hashlib.sha256(json.dumps(approved_rows, sort_keys=True, allow_nan=False,
+                                        separators=(",", ":")).encode()).hexdigest()
+    if (offset == 0 and snapshot is not None) or (offset and snapshot != current):
+        return hold("HOLD_SNAPSHOT_MISMATCH")
+    page = identity(sha, offset, current)
+    page.update(dict.fromkeys(COUNTERS, 0))
+    deadline = monotonic() + 16
+    now = datetime.now(timezone.utc)
+    observed_answers = []
+    for query, domain in cases()[offset:offset + limit]:
+        if not enabled():
+            return hold("HOLD_DISABLED")
+        with observe_ledger_reads() as observed:
+            result = answer(query)
+        if not isinstance(result, dict):
+            return hold("HOLD_ANSWER_UNAVAILABLE")
+        if observed["lookups"]:
+            trace = result.get("knowledge_input_diagnostics") or {}
+            if (trace.get("state") != "LEDGER_VIEW_AVAILABLE"
+                    or trace.get("authority") != "PRODUCTION_READER"):
+                return hold("HOLD_LEDGER_UNAVAILABLE")
+            page["ledger_reads"] += 1
+        else:
+            page["not_requested"] += 1
+        page["with_evidence"] += int(bool(result.get("knowledge_evidence")))
+        observed_answers.append((query, domain, result))
+        if monotonic() >= deadline:
+            return hold("HOLD_TIME_BUDGET")
+    # The independent reader decodes the immutable records once per page.
+    # Keep that verifier context unavailable while producing the answers.
+    with live_probe_scope():
+        claims = review_claims()
+        if not any(r.get("knowledge_id") in claims for r in approved_rows):
+            return hold("HOLD_NO_APPROVED_REVISIONS")
+        for query, domain, result in observed_answers:
+            if not enabled():
+                return hold("HOLD_DISABLED")
+            decision = evaluate_case(query, domain, result, review_time=now)
+            page["passed"] += int(decision["ok"] is True)
+            page["evaluated"] += 1
+            if monotonic() >= deadline:
+                return hold("HOLD_TIME_BUDGET")
+    return page if enabled() else hold("HOLD_DISABLED")
+
+
+def valid_page(page, sha, offset, snapshot):
+    if not isinstance(page, dict) or not valid_window(offset, MAX_CASES):
+        return False
+    digest = page.get("snapshot_sha256")
+    if (not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest)
+            or (digest if offset else None) != snapshot):
+        return False
+    fixed = identity(sha, offset, digest)
+    return (set(page) == set(fixed).union(COUNTERS)
+            and all(type(page[k]) is type(v) and page[k] == v for k, v in fixed.items())
+            and all(type(page[k]) is int and 0 <= page[k] <= MAX_CASES for k in COUNTERS)
+            and page["evaluated"] == page["ledger_reads"] + page["not_requested"] == MAX_CASES)
