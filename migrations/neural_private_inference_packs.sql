@@ -8,3 +8,5 @@ CREATE TABLE hdvia_neural_private.inference_packs (
  CHECK (encode(sha256(payload),'hex') = sha256)
 );
 REVOKE ALL ON TABLE hdvia_neural_private.inference_packs FROM PUBLIC;
+GRANT USAGE ON SCHEMA hdvia_neural_private TO hdvia_runtime;
+GRANT SELECT ON TABLE hdvia_neural_private.inference_packs TO hdvia_runtime;
