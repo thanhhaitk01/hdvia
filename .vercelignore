@@ -28,4 +28,5 @@ data/staging/phase2-legacy/
 *.training.jsonl
 *.training.json
 hdvia-runs/
-hdvia_neural/
+# Neural inference source is packaged; private checkpoints and archives stay excluded.
+HDVIA-*.zip

@@ -10,6 +10,7 @@ dependencies = [
     "psycopg[binary]==3.2.9",
     "pypdf==7.3.0",
     "Pillow==13.0.0",
+    "numpy==2.3.5",
 ]
 
 [tool.vercel]

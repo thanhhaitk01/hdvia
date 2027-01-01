@@ -265,3 +265,34 @@ the existing 28-process registry and frozen base; the interface and source
 heads cannot change UI, fetch sources, or approve records. No production
 activation, release credit, external calls, data writes, background task,
 or real-world quality qualification is implied by passing these tests.
+
+### Controlled live-traffic shadow candidate
+
+The web adapter can observe a sampled, authenticated, already-screened text
+turn through `neural_runtime_shadow.observe_screened`. It must be explicitly
+enabled by the operator, with operator-provided private archive paths and
+trusted SHA-256 pins. Default is off; eligible sampling is capped at 5% and
+recommended first trial is 1% in Preview. No questions, answers, account
+identifiers, URLs or predictions are logged; only fixed group names and
+technical counters. Every outcome is advisory; exceptions fail open to
+the existing response and do not authorize data writes or releases.
+
+A text turn exercises five text heads and metacognition, with no implied
+source review permissions. Image, audio, forecast, source ranking and
+interface assessment require their respective actual, validated input
+contracts and are not counted as tested on these ordinary chat turns.
+Vercel needs a separate private artifact delivery path before activation;
+do not add archives, credentials or checkpoints to the public repository.
+No deployment setting or automatic release gate is changed by this
+candidate. Build and test the exact Preview before any production approval.
+
+Use the isolated private SQL schema migration
+`migrations/neural_private_inference_packs.sql` for compact content-addressed
+inference packs; it grants no PUBLIC access. The runtime uses the existing
+environment-specific database connection and reads only the exact
+`HDVIA_NEURAL_PACK_SHA256` row, read-only with bounded timeouts and validation
+of size/hash/array shape. Preview continues to use its separate QA database.
+Full training archives and their split histories remain private and
+unchanged; the compact pack may never be used for training. Cache one pack
+per process with failure cooldown; no fetching on unsampled or disabled
+requests. Keep runtime off until the exact Preview build has passed.
