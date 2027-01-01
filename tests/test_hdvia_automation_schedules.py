@@ -1,5 +1,10 @@
 """Admission tests use only static files, never production endpoints."""
 from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -115,3 +120,42 @@ class ScheduleTests(unittest.TestCase):
         for step in ("Continue live research", "Rotate public leads after the original research batch"):
             self.assertIn(f"- name: {step}\n        if: steps.release.outputs.ready == 'true'", raw)
         self.assertIn("run: python -I qa/free_source_rotation.py", raw)
+
+
+def check_preflight_does_not_create_forbidden_bytecode(tmp_path):
+    for filename in ("production_version_gate.py", "workflow_resilience.py"):
+        shutil.copyfile(ROOT / filename, tmp_path / filename)
+    env = os.environ.copy()
+    for key in ("PYTHONDONTWRITEBYTECODE", "PYTHONPYCACHEPREFIX", "PYTHONPATH", "PYTHONSAFEPATH"):
+        env.pop(key, None)
+    probe = """
+import runpy
+import sys
+before = sys.dont_write_bytecode
+gate = runpy.run_path("production_version_gate.py")
+assert sys.dont_write_bytecode == before
+release = "a" * 40
+health = dict.fromkeys(("enabled", "model_ready", "national_ready", "language_ready", "probe"), True)
+assert gate["verify"](release, remote_head=lambda: release,
+                      read_url=lambda path: {"commit": release} if path == "/__version" else health,
+                      require_learning=True) is True
+try:
+    gate["verify"](release, remote_head=lambda: "b" * 40,
+                   read_url=lambda path: {"commit": release})
+except ValueError:
+    pass
+else:
+    raise AssertionError("The exact-version gate accepted a mismatched release")
+"""
+    result = subprocess.run([sys.executable, "-c", probe], cwd=tmp_path, env=env,
+                            capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    assert not list(tmp_path.rglob("__pycache__")), "Preflight polluted the release checkout"
+    assert not list(tmp_path.rglob("*.pyc"))
+
+
+class ProductionVersionGateCacheTests(unittest.TestCase):
+    def test_preflight_does_not_create_forbidden_bytecode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            check_preflight_does_not_create_forbidden_bytecode(Path(directory))
+
