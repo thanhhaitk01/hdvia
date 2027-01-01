@@ -13,7 +13,7 @@ import re
 
 from guide_cycle import TOPICS, places, review_gaps
 from knowledge_claims import has_public_evidence, claim_citations
-from knowledge_layer import request_knowledge_diagnostic, load_typed_claims
+from knowledge_layer import request_knowledge_diagnostic, is_review_input
 from knowledge_lifecycle_policy import classify
 from media_warehouse import verified_images_for_entity
 from on_demand_guide_research import LOCK, MAX_PENDING, STATUS, _canonical
@@ -202,7 +202,7 @@ def run_shared_review(db, *, sha, expected_sha, approved_rows, enabled, limit=3)
     try:
         diag = request_knowledge_diagnostic()
         if (diag.get("authority") != "PRODUCTION_READER" or diag.get("state") != "LEDGER_VIEW_AVAILABLE"
-                or not approved_rows or load_typed_claims() != approved_rows):
+                or not is_review_input(approved_rows)):
             return hold("HOLD_LEDGER_UNAVAILABLE")
         # Shared reader guarantees deterministic ordering and positive revision IDs.
         snapshot = hashlib.sha256(json.dumps([(r["knowledge_id"], r["revision"]) for r in approved_rows],

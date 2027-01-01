@@ -239,8 +239,19 @@ def load_typed_claims():
     rows = _load_typed_claims_revision(*revisions, effective_at)
     trace = _request_knowledge.get()
     if trace is not None:
+        # Keep the exact input selected for this request. The process-level
+        # one-entry LRU can be evicted by an unrelated concurrent request.
+        if trace.get("authority") == "PRODUCTION_READER":
+            trace.setdefault("review_input", rows)
         trace["public_claim_count"] = len(rows)
     return rows
+
+
+def is_review_input(rows):
+    """Require the object obtained in this reader scope, not a supplied copy."""
+    trace = _request_knowledge.get()
+    return bool(trace and rows and trace.get("authority") == "PRODUCTION_READER"
+                and trace.get("review_input") is rows)
 
 
 @lru_cache(maxsize=1)

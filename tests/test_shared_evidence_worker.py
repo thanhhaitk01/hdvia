@@ -122,6 +122,7 @@ def test_enforces_sha_approved_snapshot_stop_and_busy(tmp_path):
     def forbidden():
         raise AssertionError("Must hold before connecting")
     with production([claim(1)]) as kw:
+        load_typed_claims.cache_clear()
         assert worker.run_shared_review(db, **kw)["status"] == "HOLD_TICK_BUSY"
         for changed, expected in (({"expected_sha": OTHER}, "HOLD_VERSION_OR_DISABLED"),
                                   ({"approved_rows": (claim(1),)}, "HOLD_LEDGER_UNAVAILABLE"),
