@@ -347,6 +347,14 @@ class JourneyIntelligenceEngine:
         ]
         for pattern,label in patterns:
             if re.search(pattern,q): found.append(label)
+        # Keep the route panel and the operations review on the same clock.
+        # The free-form 24-hour pattern below would misread a range with PM.
+        if re.search(r"\d[ \t]*[ap]\.?m\b", q):
+            slots = events(text)
+            if slots:
+                found.extend({"from": row["start"], "to": row["end"]}
+                             for row in slots if row["start"] and row["end"])
+                return found
         for m in re.finditer(r"(?<!/)\b([01]?\d|2[0-3])(?::([0-5]\d))?\s*(?:-|đến|to)\s*([01]?\d|2[0-3])(?::([0-5]\d))?\s*(?:giờ|h)?\b(?!/)",q):
             found.append({"from":f"{int(m.group(1)):02d}:{int(m.group(2) or 0):02d}","to":f"{int(m.group(3)):02d}:{int(m.group(4) or 0):02d}"})
         return found
@@ -360,7 +368,15 @@ class JourneyIntelligenceEngine:
             "outdoor":["đi bộ","leo núi","tắm biển","dù lượn","trekking","ngoài trời"],
             "transfer":["đón khách","tiễn khách","di chuyển","đi từ","đưa khách","sân bay"],
         }
-        return [kind for kind,terms in mapping.items() if any(t in q for t in terms)]
+        english = {
+            "sightseeing": r"visit|sightseeing|guided tour",
+            "food": r"breakfast|lunch|dinner",
+            "checkin": r"check[ -]out",
+            "outdoor": r"hiking|walking tour",
+            "transfer": r"transfer|pick[ -]?up|drop[ -]?off|(?:bus|taxi|coach|flight|train|ferry) from",
+        }
+        return [kind for kind,terms in mapping.items()
+                if any(t in q for t in terms) or re.search(r"\b(?:" + english[kind] + r")\b", q)]
 
     def resolve_place_mentions(self, text):
         """Return canonical place aliases and ambiguity notices without guessing."""
@@ -1426,9 +1442,16 @@ class JourneyIntelligenceEngine:
             weather_targets=[p for p in weather_targets if p["name"] in eligible_names]
         if weather_targets:
             with ThreadPoolExecutor(max_workers=min(4, len(weather_targets))) as pool:
-                futures=[submit_with_budget(pool,fetch_weather,p) for p in weather_targets]
+                futures = {submit_with_budget(pool, fetch_weather, p): p["name"] for p in weather_targets}
                 for fut in as_completed(futures):
-                    name,w,state=fut.result(); weather[name]=w; weather_provider_status[name]=state
+                    try:
+                        name, w, state = fut.result()
+                    except TimeoutError:
+                        # A queued task can exhaust the budget before fetch_weather runs.
+                        # Keep other stops and the reviewed alert check without retrying.
+                        name, w, state = futures[fut], self._fallback_weather(), "ERROR"
+                    weather[name] = w
+                    weather_provider_status[name] = state
         weather_for_visits = scoped_tour_weather(weather, days, start_date)
         if operations:
             weather=weather_for_visits

@@ -1,1 +1,13 @@
-{% extends 'base.html' %}{% block title %}{{post.title}} – HDVIA{% endblock %}{% block content %}<a class="back" href="/kho-nghe">← Kho kinh nghiệm</a><article class="article"><span class="eyebrow">{{post.place or 'Kinh nghiệm HDV'}}</span><h1>{{post.title}}</h1><small>Chia sẻ bởi {{post.name}} · {{post.created_at}}</small><div class="article-body">{{post.content}}</div></article>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{post.title}} – HDVIA{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='hdvia-guide-library.css') }}?v=20270101">
+<a class="back hdvia-library-back" href="/kho-nghe" data-ui-en="← Guide library">← Kho kinh nghiệm</a>
+<article class="article hdvia-library-post">
+  {% if post.place %}<span class="eyebrow">{{post.place}}</span>
+  {% else %}<span class="eyebrow" data-ui-en="Guide tips">Kinh nghiệm HDV</span>{% endif %}
+  <h1>{{post.title}}</h1>
+  <small><span data-ui-en="Shared by">Chia sẻ bởi</span> {{post.name}} · {{post.created_at}}</small>
+  <div class="article-body">{{post.content}}</div>
+</article>
+{% endblock %}

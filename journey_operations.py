@@ -3,7 +3,9 @@ from datetime import date, datetime, timedelta, timezone
 import re
 import math
 import json
+import unicodedata
 from functools import lru_cache
+from itertools import groupby
 from pathlib import Path
 
 # OCR may remove Vietnamese accents and retain list bullets. Share the
@@ -42,18 +44,19 @@ def route_end(line):
 
 ROUTE_SEPARATOR = re.compile(r"\s*(?:→|->|>)\s*|[ \t]+[-–—][ \t]+")
 CLOCK = r"([01]?\d|2[0-3])[:h]([0-5]\d)"
-SLOT = re.compile(r"^\s*" + CLOCK + r"(?:\s*[-–—]\s*" + CLOCK + r")?\s*(?:trở đi)?\s*(?:\([^)\n]{1,120}\))?\s*[:：]\s*", re.I)
-PART = re.compile(r"^\s*(?:buổi\s+)?((?:sáng|trưa|chiều|tối)(?:\s*/\s*(?:sáng|trưa|chiều|tối))?)(?:\s*:\s*|\s+(?=về\b|đi\b|ra\b|ăn\b|nghỉ\b|tham quan\b))", re.I)
+_TIME_TO = r"(?:[-–—]|\bto\b)"
+SLOT = re.compile(r"^\s*" + CLOCK + r"(?:\s*" + _TIME_TO + r"\s*" + CLOCK + r")?\s*(?:trở đi)?\s*(?:\([^)\n]{1,120}\))?\s*[:：]\s*", re.I)
+PART = re.compile(r"^\s*(?:buổi\s+)?((?:sáng|trưa|chiều|tối|morning|noon|afternoon|evening)(?:\s*/\s*(?:sáng|trưa|chiều|tối))?)(?:\s*:\s*|\s+(?=về\b|đi\b|ra\b|ăn\b|nghỉ\b|tham quan\b))", re.I)
 MODE = {
     "AIR": r"\b(?:máy bay|chuyến bay|bay\s+(?:từ|đến|đi|về|hà nội|đà nẵng)|flight|bay\s+(?:VN|VJ|QH|BL|VU)\s*\d{2,4})\b",
-    "SEA": r"\b(?:cano|ca nô|tàu cao tốc|phà|tàu biển)\b",
-    "CABLE": r"\bcáp treo\b",
+    "SEA": r"\b(?:cano|ca nô|tàu cao tốc|phà|tàu biển|ferry)\b",
+    "CABLE": r"\b(?:cáp treo|cable car)\b",
     "RAIL": r"\b(?:tàu hỏa|tàu hoả|tàu lửa|tàu đêm|đường sắt|train|tàu\s+(?:SE|TN|SP|LP|HP|SNT|SQN|NA)\s*\d{1,4})\b",
     "INLAND_WATER": r"\b(?:xuồng|ghe|thuyền|tàu trên sông|đò)\b",
-    "ROAD": r"\b(?:xe(?!\s+(?:lăn|đạp|đẩy|cũi)\b)|ô tô|qua\s+đèo|vượt\s+đèo)\b",
+    "ROAD": r"\b(?:xe(?!\s+(?:lăn|đạp|đẩy|cũi)\b)|ô tô|qua\s+đèo|vượt\s+đèo|bus|taxi|(?<!cable )car|coach(?=\s+(?:transfer|from|to|ride)\b)|road transfer)\b",
 }
-CHOICE = re.compile(r"\b(?:hoặc|lựa chọn|tùy chọn|tuỳ chọn|chọn thêm)\b|(?:Dinh\s+I\s*/\s*Dinh\s+III)", re.I)
-EXTRA = re.compile(r"\b(?:tự túc|chọn thêm|tùy chọn|tuỳ chọn)\b", re.I)
+CHOICE = re.compile(r"\b(?:hoặc|lựa chọn|tùy chọn|tuỳ chọn|chọn thêm|or|optional)\b|(?:Dinh\s+I\s*/\s*Dinh\s+III)", re.I)
+EXTRA = re.compile(r"\b(?:tự túc|chọn thêm|tùy chọn|tuỳ chọn|optional|at (?:your )?own expense)\b", re.I)
 CHECKOUT = re.compile(r"\b(?:trả phòng|out phòng|check[\s-]?out)\b", re.I)
 FLIGHT = re.compile(r"\b(?:sân bay|chuyến bay|bay)\b", re.I)
 FLIGHT_ID = re.compile(r"\b[A-Z]{2}\s?\d{2,4}\b")
@@ -68,7 +71,8 @@ def modes(text):
         r"\bsân\s+bay\b"
         r"|\b(?:ga|nhà ga)\s+(?:đường sắt|tàu hỏa|tàu hoả|tàu lửa)\b"
         r"|\bbến\s+(?:tàu cao tốc|tàu biển|phà|cano|ca nô|thuyền|đò|xe)\b"
-        r"|\b(?:ga|trạm)\s+cáp treo\b",
+        r"|\b(?:ga|trạm)\s+cáp treo\b"
+        r"|\b(?:(?:bus|taxi|coach|train|ferry|cable car)\s+(?:station|terminal|stop|stand|port)|car park)\b",
         " ", text or "", flags=re.I)
     return [k for k, pattern in MODE.items() if re.search(pattern, activity, re.I)]
 
@@ -205,10 +209,46 @@ def requested_weather_date(text):
         return True, None
 
 
+_EN_DEPARTURE = re.compile(
+    r"^[ \t]*(?:tour[ \t]+)?(?:departure(?: date)?|start date|depart(?:s|ing)?|starts?)"
+    r"(?:[ \t]*[:：][ \t]*|[ \t]+)(?:on[ \t]+)?([^\r\n]{1,48})[ \t]*$", re.I | re.M)
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july",
+           "august", "september", "october", "november", "december")
+
+
+def _english_date(value, today):
+    """Require an explicit departure label and an unambiguous date order."""
+    text = " ".join(value.lower().rstrip(". \t").split())
+    if text in ("today", "tomorrow"):
+        return (today + timedelta(days=int(text == "tomorrow"))).isoformat()
+    try:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            return date.fromisoformat(text).isoformat()
+        match = re.fullmatch(r"(?:(\d{1,2}) ([a-z]+)|([a-z]+) (\d{1,2}),?) (\d{4})", text)
+        if match:
+            month = match[2] or match[3]
+            number = next(i for i, name in enumerate(_MONTHS, 1) if month in (name, name[:3]))
+            return date(int(match[5]), number, int(match[1] or match[4])).isoformat()
+    except (ValueError, StopIteration):
+        pass
+    return None
+
+
 def requested_departure(query, today=None):
     """Explicit scenario only, independent of any date printed in a tour."""
     today = today or datetime.now(timezone(timedelta(hours=7))).date()
-    text = " ".join(str(query or "").split())
+    raw = str(query or "").replace("\r\n", "\n").replace("\r", "\n")
+    labels = _EN_DEPARTURE.findall(raw)
+    if labels:
+        choices = {_english_date(label, today) for label in labels}
+        if re.search(_DEPARTURE_ACTION, raw, re.I):
+            choices.add(_vietnamese_departure(raw, today))
+        return choices.pop() if len(choices) == 1 else None
+    return _vietnamese_departure(raw, today)
+
+
+def _vietnamese_departure(raw, today):
+    text = " ".join(raw.split())
     action = _DEPARTURE_ACTION
     separator = _DEPARTURE_SEPARATOR
     relative = r"(ngày mai|hôm nay|mai)"
@@ -278,14 +318,41 @@ def resolve_departure(raw, today=None):
 
 
 # A poster may use "14:30 Quốc Học" rather than "14:30: Quốc Học".
-LOOSE_SLOT = re.compile(r"^[ \t]*" + CLOCK + r"(?:[ \t]*[-–—][ \t]*" + CLOCK + r")?[ \t]+(?=\S)", re.I)
+LOOSE_SLOT = re.compile(r"^[ \t]*" + CLOCK + r"(?:[ \t]*" + _TIME_TO + r"[ \t]*" + CLOCK + r")?[ \t]+(?=\S)", re.I)
+_TWELVE_HOUR = r"(\d{1,2})(?::(\d{2}))?[ \t]*([ap]\.?m\.?)?"
+_EN_SLOT = re.compile(
+    r"^[ \t]*" + _TWELVE_HOUR + r"(?:[ \t]*" + _TIME_TO + r"[ \t]*" + _TWELVE_HOUR + r")?"
+    r"(?:[ \t]*\([^)\n]{1,120}\))?(?:[ \t]*[:：][ \t]*|[ \t]+(?=\S))", re.I)
+
+
+def _time_slot(line):
+    match = _EN_SLOT.match(line)
+    if match and (match[3] or match[6]):
+        return match
+    return SLOT.match(line) or LOOSE_SLOT.match(line)
+
+
+def _slot_times(match):
+    if match.re is not _EN_SLOT:
+        return (int(match[1])*60 + int(match[2]),
+                int(match[3])*60 + int(match[4]) if match[3] is not None else None)
+    # Do not guess a missing AM or PM or treat 1 PM as 01:00.
+    def minutes(hour, minute, suffix):
+        return (int(hour) % 12 + (12 if suffix.lower().startswith("p") else 0))*60 + int(minute or 0)
+    pairs = [match.groups()[:3]]
+    if match[4] is not None:
+        pairs.append(match.groups()[3:])
+    if any(not suffix or not 1 <= int(h) <= 12 or int(m or 0) > 59 for h, m, suffix in pairs):
+        return None, None
+    return minutes(*pairs[0]), minutes(*pairs[1]) if len(pairs) == 2 else None
+
 BULLET = re.compile(r"^[ \t]*[•●▪◦][ \t]*")
 # Explicit activity leads can start an untimed event, even after a timed one.
 # Indented continuation lines remain attached to their preceding event.
-UNTIMED_ACTIVITY = re.compile(r"^(?:đón|tiễn|di chuyển|khởi hành|nhận phòng|trả phòng|out phòng|bay|đi\s+(?:xe|tàu|phà)|tàu\s+(?:hỏa|hoả|cao tốc)|ăn\s+(?:sáng|trưa|tối)|dùng\s+bữa|tham quan|tự do|nghỉ ngơi|mua sắm)\b", re.I)
+UNTIMED_ACTIVITY = re.compile(r"^(?:đón|tiễn|di chuyển|khởi hành|nhận phòng|trả phòng|out phòng|bay|đi\s+(?:xe|tàu|phà)|tàu\s+(?:hỏa|hoả|cao tốc)|ăn\s+(?:sáng|trưa|tối)|dùng\s+bữa|tham quan|tự do|nghỉ ngơi|mua sắm|visit|breakfast|lunch|dinner|check[- ](?:in|out)|(?:transfer|bus|coach|taxi|flight|train|ferry) from)\b", re.I)
 def event_start(line):
     line=BULLET.sub("",line)
-    return SLOT.match(line) or LOOSE_SLOT.match(line) or PART.match(line)
+    return _time_slot(line) or PART.match(line)
 
 def events(text):
     """Keep exact stated time and associated original multiline activity text."""
@@ -294,15 +361,20 @@ def events(text):
     for line in (text or "").splitlines():
         bullet=bool(BULLET.match(line))
         line=BULLET.sub("",line)
-        m=SLOT.match(line) or LOOSE_SLOT.match(line)
+        m=_time_slot(line)
         part=PART.match(line)
         if m or part:
             if m:
-                a=int(m[1])*60+int(m[2])
-                b=int(m[3])*60+int(m[4]) if m[3] is not None else None
-                start=f"{a//60:02d}:{a%60:02d}"
+                a,b=_slot_times(m)
+                start=f"{a//60:02d}:{a%60:02d}" if a is not None else None
                 end=f"{b//60:02d}:{b%60:02d}" if b is not None else None
                 active={"start":start,"end":end,"part":None,"start_min":a,"end_min":b,"text":line[m.end():].strip()}
+                if a is None:
+                    active.update(time_ambiguous=True, text=line.strip())
+                # SLOT consumes annotations such as "(Tùy chọn)" before the colon.
+                # Keep the verbatim activity separate from its routing constraints.
+                active["choice"] = bool(CHOICE.search(m[0]))
+                active["extra"] = bool(EXTRA.search(m[0]))
             else:
                 active={"start":None,"end":None,"part":part[1],"start_min":None,"end_min":None,"text":line[part.end():].strip()}
             rows.append(active)
@@ -318,8 +390,8 @@ def events(text):
                 active["text"] += "\n"+line.strip()
     for row in rows:
         row["modes"]=modes(row["text"])
-        row["choice"]=bool(CHOICE.search(row["text"]))
-        row["extra"]=bool(EXTRA.search(row["text"]))
+        row["choice"]=bool(row.get("choice") or CHOICE.search(row["text"]))
+        row["extra"]=bool(row.get("extra") or EXTRA.search(row["text"]))
         start, end = row["start_min"], row["end_min"]
         row["duration_minutes"] = end - start if start is not None and end is not None and end > start else None
         row["duration_basis"] = "PROGRAMME_WINDOW" if row["duration_minutes"] is not None else "REQUIRES_CONFIRMATION"
@@ -329,21 +401,38 @@ def events(text):
 
 # Strict source-based transfer extraction; no guessed endpoint or automatic city
 # substitution for an airport, port, hotel or station.
-TRANSFER = re.compile(r"\b(?:xe|ô tô|cano|ca nô|tàu|phà|cáp treo|xuồng|ghe|thuyền|đò|máy bay|chuyến bay|bay|di chuyển|khởi hành|đưa đoàn|đón đoàn|tiễn đoàn)\b", re.I)
+TRANSFER = re.compile(r"\b(?:xe|ô tô|cano|ca nô|tàu|phà|cáp treo|xuồng|ghe|thuyền|đò|máy bay|chuyến bay|bay|di chuyển|khởi hành|đưa đoàn|đón đoàn|tiễn đoàn|bus|taxi|car|flight|ferry|train|coach|transfer)\b", re.I)
+_UNSPECIFIED_TRANSFER = re.compile(r"\btransfer\s+from\s+.{1,256}?\s+to\s+\S", re.I)
 MODE_LABELS = {"AIR":"Máy bay","SEA":"Tàu biển/cano","CABLE":"Cáp treo",
                "RAIL":"Đường sắt","INLAND_WATER":"Đường thủy nội địa","ROAD":"Đường bộ"}
 
 
 def _exact_pair(clause, places):
-    names = sorted({p["name"] for p in places if isinstance(p.get("name"), str) and p["name"]},
-                   key=lambda s:(-len(s),s))
+    # Match an English source's unaccented spelling only against already
+    # recognized endpoints. Keep punctuation, reject collisions and never
+    # turn an alias into a new entity, coordinate or provider lookup.
+    english = re.search(r"\bfrom\s+.{1,256}?\s+to\s+", clause, re.I)
+    by_label = {}
+    for place in places:
+        name = place.get("name")
+        if not isinstance(name, str) or not name:
+            continue
+        labels = {name.casefold()}
+        if english:
+            folded = "".join(c for c in unicodedata.normalize("NFD", name.casefold())
+                             if unicodedata.category(c) != "Mn").replace("đ", "d")
+            if folded and folded.isascii():
+                labels.add(folded)
+        for label in labels:
+            by_label.setdefault(label, []).append(place)
+    names = sorted(by_label, key=lambda s:(-len(s),s))
     # Require two full recognized names connected directly by an explicit
     # directional separator. Do not accept a third place or an alternative.
     if len(names) < 2 or CHOICE.search(clause):
         return None
     # A bounded alternation avoids scanning every pair or matching arbitrary prose.
     alternation="|".join(re.escape(n) for n in names[:80])
-    pattern = r"(?<!\w)(" + alternation + r")\s*(?:→|->|–|—|(?<!\w)đến\b|\s-\s)\s*(" + alternation + r")(?!\w)"
+    pattern = r"(?<!\w)(" + alternation + r")\s*(?:→|->|–|—|(?<!\w)(?:đến|to)\b|\s-\s)\s*(" + alternation + r")(?!\w)"
     matches=list(re.finditer(pattern,clause,re.I))
     if len(matches)!=1:
         return None
@@ -352,16 +441,22 @@ def _exact_pair(clause, places):
     # Also reject chains such as A – B – C, or a direction with a third place.
     before=clause[:m.start()].rstrip()
     after=clause[m.end():].lstrip()
-    if re.search(r"\b(?:sân bay(?:\s+quốc tế)?|cảng(?:\s+biển)?|bến(?:\s+tàu|\s+xe|\s+phà)?|ga(?:\s+tàu|\s+đường sắt)?|nhà ga|khách sạn|nhà hàng|đảo)\s*$",before,re.I):
+    # A direct estimate cannot stand in for a multi-stop journey, even
+    # when the intermediate waypoint itself has not been resolved.
+    outside = before + " " + after
+    if re.search(r"\b(?:qua|ghé|via|through|stop at)\b", outside, re.I):
         return None
-    if re.match(r"^(?:→|->|–|—|-\s|đến\b)",after,re.I):
+    if re.search(r"(?<!\w)(?:" + alternation + r")(?!\w)", outside, re.I):
         return None
-    if re.search(r"(?:→|->|–|—|-\s*)$",before):
+    if re.search(r"\b(?:sân bay(?:\s+quốc tế)?|cảng(?:\s+biển)?|bến(?:\s+tàu|\s+xe|\s+phà)?|ga(?:\s+tàu|\s+đường sắt)?|nhà ga|khách sạn|nhà hàng|đảo|airport|station|terminal|hotel|port)\s*$",before,re.I):
+        return None
+    if re.match(r"^(?:→|->|–|—|-\s|/|đến\b|to\b|(?:international )?airport\b|(?:train |bus |railway |cable car )?station\b|(?:bus |ferry )?terminal\b|hotel\b|port\b)",after,re.I):
+        return None
+    if re.search(r"(?:→|->|–|—|-\s*|/)$",before):
         return None
     # Reject duplicate labels unless there is exactly one matching record.
     # A same-name facility must not inherit the last row's coordinates.
-    candidates = [[p for p in places if isinstance(p.get("name"), str)
-                   and p["name"].casefold() == label.casefold()] for label in (m[1], m[2])]
+    candidates = [by_label.get(label.casefold(), []) for label in (m[1], m[2])]
     if any(len(group) != 1 for group in candidates):
         return None
     a, b = (group[0] for group in candidates)
@@ -401,7 +496,7 @@ def ordered_transfer_clauses(activity):
         return clauses
     out = []
     for clause in clauses:
-        parts = [p.strip(" ,") for p in re.split(r"\s*,?\s+(?:sau đó|tiếp đó|rồi)\s+", clause, flags=re.I)]
+        parts = [p.strip(" ,") for p in re.split(r"\s*,?\s+(?:sau đó|tiếp đó|rồi|then)\s+", clause, flags=re.I)]
         if len(parts) > 1 and all(len(modes(p)) == 1 and TRANSFER.search(p) for p in parts):
             out.extend(parts)
         else:
@@ -457,17 +552,16 @@ def transfer_segments(rows, places, route_provider=None, budget=None, cache=None
     segments=[]
     for event_index, ev in enumerate(rows):
         clauses = ordered_transfer_clauses(ev["text"])
-        transfer_clauses = [clause for clause in clauses if modes(clause) and TRANSFER.search(clause)]
+        transfer_clauses = [clause for clause in clauses if (modes(clause) and TRANSFER.search(clause))
+                            or _UNSPECIFIED_TRANSFER.search(clause)]
         for clause_index, clause in enumerate(transfer_clauses):
             mm=modes(clause)
-            if not TRANSFER.search(clause) or not mm:
-                continue
             # The stated time belongs to the complete event, not individual legs.
             # Preserve it as a window, never as a measured travel duration.
             row={"source_text":clause,"source_activity":ev["text"],"event_index":event_index,
                  "segment_index":clause_index,"time_scope":"SHARED_EVENT_WINDOW" if len(transfer_clauses)>1 else "EVENT_WINDOW",
                  "start":ev["start"],"end":ev["end"],"part":ev["part"],
-                 "modes":mm,"mode_label":" / ".join(MODE_LABELS[k] for k in mm),
+                 "modes":mm,"mode_label":" / ".join(MODE_LABELS[k] for k in mm) or "Chưa rõ phương tiện",
                  "choice":bool(ev["choice"] or ev["extra"]),"origin":None,"destination":None,
                  "distance_km":None,"duration_minutes":None,"status":"ENDPOINTS_REQUIRED"}
             pair=_exact_pair(clause,places)
@@ -571,6 +665,47 @@ def source_schedule_budget(rows):
             "choice_or_optional_items": len(rows) - len(required),
             "overlapping_fixed_windows": occupied is not None and occupied < sum(durations),
             "total_confirmed_minutes": None}
+
+
+def _road_window_warnings(rows, segments):
+    """Compare estimates with the source window without assigning times to legs."""
+    for index, group in groupby(segments, key=lambda leg: leg["event_index"]):
+        event = rows[index]
+        start, end = event["start_min"], event["end_min"]
+        if start is None or event["choice"] or event["extra"]:
+            continue
+        deadline = event["end"]
+        if end is None:
+            # An open departure can still conflict with the next required
+            # appointment. Never skip an untimed stop or cross a date boundary.
+            following = next((rows[j] for j in range(index + 1, len(rows))
+                              if not (rows[j]["choice"] or rows[j]["extra"])), None)
+            if following is None or following["start_min"] is None:
+                continue
+            end, deadline = following["start_min"], following["start"]
+            if following["end_min"] is not None and following["end_min"] <= end:
+                continue
+        if end <= start:
+            continue
+        available = end - start
+        legs = list(group)
+        estimated = [leg for leg in legs if leg["status"] == "ROAD_ESTIMATE_AVAILABLE"
+                     and leg["modes"] == ["ROAD"] and not leg["choice"]]
+        # Sum only a complete sequence of consecutive, identified road legs.
+        # Otherwise each valid estimate can still exceed the entire window.
+        connected = (len(legs) > 1 and len(estimated) == len(legs)
+                     and all(isinstance(leg.get(k), str) and leg[k].strip()
+                             for leg in legs for k in ("origin_entity_id", "destination_entity_id"))
+                     and all(a["destination_entity_id"] == b["origin_entity_id"]
+                             for a, b in zip(legs, legs[1:])))
+        for chain in ([legs] if connected else ([leg] for leg in estimated)):
+            minutes = sum(leg["duration_minutes"] for leg in chain)
+            if minutes > available:
+                span = f"{chain[0]['origin']} – {chain[-1]['destination']}"
+                count = f" ({len(chain)} chặng)" if len(chain) > 1 else ""
+                yield (f"{span}{count} cần khoảng {minutes} phút đi đường bộ. "
+                       f"Từ {event['start']} đến {deadline} có {available} phút, "
+                       f"ước tính thiếu {minutes - available} phút. Cần đối chiếu với điều hành.")
 
 
 def transfer_time_review(segments, *, schedule=()):
@@ -963,7 +1098,8 @@ def declared_tour_days(raw):
 
 def review_schedule(raw, days, start_date=None, route_provider=None):
     has_explicit_transport = bool(DAY_MARKER.search(raw or "")) and any(
-        ev["modes"] for day in days for ev in events(day["text"])
+        ev["modes"] or _UNSPECIFIED_TRANSFER.search(ev["text"])
+        for day in days for ev in events(day["text"])
     )
     if not supplied_tour(raw) and not has_explicit_transport:
         return {}
@@ -987,6 +1123,10 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
         previous_start = None
         for i,a in enumerate(rows):
             a0,a1=a["start_min"],a["end_min"]
+            if a.get("time_ambiguous"):
+                issue(n, "TIME_RANGE_REVIEW",
+                      "Cần xác nhận giờ bắt đầu và kết thúc, ghi rõ AM hoặc PM cho từng mốc.", "HIGH")
+                previous_start = None
             if a0 is not None and not (a["choice"] or a["extra"]):
                 if a1 is not None and a1 <= a0:
                     # A stated cross-midnight window needs dates before clock
@@ -1006,7 +1146,9 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
                         if b0 is None or b1 is None or b1<=b0: continue
                         overlap=min(a1,b1)-max(a0,b0)
                         if overlap>0:
-                            issue(n,"TIME_OVERLAP",f"{a['start']}–{a['end']} và {b['start']}–{b['end']} trùng {overlap} phút. Xác nhận nếu đây là các lựa chọn thay thế.","HIGH")
+                            optional = any(item["choice"] or item["extra"] for item in (a, b))
+                            issue(n,"TIME_OVERLAP",f"{a['start']}–{a['end']} và {b['start']}–{b['end']} trùng {overlap} phút. Xác nhận nếu đây là các lựa chọn thay thế.",
+                                  "MEDIUM" if optional else "HIGH")
             if a["choice"]:
                 issue(n,"CHOICE_CONFIRM",f"Khung {a['start'] or a['part']}: có lựa chọn; không gộp thành các điểm bắt buộc.")
             if a["extra"]:
@@ -1063,11 +1205,8 @@ def review_schedule(raw, days, start_date=None, route_provider=None):
             elif connection["status"] == "ENDPOINTS_REVIEW":
                 issue(n, "TRANSFER_ENDPOINTS_REVIEW",
                       "Chưa đủ điểm đầu/cuối để đối chiếu tính liên tục giữa các chặng di chuyển.")
-        for leg in legs:
-            if (leg.get("duration_minutes") is not None and leg.get("start") and leg.get("end")):
-                a,b=(int(x[:2])*60+int(x[3:]) for x in (leg["start"],leg["end"]))
-                if b>a and leg["duration_minutes"]>b-a:
-                    issue(n,"ROAD_WINDOW_REVIEW",f"{leg['origin']} – {leg['destination']}: thời lượng đường bộ ước tính vượt cả khung giờ {leg['start']}–{leg['end']}; cần đối chiếu với điều hành.","HIGH")
+        for message in _road_window_warnings(rows, legs):
+            issue(n, "ROAD_WINDOW_REVIEW", message, "HIGH")
         delay_chain=connected_delay_review(legs) if len(legs)<=256 else {
             "chains":[],"hypothetical":True,"feasibility_verified":False,
             "schedule_changed":False,"execution_authorized":False,"provider_calls":0}
@@ -1258,7 +1397,7 @@ def proposal_schedule_text(result):
         budget = day.get("time_budget") or {}
         details = []
         if budget.get("estimated_transfer_minutes") is not None:
-            details.append(f"đường bộ ước tính {budget['estimated_transfer_minutes']} phút")
+            details.append(f"di chuyển đường bộ ước tính {budget['estimated_transfer_minutes']} phút")
         if budget.get("estimated_buffer_minutes"):
             details.append(f"dự phòng {budget['estimated_buffer_minutes']} phút")
         total = budget.get("total_estimated_minutes")

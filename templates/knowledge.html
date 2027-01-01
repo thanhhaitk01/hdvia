@@ -1,26 +1,46 @@
 {% extends 'base.html' %}
+{% set page_title_en = 'Guide library – HDVIA' %}
 {% block title %}Kho kinh nghiệm HDV – HDVIA{% endblock %}
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='hdvia-guide-library.css') }}?v=20270101">
 <section class="hdvia-design-work hdvia-knowledge-work" aria-labelledby="knowledge-title">
-<h1 id="knowledge-title">Kho kinh nghiệm HDV</h1>
-<nav class="hdvia-content-tabs" aria-label="Kho nghề">
-  <a class="active" aria-current="page" href="/kho-nghe">Kinh nghiệm HDV</a>
-  <a href="/kho-nghe/thuyet-minh">Thuyết minh của tôi</a>
-  <a href="/cong-dong">Cộng đồng</a>
-  <a href="{{ url_for('championship.landing') }}">Thi kiến thức và vinh danh</a>
+<h1 id="knowledge-title" data-ui-en="Guide library">Kho kinh nghiệm HDV</h1>
+<nav class="hdvia-content-tabs" aria-label="Kho nghề" data-aria-en="Guide library">
+  <a class="active" aria-current="page" href="/kho-nghe" data-ui-en="Tips from guides">Kinh nghiệm HDV</a>
+  <a href="/kho-nghe/thuyet-minh" data-ui-en="My tour scripts">Thuyết minh của tôi</a>
+  <a href="/cong-dong" data-ui-en="Community">Cộng đồng</a>
+  <a href="{{ url_for('championship.landing') }}" data-ui-en="Knowledge competition and honors">Thi kiến thức và vinh danh</a>
 </nav>
 <form class="hdvia-design-request" method="get">
-  <label for="knowledge-query">Tìm trong Kho nghề</label>
+  <label for="knowledge-query" data-ui-en="Search the guide library">Tìm trong Kho nghề</label>
   <div>
-    <input id="knowledge-query" name="q" value="{{q}}" type="search" placeholder="Điểm đến hoặc kỹ năng">
-    <button class="btn primary" type="submit">Tìm kiếm</button>
+    <input id="knowledge-query" name="q" value="{{q}}" type="search" placeholder="Điểm đến hoặc kỹ năng" data-placeholder-en="Destination or skill">
+    <button class="btn primary" type="submit" data-ui-en="Search">Tìm kiếm</button>
   </div>
 </form>
 {% if rows %}
 <div class="post-list knowledge-list">{% for p in rows %}
-<article class="post knowledge-post"><div class="post-thumb">📍</div><div class="post-main"><span class="tag">{{p.place or 'Kinh nghiệm HDV'}}</span><h2><a href="{{ url_for('knowledge_detail', post_id=p.id) }}">{{p.title}}</a></h2><p>{{p.content[:220]}}{{'…' if p.content|length>220 else ''}}</p><small>HDV {{p.name}} · {{p.created_at}}</small></div></article>
+  <article class="post knowledge-post">
+    <div class="post-thumb" aria-hidden="true">📍</div>
+    <div class="post-main">
+      {% if p.place %}<span class="tag">{{p.place}}</span>
+      {% else %}<span class="tag" data-ui-en="Guide tips">Kinh nghiệm HDV</span>{% endif %}
+      <h2><a href="{{ url_for('knowledge_detail', post_id=p.id) }}">{{p.title}}</a></h2>
+      <p>{{p.content[:220]}}{{'…' if p.content|length>220 else ''}}</p>
+      <small><span data-ui-en="Guide">HDV</span> {{p.name}} · {{p.created_at}}</small>
+    </div>
+  </article>
 {% endfor %}</div>
-{% else %}<div class="card empty-knowledge"><h2>{% if q %}Không tìm thấy bài viết phù hợp{% else %}Chưa có bài viết trong Kho nghề{% endif %}</h2>{% if q %}<p>Thử tìm bằng tên điểm đến hoặc kỹ năng khác.</p>{% endif %}</div>{% endif %}
-{% if can_contribute %}<p><a class="btn primary hdvia-knowledge-contribute" href="/kho-nghe/viet-bai">Chia sẻ kinh nghiệm</a></p>{% endif %}
+{% else %}
+  <div class="card empty-knowledge">
+    {% if q %}
+      <h2 data-ui-en="No matching posts">Không tìm thấy bài viết phù hợp</h2>
+      <p data-ui-en="Try another destination or skill.">Thử tìm bằng tên điểm đến hoặc kỹ năng khác.</p>
+    {% else %}
+      <h2 data-ui-en="No posts in the guide library yet.">Chưa có bài viết trong Kho nghề</h2>
+    {% endif %}
+  </div>
+{% endif %}
+{% if can_contribute %}<p><a class="btn primary hdvia-knowledge-contribute" href="/kho-nghe/viet-bai" data-ui-en="Share your experience">Chia sẻ kinh nghiệm</a></p>{% endif %}
 </section>
 {% endblock %}

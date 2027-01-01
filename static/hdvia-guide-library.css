@@ -1,0 +1,41 @@
+/* Posts can contain long destination names, filenames and URLs. */
+body .page .hdvia-library-post {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+body .page :is(.hdvia-library-write, .hdvia-guide-application, .hdvia-saved-scripts) button.btn,
+body .page a.hdvia-library-back,
+body .page .hdvia-saved-scripts > a:not(.hdvia-design-tile) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 1rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the full excerpt and byline readable on narrow screens. */
+body .page .hdvia-knowledge-work .post-main p {
+  font-size: 1rem;
+  max-height: none;
+  overflow: visible;
+  line-height: 1.6;
+}
+body .page .hdvia-knowledge-work .post-main :is(.tag, small) {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+body .page .hdvia-knowledge-work .post-main .tag {
+  float: none;
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+}
+@media (max-width: 600px) {
+  .hdvia-knowledge-work .knowledge-post .post-thumb { display: none; }
+  .hdvia-knowledge-work .hdvia-design-request > div { flex-wrap: wrap; }
+  .hdvia-knowledge-work .hdvia-design-request input { flex-basis: 13rem; }
+  .hdvia-knowledge-work .hdvia-design-request button { flex: 1 0 auto; }
+}

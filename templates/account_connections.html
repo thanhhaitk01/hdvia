@@ -1,1 +1,38 @@
-{% extends 'base.html' %}{% block title %}Kết nối nền tảng – HDVIA{% endblock %}{% block content %}<div class="page-head"><div><h1>Kết nối nền tảng</h1><p>Quản lý các tài khoản bên ngoài được liên kết với HDVIA.</p></div><a class="btn" href="/tai-khoan">← Hồ sơ</a></div><div class="grid2"><div class="card"><h2>Đã liên kết</h2>{% if connections %}{% for c in connections %}<div class="connect-row"><div><b>{{c.provider|title}}</b><div class="muted">{{c.provider_email or 'Không cung cấp email'}}</div><small>Đăng nhập gần nhất: {{c.last_login_at}}</small></div><form method="post" action="{{ url_for('account_connection_disconnect', provider=c.provider) }}"><input type="hidden" name="csrf_token" value="{{csrf_token}}"><button class="btn" type="submit">Ngắt liên kết</button></form></div>{% endfor %}{% else %}<p>Chưa có nền tảng nào được liên kết.</p>{% endif %}</div><div class="card"><h2>Liên kết thêm</h2><p class="muted">Liên kết thêm giúp một tài khoản HDVIA có thể đăng nhập bằng nhiều nền tảng.</p>{% for p in providers %}<a class="btn" style="display:block;margin:10px 0" href="{{ url_for('oauth_start', provider=p, link=1, mode='login') }}">Liên kết {{p|title}}</a>{% endfor %}</div></div>{% endblock %}
+{% extends 'base.html' %}
+{% set page_title_en = 'Linked accounts – HDVIA' %}
+{% block title %}Kết nối nền tảng – HDVIA{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 data-ui-en="Linked accounts">Kết nối nền tảng</h1>
+    <p data-ui-en="Manage the external accounts linked to HDVIA.">Quản lý các tài khoản bên ngoài được liên kết với HDVIA.</p>
+  </div>
+  <a class="btn" href="/tai-khoan" data-ui-en="← Profile">← Hồ sơ</a>
+</div>
+<div class="grid2">
+  <div class="card">
+    <h2 data-ui-en="Linked accounts">Đã liên kết</h2>
+    {% for c in connections or [] %}
+    <div class="connect-row">
+      <div>
+        <b>{{c.provider|title}}</b>
+        {% if c.provider_email %}<div class="muted">{{c.provider_email}}</div>
+        {% else %}<div class="muted" data-ui-en="No email provided">Không cung cấp email</div>{% endif %}
+        <small><span data-ui-en="Last sign-in:">Đăng nhập gần nhất:</span> {{c.last_login_at}}</small>
+      </div>
+      <form method="post" action="{{ url_for('account_connection_disconnect', provider=c.provider) }}">
+        <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+        <button class="btn" type="submit" aria-label="Ngắt liên kết {{c.provider|title}}" data-aria-en="Unlink {{c.provider|title}}" data-ui-en="Unlink">Ngắt liên kết</button>
+      </form>
+    </div>
+    {% else %}<p data-ui-en="No accounts linked yet.">Chưa có nền tảng nào được liên kết.</p>{% endfor %}
+  </div>
+  <div class="card">
+    <h2 data-ui-en="Link another account">Liên kết thêm</h2>
+    <p class="muted" data-ui-en="Link another account to sign in to HDVIA in more than one way.">Liên kết thêm giúp một tài khoản HDVIA có thể đăng nhập bằng nhiều nền tảng.</p>
+    {% for p in providers %}
+    <a class="btn" style="display:block;margin:10px 0" href="{{ url_for('oauth_start', provider=p, link=1, mode='login') }}"><span data-ui-en="Link">Liên kết</span> {{p|title}}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -9,7 +9,8 @@ from flask import Flask, request, redirect, url_for, session, render_template, r
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-from oauth import init_oauth, provider_enabled
+from oauth import (init_oauth, provider_enabled, PROVIDERS, apple_origin_allowed,
+                   clear_apple_flow, start_apple, apple_token, apple_profile)
 from connect import init_connect_blueprint
 from journey_engine import JourneyIntelligenceEngine
 from journey_workspace_view import workspace_view
@@ -204,7 +205,7 @@ ASSISTANT_PATH = "/tro-ly-huong-dan-vien"
 ASSISTANT_MODES = {"auto", "journey", "ask", "discover", "narration"}
 ASSISTANT_ENDPOINTS = {"journey", "guide_operations", "ai_assistant"}
 PUBLIC_INDEX_PAGES = {
-    "home", "public_information", "public_destination", "public_province",
+    "home", "about_hdvia", "public_information", "public_destination", "public_province",
     "design_preferences", "terms", "privacy", "data_policy", "data_deletion",
 }
 
@@ -250,7 +251,7 @@ def _response_hardening(response):
         script_src += f" 'nonce-{csp_nonce()}'"
     if journey_page:
         script_src += " 'wasm-unsafe-eval'"
-    response.headers.setdefault("Content-Security-Policy", f"default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; {script_src}; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://oauth.zaloapp.com")
+    response.headers.setdefault("Content-Security-Policy", f"default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; {script_src}; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com https://commons.wikimedia.org https://*.wikimedia.org https://*.cloudimg.io; form-action 'self' https://accounts.google.com https://www.facebook.com https://appleid.apple.com https://oauth.zaloapp.com")
     if journey_page:
         # OCR workers and WASM stay on the HDVIA origin; no CDN or third-party upload.
         response.headers["Content-Security-Policy"] += "; worker-src 'self'; connect-src 'self'"
@@ -724,8 +725,15 @@ def public_base_url():
 def oauth_callback_url(provider):
     return f"{public_base_url()}/auth/{provider}/callback"
 
+def enabled_sign_ins():
+    return [provider for provider in PROVIDERS if provider_enabled(provider)
+            and (provider != "apple" or apple_origin_allowed())]
+
+
 def provider_profile(provider, token):
     client=oauth.create_client(provider)
+    if provider == "apple":
+        return apple_profile(token, client.client_id)
     if provider == "google":
         return {"id": token.get("userinfo",{}).get("sub"), "name": token.get("userinfo",{}).get("name"), "email": token.get("userinfo",{}).get("email"), "email_verified": token.get("userinfo",{}).get("email_verified",False)}
     if provider == "facebook":
@@ -1074,12 +1082,33 @@ def offline_worker():
 def home():
     user = current_user()
     permissions = PERMISSIONS.get(effective_role(user), set())
-    if user and ("journey.analyze" in permissions or "*" in permissions):
-        return journey(unified=True)
-    response = app.make_response(render_template("home.html"))
+    allowed = bool(user and ("journey.analyze" in permissions or "*" in permissions))
+    recent = None
+    if allowed:
+        # Preserve bookmarks containing an existing task. The root itself is
+        # the same four entry points for guests and signed-in guides.
+        if any(key in request.args for key in ("saved", "q", "mode", "view")):
+            return redirect(ASSISTANT_PATH + "?" +
+                            urllib.parse.urlencode(list(request.args.items(multi=True))))
+        connection = db()
+        try:
+            recent = connection.execute(
+                "SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1",
+                (user["id"],),
+            ).fetchone()
+        finally:
+            connection.close()
+    response = app.make_response(render_template(
+        "home.html", can_enter=allowed, recent_journey=recent,
+    ))
     if user:
         response.headers["Cache-Control"] = "no-store"
     return response
+
+@app.get("/gioi-thieu")
+def about_hdvia():
+    return render_template("about.html")
+
 
 @app.get("/tac-nghiep")
 def guide_operations():
@@ -1201,6 +1230,11 @@ def community():
     typ=request.args.get("type","").strip().upper()
     c=db()
     sql="SELECT u.id,u.name,u.role,u.status,u.created_at,p.account_type,p.verification_status FROM users u LEFT JOIN user_identity_profiles p ON p.user_id=u.id WHERE u.status='ACTIVE' AND (COALESCE(p.account_type,'TRAVELER')='TRAVELER' OR p.verification_status='VERIFIED')"
+    # Keep the 1.0 member directory focused on travellers and guides.
+    # Staff retain the existing business directory and verification tools.
+    staff = effective_role(current_user()) in ("ADMIN", "SUPER_ADMIN")
+    if not staff:
+        sql += " AND u.role <> 'PARTNER' AND COALESCE(p.account_type,'TRAVELER') IN ('TRAVELER','GUIDE')"
     args=[]
     if q:
         sql += " AND u.name LIKE ?"; args += [f"%{q}%"]
@@ -1208,7 +1242,7 @@ def community():
         sql += " AND p.account_type=?"; args.append(typ)
     sql += " ORDER BY u.id DESC LIMIT 120"
     rows=c.execute(sql,args).fetchall(); c.close()
-    return render_template("community.html",rows=rows,q=q,typ=typ)
+    return render_template("community.html",rows=rows,q=q,typ=typ,staff=staff)
 
 
 
@@ -1423,8 +1457,8 @@ def register():
         policy_version = app.config["HDVIA_POLICY_VERSION"]
         for key in ("policies_accepted", "policies_accepted_at", "policies_version"):
             session.pop(key, None)
-        if provider in ("google","facebook","zalo"):
-            if not provider_enabled(provider):
+        if provider in PROVIDERS:
+            if not provider_enabled(provider) or (provider == "apple" and not apple_origin_allowed()):
                 flash("Phương thức đăng ký này chưa được cấu hình. Vui lòng đăng ký bằng email.")
                 return redirect(url_for("register", next=nxt, role=requested_role))
             session["policies_accepted"] = True
@@ -1484,7 +1518,7 @@ def register():
             return redirect(url_for("partner_apply", _external=False))
         return redirect(safe_next(nxt))
     return render_template("register.html",provider=provider,next=nxt,role=requested_role,
-                           providers=[p for p in ("google","facebook","zalo") if provider_enabled(p)])
+                           providers=enabled_sign_ins())
 
 @app.get("/auth/<provider>")
 def oauth_start(provider):
@@ -1497,9 +1531,11 @@ def oauth_start(provider):
     elif mode not in ("login", "register"):
         mode="register"
     # Invalidate incomplete application-level flow state before another start.
+    clear_apple_flow()
     for key in ("oauth_link_user","oauth_next","oauth_mode","oauth_provider","oauth_requested_role"):
         session.pop(key,None)
-    if provider not in ("google","facebook","zalo") or not provider_enabled(provider):
+    if (provider not in PROVIDERS or not provider_enabled(provider)
+            or (provider == "apple" and not apple_origin_allowed())):
         flash("Phương thức đăng nhập này chưa được cấu hình.")
         return redirect(url_for("login"))
     if not session.get("policies_accepted") and mode == "register":
@@ -1520,18 +1556,22 @@ def oauth_start(provider):
     if mode == "register" and requested_role in ("guide", "partner"):
         session["oauth_requested_role"] = requested_role
     log(session.get("uid"), "CONNECT_OAUTH_STARTED", "PROVIDER", None, provider) if session.get("uid") else None
+    if provider == "apple":
+        return start_apple(client)
     return client.authorize_redirect(oauth_callback_url(provider))
 
 @app.get("/auth/<provider>/callback")
 def oauth_callback(provider):
-    if provider not in ("google","facebook","zalo") or not provider_enabled(provider):
+    if provider not in PROVIDERS or not provider_enabled(provider):
         flash("Nhà cung cấp đăng nhập chưa được cấu hình."); return redirect(url_for("login"))
     try:
         # Authlib validates the provider's OAuth state; also bind our own
         # login/link/registration mode to the provider that initiated it.
         if session.get("oauth_provider") != provider:
             raise ValueError("Phiên đăng nhập nhanh không còn hợp lệ. Vui lòng thử lại.")
-        client=oauth.create_client(provider); token=client.authorize_access_token(); profile=provider_profile(provider,token)
+        client=oauth.create_client(provider)
+        token = apple_token(client) if provider == "apple" else client.authorize_access_token()
+        profile=provider_profile(provider,token)
         session.pop("oauth_provider", None)
         link_uid=session.pop("oauth_link_user", None)
         if link_uid:
@@ -1574,6 +1614,8 @@ def oauth_callback(provider):
     except Exception:
         flash("Không thể hoàn tất đăng nhập. Vui lòng thử lại."); return redirect(url_for("login"))
     finally:
+        if provider == "apple":
+            clear_apple_flow()
         for key in ("oauth_provider","oauth_link_user","oauth_next","oauth_mode","oauth_requested_role",
                     "policies_accepted","policies_accepted_at","policies_version"):
             session.pop(key,None)
@@ -1684,7 +1726,7 @@ def login():
             record_auth_attempt(email,ip,False); flash("Tài khoản này đã được xoá. Nếu không bị cấm vĩnh viễn, bạn có thể đăng ký lại bằng email này.")
         else:
             record_auth_attempt(email,ip,False); flash("Email hoặc mật khẩu không đúng.")
-    providers=[p for p in ("google","facebook","zalo") if provider_enabled(p)]
+    providers=enabled_sign_ins()
     return render_template("login.html",next=nxt,providers=providers)
 
 @app.get("/logout")
@@ -1753,14 +1795,14 @@ def notification_read(notification_id):
 @login_required
 def account_connections():
     u=current_user(); c=db(); rows=c.execute("SELECT provider,provider_email,created_at,last_login_at FROM social_accounts WHERE user_id=? ORDER BY provider", (u["id"],)).fetchall(); c.close()
-    return render_template("account_connections.html", u=u, connections=rows, providers=[p for p in ("google","facebook","zalo") if provider_enabled(p)])
+    return render_template("account_connections.html", u=u, connections=rows, providers=enabled_sign_ins())
 
 @app.post("/account/connections/<provider>/disconnect")
 @app.post("/tai-khoan/lien-ket/<provider>/ngat-ket-noi")
 @login_required
 def account_connection_disconnect(provider):
     if not require_csrf(): return "Yêu cầu không hợp lệ", 400
-    if provider not in ("google","facebook","zalo"): return "Nhà cung cấp không hợp lệ",400
+    if provider not in PROVIDERS: return "Nhà cung cấp không hợp lệ",400
     try:
         unlink_social_account(current_user()["id"], provider)
         flash(f"Đã ngắt liên kết {provider.title()}.")
@@ -2913,6 +2955,11 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
     return _attach_cns(result), None
 
 
+def _journey_english(data):
+    """Language affects presentation only, never the stored result or request identity."""
+    return isinstance(data, dict) and data.get("response_language", data.get("lang")) == "en"
+
+
 def _journey_for_display(result):
     """Project calendar dates without changing the stored schedule or forecast."""
     if not result or not result.get("start_date") or (result.get("operations") or {}).get("kind") == "SUPPLIED_TOUR":
@@ -2942,7 +2989,7 @@ def _journey_for_display(result):
 @permission_required("journey.analyze")
 def journey(view=None, unified=False):
     view = view or request.args.get("view")
-    mode = request.args.get("mode") or view
+    mode = request.args.get("mode") or view or ("journey" if request.path == "/hanh-trinh" else None)
     mode = mode if mode in ASSISTANT_MODES else "auto"
     journey_id=None
     result=None
@@ -3006,7 +3053,8 @@ def journey(view=None, unified=False):
                 # Analysis already enriched the resolved stops. A second lookup would
                 # overwrite local context and trigger avoidable online research.
             else:
-                result, error = _ai_query_analyze(query, chat_context={})
+                from english_request import route_english_request
+                result, error = _ai_query_analyze(route_english_request(query), chat_context={})
                 title = result.get("title","Hành trình AI") if result else "Hành trình AI"
                 itinerary = query
             if _has_journey_program(result, error, explicit=not query):
@@ -3045,14 +3093,13 @@ def journey(view=None, unified=False):
                 result, journey_id, retained_journey_id=journey_id,
             )
         recent = None
-        if request.endpoint == "home" and not journey_id:
-            connection = db()
-            try:
-                recent = connection.execute("SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1", (current_user()["id"],)).fetchone()
-            finally:
-                connection.close()
+        display_result = _journey_for_display(result)
+        if display_result and request.method == "POST" and _journey_english(request.form):
+            from journey_language import english_summary
+            display_result = {**display_result, "answer": english_summary(display_result, workspace)
+                              + "\n\n" + (display_result.get("answer") or "")}
         response = app.make_response(render_template(
-            "journey.html", recent_journey=recent, view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=_journey_for_display(result), journey_error=error,
+            "journey.html", recent_journey=recent, view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=display_result, journey_error=error,
             hdvia_trial=os.environ.get("VERCEL_ENV") == "preview",
             assistant_mode=mode, assistant_active=True, index_page=False,
             assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
@@ -3170,13 +3217,18 @@ def conversation_api():
 
         context_started = time.perf_counter()
         context = read_context(app.secret_key, context_token, user["id"], sv)
+        # Only the intent adapter sees a translated copy. Receipts, user
+        # messages, supplied schedules and confirmation tokens stay verbatim.
+        from english_request import route_english_request
+        routed = (route_english_request(message)
+                  if confirmation is None and change_confirmation is None else message)
         # Only local recognition is used for this gate; the specialist engine
         # still performs its normal retrieval/verification for the actual query.
         explicit_subject = False
         explicit_places = []
-        if context or message.casefold().startswith("chuyển sang "):
-            recognized = conversation_engine.recognition(message)
-            explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(message))
+        if context or routed.casefold().startswith("chuyển sang "):
+            recognized = conversation_engine.recognition(routed)
+            explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(routed))
             if not recognized.get("ambiguities") and not recognized.get("unresolved_specific"):
                 explicit_places = [entity["name"] for entity in recognized.get("entities", [])
                                    if entity.get("is_geographic")
@@ -3190,9 +3242,9 @@ def conversation_api():
             or message != f"Xác nhận khởi hành {departure}"
         ):
             return jsonify({"ok": False, "error": "Đề xuất đã hết hiệu lực. Hãy phân tích lại ngày khởi hành."}), 409
-        new_tour = supplied_tour(message) or explicit_tour_request(message)
-        effective, scoped, clarification = (message, False, "") if new_tour else contextualize(
-            message, context, explicit_subject, explicit_places=explicit_places,
+        new_tour = supplied_tour(routed) or explicit_tour_request(routed)
+        effective, scoped, clarification = (routed, False, "") if new_tour else contextualize(
+            routed, context, explicit_subject, explicit_places=explicit_places,
         )
         if change_confirmation is not None and (not scoped or not context.get("journey_id")):
             return jsonify({"ok": False, "error": "Hãy mở lại hành trình để xác nhận đề xuất."}), 409
@@ -3437,10 +3489,19 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
     workspace = workspace_view(result, journey_id)
     from journey_operations import field_brief
     brief = field_brief(result) if replace_workspace and not archived and not error and original_itinerary and message == original_itinerary else None
+    answer = result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới."
+    english = has_request_context() and _journey_english(request.get_json(silent=True))
+    if english:
+        from journey_language import english_summary
+        summary = english_summary(result, workspace, archived=archived)
+        answer = summary + "\n\n" + answer
+        if brief:
+            brief = summary + "\n\n" + brief
     return jsonify({
+        **({"response_language": "en", "partial_translation": True, "english_summary": summary} if english else {}),
         **({"field_brief": brief} if brief else {}),
         "ok": True, "message": message, "context_token": context_token,
-        "answer": result.get("answer") or "HDVIA đã xử lý yêu cầu. Bạn có thể xem phần kết quả chi tiết bên dưới.",
+        "answer": answer,
         "predicted_questions": result.get("predicted_questions") or [],
         "reliability_notice": reliability,
         "answer_basis": basis, "answer_illustrations": illustrations,
@@ -3480,6 +3541,11 @@ def journey_api():
         log(current_user()["id"],"JOURNEY_ANALYZED_API","JOURNEY")
     except Exception:
         pass
+    if _journey_english(data):
+        from journey_language import english_summary
+        summary = english_summary(result, workspace_view(result))
+        return jsonify({**result, "response_language": "en", "partial_translation": True,
+                        "answer": summary + "\n\n" + (result.get("answer") or "")})
     return jsonify(result)
 
 @app.get("/api/v1/weather")

@@ -75,8 +75,8 @@
     if (plus) plus.disabled = busy;
     submit.setAttribute("aria-busy", String(busy));
     form.setAttribute("aria-busy", String(busy));
-    submit.setAttribute("aria-label", busy ? "HDVIA đang xử lý" : "Gửi câu hỏi");
-    submit.title = busy ? "HDVIA đang xử lý" : "Gửi câu hỏi";
+    submit.setAttribute("aria-label", busy ? labelFor("HDVIA đang xử lý", "Processing") : labelFor("Gửi câu hỏi", "Send message"));
+    submit.title = busy ? labelFor("HDVIA đang xử lý", "Processing") : labelFor("Gửi câu hỏi", "Send message");
   }
 
   function make(tag, className, value) {
@@ -111,6 +111,7 @@
       node.append(make("span", "", " "), linkTo(operator, "Xem trang Bà Nà Hills"));
     }
   }
+  const labelFor = (vi, en) => document.documentElement?.dataset?.language === "en" ? en : vi;
   function norm(value) {
     return String(value || "").trim().toLocaleLowerCase("vi").replace(/\s+/g, " ");
   }
@@ -505,13 +506,13 @@
     const card = make("div", "journey-overview-card");
     const head = make("div", "journey-overview-head");
     const copy = make("div");
-    copy.append(make("div", "eyebrow cyan", "✦ HÀNH TRÌNH AI"), make("h3", "", result.title || "Hành trình của bạn"));
+    copy.append(make("div", "eyebrow cyan", labelFor("✦ HÀNH TRÌNH AI", "✦ ITINERARY")), make("h3", "", result.title || labelFor("Hành trình của bạn", "Your trip")));
     if (result.itinerary && !supplied) copy.appendChild(make("p", "", result.itinerary));
     const metrics = make("div", "journey-summary-metrics");
     const duration = make("div");
-    duration.append(make("span", "", "Thời gian"), make("b", "", days.length + " ngày"));
+    duration.append(make("span", "", labelFor("Thời gian", "Duration")), make("b", "", days.length + labelFor(" ngày", days.length === 1 ? " day" : " days")));
     const routeMetric = make("div");
-    routeMetric.append(make("span", "", supplied ? "Điểm đã nhận diện (không phải tuyến)" : "Tuyến"), make("b", "", places.map(function (p) { return p.name || ""; }).filter(Boolean).join(supplied ? " · " : " → ") || "Đang xác định"));
+    routeMetric.append(make("span", "", supplied ? labelFor("Điểm đã nhận diện (không phải tuyến)", "Identified stops (route unconfirmed)") : labelFor("Tuyến", "Route")), make("b", "", places.map(function (p) { return p.name || ""; }).filter(Boolean).join(supplied ? " · " : " → ") || "Đang xác định"));
     metrics.append(duration, routeMetric);
     head.append(copy, metrics);
     card.appendChild(head);
@@ -521,7 +522,7 @@
       const dayNode = make("article", "journey-day-intel");
       const dayNumber = day.day === undefined ? "—" : day.day;
       const marker = make("div", "journey-day-marker");
-      marker.appendChild(make("span", "", "Ngày " + dayNumber));
+      marker.appendChild(make("span", "", labelFor("Ngày ", "Day ") + dayNumber));
       const opsDay = supplied ? (result.operations.days || []).find(d => String(d.day) === String(dayNumber)) : null;
       const exactDate = supplied ? opsDay?.date : day.visit_date;
       if (exactDate) marker.appendChild(make("small", "", exactDate));
@@ -533,8 +534,8 @@
         day.interday_transfer_from ? "Chặng đường bộ đề xuất từ " + day.interday_transfer_from : "",
         day.interday_transfer_unknown ? "Chặng nối cần xác nhận phương tiện/thời lượng" : "",
         day.distance_km != null ? day.distance_km + " km" : "",
-        day.estimated_drive_minutes != null ? day.estimated_drive_minutes + " phút di chuyển" : "",
-        day.recommended_buffer_minutes ? "+" + day.recommended_buffer_minutes + " phút dự phòng" : ""
+        day.estimated_drive_minutes != null ? day.estimated_drive_minutes + labelFor(" phút di chuyển", " min travel") : "",
+        day.recommended_buffer_minutes ? "+" + day.recommended_buffer_minutes + labelFor(" phút dự phòng", " min buffer") : ""
       ].filter(Boolean).join(" · ");
       if (meta) route.appendChild(make("span", "", meta));
       body.appendChild(route);
@@ -599,11 +600,11 @@
             : (Number.isInteger(index) && index >= 0 ? forecast[index] : null);
           if (item) {
           const section = make("div", "journey-integrated-section");
-          section.appendChild(make("div", "eyebrow cyan", "☁ Thời tiết"));
+          section.appendChild(make("div", "eyebrow cyan", labelFor("☁ Thời tiết", "☁ Weather")));
           const list = make("div", "weather-destination-list");
           const weatherCard = make("div", "weather-destination-card");
           const weatherHead = make("div", "weather-place-head");
-          weatherHead.append(make("strong", "", placeName), make("span", "", (item.condition || "Chưa có dữ liệu") + " · " + (item.tmax ?? "—") + "°/" + (item.tmin ?? "—") + "° · mưa " + (item.rain ?? "—") + "% · gió " + (item.wind ?? "—") + " km/h"));
+          weatherHead.append(make("strong", "", placeName), make("span", "", (item.condition || "Chưa có dữ liệu") + " · " + (item.tmax ?? "—") + "°/" + (item.tmin ?? "—") + "° · mưa " + (item.rain ?? "—") + labelFor("% · gió ", "% · wind ") + (item.wind ?? "—") + " km/h"));
           weatherCard.appendChild(weatherHead);
           if (item.source_url === "https://www.visualcrossing.com/") weatherCard.appendChild(forecastCredit());
           list.appendChild(weatherCard);
@@ -618,7 +619,7 @@
           const riskContent = make("div", "risk-content");
           riskContent.appendChild(make("strong", "", "⚠ " + placeName + (risk.level ? " · " + risk.level : "")));
           if (risk.reason) riskContent.appendChild(make("p", "", risk.reason));
-          if (risk.action) riskContent.appendChild(make("small", "", "Khuyến nghị: " + risk.action));
+          if (risk.action) riskContent.appendChild(make("small", "", labelFor("Khuyến nghị: ", "Advice — ") + risk.action));
           riskCard.appendChild(riskContent);
           section.appendChild(riskCard);
           body.appendChild(section);
@@ -632,7 +633,7 @@
         const section = make("div", "journey-backup-list");
         const backup = make("article", "journey-backup-card");
         const copy = make("div");
-        copy.appendChild(make("strong", "", "🛡 Phương án dự phòng"));
+        copy.appendChild(make("strong", "", labelFor("🛡 Phương án dự phòng", "🛡 Backup plan")));
         if (plan.action) copy.appendChild(make("p", "", plan.action));
         if (plan.plan_c) copy.appendChild(make("p", "", plan.plan_c));
         backup.appendChild(copy);
@@ -928,20 +929,20 @@
     if (!ops || ops.kind !== "SUPPLIED_TOUR") return null;
     const root = make("details", "hdvia-operations guide-records");
     root.open = expanded;
-    root.append(make("summary", "", "Hồ sơ tác nghiệp HDV" + (ops.start_date ? " · " + ops.start_date : "")));
+    root.append(make("summary", "", labelFor("Hồ sơ tác nghiệp HDV", "Guide briefing") + (ops.start_date ? " · " + ops.start_date : "")));
     if (ops.note) root.append(make("p", "", ops.note));
     function group(title) {
       const d = make("details", "hdvia-operations-group");
       d.append(make("summary", "", title)); root.append(d); return d;
     }
-    const warnings = group("Vấn đề cần xác nhận (" + (ops.issues || []).length + ")");
+    const warnings = group(labelFor("Vấn đề cần xác nhận (", "Items to confirm (") + (ops.issues || []).length + ")");
     warnings.open = expanded;
-    (ops.issues || []).forEach(x => warnings.append(make("p", "", (x.day ? "Ngày " + x.day + " · " : "") + x.message)));
-    const schedule = group("Hoạt động và khung giờ");
+    (ops.issues || []).forEach(x => warnings.append(make("p", "", (x.day ? labelFor("Ngày ", "Day ") + x.day + " · " : "") + x.message)));
+    const schedule = group(labelFor("Hoạt động và khung giờ", "Activities and times"));
     const stops = [];
     (ops.days || []).forEach(day => {
       const d = make("details", "");
-      d.append(make("summary", "", "Ngày " + day.day + (day.date ? " · " + day.date : "")));
+      d.append(make("summary", "", labelFor("Ngày ", "Day ") + day.day + (day.date ? " · " + day.date : "")));
       (day.events || []).forEach(ev => {
         const stop = make("button", "hdvia-operation-stop", [ev.start ? ev.start + (ev.end ? "–" + ev.end : "") : ev.part, ev.text,
           ev.choice ? "Có lựa chọn: cần xác nhận." : "", ev.extra ? "Có dịch vụ tự túc/tùy chọn." : ""].filter(Boolean).join("\n"));
@@ -957,28 +958,28 @@
       if (pending.length) d.append(make("p", "", "Cần xác nhận địa điểm: " + [...new Set(pending)].join(", ")));
       if (d.childElementCount > 1) schedule.append(d);
     });
-    const route = group("Bản đồ và di chuyển");
-    route.append(make("p", "", "Khung giờ theo chương trình gốc; số km và phút đường bộ là ước tính định tuyến, không phải giao thông trực tiếp. Chặng khác phương tiện cần xác nhận riêng."));
+    const route = group(labelFor("Bản đồ và di chuyển", "Map and travel"));
+    route.append(make("p", "", labelFor("Khung giờ theo chương trình gốc; số km và phút đường bộ là ước tính định tuyến, không phải giao thông trực tiếp. Chặng khác phương tiện cần xác nhận riêng.", "Times are from the supplied itinerary. Distances and travel times are estimates without live traffic. Confirm other modes separately.")));
     (ops.days || []).forEach(d => {
       const section = make("details", "");
-      section.append(make("summary", "", "Ngày " + d.day + " · " + (d.transfer_segments || []).length + " chặng nhận diện"));
+      section.append(make("summary", "", labelFor("Ngày ", "Day ") + d.day + " · " + (d.transfer_segments || []).length + labelFor(" chặng nhận diện", " identified legs")));
       (d.transfer_segments || []).forEach(leg => {
-        const time = leg.start ? leg.start + (leg.end ? "–" + leg.end : "") : (leg.part || "Chưa có giờ");
-        const endpoints = leg.origin && leg.destination ? leg.origin + " → " + leg.destination : "Cần xác nhận điểm đầu/cuối";
-        const estimates = leg.distance_km != null && leg.duration_minutes != null ? leg.distance_km + " km · " + leg.duration_minutes + " phút (ước tính)" : "Chưa có khoảng cách/thời lượng xác nhận";
-        section.append(make("p", "", [time,leg.mode_label,endpoints,estimates,leg.choice ? "Dịch vụ/lựa chọn chưa chốt" : "",leg.source_text].filter(Boolean).join("\n")));
+        const time = leg.start ? leg.start + (leg.end ? "–" + leg.end : "") : (leg.part || labelFor("Chưa có giờ", "Time unknown"));
+        const endpoints = leg.origin && leg.destination ? leg.origin + " → " + leg.destination : labelFor("Cần xác nhận điểm đầu/cuối", "Confirm both endpoints");
+        const estimates = leg.distance_km != null && leg.duration_minutes != null ? leg.distance_km + " km · " + leg.duration_minutes + labelFor(" phút (ước tính)", " min (estimate)") : labelFor("Chưa có khoảng cách/thời lượng xác nhận", "Distance and duration unconfirmed");
+        section.append(make("p", "", [time,leg.mode_label,endpoints,estimates,leg.choice ? labelFor("Dịch vụ/lựa chọn chưa chốt", "Optional service, awaiting confirmation") : "",leg.source_text].filter(Boolean).join("\n")));
       });
       if (!(d.transfer_segments || []).length) section.append(make("p", "", "Chưa tách được chặng di chuyển rõ ràng; đối chiếu chương trình gốc."));
       route.append(section);
     });
-    const weather = group("Thời tiết và cảnh báo theo ngày");
+    const weather = group(labelFor("Thời tiết và cảnh báo theo ngày", "Daily weather and alerts"));
     weather.open = expanded;
     if (Object.values(result.weather || {}).some(rows => Array.isArray(rows) &&
         rows.some(row => row?.source_url === "https://www.visualcrossing.com/"))) weather.append(forecastCredit());
     if (!ops.start_date) weather.append(make("p", "", "Cần ngày khởi hành để đối chiếu dự báo."));
     (ops.days || []).forEach(day => {
       const impact = (result.weather_impact || []).find(row => row.day === day.day);
-      const heading = "Ngày " + day.day + (day.date ? " · " + day.date : "");
+      const heading = labelFor("Ngày ", "Day ") + day.day + (day.date ? " · " + day.date : "");
       const official = impact?.official_messages || [];
       official.forEach(message => weather.append(make("p", "", heading + " · " + message)));
       if (!official.length && impact?.official_alerts?.length) {
@@ -1004,13 +1005,13 @@
     const topics = group("Thuyết minh trên tuyến và tại điểm");
     (ops.days || []).forEach(d => {
       const parts = [(d.route_topics || []).join(" · "), (d.site_topics || []).join(", ")].filter(Boolean);
-      if (parts.length) topics.append(make("p", "", "Ngày " + d.day + " · " + parts.join(" • ")));
+      if (parts.length) topics.append(make("p", "", labelFor("Ngày ", "Day ") + d.day + " · " + parts.join(" • ")));
     });
     (ops.days || []).forEach(d => {
       const b = d.guide_briefing;
       if (!b || !(b.sites?.length || b.routes?.length || b.note || b.corridor_note)) return;
       const day = make("details", "");
-      day.append(make("summary", "", "Ngày " + d.day + " · Tư liệu thuyết minh"));
+      day.append(make("summary", "", labelFor("Ngày ", "Day ") + d.day + " · Tư liệu thuyết minh"));
       if (b.note) day.append(make("p", "", b.note));
       (b.sites || []).forEach(s => {
         day.append(make("strong", "", s.name));
@@ -1049,14 +1050,14 @@
     (ops.days || []).forEach(d => {
       const p = d.operational_profile || {};
       const serviceDay = make("details", "");
-      serviceDay.append(make("summary", "", "Ngày " + d.day + " · Dịch vụ cần xác nhận"));
+      serviceDay.append(make("summary", "", labelFor("Ngày ", "Day ") + d.day + " · Dịch vụ cần xác nhận"));
       (p.services || []).forEach(s => serviceDay.append(make("p", "", [
         s.time, s.category, s.optional ? "Tùy chọn/chưa chốt" : "", s.task
       ].filter(Boolean).join(" · "))));
       (p.missing || []).forEach(m => serviceDay.append(make("p", "", "Còn thiếu: " + m)));
       if (serviceDay.childElementCount > 1) services.append(serviceDay);
       (d.guide_briefing?.handoff?.conditional_backup || []).forEach(action => {
-        backup.append(make("p", "", "Ngày " + d.day + " · " + action));
+        backup.append(make("p", "", labelFor("Ngày ", "Day ") + d.day + " · " + action));
       });
     });
     const handoff = group("Bàn giao nghiệp vụ HDV theo ngày");
@@ -1064,7 +1065,7 @@
       const h = d.guide_briefing?.handoff;
       if (!h) return;
       const detail = make("details", "");
-      detail.append(make("summary", "", "Ngày " + d.day + " · Trước, trong và sau tour"));
+      detail.append(make("summary", "", labelFor("Ngày ", "Day ") + d.day + " · Trước, trong và sau tour"));
       if (h.note) detail.append(make("p", "", h.note));
       [["Ưu tiên kiểm tra", h.priority_checks], ["Trước khi đón đoàn", h.before],
        ["Trong ngày", h.during], ["Dự phòng có điều kiện", h.conditional_backup],
@@ -1086,8 +1087,8 @@
     const welcome = document.querySelector(".guide-welcome");
     if (welcome) welcome.hidden = true;
     const item = make("article", "hdvia-chat-message " + (role === "user" ? "is-user" : "is-assistant"));
-    item.setAttribute("aria-label", role === "user" ? "Tin nhắn của bạn" : "Trả lời từ HDVIA");
-    item.append(make("strong", "hdvia-chat-speaker", role === "user" ? "Bạn" : "HDVIA"), make("p", "", text || ""));
+    item.setAttribute("aria-label", role === "user" ? labelFor("Tin nhắn của bạn", "Your message") : labelFor("Trả lời từ HDVIA", "Response from HDVIA"));
+    item.append(make("strong", "hdvia-chat-speaker", labelFor(role === "user" ? "Bạn" : "HDVIA", role === "user" ? "You" : "HDVIA")), make("p", "", text || ""));
     log.appendChild(item);
     item.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     return item;
@@ -1218,6 +1219,16 @@
     viewport.addEventListener("scroll", positionComposer);
     form.addEventListener("focusin", positionComposer);
     form.addEventListener("focusout", () => requestAnimationFrame(positionComposer));
+  }
+  for (const button of document.querySelectorAll?.("[data-fill-example]") || []) {
+    button.addEventListener("click", () => {
+      if (!input || busy) return;
+      if (!input.value.trim() && !stagedFile) {
+        input.value = button.textContent.trim();
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+      }
+      input.focus();
+    });
   }
   const assistantLink = document.querySelector(".hdvia-reference-nav [data-resume-operations]");
   assistantLink?.addEventListener("click", event => {
@@ -1452,7 +1463,7 @@
       if(file){clearPhotoPreview();showDocumentStatus("");}
       input.value = "";
       input.dispatchEvent(new Event("input"));
-      const pending = bubble("assistant", "HDVIA đang phân tích yêu cầu của bạn…");
+      const pending = bubble("assistant", labelFor("HDVIA đang phân tích yêu cầu của bạn…", "HDVIA is reviewing your request…"));
       const controller = new AbortController();
       const timeout = setTimeout(function () { controller.abort(); }, 35000);
       try {
@@ -1461,6 +1472,7 @@
           headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": token },
           body: JSON.stringify({
             message, context_token: requestContext, request_id: requestKey,
+            response_language: labelFor("vi", "en"),
             ...(confirmation ? {departure_confirmation: confirmation} : {}),
             ...(change ? {change_confirmation: change} : {})
           })
@@ -1476,10 +1488,19 @@
         }
         const answer = pending.querySelector("p");
         const fullAnswer = String(data.answer || "Chưa có câu trả lời cho yêu cầu này.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
-        if (answer) presentGuideAnswer(answer, data, data.field_brief || fullAnswer);
-        if (answer && data.field_brief) {
+        const summary = data.response_language === "en" && typeof data.english_summary === "string"
+          && data.original_itinerary && data.field_brief && !data.result?.pending_clarification
+          && data.answer.startsWith(data.english_summary + "\n\n") ? data.english_summary : "";
+        if (answer) presentGuideAnswer(answer, data, summary || data.field_brief || fullAnswer);
+        if (answer && summary) {
+          const original = make("details", "guide-records");
+          original.open = true;
+          original.append(make("summary", "", "Original analysis and notices"),
+            make("p", "", data.answer.slice(summary.length + 2)));
+          pending.append(original);
+        } else if (answer && data.field_brief) {
           const full = make("details", "guide-records");
-          full.append(make("summary", "", "Xem phân tích đầy đủ theo ngày"), make("p", "", fullAnswer));
+          full.append(make("summary", "", labelFor("Xem phân tích đầy đủ theo ngày", "Full daily analysis")), make("p", "", fullAnswer));
           pending.append(full);
         }
         if (typeof data.reliability_notice === "string" && data.reliability_notice.trim()) {

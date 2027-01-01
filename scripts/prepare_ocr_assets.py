@@ -33,7 +33,7 @@ def main():
                     out=stage/Path(str(dest));out.parent.mkdir(parents=True,exist_ok=True)
                     if out.exists(): raise RuntimeError(f"Duplicate asset: {dest}")
                     with tar.extractfile(m) as src,out.open("wb") as dst: shutil.copyfileobj(src,dst)
-        required=["tesseract.min.js","worker.min.js","lang/vie.traineddata.gz","lang/eng.traineddata.gz","pdf/pdf.mjs","pdf/pdf.worker.mjs"]
+        required=["tesseract.min.js","worker.min.js","core/tesseract-core-lstm.wasm.js","lang/vie.traineddata.gz","lang/eng.traineddata.gz","pdf/pdf.mjs","pdf/pdf.worker.mjs"]
         if any(not (stage/p).is_file() or not (stage/p).stat().st_size for p in required) or not list((stage/"core").glob("*.wasm.js")): raise RuntimeError("Missing pinned OCR assets")
         dest=ROOT/"static"/"ocr"/"v1"
         if dest.exists(): shutil.rmtree(dest)
