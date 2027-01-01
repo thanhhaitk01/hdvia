@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from release_identity import deployment_commit
 from vercel_automation_tick import PERIOD_SECONDS
-from vercel_process_routing import read_receipts, routing_report
+from vercel_process_routing import read_receipts, routing_report, shared_receipt
 
 
 JOB_STATES = {"PENDING", "RUNNING", "CANDIDATE", "FAILED", "HOLD"}
@@ -39,8 +39,13 @@ def automation_status(db, env):
     last_success_slot = receipt.pop("last_success_slot", None)
     last_success_window = (utc_timestamp(datetime.fromtimestamp(last_success_slot * PERIOD_SECONDS, timezone.utc))
                            if last_success_slot is not None else None)
-    report = routing_report(env, receipt)
+    report = routing_report(env, receipt, shared=shared_receipt(db, env))
+    review = report["shared_review"]
     return {
+        "shared_review": review,
+        "shared_review_fresh": report["shared_review_fresh"],
+        "review_window": utc_timestamp(datetime.fromtimestamp(review["slot"] * 3600, timezone.utc))
+                         if review else None,
         "gate_open": env.get("HDVIA_AUTOMATION_STOP") == "0",
         "native_owner": report["native_owner"],
         "native_enabled": report["native_enabled"],

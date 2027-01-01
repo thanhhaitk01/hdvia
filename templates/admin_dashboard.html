@@ -54,6 +54,14 @@
     <h2>Giám sát và cải tiến</h2>
     <div class="admin-system-grid">
       <div><b>Kho dữ liệu ứng dụng</b><span>{{ 'Đã xác minh truy cập PostgreSQL' if backend == 'postgres' else 'Đọc được SQLite cục bộ' }}</span></div>
+      <div><b>Rà soát kho chứng cứ</b>
+        {% set review = automation.shared_review %}
+        {% if review %}
+        <span>{{ 'Đã ghi nhận lượt gần đây' if automation.shared_review_fresh else 'Biên nhận cũ hoặc lịch đã dừng' }} · {{ review.sha[:8] }}</span>
+        <small>Khung giờ UTC bắt đầu lúc {{ automation.review_window }}. Đã rà {{ review.count }} địa phương và {{ review.claims_checked }} dữ kiện. Đưa {{ review.queued }} mục vào hàng chờ duyệt.</small>
+        {% else %}<span>Chưa có biên nhận của phiên bản này.</span>{% endif %}
+        <a href="https://github.com/thanhhaitk01/hdvia/actions/workflows/hdvia-self-update.yml" rel="noreferrer">Xem lượt học và kiểm định trên GitHub</a>
+      </div>
       {% set check = automation.native_preflight %}
       <div><b>Lịch Vercel</b>
         {% if check and check.handoff_gap %}

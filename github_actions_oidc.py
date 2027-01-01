@@ -58,7 +58,8 @@ def self_update_subject_matches(claims):
     return subject == expected and str(owner_id) == REPOSITORY_OWNER_ID
 
 
-def _verify_oidc(token: str, *, audience: str, workflow_ref: str, strict_self_update: bool = False, now: int | None = None) -> bool:
+def _verify_oidc(token: str, *, audience: str, workflow_ref: str, strict_self_update: bool = False,
+                 now: int | None = None, expected_sha: str | None = None) -> bool:
     """Verify the signature and a fixed, endpoint-specific identity."""
     try:
         from cryptography.hazmat.primitives import hashes
@@ -99,6 +100,9 @@ def _verify_oidc(token: str, *, audience: str, workflow_ref: str, strict_self_up
         if claims.get("ref") != REF or claims.get("workflow_ref") != workflow_ref:
             return False
         if strict_self_update:
+            if expected_sha is not None and (not expected_sha or claims.get("sha") != expected_sha
+                                              or str(claims.get("run_attempt")) != "1"):
+                return False
             if str(claims.get("repository_id", "")) != REPOSITORY_ID:
                 return False
             if claims.get("event_name") not in ("schedule", "workflow_dispatch"):
@@ -124,6 +128,7 @@ def verify_weather_watch_oidc(token: str, *, now: int | None = None) -> bool:
     return _verify_oidc(token, audience=AUDIENCE, workflow_ref=WORKFLOW_REF, now=now)
 
 
-def verify_self_update_oidc(token: str, *, now: int | None = None) -> bool:
+def verify_self_update_oidc(token: str, *, now: int | None = None, expected_sha: str | None = None) -> bool:
     """Allow only scheduled/manual self-update from this repository on main."""
-    return _verify_oidc(token, audience=SELF_UPDATE_AUDIENCE, workflow_ref=SELF_UPDATE_WORKFLOW_REF, strict_self_update=True, now=now)
+    return _verify_oidc(token, audience=SELF_UPDATE_AUDIENCE, workflow_ref=SELF_UPDATE_WORKFLOW_REF,
+                        strict_self_update=True, now=now, expected_sha=expected_sha)

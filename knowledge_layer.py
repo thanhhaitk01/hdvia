@@ -64,6 +64,7 @@ def _read_ledger(revision):
 _request_ledger = ContextVar("knowledge_request_ledger", default=None)
 _request_instant = ContextVar("knowledge_request_instant", default=None)
 _request_knowledge = ContextVar("knowledge_request_observation", default=None)
+_read_observer = ContextVar("knowledge_read_observer", default=None)
 _stopped_qa_snapshot = ContextVar("knowledge_stopped_qa_snapshot", default=None)
 
 
@@ -113,8 +114,26 @@ def _file_ledger_revision(path):
     return revision
 
 
+@contextmanager
+def observe_ledger_reads():
+    """Count lookups inside a sub-operation without changing its shared snapshot.
+
+    In a batch the outer caller already opened the ledger. This distinguishes
+    an individual answer's real lookups from that preflight and its neighbours.
+    """
+    observation = {"lookups": 0}
+    token = _read_observer.set(observation)
+    try:
+        yield observation
+    finally:
+        _read_observer.reset(token)
+
+
 @timed_phase("ledger_ms")
 def _ledger_revision():
+    observation = _read_observer.get()
+    if observation is not None:
+        observation["lookups"] += 1
     scoped = _request_ledger.get()
     if scoped:
         return scoped[0]

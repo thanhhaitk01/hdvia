@@ -205,15 +205,21 @@ def focused_forecast_details(rows, focuses):
     return lines
 
 
+def impact_groups(rows):
+    """Use identical planning thresholds in live answers and tracked forecasts."""
+    rain=[r for r in rows if (v:=planning_metric(r,"rain")) is not None and v>=70]
+    wind=[r for r in rows if (v:=planning_metric(r,"wind")) is not None and v>=30]
+    heat=[r for r in rows if (v:=planning_metric(r,"tmax")) is not None and v>=35]
+    storm=[r for r in rows if planning_metric(r,"code") in {95,96,99}]
+    return rain, wind, heat, storm
+
+
 def describe_impact(rows):
     if not rows:
         return []
     def dates(items):
         return ", ".join(date.fromisoformat(r["date"]).strftime("%d/%m") for r in items)
-    rain=[r for r in rows if (v:=planning_metric(r,"rain")) is not None and v>=70]
-    wind=[r for r in rows if (v:=planning_metric(r,"wind")) is not None and v>=30]
-    heat=[r for r in rows if (v:=planning_metric(r,"tmax")) is not None and v>=35]
-    storm=[r for r in rows if planning_metric(r,"code") in {95,96,99}]
+    rain,wind,heat,storm=impact_groups(rows)
     lines=[]
     if rain:
         lines.append("Ngày "+dates(rain)+": xác suất mưa cao; nên chuẩn bị phương án tham quan trong nhà và kiểm tra lại lịch ngoài trời.")

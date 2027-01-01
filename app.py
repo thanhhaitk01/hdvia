@@ -3665,6 +3665,8 @@ def _refresh_weather_watch(limit, *, enabled=lambda: True):
                 break
             if not _complete_watch_forecast(forecast):
                 raise ValueError("forecast_incomplete")
+            from operational_cycle import watch_impact
+            impact = watch_impact(forecast)
             stamp = now()
             c = db()
             try:
@@ -3678,7 +3680,8 @@ def _refresh_weather_watch(limit, *, enabled=lambda: True):
                 c.close()
             if not saved:
                 raise ValueError("watch_point_changed")
-            updated.append({"name": place["name"], "updated_at": stamp, "days": len(forecast)})
+            updated.append({"name": place["name"], "updated_at": stamp, "days": len(forecast),
+                            "impact": impact})
         except Exception as exc:
             failed += 1
             updated.append({"name": row["name"], "error": str(exc) if str(exc) in
@@ -4312,7 +4315,15 @@ def self_update_run():
     auth=request.headers.get("Authorization", "")
     bearer=auth[7:] if auth.startswith("Bearer ") else ""
     cron_ok=bool(cron_token and hmac.compare_digest(bearer.encode("utf-8"),cron_token.encode("utf-8")))
-    oidc_ok=bool(not cron_ok and bearer and verify_self_update_oidc(bearer))
+    body=request.get_json(silent=True)
+    bound_review = isinstance(body, dict) and body.get("mode") in ("shared_review", "catalog_review")
+    identity_scope = {}
+    if bound_review:
+        from release_identity import deployment_commit
+        identity_scope = {"expected_sha": deployment_commit()}
+    oidc_ok=bool(not cron_ok and bearer and verify_self_update_oidc(bearer, **identity_scope))
+    if bound_review and not oidc_ok:
+        return jsonify({"ok":False,"status":"HOLD_WORKFLOW_IDENTITY_REQUIRED","count":0}),403
     u=current_user() if not (cron_ok or oidc_ok) else None
     if not (cron_ok or oidc_ok):
         if effective_role(u) not in ("ADMIN", "SUPER_ADMIN"):
@@ -4347,13 +4358,19 @@ def self_update_run():
             and os.environ.get("HDVIA_AI_AUTO_ENRICH", "0") == "0"))
         return jsonify(result), 200 if result["ok"] else 503
 
-    if body.get("mode") in ("online_review", "adaptive_review", "campaign_review", "campaign_plan", "campaign_step"):
+    if bound_review or body.get("mode") in ("online_review", "adaptive_review", "campaign_review", "campaign_plan", "campaign_step"):
         adaptive = body.get("mode") == "adaptive_review"
         campaign = body.get("mode") == "campaign_review"
         rollover = body.get("mode") in ("campaign_plan", "campaign_step")
         if rollover and not oidc_ok:
             return jsonify({"ok":False,"status":"HOLD_WORKFLOW_IDENTITY_REQUIRED","count":0}),403
-        if rollover:
+        if body.get("mode") == "shared_review":
+            from shared_evidence_worker import run_shared_review
+            from online_learning_review import hold
+            MAX_CASES = 3
+        elif body.get("mode") == "catalog_review":
+            from online_catalog_review import review, hold, MAX_CASES
+        elif rollover:
             from campaign_rollover import plan, step, hold, MAX_CASES, PAGE
         elif campaign:
             from online_training_campaign import review, hold, MAX_CASES, current_slot
@@ -4369,6 +4386,7 @@ def self_update_run():
 
         def live_enabled():
             return (enabled() and production_read_enabled()
+                    and (not bound_review or bool(sha) and sha == deployment_commit() == identity_scope["expected_sha"])
                     and os.environ.get("HDVIA_PUBLISHED_COGNITION", "1") == "1"
                     and os.environ.get("HDVIA_AI_AUTO_ENRICH", "0") == "0")
 
@@ -4386,8 +4404,14 @@ def self_update_run():
         try:
             with knowledge_read_scope():
                 rows = load_typed_claims()
-                if request_knowledge_diagnostic().get("state") != "LEDGER_VIEW_AVAILABLE":
+                view = request_knowledge_diagnostic()
+                if (view.get("state") != "LEDGER_VIEW_AVAILABLE"
+                        or bound_review and (view.get("authority") != "PRODUCTION_READER" or not rows)):
                     return jsonify(hold("HOLD_LEDGER_UNAVAILABLE")), 503
+                if body.get("mode") == "shared_review":
+                    result = run_shared_review(db, sha=sha, expected_sha=body["expected_sha"],
+                                               approved_rows=rows, enabled=live_enabled, limit=limit)
+                    return jsonify(result), 200 if result["ok"] else 503
                 def answer(question):
                     # Stable, fixed public questions only. No inline research;
                     # a very short cooperative provider budget limits network work.
@@ -4406,6 +4430,8 @@ def self_update_run():
                                     fixed_probe=body.get("fixed_probe",False))
                     return jsonify(result),200 if result["ok"] else 503
                 options = {"slot": current_slot()} if adaptive or campaign else {}
+                if body.get("mode") == "catalog_review":
+                    options = {"offset": body.get("offset"), "snapshot": body.get("snapshot")}
                 result = review(sha=sha, expected_sha=body.get("expected_sha"),
                                 approved_rows=rows, answer=answer, enabled=live_enabled, limit=limit,
                                 **options)
