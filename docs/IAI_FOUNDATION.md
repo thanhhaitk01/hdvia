@@ -239,3 +239,29 @@ policy coverage or ranking accuracy. Source rank is not source approval.
 Audio checks remain input diagnostics, not Vietnamese/English ASR. No
 new real browser or production test, verified training corpus, or
 permanent CPU worker is supplied by this refinement.
+
+### Unified offline CPU connection (eleven groups)
+
+`hdvia_neural/iai_connection.py` supplies an explicitly opened, read-only
+shadow session for the six existing heads plus metacognition, audio,
+forecast, source discovery and interface evaluation. It maps each group
+to existing IAI layers and process identifiers; it adds no process,
+region, trigger or runtime configuration. The two private archives must
+be pinned by independently recorded SHA-256 hashes and share the exact
+frozen base bytes. Each member is integrity-checked before loading.
+The session calls the existing local advisory interfaces; ordinary
+request routing and evaluation remain unchanged. No weights are committed.
+
+```sh
+python -m hdvia_neural.iai_connection \
+  --meta /private/HDVIA-Metacognition-CPU-R8-20270101.zip \
+  --specialists /private/HDVIA-4-Nhom-Noron-CPU-R9-20270101.zip \
+  --meta-sha256 <recorded-meta-archive-sha256> \
+  --four-sha256 <recorded-specialist-archive-sha256>
+```
+
+This explicit CPU smoke exercise checks all eleven local review paths,
+the existing 28-process registry and frozen base; the interface and source
+heads cannot change UI, fetch sources, or approve records. No production
+activation, release credit, external calls, data writes, background task,
+or real-world quality qualification is implied by passing these tests.
