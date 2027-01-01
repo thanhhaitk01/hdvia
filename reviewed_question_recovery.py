@@ -73,7 +73,7 @@ def _match(question, rows, *, plain=False):
     row=matches[0]
     try:
         validate_ledger_record(row)
-        if (row.get("conflicts") or row.get("conflict_count")
+        if (row.get("manual_hold") or row.get("conflicts") or row.get("conflict_count")
                 or row.get("domain") not in STABLE_DOMAINS or row.get("publication_authorized") is not True
                 or row.get("publication_status")!="APPROVED_FOR_PUBLICATION"
                 or type(row.get("revision")) is not int or row.get("related_entity_id")
@@ -384,6 +384,162 @@ def _suffix_match(query, lookup, base, rows):
     return stem, row
 
 
+def _variant_row(query, lookup, rows):
+    """Find a single whole-question rewrite. Never change a name or a number."""
+    from reviewed_paraphrase import _frame
+    key = reviewed_question_key(lookup)
+    if (not reviewed_question_key(query) or len(query) > 260 or len(key.split()) < 4
+            or re.search(r"[ıİſ]", query) or re.search(r"[?!:;]", key) or not isinstance(rows, (tuple, list))
+            or not 0 < len(rows) <= 1024 or not all(isinstance(r, dict) for r in rows)):
+        return None
+    # Only after a closed interrogative ending. Never trim a place name.
+    key = re.sub(r"\b(nổi bật|gì|nào|sao|đâu|ai|nhiêu) (?:vậy ạ|ạ|nhỉ|vậy)$", r"\1", key)
+    frame = _frame(key) if re.search(r"\b(?:unesco|nổi bật)\b", key) else None
+    if frame and frame[0] not in {"inscription", "highlight"}:
+        frame = None
+    locative = " tại " in key or " ở " in key
+    if not locative and not frame:
+        return None
+    matches = []
+    target = key.split()
+    full = reviewed_question_key(query)
+    for row in rows:
+        original = row.get("question")
+        canonical = reviewed_question_key(original)
+        if not canonical:
+            continue
+        if canonical == full or canonical == key:
+            return None
+        if frame and _frame(original) == frame:
+            matches.append(row)
+        elif locative:
+            # Change exactly one free preposition before a proper noun in
+            # the stored wording. In particular, "tại sao" is never a place.
+            words = canonical.split()
+            if len(words) != len(target):
+                continue
+            changed = [i for i, pair in enumerate(zip(words, target)) if pair[0] != pair[1]]
+            if len(changed) == 1:
+                i = changed[0]
+                if (0 < i < len(words)-1 and {words[i], target[i]} == {"ở", "tại"}
+                        and words[i+1] != "sao" and original.split()[i+1][0].isupper()):
+                    matches.append(row)
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    spelling = _plain_key(row["question"])
+    if (not consistent_citations(row) or row.get("manual_hold")
+            or any(_plain_key(other.get("question")) == spelling for other in rows if other is not row)):
+        return None
+    # Tourism uses a separate, bound whole-question approval contract.
+    if row.get("domain") == "TOURISM":
+        from curated_question_scope import valid_contract
+        return row if valid_contract(row) and not row.get("conflicts") and not row.get("conflict_count") else None
+    return _match(row["question"], rows)
+
+
+def _variant_replay(query, base, row, rows, answer, recognize, confirm):
+    """Re-run only the original wording. Its native evidence must answer every requested detail."""
+    from reviewed_static_fields import eligible_misroute, resolve_static
+    from curated_question_scope import select
+    from reviewed_question_support import _LIVE
+    canonical = row["question"]
+    if (base.get("scope_incomplete") or _LIVE.search(_plain_key(query))
+            or (base.get("answer_scope_gaps") and not base.get("query_contract"))
+            or not (eligible_base(base) or (base.get("intent") == "RELATIONSHIPS"
+                     and base.get("data_status") == "UNKNOWN" and eligible_misroute(base)))):
+        return None
+
+    def roles(rec):
+        if (rec.get("purpose") != "LOOKUP" or rec.get("ambiguities")
+                or rec.get("unresolved_geographic_mentions")
+                or any(not e.get("entity_id") or not e.get("name")
+                       or e.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION"
+                       for e in rec.get("entities", ()))):
+            return None
+        return [(e["entity_id"], e["name"], e.get("admin_code")) for e in rec.get("entities", ())]
+
+    typed, stored = recognize(query), recognize(canonical)
+    identity = roles(typed)
+    reference = roles(stored)
+    if (identity is None or reference is None
+            or typed.get("unresolved_specific") != stored.get("unresolved_specific")):
+        return None
+    if identity != reference:
+        # A site alias can include its locality with one preposition but
+        # resolve into two spans with the other. Require both names in the
+        # approved statement and an explicit, unchanged location qualifier.
+        if not (len(identity) == 2 and identity[:1] == reference
+                and identity[0][:2] == (row["entity_id"], row["entity"])
+                and all(e.get("is_geographic") for e in typed["entities"])
+                and identity[1][2] and scoped_record(row)):
+            return None
+        place = r"\b(?:ở|tại) " + re.escape(identity[1][1].casefold()) + r"\b"
+        if not (all(re.search(place, reviewed_question_key(s)) for s in (canonical, query, row["value"]))
+                and row["entity"].casefold() in row["value"].casefold()):
+            return None
+    if not any(pair[:2] == (row["entity_id"], row["entity"]) for pair in identity):
+        if not all(contextual_subject(rec, row, recognize) for rec in (typed, stored)):
+            return None
+    result = answer(canonical)
+    if not isinstance(result, dict) or result.get("ok") is not True:
+        return None
+    # Only ordinary exact-question policies may supply a missing canonical
+    # answer. Never construct an answer from an unscoped legacy row.
+    confirmed = False
+    if result.get("data_status") == "UNKNOWN" and not base.get("answer_scope_gaps"):
+        if result.get("intent") == "RELATIONSHIPS" and scoped_record(row):
+            result = resolve_static(result, row, confirm)
+            confirmed = True
+        elif eligible_base(result):
+            result = (select(canonical, result, rows, confirm)
+                      or _curated_exact(canonical, result, row, recognize, confirm))
+            confirmed = True
+    if (not traceable(result, row) or result.get("scope_incomplete")
+            or result.get("answer_scope_gaps") or result.get("operational_evidence")
+            or result.get("route_alternatives") or len(result["knowledge_evidence"]) != 1
+            or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")
+            or unsupported_details(requested_details(query), result["knowledge_evidence"], question=query)
+            or unsupported_details(requested_details(canonical), result["knowledge_evidence"], question=canonical)):
+        return None
+    evidence = result["knowledge_evidence"][0]
+    if (evidence.get("claim_ids") != [row["knowledge_id"]]
+            or evidence.get("claim_revisions") != [{"knowledge_id":row["knowledge_id"], "revision":row["revision"]}]
+            or not (confirmed or confirm(row["entity_id"], row["topic_id"], evidence))):
+        return None
+    return {**result, "query": query, "adaptive_route": {
+        "strategy": "REVIEWED_WORDING_RETRY", "previous_status": "UNKNOWN",
+        "jobs": 1, "additional_plans": 1, "new_identity_created": False}}
+
+
+def retry_scoped_variant(query, base, engine):
+    """The web adapter can return a scoped miss before normal FAQ recovery."""
+    if (not can_review(base, active=True) or os.getenv("HDVIA_AUTOMATION_STOP") != "0"
+            or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1"
+            or os.getenv("HDVIA_PUBLISHED_COGNITION", "1") != "1"
+            or not reviewed_question_key(query)):
+        return None
+    from knowledge_layer import load_typed_claims, shared_knowledge_authority
+    from knowledge_sync_engine import confirm_cognition_selection
+    if not shared_knowledge_authority():
+        return None
+    rows = load_typed_claims()
+    from curated_question_scope import select
+    if curated := select(query, base, rows, confirm_cognition_selection):
+        return curated
+    if _match(query, rows):
+        # A canonical FAQ may itself have reached this shortcut. Use
+        # precisely the same recovery policy as the normal engine.
+        return recover(query, base, rows, lambda text: engine._answer_request(text, allow_inline_research=False),
+                       recognize=engine.recognition, active=True, confirm=confirm_cognition_selection)
+    row = _variant_row(query, _polite_body(query) or query, rows)
+    if row:
+        return _variant_replay(query, base, row, rows,
+            lambda text: engine._answer_request(text, allow_inline_research=False),
+            engine.recognition, confirm_cognition_selection)
+    return None
+
+
 def _rephrase(query, base, rows, answer, recognize, confirm):
     """Only unambiguous whole-question equivalents may enter a single native replay."""
     from reviewed_paraphrase import _frame
@@ -434,6 +590,10 @@ def recover(query,base,rows,answer,*,recognize,active,confirm):
                 selected = resolve_static(base, row, confirm)
                 if selected is not None:
                     return selected
+        if row is None and (body is None or polite):
+            variant = _variant_row(query, lookup, rows)
+            if variant:
+                return _variant_replay(query, base, variant, rows, answer, recognize, confirm)
         if not eligible_base(base):
             return None
         if row is None and (body is None or polite):
@@ -534,3 +694,33 @@ def route_reviewed_inscription(query, load_rows, route):
         "strategy": "REVIEWED_INSCRIPTION_WEB_ENVELOPE",
         "previous_status": "UNTESTED", "jobs": 1, "additional_plans": 0,
         "new_identity_created": False}}, None)
+
+
+def reviewed_greeting(query, load_rows, engine):
+    """Try one exact, complete FAQ before a courtesy prefix can create a trip."""
+    from reviewed_question_support import _LIVE
+    body = _polite_body(query)
+    if (not body or re.search("[ıİſ]", query) or _LIVE.search(_plain_key(body))
+            or os.getenv("HDVIA_AUTOMATION_STOP") != "0" or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1"):
+        return None
+    rows = load_rows()
+    row = _match(body, rows)
+    if not row or not consistent_citations(row):
+        return None
+    full, bare = _plain_key(query), _plain_key(body)
+    if any(_plain_key(r.get("question")) in (full, bare)
+           for r in rows if isinstance(r, dict) and r is not row):
+        return None
+    # Only the presentation prefix is removed. Never compose answers, promote
+    # a partial match or start a live provider when trying a bare wording.
+    result = engine.answer(body, allow_inline_research=False)
+    if (not traceable(result, row) or result.get("intent") not in STABLE_INTENTS
+            or result.get("answer_scope_gaps") or result.get("scope_incomplete")
+            or result.get("operational_evidence") or result.get("route_alternatives")
+            or result.get("days") or result.get("official_alerts")
+            or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")
+            or len(result["knowledge_evidence"]) != 1
+            or result["knowledge_evidence"][0].get("claim_ids") != [row["knowledge_id"]]
+            or unsupported_details(requested_details(body), result["knowledge_evidence"], question=body)):
+        return None
+    return {**result, "query": query}

@@ -2668,6 +2668,16 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
         return payload
     if field:
         return _attach_cns(_journey_ui_labels(field)), None
+    if (not (supplied or explicit_tour or chat_context or photo_subject) and shared_knowledge_authority()
+            and os.getenv("HDVIA_PUBLISHED_COGNITION", "1") == "1"):
+        from reviewed_question_recovery import reviewed_greeting
+        from knowledge_layer import load_typed_claims
+        try:
+            response = reviewed_greeting(original_query, load_typed_claims, conversation_engine)
+            if response:
+                return _attach_cns(_journey_ui_labels(response)), None
+        except (ValueError, TypeError, KeyError, OSError, RuntimeError, AttributeError):
+            pass  # Normal routing will handle an unavailable or ambiguous FAQ.
     if photo_subject:
         return _attach_cns(conversation_engine.answer(q, allow_inline_research=False)), None
     if guide and guide.get("guide_help"):
@@ -2683,6 +2693,12 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
         if verified_contact:
             return _attach_cns(verified_contact), None
         advice = dispatch(q)
+        if (advice and advice.get("field_task") == "TRAVEL_BRIEF" and not chat_context
+                and not field and not photo_subject and not advice.get("official_alerts")):
+            from curated_question_scope import reviewed_dish
+            reviewed = reviewed_dish(original_query, conversation_engine)
+            if reviewed:
+                return _attach_cns(_journey_ui_labels(reviewed)), None
         if advice and advice.get("field_task") not in {"SAILING_CHECK", "SERVICE_CHECK", "MIXED_CHECK"}:
             return _attach_cns(advice), None
         if not advice:
@@ -2801,6 +2817,12 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
     if not (structured_tour or remembered_journey):
         scoped_result = conversation_engine._identity_scoped_answer(q, primary_intent, intents, places)
         if scoped_result is not None:
+            if not (explicit_tour or chat_context) and scoped_result.get("data_status") == "UNKNOWN":
+                from reviewed_question_recovery import retry_scoped_variant
+                try:
+                    scoped_result = retry_scoped_variant(original_query, scoped_result, conversation_engine) or scoped_result
+                except (ValueError, TypeError, KeyError, OSError, RuntimeError, AttributeError):
+                    pass  # Retain the scoped miss if replay cannot verify the original record.
             return _attach_cns(_journey_ui_labels(scoped_result)), None
 
     if primary_intent == "WEATHER" and places and not remembered_journey:

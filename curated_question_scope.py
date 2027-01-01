@@ -33,6 +33,8 @@ def binding(row, forms):
     data = [VERSION, forms, *[row.get(k) for k in (
         "knowledge_id", "revision", "origin_candidate_ids", "entity_id", "entity",
         "domain", "topic_id", "scope", "question", "value", "sources", "provenance")]]
+    if "answer_scope" in row:
+        data.append(row["answer_scope"])
     return sha256(json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
                              allow_nan=False).encode()).hexdigest()
 
@@ -40,6 +42,8 @@ def binding(row, forms):
 def valid_contract(row):
     try:
         validate_ledger_record(row)
+        if "answer_scope" in row and row["answer_scope"] != "REVIEWED_QUESTION_ONLY":
+            return False
         check = row["answer_review"]
         forms = check["equivalent_questions"]
         if (check["version"] != VERSION or check["complete"] is not True
@@ -79,14 +83,36 @@ def valid_contract(row):
         return False
 
 
+def _construction_dates(query, base, row, answer):
+    """Resolve only explicit dates with a single bound subject and a complete interval."""
+    from answer_requirements import requested_details, unsupported_details
+    if (row["domain"] != "HISTORY" or base.get("data_status") != "UNKNOWN"
+            or base.get("intent") not in {"GENERAL_QA", "HISTORY"}
+            or base.get("knowledge_evidence") or not base.get("scope_incomplete")):
+        return False
+    # A year belonging to the city, another building, or a source citation
+    # must not count as a year for the requested construction project.
+    fact = re.match(r"([^.,?!\d]{3,100}) được khởi công năm ([1-9]\d{3}) và hoàn thành năm ([1-9]\d{3})\.",
+                    row["value"])
+    if not fact or not int(fact[2]) <= int(fact[3]) <= date.today().year:
+        return False
+    title = _fold(fact[1].casefold())
+    if (not title.endswith(" " + _fold(row["entity"].casefold()))
+            or not _fold(reviewed_question_key(query)).startswith(title + " ")):
+        return False
+    required = requested_details(query)
+    return (bool(required) and set(required) <= {"start_date", "completion_date"}
+            and base.get("answer_scope_gaps") == unsupported_details(required, [], question=query)
+            and not unsupported_details(required, answer["knowledge_evidence"], question=query))
+
+
 def select(query, base, rows, confirm):
     """Only answer a full, reviewed wording. Never concatenate adjacent facts."""
     key = reviewed_question_key(query)
     if (not key or len(key.split()) < 4 or base.get("ok") is not True
             or base.get("data_status") not in {"UNKNOWN", "PARTIAL"}
             or base.get("intent") not in {*SCOPES, "GUIDE_SCRIPT", "GENERAL_QA", "DESTINATION", "NATURE", "RELIGION"}
-            or any(base.get(k) for k in ("answer_scope_gaps", "scope_incomplete",
-                                         "operational_evidence", "route_alternatives"))
+            or base.get("operational_evidence") or base.get("route_alternatives")
             or (base.get("cognition") or {}).get("synthesis", {}).get("conflicts")):
         return None
     matches = []
@@ -115,8 +141,12 @@ def select(query, base, rows, confirm):
            for e in base.get("knowledge_evidence") or ()):
         return None
     result = reviewed_answer(row)
-    if not traceable(result, row) or not confirm(row["entity_id"], row["topic_id"],
-                                                  result["knowledge_evidence"][0]):
+    if not traceable(result, row):
+        return None
+    if (base.get("answer_scope_gaps") or base.get("scope_incomplete")) and not _construction_dates(
+            query, base, row, result):
+        return None
+    if not confirm(row["entity_id"], row["topic_id"], result["knowledge_evidence"][0]):
         return None
     keep = ("ok", "query", "intent", "intents", "places", "routing", "query_contract",
             "knowledge_input_diagnostics", "subjects")
@@ -124,3 +154,37 @@ def select(query, base, rows, confirm):
             "scope_resolution": {"state": "CURATOR_CHECKED_COMPLETE_QUESTION",
                                  "new_identity_created": False},
             "predicted_questions": [], "knowledge_enrichment": None, "self_healing": None}
+
+
+def reviewed_dish(query, engine):
+    """A stable, exact dish request can precede a generic travel reference."""
+    import os
+    from knowledge_layer import load_typed_claims, shared_knowledge_authority
+    from knowledge_ledger import LedgerUnavailable
+    from conversation_engine import _published_cognition_enabled
+    if (os.getenv("HDVIA_AUTOMATION_STOP") != "0" or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1"
+            or not _published_cognition_enabled() or not shared_knowledge_authority()
+            or not (key := reviewed_question_key(query)) or LIVE.search(_fold(key))):
+        return None
+    try:
+        rec = engine.recognition(query)
+        if (rec.get("ambiguities") or rec.get("unresolved_specific")
+                or rec.get("unresolved_geographic_mentions") or rec.get("purpose") != "LOOKUP"
+                or len(rec["entities"]) != 1 or rec["entities"][0].get("entity_type") != "FOOD"):
+            return None
+        entity = rec["entities"][0]
+        if entity.get("recognition_status") == "PENDING_OFFICIAL_RECONCILIATION":
+            return None
+        candidates = [row for row in load_typed_claims()
+                      if row.get("entity_id") == entity.get("entity_id") and row.get("domain") == "FOOD"
+                      and row.get("answer_scope") == "REVIEWED_QUESTION_ONLY" and valid_contract(row)
+                      and any(key == reviewed_question_key(q) for q in
+                              [row["question"], *row["answer_review"]["equivalent_questions"]])]
+        if len(candidates) == 1:
+            result = engine.answer(query, allow_inline_research=False)
+            if (result.get("intent") == "FOOD" and traceable(result, candidates[0])
+                    and not result.get("answer_scope_gaps") and not result.get("scope_incomplete")):
+                return result
+    except (LedgerUnavailable, AttributeError, TypeError, ValueError, KeyError, OSError, RuntimeError):
+        return None
+    return None

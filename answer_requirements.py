@@ -253,7 +253,7 @@ def _supported(row, field, request):
     return next(iter(valid_years)) if len(valid_years) == 1 else False
 
 
-def _reviewed_life_span(row, request):
+def _reviewed_life_span(row, request, fields, question):
     """Check paired life dates on one selected person. Never infer a missing day."""
     from cognitive_evidence_bridge import exact_claim_revisions
     from knowledge_claims import public_source_url
@@ -268,9 +268,19 @@ def _reviewed_life_span(row, request):
         return False
     subject = unicode_normalize('NFC', subject)
     name = normalize(subject, fold=True)
-    if (not re.fullmatch(r'[a-z]+(?: [a-z]+){1,5}', name)
+    action = ('sinh va mat' if len(fields) == 2 else
+              'sinh' if 'birth_date' in fields else '(?:mat|qua doi)')
+    match = re.fullmatch(r'(vua |hoang de )?' + re.escape(name)
+                         + r'(?: la ai (?:va )?(?:ong|ba) ay)? ' + action
+                         + r' (?:vao )?(?:khi nao|nam nao)', request)
+    if (not match or not re.fullmatch(r'[a-z]+(?: [a-z]+){1,5}', name)
             or row.get('entity_id') != 'person:' + name.replace(' ', '-')
-            or request not in (name + ' sinh va mat khi nao', name + ' sinh va mat nam nao')):
+            or match[1] and not normalize(fact, fold=True).startswith(match[1] + name + ' ')):
+        return False
+    # Allow plain typing, but never transfer a date to an accented homonym.
+    offset = len((match[1] or '').split())
+    actor = ' '.join(normalize(question).split()[offset:offset + len(name.split())])
+    if actor and not actor.isascii() and actor != normalize(subject):
         return False
 
     # The whole assertion must belong to the same person. The optional
@@ -303,18 +313,20 @@ def _reviewed_life_span(row, request):
 
 def unsupported_details(requirements, evidence, *, question=None):
     rows = [row for row in evidence or [] if isinstance(row, dict) and row.get('status') == 'VERIFIED']
-    if (set(requirements) == {'birth_date', 'death_date'}
-            and requirements['birth_date'] == requirements['death_date']):
-        request = requirements['birth_date']
+    if (requirements and set(requirements) <= {'birth_date', 'death_date'}
+            and len(set(requirements.values())) == 1):
+        request = next(iter(requirements.values()))
+        # A verified pair may answer either date separately. Keep every
+        # competing claim for the named subject in the conflict check.
         matching = [row for row in rows if row.get('claim_key') == 'topic:15'
-                    and request.startswith(normalize(row.get('subject'), fold=True) + ' sinh ')]
+                    and re.match(r'(?:vua |hoang de )?'
+                                 + re.escape(normalize(row.get('subject'), fold=True))
+                                 + r' (?:la ai |sinh |mat |qua doi )', request)]
         if any(re.search(r'\b(?:sinh|mất) ngày\b', unicode_normalize('NFC', row['fact']))
                for row in matching if isinstance(row.get('fact'), str)):
             # Never combine dates from different people or conflicting assertions.
-            if len(matching) == 1 and _reviewed_life_span(matching[0], request):
-                raw = normalize(question).partition(" sinh ")[0] if question else ""
-                if not raw or raw.isascii() or raw == normalize(matching[0]["subject"]):
-                    return []
+            if len(matching) == 1 and _reviewed_life_span(matching[0], request, requirements, question):
+                return []
             return [_FIELDS[field][0] for field in requirements]
     missing = []
     for field, request in requirements.items():

@@ -28,7 +28,7 @@ _END = re.compile(r"\b((?i:gì|nào|sao|đâu|ai|nhiêu|thế)) (?:vậy em|vậ
 # Alternatives are complete grammatical forms. Input captured as the subject
 # cannot be swapped with the agent, material or location. Keep the event verb
 # for year questions: inauguration and construction are different attributes.
-_YEAR = r"năm (?:nào|bao nhiêu)"
+_YEAR = r"năm (?:nào|bao nhiêu|mấy)"
 _EVENT = (r"(?P<event>được (?:xây dựng|xây|khởi công|khánh thành|trùng tu|tôn tạo|"
           r"thành lập|công nhận|xếp hạng di tích quốc gia(?: đặc biệt)?))")
 _FORMS = {
@@ -104,10 +104,14 @@ _FORMS = {
         "{x} " + _EVENT + " (?:vào )?" + _YEAR,
         "(?:vào )?" + _YEAR + " {x} " + _EVENT,
     ),
+    "highlight": (
+        r"{x} có (?:nét |điểm )?gì nổi bật",
+    ),
     "inscription": (
-        r"{x} được unesco ghi danh (?:là )?di sản thế giới (?:vào )?" + _YEAR,
-        r"unesco ghi danh {x} là di sản thế giới (?:vào )?" + _YEAR,
-        "(?:vào )?" + _YEAR + r" {x} được unesco ghi danh (?:là )?di sản thế giới",
+        r"{x} được unesco ghi danh (?:là |vào danh sách )?di sản thế giới (?:vào )?" + _YEAR,
+        r"unesco ghi danh {x} (?:là |vào danh sách )di sản thế giới (?:vào )?" + _YEAR,
+        "(?:vào )?" + _YEAR + r" {x} được unesco ghi danh (?:là |vào danh sách )?di sản thế giới",
+        "(?:vào )?" + _YEAR + r" unesco ghi danh {x} (?:là |vào danh sách )di sản thế giới",
     ),
     "historic_names": (
         r"{x} có những tên gọi nào qua các thời (?:kỳ|kì)",

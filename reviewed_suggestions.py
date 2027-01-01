@@ -102,7 +102,7 @@ def suggest(query, base, rows, recognize, allowed):
             or _kind(candidate) != kind or _LIVE.search(candidate) or _EXCLUDE.search(candidate)
             or re.findall(r"\d+", text) != re.findall(r"\d+", candidate)
             or row.get("domain") not in allowed or row.get("related_entity_id")
-            or row.get("publication_authorized") is not True
+            or row.get("manual_hold") or row.get("publication_authorized") is not True
             or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"):
         return None
     validate_ledger_record(row)

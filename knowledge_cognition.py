@@ -880,6 +880,10 @@ def plan_query(query, recognition, primary, *, typed_view=None):
     subjects=list(recognition.get("entities",[]))
     if not subjects or any(e.get("recognition_status")=="PENDING_OFFICIAL_RECONCILIATION" for e in subjects):
         return None
+    if recognition.get("purpose") == "COMPARE":
+        from comparison_detail import comparison_plan
+        if detail := comparison_plan(query, recognition):
+            return {"version": VERSION, **detail}
     masked=_without_names(query,recognition)
     if primary == "TOURISM" and (choice := visit_preference(query, recognition)):
         return {"version": VERSION, "action": "LOOKUP", "scope_mode": "SHARED",
@@ -1241,6 +1245,10 @@ def plan_query(query, recognition, primary, *, typed_view=None):
         strict=((exact and not specific) or f in EXACT_FIELDS or f.startswith(NUMERIC_PREFIX)
                 or f in _DEEP_IDS or (shared_qualified_gap and local_architecture_detail and f == "topic:27"))
         jobs.append({"entity":e,"facet":f,"label":BY_ID[f][1],"strict":strict})
+    if len(jobs) == 1 and facets == ["topic:09"] and not exclusion and not year and not time_unresolved:
+        from historical_context_links import broad_history
+        if broad_history(masked, primary):
+            jobs[0]["broad_history"] = True
     if (primary == "FOOD" and action == "LOOKUP" and len(jobs) == 1
             and jobs[0]["facet"] == "topic:26" and jobs[0]["entity"].get("is_geographic")
             and set(food_requirements) == {"local_produce"} and not serving
@@ -1344,6 +1352,10 @@ def _facet_value(row, job, year, *, for_guide=False):
     # Removing only that row could incorrectly certify another source.
     if row.get("entity_id")!=job["entity"]["entity_id"] or row.get("topic_id")!=job["facet"]: return ""
     if not has_public_evidence(row): return ""
+    # Some reviewed answers attest a whole question, not the general facet.
+    # In particular a dish description cannot certify a comparison or allergy.
+    if row.get("answer_scope") == "REVIEWED_QUESTION_ONLY":
+        return ""
     # The tourism database's item 16 covers Ngũ Hành Sơn alone. A city
     # tag on that site record cannot establish a Đà Nẵng overview. Use
     # document identity only to withhold, never to transfer citation rights.
@@ -1661,6 +1673,9 @@ def build_guide_narrative(plan, sections):
             opener=f"Kính thưa quý khách, xin mời quý khách cùng tìm hiểu về {name}."
         if style=="DISCOVERY" and audience!="STUDENTS":
             opener+=f" {address.capitalize()} thử chú ý đến một chi tiết đáng nhớ."
+    if plan.get("historical_context") and output_format == "SPOKEN":
+        focal_name = plan["jobs"][-1]["entity"]["name"]
+        opener = f"Thưa {address}, hôm nay chúng ta cùng tìm hiểu lịch sử {focal_name}."
     if short_spoken:
         name = next(iter(grouped))[1] if len(grouped) == 1 else "các địa danh của hành trình"
         opener = f"Mời {address} nghe về {name}."
@@ -1676,7 +1691,7 @@ def build_guide_narrative(plan, sections):
     facet_order={}
     for (eid,name),items in grouped.items():
         subject=(eid,name)
-        if output_format == "ARTICLE" and len(grouped) == 1:
+        if plan.get("historical_context") or (output_format == "ARTICLE" and len(grouped) == 1):
             subject_lines[subject] = ""
         elif output_format == "ARTICLE" or (short_spoken and len(grouped) > 1):
             subject_lines[subject] = f"{name}:"
@@ -1690,7 +1705,11 @@ def build_guide_narrative(plan, sections):
             facet_order.setdefault((subject,facet),len(facet_order))
         ordered=sorted(items,key=lambda x:((longform_rank(x[0],guide_topic_rank(x[0],topic_order)) if longform else (0,guide_topic_rank(x[0],topic_order))),
             facet_order[subject,x[0]],x[2].get("event_year") is None,x[2].get("event_year") or 0))
-        if style=="VIVID":
+        if plan.get("historical_context"):
+            # Follow the same setting, event, detail sequence as the lookup.
+            # Do not infer an event year from text or change the claim identity.
+            ordered = items
+        elif style=="VIVID":
             ordered=order_explicit_centuries(ordered)
         for facet,label,fact,clause in ordered:
             value=" ".join(fact["value"].split())
@@ -1714,7 +1733,7 @@ def build_guide_narrative(plan, sections):
                 sentence=f"Năm {year}: "+sentence
             transition=guide_transition(facet,label,mode,output_format,GUIDE_TRANSITIONS,
                                         audience=audience,style=style)
-            if short_spoken:
+            if short_spoken or plan.get("historical_context"):
                 transition = LEGEND_LABEL if content_class == "FOLKLORE" else ""
             elif mode == "ON_ROUTE" and output_format == "SPOKEN" and facet == "topic:09":
                 # The stop heading already introduces this part of the route.
@@ -2370,6 +2389,18 @@ def synthesize(plan):
     if plan["action"]=="EXPLAIN": return _synthesize_explanation(plan)
     _,claim_index=_typed_index()
     shared = shared_knowledge_authority()
+    if shared and any(job.get("broad_history") for job in plan.get("jobs", ())):
+        from historical_context_links import contextual_plan
+        if expanded := contextual_plan(plan, claim_index, BY_ID):
+            enriched = _synthesize_facets(expanded, claim_index, allow_catalog=False)
+            details = enriched["cognition"]
+            if details["fulfilled"] == details["total"]:
+                # Optional background never earns coverage for a requested topic.
+                extra = details["coverage"][:-1]
+                details["coverage"] = details["coverage"][-1:]
+                details["additional_context_topics"] = [row["topic_id"] for row in extra]
+                details["fulfilled"] = details["total"] = len(details["coverage"])
+                return enriched
     result = _synthesize_facets(plan, claim_index, allow_catalog=not shared)
     if shared and plan.get("rich_overview"):
         from reviewed_overview import enrich_overview
@@ -2591,6 +2622,8 @@ def _synthesize_facets(plan, claim_index, *, allow_catalog):
     guide_report=None
     if plan["action"]=="GUIDE_SCRIPT":
         lines,guide_report=build_guide_narrative(plan,sections)
+    elif plan.get("historical_context"):
+        lines = ["\n\n".join(f["value"] for s in sections for f in s["facts"])]
     else:
         lines=render_sections(plan,sections if plan["action"]=="COMPARE" else [s for s in sections if s["facts"]])
     lines.extend(x for x in calculations if x)

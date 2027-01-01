@@ -1,5 +1,6 @@
 """Editorial tour introductions. Local catalogues are never treated as live evidence."""
 import re
+import unicodedata
 from functools import lru_cache
 from destination_catalog import DESTINATIONS
 from province_data import PROVINCES_CURRENT
@@ -202,6 +203,30 @@ def _parse_request(q, names):
     return None
 
 
+_SITE_PURPOSE = re.compile(
+    r"(?P<label>[^,;.!?]{2,120}) có gì (?:đặc biệt|nổi bật)(?:,| và|, và) "
+    r"(?:(?:vì sao|tại sao) (?:nó )?(?:lại )?được xây(?: dựng)?|"
+    r"(?:nó )?được xây(?: dựng)? để làm gì)[?.!]*"
+)
+_BUILT_SITES = {"Văn Miếu – Quốc Tử Giám", "Dinh Độc Lập", "Chùa Cầu", "Cầu Rồng",
+                "Tháp Bà Ponagar", "Đoan Môn", "Địa đạo Vịnh Mốc", "Bảo tàng Chứng tích Chiến tranh"}
+
+
+def compound_site(message):
+    """Only a single exact site, optionally qualified by its own region."""
+    if len(message) > 240:
+        return
+    match = _SITE_PURPOSE.fullmatch(" ".join(unicodedata.normalize("NFC", message).casefold().split()))
+    if not match:
+        return
+    _index()
+    matches = [name for name, (region, _, _) in SITES.items()
+               if name in _BUILT_SITES and match["label"] in (
+                   name.casefold(), f"{name} ở {region}".casefold(), f"{name} tại {region}".casefold())]
+    if len(matches) == 1:
+        return matches[0]
+
+
 def reference(message):
     """Return a scoped editorial answer or None so the next specialist can run."""
     if not isinstance(message,str) or not 2 <= len(message) <= 240:
@@ -223,7 +248,8 @@ def reference(message):
         q = q.rsplit(" cho ",1)[0].removesuffix(" danh")
     ask = q.startswith("cau hoi cho khach ve ")
     q = q.removeprefix("cau hoi cho khach ve ")
-    parsed = _parse_request(q,names)
+    site = compound_site(message)
+    parsed = (site, "DESTINATION", None) if site else _parse_request(q,names)
     if not parsed or (parsed[1] == "CULTURE" and parsed[0] not in CARDS):
         if story := regional_reference(message):
             return story
@@ -261,6 +287,8 @@ def reference(message):
                 SITES["Thác Bản Giốc"][2]]
     elif kind == "DESTINATION" and name in SITES:
         _,text,source = SITES[name]
+        if site:
+            text += f"\nMình chưa có đủ căn cứ để xác nhận lý do xây dựng {name}."
         refs = [source]
     elif kind == "BREAKFAST":
         dishes = _BREAKFAST[name]
