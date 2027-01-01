@@ -9,6 +9,7 @@ import json
 import os
 import re
 import tempfile
+import unicodedata
 import urllib.robotparser
 from collections import Counter
 from copy import deepcopy
@@ -125,10 +126,15 @@ def _row_quality(subject, kind, area, historical, current):
     claims and cannot inherit this result.
     """
     name=norm(subject)
-    label=norm(kind)
+    # Accent folding merges "nghệ" (art) with "nghề" (craft). Only disambiguate
+    # an explicit, accented art title and retain the publisher's category check.
+    title_words=unicodedata.normalize("NFC",subject.casefold()).split()
     categories={_kind(part.strip()) for part in re.split(r"[;]",kind)}
     issues=[]
-    if name.startswith("nghe ") and "CRAFT" not in categories:
+    if title_words[:2]==["nghệ","thuật"]:
+        if "PERFORMING_ART" not in categories:
+            issues.append("TITLE_CATEGORY_MISMATCH")
+    elif name.startswith("nghe ") and "CRAFT" not in categories:
         issues.append("TITLE_CATEGORY_MISMATCH")
     if name.startswith("le hoi ") and "FESTIVAL" not in categories:
         issues.append("TITLE_CATEGORY_MISMATCH")

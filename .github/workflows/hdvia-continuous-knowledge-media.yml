@@ -125,7 +125,10 @@ jobs:
         run: python coordinate_acquisition.py >/dev/null 2>&1
 
       - name: Rotate official sources under the single learning owner
-        run: python -m scripts.official_learning_tick >/dev/null 2>&1
+        env:
+          HDVIA_LEARNING_CLAIM_OUTCOME: ${{ steps.learning_claim.outcome }}
+          HDVIA_LEARNING_BASE_SHA: ${{ steps.learning_base.outputs.sha }}
+        run: python -m scripts.official_learning_tick
 
       - name: Discover and collect external open data
         env:
