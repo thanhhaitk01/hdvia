@@ -13,6 +13,32 @@ HTML="""<table>
 </table>"""
 
 class OfficialHeritageCatalogueTests(unittest.TestCase):
+    def test_performing_art_title_does_not_imply_craft(self):
+        import unicodedata
+        for title in ("Nghệ thuật Tuồng xứ Quảng", "NGHỆ THUẬT   BÀI CHÒI",
+                      unicodedata.normalize("NFD", "Nghệ thuật trình diễn")):
+            with self.subTest(title=title):
+                report=parse(HTML.replace("Di sản A",title),today=date(2026,12,14))
+                record=report["records"][0]
+                self.assertEqual(record["field_quality"]["category_routing"],"CANDIDATE")
+                self.assertEqual(record["research_kind"],"PERFORMING_ART")
+                self.assertFalse(record["publication_authorized"])
+                self.assertFalse(record["independent_verification"])
+
+    def test_title_guard_holds_ambiguous_or_conflicting_categories(self):
+        for title,category in (
+            ("Nghề làm bánh", "Lễ hội truyền thống"),
+            ("Nghề thủ công", "Nghệ thuật trình diễn dân gian"),
+            ("Nghệ thuật hát", "Lễ hội truyền thống"),
+            ("Nghệ thuật hát", "Nghề thủ công truyền thống"),
+            ("Nghe thuat hat", "Nghệ thuật trình diễn dân gian"),
+        ):
+            with self.subTest(title=title,category=category):
+                page=HTML.replace("Di sản A",title).replace("Nghệ thuật trình diễn dân gian",category)
+                record=parse(page,today=date(2026,12,14))["records"][0]
+                self.assertEqual(record["field_quality"]["category_routing"],"HOLD")
+                self.assertFalse(record["publication_authorized"])
+
     def test_structured_facts_and_periods(self):
         r=parse(HTML,today=date(2026,12,14))
         self.assertEqual(r["row_count"],4)
@@ -66,6 +92,41 @@ class OfficialHeritageCatalogueTests(unittest.TestCase):
         self.assertEqual(catalogue_depth_candidates({**state,"status":"SOURCE_UNAVAILABLE_OR_HELD"},"adm:48","topic:25"),[])
 
     def test_manually_reviewed_metadata_is_reusable_without_network(self):
+        # Isolate the legacy contract from the retired historical file. The
+        # synthetic input exists only during this test and never enters storage.
+        import json
+        from pathlib import Path
+        from unittest.mock import patch
+        import reviewed_official_register_metadata as metadata
+        sample={"schema":"official-register-scoped-metadata-review-v1",
+                "source_url":SOURCE,"reviewed_on":"2026-12-15",
+                "access_mode":"MANUAL_PUBLIC_PAGE_REVIEW",
+                "scope":"HISTORICAL_DESIGNATION_EXAMPLE_ONLY",
+                "automatic_collection":False,"publication_authorized":False,
+                "records":[{"row_label":n,"subject":"Mẫu kiểm thử "+n,
+                            "decision_number":n+"/QĐ-BVHTTDL","decision_date":"2020-02-01",
+                            "publisher_category":metadata.CATEGORY,
+                            "historical_province":location,"entity_id":"adm:"+code}
+                           for n,location,code in (("33","Lâm Đồng","68"),("480","Cần Thơ","92"),
+                                                   ("482","An Giang","91"))]}
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"synthetic.json"
+            path.write_text(json.dumps(sample),encoding="utf8")
+            with patch.object(metadata,"PACKET",path):
+                self._check_reviewed_metadata()
+
+    def test_absent_historical_packet_never_grants_evidence(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        import reviewed_official_register_metadata as metadata
+        from official_authority_review import review_task
+        with TemporaryDirectory() as tmp, patch.object(metadata,"PACKET",Path(tmp)/"absent.json"):
+            report=review_task({"entity_id":"adm:68","topic_id":"topic:25","domain":"ECONOMY"})
+        self.assertEqual(report["retained_scoped_metadata_count"],0)
+        self.assertFalse(report["claim_verified"])
+        self.assertFalse(report["publication_authorized"])
+
+    def _check_reviewed_metadata(self):
         from reviewed_official_register_metadata import compile_claims,retained_metadata
         from official_authority_review import review_task
         claims=compile_claims()
