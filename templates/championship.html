@@ -120,49 +120,49 @@
   </section>
   {% else %}
   <section class="championship-hero">
-    <span class="championship-kicker">ĐẤU TRƯỜNG TRI THỨC HƯỚNG DẪN VIÊN</span>
+    <span class="championship-kicker" data-ui-en="TOUR GUIDE KNOWLEDGE COMPETITION">ĐẤU TRƯỜNG TRI THỨC HƯỚNG DẪN VIÊN</span>
     <h1>HDVIA <em>Championship</em></h1>
-    <p>Hiểu sâu kiến thức · Nhanh nhạy phản xạ · Bản lĩnh người dẫn đường</p>
+    <p data-ui-en="Knowledge · Quick thinking · Guiding skills">Hiểu sâu kiến thức · Nhanh nhạy phản xạ · Bản lĩnh người dẫn đường</p>
     <div class="championship-stats">
-      <div><strong>200</strong><span>Câu hỏi</span></div>
-      <div><strong>60 phút</strong><span>Tối đa</span></div>
-      <div><strong>20:00–21:00</strong><span>Chủ nhật</span></div>
-      <div><strong>Miễn phí</strong><span>Thông tin giải đấu</span></div>
+      <div><strong>200</strong><span data-ui-en="Questions">Câu hỏi</span></div>
+      <div><strong data-ui-en="60 minutes">60 phút</strong><span data-ui-en="Time limit">Tối đa</span></div>
+      <div><strong>20:00–21:00</strong><span data-ui-en="Sunday">Chủ nhật</span></div>
+      <div><strong data-ui-en="Free">Miễn phí</strong><span data-ui-en="Competition entry">Thông tin giải đấu</span></div>
     </div>
   </section>
   <section class="championship-panel">
     {% if not authenticated %}
-      <h2>Thông tin cuộc thi được mở công khai</h2>
-      <p>Bạn có thể xem lịch thi và thông tin thể lệ mà không cần đăng nhập. Để dự thi, vui lòng đăng nhập; quyền tham gia được xác định theo trạng thái xác minh tại thời điểm mở lượt thi.</p>
-      <a class="championship-primary link-button" href="{{ url_for('login', next=url_for('championship.landing')) }}">Đăng nhập để dự thi</a>
+      <h2 data-ui-en="Competition information is public">Thông tin cuộc thi được mở công khai</h2>
+      <p data-ui-en="You can read the schedule and rules without signing in. Sign in to compete. Eligibility depends on your verification status when you start the competition.">Bạn có thể xem lịch thi và thông tin thể lệ mà không cần đăng nhập. Để dự thi, vui lòng đăng nhập; quyền tham gia được xác định theo trạng thái xác minh tại thời điểm mở lượt thi.</p>
+      <a class="championship-primary link-button" href="{{ url_for('login', next=url_for('championship.landing')) }}" data-ui-en="Sign in to compete">Đăng nhập để dự thi</a>
     {% elif not eligible %}
-      <h2>Giải đấu dành cho HDV đã xác minh</h2>
-      <p>Vui lòng hoàn tất xác minh hồ sơ HDV để tham gia bảng xếp hạng chuyên nghiệp.</p>
-      <a class="championship-primary link-button" href="/tai-khoan/xac-minh-huong-dan-vien">Xác minh hồ sơ HDV</a>
+      <h2 data-ui-en="This competition is for verified guides">Giải đấu dành cho HDV đã xác minh</h2>
+      <p data-ui-en="Complete guide verification to join the professional rankings.">Vui lòng hoàn tất xác minh hồ sơ HDV để tham gia bảng xếp hạng chuyên nghiệp.</p>
+      <a class="championship-primary link-button" href="/tai-khoan/xac-minh-huong-dan-vien" data-ui-en="Verify your guide profile">Xác minh hồ sơ HDV</a>
     {% elif attempt and attempt['status'] == 'IN_PROGRESS' %}
-      <h2>Bạn có bài thi đang diễn ra</h2>
-      <p>Bài thi đã bắt đầu. Hệ thống giữ nguyên đề và câu trả lời; thời gian vẫn kết thúc cố định lúc 21:00.</p>
-      <a class="championship-primary link-button" href="{{ url_for('championship.exam') }}">Tiếp tục bài thi</a>
+      <h2 data-ui-en="Your test is in progress">Bạn có bài thi đang diễn ra</h2>
+      <p data-ui-en="Your questions and answers are saved. The test still ends at 21:00.">Bài thi đã bắt đầu. Hệ thống giữ nguyên đề và câu trả lời; thời gian vẫn kết thúc cố định lúc 21:00.</p>
+      <a class="championship-primary link-button" href="{{ url_for('championship.exam') }}" data-ui-en="Resume test">Tiếp tục bài thi</a>
     {% elif attempt %}
-      <h2>Bạn đã hoàn thành lượt thi tuần này</h2>
-      <p>Điểm: {{ attempt['score'] }}/200 · Số câu đúng: {{ attempt['correct_count'] }}. Mỗi tài khoản chỉ có một lượt thi mỗi tuần.</p>
+      <h2 data-ui-en="You have completed this week’s test">Bạn đã hoàn thành lượt thi tuần này</h2>
+      <p><span data-ui-en="Score:">Điểm:</span> {{ attempt['score'] }}/200 · <span data-ui-en="Correct answers:">Số câu đúng:</span> {{ attempt['correct_count'] }}. <span data-ui-en="Each account has one attempt per week.">Mỗi tài khoản chỉ có một lượt thi mỗi tuần.</span></p>
     {% else %}
-      <h2>Phòng thi đang mở</h2>
-      <p>Bạn có thể bắt đầu bất kỳ lúc nào trước 21:00. Vào muộn đồng nghĩa với thời gian làm bài ngắn hơn; hệ thống không gia hạn riêng.</p>
-      <button type="button" class="championship-primary" id="start-exam">Bắt đầu thi</button>
+      <h2 data-ui-en="The test is open">Phòng thi đang mở</h2>
+      <p data-ui-en="You can start any time before 21:00. Starting later gives you less time. There are no individual extensions.">Bạn có thể bắt đầu bất kỳ lúc nào trước 21:00. Vào muộn đồng nghĩa với thời gian làm bài ngắn hơn; hệ thống không gia hạn riêng.</p>
+      <button type="button" class="championship-primary" id="start-exam" data-ui-en="Start test">Bắt đầu thi</button>
       <p class="championship-note" id="start-error" role="status"></p>
     {% endif %}
   </section>
   {% if mode == 'landing' and leaders %}
   <section class="championship-panel">
-    <span class="championship-kicker">KẾT QUẢ TẠM THỜI</span>
-    <h2>Bảng xếp hạng tuần này</h2>
+    <span class="championship-kicker" data-ui-en="PROVISIONAL RESULTS">KẾT QUẢ TẠM THỜI</span>
+    <h2 data-ui-en="This week’s rankings">Bảng xếp hạng tuần này</h2>
     <div class="championship-leaderboard">
       {% for row in leaders %}
       <div class="championship-leader-row"><b>#{{ loop.index }}</b><span>{{ row['name'] }}</span><strong>{{ row['score'] }}/200</strong></div>
       {% endfor %}
     </div>
-    <p class="championship-note">Bảng xếp hạng trong giờ thi là tạm thời và được máy chủ chốt lại khi kết thúc lúc 21:00.</p>
+    <p class="championship-note" data-ui-en="Rankings are provisional until the test ends at 21:00.">Bảng xếp hạng trong giờ thi là tạm thời và được máy chủ chốt lại khi kết thúc lúc 21:00.</p>
   </section>
   {% endif %}
   {% endif %}

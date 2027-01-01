@@ -1082,9 +1082,27 @@ def offline_worker():
 def home():
     user = current_user()
     permissions = PERMISSIONS.get(effective_role(user), set())
-    if user and ("journey.analyze" in permissions or "*" in permissions):
-        return journey(unified=True)
-    response = app.make_response(render_template("home.html", hdvia_trial=os.environ.get("VERCEL_ENV") == "preview"))
+    allowed = bool(user and ("journey.analyze" in permissions or "*" in permissions))
+    recent = None
+    if allowed:
+        # Preserve bookmarks containing an existing task. The root itself is
+        # the same two choices for guests and signed-in guides.
+        if any(key in request.args for key in ("saved", "q", "mode", "view")):
+            return redirect(ASSISTANT_PATH + "?" +
+                            urllib.parse.urlencode(list(request.args.items(multi=True))))
+        connection = db()
+        try:
+            recent = connection.execute(
+                "SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1",
+                (user["id"],),
+            ).fetchone()
+        finally:
+            connection.close()
+    response = app.make_response(render_template(
+        "home.html", can_enter=allowed, recent_journey=recent,
+        providers=enabled_sign_ins() if not user else (),
+        hdvia_trial=os.environ.get("VERCEL_ENV") == "preview",
+    ))
     if user:
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -2987,7 +3005,7 @@ def _journey_for_display(result):
 @permission_required("journey.analyze")
 def journey(view=None, unified=False):
     view = view or request.args.get("view")
-    mode = request.args.get("mode") or view
+    mode = request.args.get("mode") or view or ("journey" if request.path == "/hanh-trinh" else None)
     mode = mode if mode in ASSISTANT_MODES else "auto"
     journey_id=None
     result=None
@@ -3051,7 +3069,8 @@ def journey(view=None, unified=False):
                 # Analysis already enriched the resolved stops. A second lookup would
                 # overwrite local context and trigger avoidable online research.
             else:
-                result, error = _ai_query_analyze(query, chat_context={})
+                from english_request import route_english_request
+                result, error = _ai_query_analyze(route_english_request(query), chat_context={})
                 title = result.get("title","Hành trình AI") if result else "Hành trình AI"
                 itinerary = query
             if _has_journey_program(result, error, explicit=not query):
@@ -3090,12 +3109,6 @@ def journey(view=None, unified=False):
                 result, journey_id, retained_journey_id=journey_id,
             )
         recent = None
-        if request.endpoint == "home" and not journey_id:
-            connection = db()
-            try:
-                recent = connection.execute("SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1", (current_user()["id"],)).fetchone()
-            finally:
-                connection.close()
         from journey_delay_view import delay_cards
         trial_cards = delay_cards(result) if request.method == "POST" and not (archived or error) else []
         display_result = _journey_for_display(result)
@@ -3222,13 +3235,18 @@ def conversation_api():
 
         context_started = time.perf_counter()
         context = read_context(app.secret_key, context_token, user["id"], sv)
+        # Only the intent adapter sees a translated copy. Receipts, user
+        # messages, supplied schedules and confirmation tokens stay verbatim.
+        from english_request import route_english_request
+        routed = (route_english_request(message)
+                  if confirmation is None and change_confirmation is None else message)
         # Only local recognition is used for this gate; the specialist engine
         # still performs its normal retrieval/verification for the actual query.
         explicit_subject = False
         explicit_places = []
-        if context or message.casefold().startswith("chuyển sang "):
-            recognized = conversation_engine.recognition(message)
-            explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(message))
+        if context or routed.casefold().startswith("chuyển sang "):
+            recognized = conversation_engine.recognition(routed)
+            explicit_subject = bool(recognized.get("entities") or recognized.get("ambiguities") or recognized.get("unresolved_specific") or has_unqualified_person(routed))
             if not recognized.get("ambiguities") and not recognized.get("unresolved_specific"):
                 explicit_places = [entity["name"] for entity in recognized.get("entities", [])
                                    if entity.get("is_geographic")
@@ -3242,9 +3260,9 @@ def conversation_api():
             or message != f"Xác nhận khởi hành {departure}"
         ):
             return jsonify({"ok": False, "error": "Đề xuất đã hết hiệu lực. Hãy phân tích lại ngày khởi hành."}), 409
-        new_tour = supplied_tour(message) or explicit_tour_request(message)
-        effective, scoped, clarification = (message, False, "") if new_tour else contextualize(
-            message, context, explicit_subject, explicit_places=explicit_places,
+        new_tour = supplied_tour(routed) or explicit_tour_request(routed)
+        effective, scoped, clarification = (routed, False, "") if new_tour else contextualize(
+            routed, context, explicit_subject, explicit_places=explicit_places,
         )
         if change_confirmation is not None and (not scoped or not context.get("journey_id")):
             return jsonify({"ok": False, "error": "Hãy mở lại hành trình để xác nhận đề xuất."}), 409
@@ -3503,7 +3521,7 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         cards = delay_cards(result)
     return jsonify({
         **({"delay_cards": cards} if cards else {}),
-        **({"response_language": "en", "partial_translation": True} if english else {}),
+        **({"response_language": "en", "partial_translation": True, "english_summary": summary} if english else {}),
         **({"field_brief": brief} if brief else {}),
         "ok": True, "message": message, "context_token": context_token,
         "answer": answer,

@@ -22,7 +22,7 @@ inventory. No HDVIA benchmark, release or hardware rental depends on its score.
 
 ## Reproduce on CPU
 
-Use a POSIX environment with Python 3.10+ and NumPy. The web application does
+Use a Linux environment with Python 3.12 and NumPy. The web application does
 not need NumPy for this experiment. Run from the repository root.
 
 ```bash
@@ -109,14 +109,16 @@ python -m hdvia_neural.example hdvia-runs/demo.training.jsonl
 python -m hdvia_neural.pilot hdvia-runs/demo.training.jsonl hdvia-runs/run-01 --seconds 60 --epochs 30
 ```
 
-The pilot checks for 100 MiB of free space. It writes locally and has no Neon
-client. Both training and validation influence model selection. The test split
-is scored after selection. A test score from a demonstration or a repeated
-evaluation cannot be used to approve a release. Keep the final acceptance set
-outside all training jobs. Resume an interrupted run with `--resume` and the
-same input. A new run can inherit the selected model through
-`--initial-checkpoint hdvia-runs/run-01/best.npz`. Keep a separate untouched
-test set for independent review after any changes that use previous results.
+The pilot checks for 100 MiB of checkpoint headroom and includes previous
+runs in the private parent directory quota. It writes locally and has no Neon
+client. Only the synthetic demonstration scores its test split automatically.
+Reviewed inputs require a separate decision and `--score-once`. Keep the final
+acceptance set outside all training jobs. Resume an interrupted run with
+`--resume`, the same input and the same target epoch count. A new run can
+inherit a completed selection within the same campaign and data source through
+`--initial-checkpoint hdvia-runs/run-01/best.npz`. See the
+[operating guide](CAMPAIGN.md) for split protections, one-time review,
+cumulative storage limits and the separate CPU comparison classifier.
 
 Each line in the example shows the exact schema. Production campaign questions,
 stored conversations, user details, source credentials and acceptance cases
@@ -136,5 +138,7 @@ transfer for this run) and `hourly`. Specify the provider billing quantum
 `billing_seconds` and positive `shutdown_seconds` covering provisioning,
 validation, checkpointing and shutdown. Confirm `benchmarked` and `provider_stop`
 only when independently established. These declarations are operator inputs.
-Refresh the spent amount and verify the external provider cap on every resume.
-The estimate covers one invocation. The pilot never changes web inference.
+Refresh external spending and verify the provider cap on every resume.
+The estimate covers one invocation. Local monthly holds also include prior
+attempts and their fixed fees in this campaign. Count spending outside these
+holds in `spent`. The pilot never changes web inference.

@@ -1,31 +1,41 @@
 {% extends 'base.html' %}
+{% set page_title_en = 'My tour scripts – HDVIA' %}
 {% block title %}Thuyết minh của tôi – HDVIA{% endblock %}
 {% block content %}
-<section class="hdvia-design-work">
-  <h1>{{ rows[0].title if draft_id else 'Thuyết minh của tôi' }}</h1>
+<link rel="stylesheet" href="{{ url_for('static', filename='hdvia-guide-library.css') }}?v=20270101">
+<section class="hdvia-design-work hdvia-saved-scripts">
+  {% if draft_id %}<h1>{{ rows[0].title }}</h1>
+  {% else %}<h1 data-ui-en="My tour scripts">Thuyết minh của tôi</h1>{% endif %}
   {% if draft_id %}
-    <a href="/kho-nghe/thuyet-minh">Về danh sách</a>
-    <p role="note">Bản lưu cá nhân. Dữ liệu biến động có thể đã cũ.</p>
+    <a href="/kho-nghe/thuyet-minh" data-ui-en="Back to my scripts">Về danh sách</a>
+    <p role="note" data-ui-en="This is a personal copy. Time-sensitive information may be out of date.">Bản lưu cá nhân. Dữ liệu biến động có thể đã cũ.</p>
     <details class="hdvia-adaptive-section"{% if edit_error %} open{% endif %}>
-      <summary>Chỉnh sửa bản mới nhất</summary>
-      {% if edit_error %}<p role="alert">{{ edit_error }}</p>{% endif %}
+      <summary data-ui-en="Edit the latest version">Chỉnh sửa bản mới nhất</summary>
+      {% if edit_error %}
+        {% set errors = {
+          'Phiên bản này đã được ghi bằng nội dung khác.': 'This version has already been saved with different content.',
+          'Kho cá nhân đã đạt giới hạn lưu phiên bản.': 'Your library has reached its saved version limit.',
+          'Nội dung bản nháp không hợp lệ.': 'The draft content is invalid.'
+        } %}
+        <p role="alert"{% if edit_error in errors %} data-ui-en="{{ errors[edit_error] }}"{% endif %}>{{ edit_error }}</p>
+      {% endif %}
       <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="version_id" value="{{ edit_id }}">
-        <label for="saved-narration-body">Nội dung thuyết minh</label>
+        <label for="saved-narration-body" data-ui-en="Tour script">Nội dung thuyết minh</label>
         <textarea id="saved-narration-body" name="body" rows="12" maxlength="50000" required>{{ edit_body | default(rows[0].body, true) }}</textarea>
-        <button class="btn primary" type="submit">Lưu phiên bản mới</button>
+        <button class="btn primary" type="submit" data-ui-en="Save a new version">Lưu phiên bản mới</button>
       </form>
     </details>
   {% else %}
-    <a href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}?mode=narration">Soạn thuyết minh</a>
-    <a href="/doc-ngoai-tuyen">Đọc ngoại tuyến</a>
+    <a href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}?mode=narration" data-ui-en="Write a tour script">Soạn thuyết minh</a>
+    <a href="/doc-ngoai-tuyen" data-ui-en="Read offline">Đọc ngoại tuyến</a>
   {% endif %}
   {% for row in rows %}
     {% if draft_id %}
       <details class="hdvia-adaptive-section" {% if loop.first %}open{% endif %}
         data-offline-id="narration-{{ row.draft_id }}-{{ row.version_id }}" data-offline-title="{{ row.title }}">
-        <summary>Bản lưu <time datetime="{{ row.created_at }}">{{ row.created_at[:10] }} {{ row.created_at[11:19] }} UTC</time></summary>
+        <summary><span data-ui-en="Saved version">Bản lưu</span> <time datetime="{{ row.created_at }}">{{ row.created_at[:10] }} {{ row.created_at[11:19] }} UTC</time></summary>
         <div class="hdvia-narration-text"><p data-offline-body>{{ row.body }}</p></div>
         {% include 'offline_save_controls.html' %}
       </details>
@@ -33,7 +43,7 @@
       <a class="hdvia-design-tile" href="{{ url_for('saved_narrations', draft_id=row.draft_id) }}">{{ row.title }}</a>
     {% endif %}
   {% else %}
-    <p>Chưa có bản lưu.</p>
+    <p data-ui-en="No saved scripts yet.">Chưa có bản lưu.</p>
   {% endfor %}
 </section>
 {% endblock %}

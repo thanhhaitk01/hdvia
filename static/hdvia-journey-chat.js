@@ -1087,8 +1087,8 @@
     const welcome = document.querySelector(".guide-welcome");
     if (welcome) welcome.hidden = true;
     const item = make("article", "hdvia-chat-message " + (role === "user" ? "is-user" : "is-assistant"));
-    item.setAttribute("aria-label", role === "user" ? "Tin nhắn của bạn" : "Trả lời từ HDVIA");
-    item.append(make("strong", "hdvia-chat-speaker", role === "user" ? "Bạn" : "HDVIA"), make("p", "", text || ""));
+    item.setAttribute("aria-label", role === "user" ? labelFor("Tin nhắn của bạn", "Your message") : labelFor("Trả lời từ HDVIA", "Response from HDVIA"));
+    item.append(make("strong", "hdvia-chat-speaker", labelFor(role === "user" ? "Bạn" : "HDVIA", role === "user" ? "You" : "HDVIA")), make("p", "", text || ""));
     log.appendChild(item);
     item.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     return item;
@@ -1219,6 +1219,16 @@
     viewport.addEventListener("scroll", positionComposer);
     form.addEventListener("focusin", positionComposer);
     form.addEventListener("focusout", () => requestAnimationFrame(positionComposer));
+  }
+  for (const button of document.querySelectorAll?.("[data-fill-example]") || []) {
+    button.addEventListener("click", () => {
+      if (!input || busy) return;
+      if (!input.value.trim() && !stagedFile) {
+        input.value = button.textContent.trim();
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+      }
+      input.focus();
+    });
   }
   const assistantLink = document.querySelector(".hdvia-reference-nav [data-resume-operations]");
   assistantLink?.addEventListener("click", event => {
@@ -1478,8 +1488,17 @@
         }
         const answer = pending.querySelector("p");
         const fullAnswer = String(data.answer || "Chưa có câu trả lời cho yêu cầu này.").replace(/\*\*([^*\n]+)\*\*/g, "$1");
-        if (answer) presentGuideAnswer(answer, data, data.field_brief || fullAnswer);
-        if (answer && data.field_brief) {
+        const summary = data.response_language === "en" && typeof data.english_summary === "string"
+          && data.original_itinerary && data.field_brief && !data.result?.pending_clarification
+          && data.answer.startsWith(data.english_summary + "\n\n") ? data.english_summary : "";
+        if (answer) presentGuideAnswer(answer, data, summary || data.field_brief || fullAnswer);
+        if (answer && summary) {
+          const original = make("details", "guide-records");
+          original.open = true;
+          original.append(make("summary", "", "Original analysis and notices"),
+            make("p", "", data.answer.slice(summary.length + 2)));
+          pending.append(original);
+        } else if (answer && data.field_brief) {
           const full = make("details", "guide-records");
           full.append(make("summary", "", labelFor("Xem phân tích đầy đủ theo ngày", "Full daily analysis")), make("p", "", fullAnswer));
           pending.append(full);

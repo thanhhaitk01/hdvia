@@ -23,6 +23,7 @@
   const originalAttributes = new WeakMap();
   function showLanguage() {
     const english = root.dataset.language === "en";
+    root.lang = root.dataset.language;
     for (const node of document.querySelectorAll("[data-ui-en]")) {
       if (!originals.has(node)) originals.set(node, node.textContent);
       node.textContent = english ? node.dataset.uiEn : originals.get(node);
@@ -38,6 +39,10 @@
         else node.setAttribute(attr, text);
       }
     }
+    const workspaceTitle = document.getElementById("workspace-title");
+    if (workspaceTitle && !workspaceTitle.hasAttribute("data-ui-en") && ["Trợ lý Hướng dẫn viên","Guide assistant"].includes(workspaceTitle.textContent)) {
+      workspaceTitle.textContent = english ? "Guide assistant" : "Trợ lý Hướng dẫn viên";
+    }
     const shortLabel = document.querySelector(".hdvia-reference-nav .hdvia-nav-short");
     if (shortLabel) {
       shortLabel.textContent = english ? "Assistant" : "Trợ lý";
@@ -46,7 +51,7 @@
     const input = document.getElementById("query");
     if (input && document.getElementById("journey-chat-form")) {
       if (!originals.has(input)) originals.set(input, input.placeholder);
-      input.placeholder = english ? "Enter your question, destination or itinerary" : originals.get(input);
+      input.placeholder = english ? (input.dataset?.englishPrompt || "Enter your question, destination or itinerary") : originals.get(input);
       const submit = document.querySelector(".journey-chat-submit");
       if (submit) {
         submit.title = english ? "Send message" : "Gửi câu hỏi";
@@ -70,6 +75,14 @@
           }
         });
       }
+    }
+    const switcher = document.querySelector("[data-switch-language]");
+    const language = document.querySelector('select[data-display-preference="language"]');
+    if (switcher && language) {
+      switcher.addEventListener("click", () => {
+        language.value = root.dataset.language === "en" ? "vi" : "en";
+        language.dispatchEvent(new Event("change", {bubbles: true}));
+      });
     }
     showLanguage();
     const menu = document.getElementById("hdvia-header-menu");

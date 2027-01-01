@@ -1,1 +1,23 @@
-{% extends 'base.html' %}{% block title %}Viết kinh nghiệm – HDVIA{% endblock %}{% block content %}<div class="narrow"><div class="card"><span class="eyebrow">CHIA SẺ CHO CỘNG ĐỒNG</span><h1>Viết bài kinh nghiệm</h1><p>Chia sẻ điều thực tế bạn đã trải nghiệm để các HDV khác có thể tham khảo.</p><form method="post"><input type="hidden" name="csrf_token" value="{{csrf_token}}"><label>Tiêu đề</label><input name="title" maxlength="180" required placeholder="Ví dụ: Kinh nghiệm dẫn đoàn Huế mùa mưa"><label>Địa điểm</label><input name="place" maxlength="120" placeholder="Huế, Đà Nẵng, Hội An..."><label>Nội dung</label><textarea name="content" rows="14" maxlength="12000" required placeholder="Chia sẻ kinh nghiệm, lưu ý, câu chuyện hoặc mẹo thực tế..."></textarea><button class="btn primary" type="submit">Gửi kiểm duyệt</button></form></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% set page_title_en = 'Share your experience – HDVIA' %}
+{% block title %}Viết kinh nghiệm – HDVIA{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='hdvia-guide-library.css') }}?v=20270101">
+<div class="narrow hdvia-library-write">
+  <div class="card">
+    <span class="eyebrow" data-ui-en="SHARE WITH THE COMMUNITY">CHIA SẺ CHO CỘNG ĐỒNG</span>
+    <h1 data-ui-en="Share your experience">Viết bài kinh nghiệm</h1>
+    <p data-ui-en="Share a firsthand experience that other guides can learn from.">Chia sẻ điều thực tế bạn đã trải nghiệm để các HDV khác có thể tham khảo.</p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{csrf_token}}">
+      <label for="post-title" data-ui-en="Title">Tiêu đề</label>
+      <input id="post-title" name="title" maxlength="180" required placeholder="Ví dụ: Kinh nghiệm dẫn đoàn Huế mùa mưa" data-placeholder-en="Example: Leading a group in Huế during the rainy season">
+      <label for="post-place" data-ui-en="Location">Địa điểm</label>
+      <input id="post-place" name="place" maxlength="120" placeholder="Huế, Đà Nẵng, Hội An..." data-placeholder-en="Huế, Đà Nẵng, Hội An...">
+      <label for="post-content" data-ui-en="Post">Nội dung</label>
+      <textarea id="post-content" name="content" rows="14" maxlength="12000" required placeholder="Chia sẻ kinh nghiệm, lưu ý, câu chuyện hoặc mẹo thực tế..." data-placeholder-en="Share your experience, a story or practical tips..."></textarea>
+      <button class="btn primary" type="submit" data-ui-en="Submit for review">Gửi kiểm duyệt</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

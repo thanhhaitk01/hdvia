@@ -1,7 +1,7 @@
 from tests.test_conversation_issue59 import chat
 
 
-def test_home_is_the_conversation(chat):
+def test_home_leads_to_one_conversation_per_workspace(chat):
     hd, user = chat
     uid, _ = user("home")
     client = hd.app.test_client()
@@ -9,7 +9,14 @@ def test_home_is_the_conversation(chat):
     assert "hdvia-path-card" not in guest and "Đăng nhập để trò chuyện" in guest
     with client.session_transaction() as session:
         session["uid"], session["session_version"] = uid, 1
-    for path in ["/", hd.ASSISTANT_PATH]:
+    root = client.get("/")
+    assert root.status_code == 200 and root.cache_control.no_store
+    assert 'id="query"' not in root.text and 'id="journey-chat-form"' not in root.text
+    assert 'href="/hanh-trinh"' in root.text and 'href="/kham-pha"' in root.text
+    assert 'name="password"' not in root.text and "Đăng nhập để trò chuyện" not in root.text
+    bookmark = client.get("/?q=Hue&tag=a&tag=b")
+    assert bookmark.status_code == 302 and bookmark.location == hd.ASSISTANT_PATH + "?q=Hue&tag=a&tag=b"
+    for path in ["/hanh-trinh", "/kham-pha", hd.ASSISTANT_PATH]:
         response = client.get(path)
         html = response.get_data(as_text=True)
         assert response.status_code == 200 and response.cache_control.no_store

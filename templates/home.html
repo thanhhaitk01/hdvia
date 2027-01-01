@@ -1,36 +1,53 @@
 {% extends 'base.html' %}
 {% set page_title_en = "HDVIA – Travel assistant for tour guides" %}
 {% block title %}HDVIA – Trợ lý du lịch cho hướng dẫn viên{% endblock %}
-{% block body_class %}home-body hdvia-design-home{% endblock %}
+{% block body_class %}home-body hdvia-design-home hdvia-start-page{% endblock %}
 {% block content %}
-<section class="hdvia-design-work guest-start" aria-labelledby="hdvia-home-title">
+<section class="guest-start hdvia-start" aria-labelledby="hdvia-home-title">
   <div class="hdvia-home-hero">
-    <h1 id="hdvia-home-title" data-ui-en="Where are you taking your group today?">Hôm nay bạn dẫn đoàn đi đâu?</h1>
+    <div class="start-heading">
+      <h1 id="hdvia-home-title" data-ui-en="Your travel companion in Vietnam">Bạn đồng hành du lịch Việt Nam</h1>
+    </div>
   </div>
-  {% if hdvia_trial %}
-  <a class="tour-start" href="/thu-nghiem/tour"><span data-ui-en="Try a delay on the Đà Nẵng – Hội An – Mỹ Sơn route">Thử tình huống trễ xe trên tuyến Đà Nẵng – Hội An – Mỹ Sơn</span> <span aria-hidden="true">→</span></a>
-  {% endif %}
-  {% if user %}
-  <p data-ui-en="This account does not have assistant access yet.">Tài khoản này chưa có quyền dùng trợ lý.</p>
-  <a href="/tai-khoan" data-ui-en="View account">Xem tài khoản</a>
+  {% if user and not can_enter %}
+  <div class="start-access">
+    <p data-ui-en="This account does not have assistant access yet.">Tài khoản này chưa có quyền dùng trợ lý.</p>
+    <a href="/tai-khoan" data-ui-en="View account">Xem tài khoản</a>
+  </div>
   {% else %}
   <div class="guest-options">
     <a href="/hanh-trinh">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="25" r="3"/><path d="M10 25h13a5 5 0 0 0 0-10H9a5 5 0 0 1 0-10h8"/><path d="M29 7c0 4-5 8-5 8s-5-4-5-8a5 5 0 1 1 10 0Z"/><circle cx="24" cy="7" r="1"/></svg>
+      <div class="start-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="25" r="3"/><path d="M10 25h13a5 5 0 0 0 0-10H9a5 5 0 0 1 0-10h8"/><path d="M29 7c0 4-5 8-5 8s-5-4-5-8a5 5 0 1 1 10 0Z"/><circle cx="24" cy="7" r="1"/></svg></div>
       <div><h2 data-ui-en="Itinerary">Hành trình</h2>
-        <p data-ui-en="Plan stops, check the forecast and prepare a backup route.">Sắp xếp điểm dừng, xem dự báo thời tiết và chuẩn bị phương án dự phòng.</p></div>
-      <span aria-hidden="true">→</span>
+        <p data-ui-en="Plan your route, check the weather and prepare a backup plan.">Lên tuyến, xem thời tiết và chuẩn bị phương án dự phòng.</p></div>
+      <svg class="start-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
     </a>
     <a href="/kham-pha">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="m23 9-4 10-10 4 4-10Z"/><circle cx="16" cy="16" r="1"/></svg>
+      <div class="start-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="m23 9-4 10-10 4 4-10Z"/><circle cx="16" cy="16" r="1"/></svg></div>
       <div><h2 data-ui-en="Explore">Khám phá</h2>
-        <p data-ui-en="Explore local history, culture and beliefs as you prepare your tour commentary.">Tìm hiểu lịch sử, văn hóa và tín ngưỡng địa phương để soạn lời thuyết minh.</p></div>
-      <span aria-hidden="true">→</span>
+        <p data-ui-en="Explore places, culture and beliefs to prepare your commentary.">Tìm hiểu điểm đến, văn hóa và tín ngưỡng để soạn thuyết minh.</p></div>
+      <svg class="start-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
     </a>
   </div>
-  <div class="guest-actions">
-    <a class="btn primary" href="/dang-nhap?next={{ assistant_path|default('/tro-ly-huong-dan-vien')|urlencode }}" data-ui-en="Sign in to chat">Đăng nhập để trò chuyện</a>
-    <a href="/dang-ky" data-ui-en="Create a free account">Tạo tài khoản miễn phí</a>
+  <div class="start-access">
+    {% if user %}
+    {% if recent_journey %}
+    <a class="start-last" href="{{ assistant_path }}?saved={{ recent_journey.id }}"><span data-ui-en="Resume itinerary">Tiếp tục hành trình</span> · <bdi>{{ recent_journey.title }}</bdi></a>
+    {% endif %}
+    <a href="/tai-khoan#tai-khoan-hanh-trinh" data-ui-en="Itinerary history">Lịch sử hành trình</a>
+    {% else %}
+    <div class="start-auth">
+      <a class="start-sign-in" href="/dang-nhap?next={{ assistant_path|default('/tro-ly-huong-dan-vien')|urlencode }}" data-ui-en="Sign in to chat">Đăng nhập để trò chuyện</a>
+      <a href="/dang-ky?next=/" data-ui-en="Create a free account">Tạo tài khoản miễn phí</a>
+    </div>
+    {% if providers %}
+    <div class="start-providers">
+      {% for code, name in [('google','Google'),('facebook','Facebook'),('apple','Apple')] %}
+      {% if code in providers %}<a href="{{ url_for('oauth_start',provider=code,next='/',mode='login') }}" aria-label="Đăng nhập với {{ name }}" data-aria-en="Sign in with {{ name }}">{{ name }}</a>{% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
   </div>
   {% endif %}
 </section>
