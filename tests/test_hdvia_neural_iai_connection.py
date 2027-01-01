@@ -54,6 +54,16 @@ class Connection(unittest.TestCase):
             session=c.open_session(p,q,meta_sha256=ph,four_sha256=qh)
             before=inventory()
             report=c.smoke(session)
+            from neural_runtime_pack import export, load
+            import numpy as np
+            data=export(p,q,ph,qh)
+            pin=sha256(data).hexdigest()
+            packed=load(data,pin)
+            self.assertEqual(c.smoke(packed),report)
+            for original,restored in zip(session._members,packed._members):
+                self.assertTrue(all(np.array_equal(a,b) for a,b in zip(original.weights,restored.weights)))
+            self.assertTrue(all(np.array_equal(a,packed._specialists.weights[k]) for k,a in session._specialists.weights.items()))
+            with self.assertRaises(ValueError):load(data+b"x",pin)
             self.assertEqual(report["groups_connected"],11)
             self.assertEqual(report["groups_exercised"],11)
             self.assertTrue(report["legacy_unchanged"])

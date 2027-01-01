@@ -1,5 +1,6 @@
 import copy
 import unittest
+from unittest.mock import patch
 from neural_runtime_shadow import observe_screened
 
 class Session:
@@ -30,6 +31,14 @@ class RuntimeShadow(unittest.TestCase):
         for env,draw in [({},0),({"HDVIA_NEURAL_RUNTIME":"shadow","HDVIA_NEURAL_SAMPLE_PERCENT":"6"},0),
                          ({"HDVIA_NEURAL_RUNTIME":"shadow","HDVIA_NEURAL_SAMPLE_PERCENT":"1"},1)]:
             self.assertIsNone(observe_screened("question",{},emit=no,env=env,draw=lambda n:draw,load=no))
+    def test_neon_mode_loads_exact_pin_once(self):
+        import neural_runtime_shadow as shadow
+        env={"HDVIA_NEURAL_PACK_SHA256":"a"*64}
+        sentinel=Session()
+        with patch.object(shadow,"_CACHE",None), patch.object(shadow,"_CACHE_KEY",None), patch.object(shadow,"_FAILED_UNTIL",0), patch("neural_runtime_pack.read_neon",return_value=sentinel) as read:
+            self.assertIs(shadow._load(env),sentinel)
+            self.assertIs(shadow._load(env),sentinel)
+            read.assert_called_once_with("a"*64)
     def test_missing_checkpoint_fails_open(self):
         logs=[]
         r=observe_screened("question",{},emit=logs.append,

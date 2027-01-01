@@ -19,9 +19,10 @@ _FAILED_UNTIL = 0.0
 
 def _load(env):
     global _CACHE, _CACHE_KEY, _FAILED_UNTIL
-    key = tuple(env.get(n, "") for n in (
+    pack = env.get("HDVIA_NEURAL_PACK_SHA256", "")
+    key = ("neon",pack) if pack else ("files", *tuple(env.get(n, "") for n in (
         "HDVIA_NEURAL_R8_PATH", "HDVIA_NEURAL_R9_PATH",
-        "HDVIA_NEURAL_R8_SHA256", "HDVIA_NEURAL_R9_SHA256"))
+        "HDVIA_NEURAL_R8_SHA256", "HDVIA_NEURAL_R9_SHA256")))
     if not all(key):
         raise ValueError("Private checkpoint configuration missing")
     with _LOCK:
@@ -34,8 +35,12 @@ def _load(env):
         if time.monotonic() < _FAILED_UNTIL:
             raise RuntimeError("Private checkpoint load cooling down")
         try:
-            from hdvia_neural.iai_connection import open_session
-            _CACHE = open_session(key[0], key[1], meta_sha256=key[2], four_sha256=key[3])
+            if pack:
+                from neural_runtime_pack import read_neon
+                _CACHE = read_neon(pack)
+            else:
+                from hdvia_neural.iai_connection import open_session
+                _CACHE = open_session(key[1], key[2], meta_sha256=key[3], four_sha256=key[4])
             return _CACHE
         except Exception:
             _FAILED_UNTIL = time.monotonic() + 60.0

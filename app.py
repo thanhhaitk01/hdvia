@@ -3472,7 +3472,7 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
             and session.get("uid") and os.environ.get("HDVIA_NEURAL_RUNTIME") == "shadow"):
         try:
             from neural_runtime_shadow import observe_screened
-            observe_screened(message, result, emit=app.logger.info)
+            observe_screened(message, result, emit=lambda event: print(event, flush=True))
         except Exception:
             app.logger.warning("HDVIA_NEURAL_SHADOW adapter unavailable")
 

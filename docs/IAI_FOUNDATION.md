@@ -285,3 +285,14 @@ Vercel needs a separate private artifact delivery path before activation;
 do not add archives, credentials or checkpoints to the public repository.
 No deployment setting or automatic release gate is changed by this
 candidate. Build and test the exact Preview before any production approval.
+
+Use the isolated private SQL schema migration
+`migrations/neural_private_inference_packs.sql` for compact content-addressed
+inference packs; it grants no PUBLIC access. The runtime uses the existing
+environment-specific database connection and reads only the exact
+`HDVIA_NEURAL_PACK_SHA256` row, read-only with bounded timeouts and validation
+of size/hash/array shape. Preview continues to use its separate QA database.
+Full training archives and their split histories remain private and
+unchanged; the compact pack may never be used for training. Cache one pack
+per process with failure cooldown; no fetching on unsampled or disabled
+requests. Keep runtime off until the exact Preview build has passed.
