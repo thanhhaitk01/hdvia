@@ -30,6 +30,23 @@ test.describe('HDVIA authentication smoke', () => {
     }
   });
 
+  test('guest language survives navigation without changing consent or sign-in target', async ({ page }) => {
+    await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.guest-options a')).toHaveCount(2);
+    await page.locator('#hdvia-header-menu summary').click();
+    await page.locator('[data-display-preference="language"]').selectOption('en');
+    await page.locator('.hdvia-menu-close').click();
+    await expect(page.locator('.guest-options h2')).toHaveText(['Itinerary', 'Explore']);
+    await page.locator('.guest-options [href="/kham-pha"]').click();
+    await expect(page.locator('input[name="next"]')).toHaveValue('/kham-pha');
+    await expect(page.locator('h1').first()).toHaveText('Sign in to HDVIA');
+    await page.locator('.register-cta').click();
+    await expect(page.locator('.hdvia-registration')).toContainText('HDVIA 1.0 is free');
+    await expect(page.locator('.register-policy input[required]')).toHaveCount(2);
+    await expect(page.locator('.register-policy input:checked')).toHaveCount(0);
+    await expect(page.locator('.register-policy a')).toHaveCount(3);
+  });
+
   test('login page renders and invalid login is rejected safely', async ({ page }) => {
     await page.goto(`${BASE_URL}/login`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('input[name="email"]')).toBeVisible();
@@ -56,10 +73,11 @@ test.describe('HDVIA authentication smoke', () => {
 
     const role = page.locator('select[name="role"]');
     await expect(role).toBeVisible();
-    await expect(role.locator('option')).toHaveCount(3);
+    await expect(role.locator('option')).toHaveCount(2);
     await expect(role.locator('option[value="user"]')).toHaveText('Người dùng HDVIA');
     await expect(role.locator('option[value="guide"]')).toHaveText('Hướng dẫn viên');
-    await expect(role.locator('option[value="partner"]')).toHaveText('Đối tác');
+    await expect(role.locator('option[value="partner"]')).toHaveCount(0);
+    await expect(page.locator('.hdvia-registration')).toContainText('HDVIA 1.0 miễn phí');
     await role.selectOption('user');
 
     await page.locator('input[name="accept_policies"]').check();

@@ -39,6 +39,7 @@ class ConnectorRegistry:
 DEFAULT_CONNECTORS = (
     ConnectorDescriptor("google", "Google", "identity"),
     ConnectorDescriptor("facebook", "Facebook", "identity"),
+    ConnectorDescriptor("apple", "Apple", "identity"),
     ConnectorDescriptor("zalo", "Zalo", "identity"),
 )
 

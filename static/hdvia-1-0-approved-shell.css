@@ -46,7 +46,7 @@ body .page h3 { font-size: 20px; }
   min-height: 44px;
   width: fit-content;
 }
-.hdvia-reference-brand img { display: block; width: clamp(92px, 10vw, 148px); height: 48px; object-fit: contain; }
+.hdvia-reference-brand img { padding: 3px 8px; box-sizing: border-box; background: #fff; border-radius: 8px; display: block; width: clamp(92px, 10vw, 148px); height: 48px; object-fit: contain; }
 .hdvia-reference-nav { grid-area: nav; display: flex; justify-content: center; gap: 4px; }
 .hdvia-reference-nav .hdvia-nav-short { display: none; }
 .hdvia-reference-nav > a, .hdvia-header-menu summary, .hdvia-header-links > a {
@@ -433,6 +433,15 @@ body .journey-page #journey-chat-form .journey-voice-status[hidden]{display:none
  body .journey-page #journey-chat-form .journey-composer-bar #query{padding-inline:8px!important}
 }
 
+/* Apple uses the existing quick sign-in layout. */
+body.auth-body .login-form-panel .social-login a.social-apple,
+body.auth-body .auth > .card #register-apple {
+  background:#000!important;color:#fff!important;
+  border:1px solid #fff!important;min-height:48px!important;border-radius:8px!important;
+}
+body.auth-body .login-form-panel .social-login a.social-apple > b,
+body.auth-body .auth > .card #register-apple > span { color:#fff!important; }
+
 /* Provider labels must retain their own contrast on light/dark brand buttons. */
 body.auth-body .login-form-panel .social-login a.social-google > b,
 body.auth-body .auth > .card #register-google > span:not(.provider-logo-wrap){
@@ -442,6 +451,7 @@ body.auth-body .login-form-panel .social-login a.social-facebook > b,
 body.auth-body .auth > .card #register-facebook > span:not(.provider-logo-wrap){
  color:#fff!important;
 }
+body.auth-body .register-policy > span > span { display:inline; }
 body.auth-body .auth > .card .register-policy > span{
  color:var(--hdvia-ink)!important;
 }
@@ -809,4 +819,47 @@ body .journey-page .guide-welcome #workspace-title { color: white !important; te
 /* Keep destination names in the itinerary content, never over the photo. */
 body .journey-page .journey-place-name {
   display: block; color: var(--hdvia-ink); margin-bottom: 6px;
+}
+
+/* Two task entry points use the same approved desktop and mobile artwork. */
+.guest-start .hdvia-home-hero {
+  justify-content: flex-start;
+  min-height: clamp(218px,31svh,350px);
+  padding: clamp(20px,3vw,34px);
+  text-align: left;
+}
+body .page .guest-start h1 { line-height: 1.23; text-wrap: balance; }
+.guest-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+body .page .guest-options a {
+  display: grid;
+  grid-template-columns: 40px 1fr 24px;
+  gap: 16px;
+  padding: 24px;
+  align-items: start;
+  border-radius: var(--hdvia-radius);
+  background: var(--hdvia-surface);
+  border: 1px solid var(--hdvia-border);
+  box-shadow: var(--hdvia-shadow);
+  text-decoration: none;
+}
+body .page .guest-options a:is(:hover,:focus-visible) { border-color: #089bb7; }
+.guest-options svg { width: 36px; height: 36px; stroke: var(--hdvia-link); fill: none; stroke-width: 1.8; stroke-linejoin: round; }
+.guest-options span { font-size: 24px; line-height: 1.25; color: var(--hdvia-link); }
+body .page .guest-options h2 { margin: 0; font-size: 22px; line-height: 1.45; color: var(--hdvia-ink); }
+body .page .guest-options p { margin: 6px 0 0; color: var(--hdvia-muted); font-weight: 400; font-size: 15px; line-height: 1.55; }
+.guest-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px 24px; margin-top: 24px; }
+.guest-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+.guest-about { max-width: 760px; }
+.guest-about h2 { margin: 24px 0 8px; }
+.guest-about p { margin: 0 0 16px; }
+@media (max-width: 720px) {
+  .guest-start { margin-block: 16px; }
+  .guest-start .hdvia-home-hero { min-height: clamp(165px,26svh,256px); margin-bottom: 12px; }
+  .guest-options { grid-template-columns: 1fr; gap: 12px; }
+  body .page .guest-options a { grid-template-columns: 28px 1fr 20px; padding: 16px; gap: 10px; }
+  .guest-options svg { width: 26px; height: 26px; }
+  body .page .guest-options h2 { font-size: 19px; }
+  body .page .guest-options p { font-size: 14px; }
+  .guest-actions { margin-top: 16px; gap: 4px; flex-direction: column; }
+  .guest-actions a { width: 100%; }
 }

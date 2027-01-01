@@ -237,6 +237,15 @@ def train(
             if best is not None and (
                 best.meta["config"] != config
                 or best.meta.get("parent") != current.meta.get("parent")
+                or best.meta["epoch"] != best.meta["best_epoch"]
+                or any(
+                    best.meta[key] != current.meta[key]
+                    for key in ("labels", "train_seen", "dev_seen")
+                )
+                or (
+                    best.meta["epoch"] == current.meta["epoch"]
+                    and checksum(best.arrays, best.meta) != checksum(current.arrays, current.meta)
+                )
             ):
                 raise ValueError("Checkpoint pair belongs to different runs")
             if best is None or best.meta["epoch"] < current.meta["best_epoch"]:
@@ -289,10 +298,13 @@ def train(
                 stop = "early_stopping"
                 break
             candidate = _epoch(xp, current, train_data, epoch, deadline)
-            if candidate is None:
+            if candidate is None or monotonic() >= deadline:
                 stop = "deadline"
                 break
             score = _scores(candidate, valid)
+            if monotonic() >= deadline:
+                stop = "deadline"
+                break
             if _rank(score) > _rank(best_score):
                 best, best_score = candidate, score
                 candidate.meta["best_epoch"] = epoch
@@ -300,12 +312,17 @@ def train(
             if best is candidate:
                 save(candidate, best_file)
             current = candidate
+            if monotonic() >= deadline:
+                stop = "deadline"
+                break
+        digest = checksum(best.arrays, best.meta)
+        finished = monotonic()
         return {
             "version": VERSION,
             "backend": backend,
             "epochs_completed": current.meta["epoch"],
             "best_epoch": best.meta["epoch"],
-            "stop_reason": stop,
+            "stop_reason": "deadline" if finished >= deadline else stop,
             "heads": sorted(labels),
             "parameters": sum(a.size for a in current.arrays.values()),
             "weight_bytes": sum(a.nbytes for a in current.arrays.values()),
@@ -314,7 +331,7 @@ def train(
             "train_digest": train_digest,
             "validation_digest": dev_digest,
             "parent": current.meta["parent"],
-            "best_digest": checksum(best.arrays, best.meta),
-            "elapsed_seconds": monotonic() - start,
+            "best_digest": digest,
+            "elapsed_seconds": finished - start,
             "release_authorized": False,
         }

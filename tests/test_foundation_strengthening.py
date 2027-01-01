@@ -360,13 +360,14 @@ def test_guide_render_review_matches_exact_selected_evidence_and_answer(monkeypa
     from copy import deepcopy
     import knowledge_cognition as kc
     import knowledge_sync_engine as sync
-    q="Thuyết minh tại điểm Mỹ Sơn về lịch sử"
+    q="Thuyết minh ngắn gọn tại điểm Mỹ Sơn về lịch sử"
     plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
     assert plan["action"]=="GUIDE_SCRIPT"
     def collect(rows,value,facet):
         return ([{"slot":"qa","source":"HDVIA Verified Knowledge Warehouse",
                   "source_urls":["https://example.invalid/qa"],"claim_ids":["qa:"+facet],
-                  "claim_revisions":[],"value":"Dữ kiện giả lập "+facet+".","event_year":None}],[])
+                  "claim_revisions":[{"knowledge_id":"qa:"+facet,"revision":1}],
+                  "value":"Dữ kiện giả lập "+facet+".","event_year":None}],[])
     monkeypatch.setattr(kc,"_typed_index",lambda:(set(),{}))
     monkeypatch.setattr(kc,"collect_facet",collect)
     monkeypatch.setattr(sync,"confirm_cognition_selection",lambda *a,**kw:True)
@@ -488,12 +489,13 @@ def test_narrative_theme_is_bound_to_selected_facets_and_checked():
     from guide_structure import guide_delivery_review
     from copy import deepcopy
     from unittest.mock import patch
-    q="Thuyết minh tại điểm Mỹ Sơn về lịch sử và văn hóa"
+    q="Thuyết minh ngắn gọn tại điểm Mỹ Sơn về lịch sử và văn hóa"
     plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
     def collect(rows,value,facet):
         return ([{"slot":"qa","source":"HDVIA Verified Knowledge Warehouse",
                   "source_urls":["https://example.invalid/qa"],"claim_ids":["qa:"+facet],
-                  "claim_revisions":[],"value":"Dữ kiện giả lập "+facet+".","event_year":None}],[])
+                  "claim_revisions":[{"knowledge_id":"qa:"+facet,"revision":1}],
+                  "value":"Dữ kiện giả lập "+facet+".","event_year":None}],[])
     with patch("knowledge_cognition._typed_index",return_value=(set(),{})), \
          patch("knowledge_cognition.collect_facet",side_effect=collect), \
          patch("knowledge_sync_engine.confirm_cognition_selection",return_value=True):
@@ -501,7 +503,7 @@ def test_narrative_theme_is_bound_to_selected_facets_and_checked():
     report=result["cognition"]["guide_quality"]
     assert report["theme_opening_included"] and report["unrendered_facets"]==0
     assert [row["facet"] for row in report["theme_sequence"]]==["topic:09","topic:18"]
-    assert "lần lượt tìm hiểu lịch sử và văn hóa" in result["answer"]
+    assert "Mỹ Sơn, ta có thể bắt đầu từ lịch sử và văn hóa." in result["answer"].splitlines()[2]
     assert guide_delivery_review(q,["script"],result)["state"]=="DRAFT_STRUCTURE_PRESENT"
     changed=deepcopy(result)
     changed["cognition"]["guide_quality"]["theme_sequence"].reverse()
@@ -512,7 +514,10 @@ def test_narrative_theme_is_bound_to_selected_facets_and_checked():
          patch("knowledge_sync_engine.confirm_cognition_selection",return_value=True):
         partial=synthesize(plan)
     report=partial["cognition"]["guide_quality"]
-    assert not report["theme_opening_included"] and report["unrendered_facets"]==1
+    assert report["theme_opening_included"] and report["unrendered_facets"]==1
+    opening=partial["answer"].splitlines()[2]
+    assert "Mỹ Sơn" in opening and "lịch sử" in opening and "văn hóa" not in opening
+    assert "REQUESTED_FACETS_NOT_ALL_RENDERED" in guide_delivery_review(q,["script"],partial)["gaps"]
     assert [row["facet"] for row in report["theme_sequence"]]==["topic:09"]
     assert "Phần cần chuẩn bị thêm: Mỹ Sơn — Văn hóa." in partial["answer"]
     assert report["facet_gap_policy"]=="GUIDE_FACET_GAPS_V1"
@@ -708,11 +713,12 @@ def test_guide_chronology_and_actual_body_editorial_receipt(monkeypatch):
     from knowledge_cognition import plan_query,synthesize
     from knowledge_recognition import recognize
     from guide_structure import guide_delivery_review
-    q="Thuyết minh tại điểm Mỹ Sơn về lịch sử"
+    q="Thuyết minh ngắn gọn tại điểm Mỹ Sơn về lịch sử"
     plan=plan_query(q,recognize(q),"GUIDE_SCRIPT")
     def fact(cid,value,year):
         return {"slot":cid,"source":"HDVIA Verified Knowledge Warehouse",
                 "source_urls":["https://example.org/source"],"claim_ids":[cid],
+                "claim_revisions":[{"knowledge_id":cid,"revision":1}],
                 "value":value,"event_year":year}
     facts=[fact("qa:one","Dữ kiện giả lập đầu tiên.",1800),
            fact("qa:two","Dữ kiện giả lập thứ hai.",1850),
@@ -793,6 +799,7 @@ def test_shared_guide_review_routes_editorial_without_research(monkeypatch,tmp_p
     place={"name":entity["name"],"entity_id":entity["entity_id"]}
     fact={"slot":"qa","source":"HDVIA Verified Knowledge Warehouse",
           "source_urls":["https://example.org/source"],"claim_ids":["qa:guide"],
+          "claim_revisions":[{"knowledge_id":"qa:guide","revision":1}],
           "value":"Dữ kiện lịch sử giả lập dùng để kiểm tra lời kể.",
           "event_year":None}
     monkeypatch.setattr("knowledge_cognition._typed_index",lambda:(set(),{}))
@@ -801,6 +808,12 @@ def test_shared_guide_review_routes_editorial_without_research(monkeypatch,tmp_p
     result={**synthesize(plan),"intent":"GUIDE_SCRIPT","places":[place]}
     before=deepcopy(result)
     assert guide_evidence_scope_traceable(result)
+    from guide_structure import guide_delivery_review
+    assert plan["duration_minutes"]==30
+    assert "DURATION_NOT_CONFIRMED" in guide_delivery_review(query,["script"],result)["gaps"]
+    unstamped=deepcopy(result)
+    unstamped["knowledge_evidence"][0]["claim_revisions"]=[]
+    assert not guide_evidence_scope_traceable(unstamped)
     grade=evaluate_case(query,"GUIDE",result)
     assert grade["quality_feedback"]["guide_evidence_scope_traceable"] is True
     assert not grade["ok"]
