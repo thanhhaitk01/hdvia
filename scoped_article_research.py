@@ -86,34 +86,44 @@ def _spans(text, scopes):
     if not isinstance(text, str) or len(text) > 500000:
         return []
     from knowledge_recognition import normalize
-    headings = list(re.finditer(r"(?m)^\s*(={2,6})[ \t]*(.+?)[ \t]*\1[ \t]*$", text))
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    # Every heading ends the preceding excerpt, even an unrecognized
+    # subheading. Never borrow a child section to fill a short parent.
+    boundaries = list(re.finditer(r"(?m)^[ \t]*=[^\n]*", text))
+    sections = []
+    for i, boundary in enumerate(boundaries):
+        heading = re.fullmatch(r"[ \t]*(={2,6})([^=\n]+)\1[ \t]*", boundary[0])
+        if not heading:
+            continue
+        label = heading[2].strip()
+        end = boundaries[i+1].start() if i+1 < len(boundaries) else len(text)
+        sections.append((normalize(label), label, boundary.end(), end))
+
+    def excerpt(start, end):
+        words = text[start:end].split(None, 18)
+        value = " ".join(words[:18])
+        return value if len(words) >= 8 and len(value) <= 300 else None
+
     out = []
     for scope in scopes[:4]:
-        if scope["topic_id"] == "overview":
-            lead = " ".join(text[:headings[0].start() if headings else len(text)].split())
-            words = lead.split()
-            excerpt = " ".join(words[:18])
-            if len(words) >= 8 and len(excerpt) <= 300:
-                out.append(("overview", "Tổng quan", excerpt))
+        topic = scope["topic_id"]
+        if topic == "overview":
+            if lead := excerpt(0, boundaries[0].start() if boundaries else len(text)):
+                out.append((topic, "Tổng quan", lead))
             continue
-        terms = FACET_TERMS.get(scope["topic_id"], ())
-        for i, match in enumerate(headings):
-            title = normalize(match.group(2))
-            if not any(" "+normalize(t)+" " in " "+title+" " for t in terms):
+        terms = {normalize(t) for t in FACET_TERMS.get(topic, ())}
+        choice = None
+        for title, label, start, end in sections:
+            # Prefer a dedicated heading over a mention in another heading.
+            if title not in terms and (choice or not any(
+                    " " + t + " " in " " + title + " " for t in terms)):
                 continue
-            level = len(match.group(1))
-            end = next((h.start() for h in headings[i+1:] if len(h.group(1))<=level),len(text))
-            body = " ".join(text[match.end():end].split())
-            # A short excerpt aids human/authorized extraction review. No
-            # whole article or fabricated paraphrase is retained.
-            words = body.split()
-            if len(words) < 8:
-                continue
-            excerpt = " ".join(words[:18])
-            if not excerpt or len(excerpt)>300:
-                continue
-            out.append((scope["topic_id"], match.group(2).strip()[:100], excerpt))
-            break
+            if span := excerpt(start, end):
+                choice = (topic, label[:100], span)
+                if title in terms:
+                    break
+        if choice:
+            out.append(choice)
     return out
 
 

@@ -1,18 +1,30 @@
 """HDVIA 2.2 source-lineage and independence guard."""
 from __future__ import annotations
 from typing import Any, Dict, Iterable
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 import re
 
 
+# Correlation only. Never rewrite a fetch URL, citation or approval key.
+_TRACKING_FIELDS = frozenset({
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
+    "utm_id", "gclid", "fbclid",
+})
+
+
 def _document_key(value):
-    """Conservative URL identity: fragments and default HTTPS port are not documents."""
+    """Ignore fragments, default HTTPS port and known tracking fields."""
     from knowledge_claims import public_source_url
     if not public_source_url(value):
         return None
     url = urlsplit(value)
-    # Preserve path case, query order and content: no speculative alias merging.
-    return (url.hostname.casefold(), url.path or "/", url.query)
+    # Decode names only for this check. Keep other fields byte-for-byte,
+    # including repeated selectors, empty values, case and order.
+    query = "&".join(
+        field for field in url.query.split("&")
+        if unquote(field.partition("=")[0]).lower() not in _TRACKING_FIELDS
+    )
+    return (url.hostname.casefold(), url.path or "/", query)
 
 def _document_keys(row):
     """Exact URL and whole-document digest are correlation signals only.

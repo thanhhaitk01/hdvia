@@ -5,6 +5,7 @@ inference from ordering. An edge is permitted only after both event nodes
 survive scope, provenance, contradiction and revision checks.
 """
 from datetime import date
+import os
 import re
 import unicodedata
 
@@ -12,11 +13,22 @@ from knowledge_recognition import normalize
 from knowledge_claims import claim_citations, has_public_evidence, validate_ledger_record
 from source_freshness import temporal_status
 
-_SITE = r"(?P<site>(?:bảo tàng|nhà thờ|nhà hát|cầu|đền|chùa|văn miếu|văn thánh miếu|công trình|dinh|tháp|nhà cổ) [^.;!?]+?)"
+_TYPES = ("bảo tàng", "nhà thờ", "nhà hát", "cầu", "đền", "chùa", "văn miếu",
+          "văn thánh miếu", "công trình", "dinh", "tháp", "nhà cổ")
+_SITE = rf"(?P<site>(?:{'|'.join(_TYPES)}) [^.;!?]+?)"
+_PLAIN_SITE = rf"(?P<site>(?:{'|'.join(normalize(s, fold=True) for s in _TYPES)}) [a-z ]+?)"
+# A shared final year question and a year question on each verb request
+# the same two events. Keep the title, conjunction and second verb explicit.
+_PAIR = (r" (?:được )?khởi công(?: xây dựng)?(?: (?:vào )?năm nào)?"
+         r" và khánh thành (?:vào )?(?:những )?năm nào")
+_PLAIN_PAIR = re.compile(_PLAIN_SITE +
+                         r" (?:duoc )?khoi cong(?: xay dung)?(?: (?:vao )?nam nao)?"
+                         r" va khanh thanh (?:vao )?(?:nhung )?nam nao")
+_PAIR_MODIFIER = re.compile(r"\b(?:có thể|sẽ|đã|khởi công|khánh thành|năm nào)$")
 _YEAR = r"[1-9][0-9]{3}"
 _ROUTES = (
     ("MILESTONES", rf"vì sao lịch sử {_SITE} có cả mốc (?P<y1>{_YEAR}) lẫn (?P<y2>{_YEAR})"),
-    ("MILESTONES", rf"{_SITE} khởi công và khánh thành (?:vào )?năm nào"),
+    ("MILESTONES", _SITE + _PAIR),
     ("DIFFERENCE", rf"từ năm khởi công đến năm khánh thành {_SITE} cách nhau bao nhiêu năm"),
     ("EXPANSION_REASON", rf"vì sao {_SITE} được mở rộng vào giữa thập niên (?P<decade>{_YEAR})"),
 )
@@ -47,12 +59,16 @@ def temporal_plan(query, recognize):
     if not isinstance(query,str) or len(query)>280:
         return None
     q=_key(query).rstrip("?").strip()
-    for kind,pattern in _ROUTES:
+    plain = query.isascii()
+    routes = (("MILESTONES", _PLAIN_PAIR),) if plain else _ROUTES
+    for kind,pattern in routes:
         if match:=re.fullmatch(pattern,q):
             break
     else:
         return None
     site=match["site"]
+    if kind == "MILESTONES" and not match.groupdict().get("y1") and _PAIR_MODIFIER.search(site):
+        return None
     recognition=recognize(query)
     if (_BAD_SITE.search(site) or not re.fullmatch(r"[^\W\d_]+(?: [^\W\d_]+){1,17}",site)
             or recognition.get("purpose")!="LOOKUP" or recognition.get("ambiguities")
@@ -62,8 +78,10 @@ def temporal_plan(query, recognize):
     entity=recognition["entities"][0]
     if (entity.get("is_geographic") is not True
             or entity.get("recognition_status") not in {"CATALOG","NAME_REFERENCE","ADMIN_REFERENCE"}
-            or not _contains(normalize(site),normalize(entity["name"]))
-            or any(not _contains(normalize(site),normalize(m)) for m in recognition.get("unresolved_specific",[]))):
+            or not _contains(normalize(site),normalize(entity["name"], fold=plain))
+            or any(not _contains(normalize(site),normalize(m, fold=plain)) for m in recognition.get("unresolved_specific",[]))):
+        return None
+    if plain and not site.endswith(" " + normalize(entity["name"], fold=True)):
         return None
     values=match.groupdict()
     requested=[int(values[key]) for key in ("y1","y2") if values.get(key)]
@@ -72,7 +90,61 @@ def temporal_plan(query, recognize):
             or decade is not None and (decade%10 or decade+9>=date.today().year)):
         return None
     return {"strategy":"TEMPORAL_EVENT_GRAPH","kind":kind,"site":site,"entity":entity,
-            "variants":_site_variants(site,entity),"years":requested,"decade":decade}
+            "variants":_site_variants(site,entity),"years":requested,"decade":decade,"plain":plain}
+
+
+def _resolve_plain_pair(plan, rows):
+    """Require one exact accented title, including across held homographs.
+
+    Look only in the scoped topic bucket. Folding never supplies events,
+    and the ordinary eligibility and revision checks still run afterwards.
+    """
+    entity = plan["entity"]
+    local = _key(entity["name"])
+    flat_local = normalize(local, fold=True)
+    stem = plan["site"][:-len(flat_local)].strip()
+    stem = re.sub(r" (?:o|tai)$", "", stem)
+    if len(stem.split()) < 2:
+        return None
+    forms = {stem + s + flat_local for s in (" ", " o ", " tai ")}
+    widths = {len(form.split()) for form in forms}
+    first = stem.split()[0]
+    titles = set()
+    if len(rows) > 256:
+        return None
+    for row in rows:
+        if not isinstance(row, dict):
+            return None
+        for key in ("question", "value"):
+            raw = row.get(key)
+            if not isinstance(raw, str) or len(raw) > 1000:
+                return None
+            words = normalize(raw).split()
+            folded = normalize(raw, fold=True).split()
+            if len(words) != len(folded):
+                return None
+            for i, word in enumerate(folded):
+                if word != first:
+                    continue
+                for width in widths:
+                    if i + width > len(words) or " ".join(folded[i:i+width]) not in forms:
+                        continue
+                    title = " ".join(words[i:i+width])
+                    if not title.endswith(" " + local):
+                        return None
+                    variants = _site_variants(title, entity)
+                    if {normalize(v, fold=True) for v in variants} != forms:
+                        return None
+                    titles.add(frozenset(variants))
+                    if len(titles) > 1:
+                        return None
+    if not titles:
+        return None
+    variants = next(iter(titles))
+    site = next(v for v in variants if normalize(v, fold=True) == plan["site"])
+    if _BAD_SITE.search(site) or not any(site.startswith(t+" ") for t in _TYPES):
+        return None
+    return {**plan, "site":site, "variants":variants}
 
 
 def _eligible(row, plan):
@@ -165,10 +237,48 @@ def _extract(row, plan):
     return events,False
 
 
+def _historical_context(plan, rows, evidence):
+    """An exact history FAQ may retain its own subsequent, explicit building phase.
+
+    A date lookup, elapsed-time request, or inferred cause cannot acquire a
+    new event this way. The two requested dates remain the sole graph nodes.
+    """
+    if (os.getenv("HDVIA_AUTOMATION_STOP") != "0" or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1"
+            or plan["kind"] != "MILESTONES" or len(plan["years"]) != 2
+            or len(rows) != 1 or len(evidence) != 1):
+        return None
+    row, item = rows[0], evidence[0]
+    history = re.fullmatch(_ROUTES[0][1], _key(row.get("question")).removesuffix("?"))
+    ids = row["origin_candidate_ids"]
+    if (not history or history["site"] not in plan["variants"]
+            or [int(history["y1"]), int(history["y2"])] != plan["years"]
+            or len(ids) != 2 or len(set(ids)) != 2 or len(row["sources"]) < 2
+            or not all(word in _key(row["scope"]) for word in ("khởi công", "mở rộng"))
+            or not any("mở rộng" in _key(c.get("locator")) for c in claim_citations(row))
+            or len(row["value"]) > 500):
+        return None
+    # Reuse the dedicated reason parser. Do not invent a year for a decade.
+    events, unresolved = _extract(row, {**plan, "kind": "EXPANSION_REASON"})
+    if unresolved or len(events) != 1:
+        return None
+    event, = events
+    if (event["year"] <= plan["years"][1] or row["value"] != item["fact"] + " " + event["text"]
+            or not re.fullmatch(r"(?:có thêm|bổ sung|tăng|bố trí|đáp ứng)(?: [^\W\d_]+){2,14}", event["reason"])
+            or re.search(r"\b(?:nhưng|sẽ|và|giá|vé|hôm nay|hiện nay|chính là|sắp|năm|lịch|theo|này|khác)\b",
+                         event["reason"])):
+        return None
+    return {"mode":"SAME_REVISION_HISTORY", "scope":row["scope"], "context":event["text"],
+            "source_urls":item["source_urls"], "claim_revisions":item["claim_revisions"]}
+
+
 def synthesize_temporal(plan, rows, confirm):
     """An acyclic two-event graph, with a separate direct-explanation edge."""
     if len(rows)>2000:
         return None
+    if plan.get("plain"):
+        plan = _resolve_plain_pair(plan, rows)
+        if not plan:
+            return None
     grouped={}
     for row in rows:
         if not has_public_evidence(row):
@@ -217,7 +327,10 @@ def synthesize_temporal(plan, rows, confirm):
     if missing:
         lines.append("Chưa đủ chứng cứ về "+", ".join(missing)+".")
     verified=not missing
-    return {"answer":"\n".join(lines),"confidence":"MEDIUM","data_status":"VERIFIED" if verified else "PARTIAL",
+    context = _historical_context(plan, rows, evidence) if verified else None
+    if context:
+        lines[0] += " " + context["context"]
+    return {**({"reviewed_presentation":context} if context else {}), "answer":"\n".join(lines),"confidence":"MEDIUM","data_status":"VERIFIED" if verified else "PARTIAL",
             "knowledge_evidence":evidence,"sources":list(dict.fromkeys(e["source"] for e in evidence)),
             "answer_scope_gaps":missing,"scope_incomplete":not verified,
             "temporal_reasoning":{"events":[{"role":role,"year":by_role[role]} for role in roles if role in by_role],

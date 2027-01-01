@@ -73,7 +73,7 @@ def intent_review_roles(primary, intents):
          "roles":roles,"scope":"REQUEST_LEVEL_ONLY","dispatch_authorized":False,
          "external_calls_authorized":False,"publication_authorized":False}
 
-def request_route(primary, intents, *, query=None):
+def request_route(primary, intents, *, query=None, creates_itinerary=None):
  # Preserve the existing specialist execution boundary. Classify reasoning
  # effort independently from provider access; a deep stable question does
  # not need a synthetic itinerary or an external model call.
@@ -82,13 +82,14 @@ def request_route(primary, intents, *, query=None):
  if query is not None:
   from journey_operations import explicit_tour_request, supplied_tour
   creates_itinerary = bool(explicit_tour_request(query) or supplied_tour(query))
+ if creates_itinerary is not None:
   journey = (primary != "ITINERARY" and journey) or creates_itinerary
  fast=primary in STABLE_INTENTS and not any(i in LIVE_INTENTS for i in requested)
  mode=("OPERATIONAL_REVIEW" if journey or any(i in LIVE_INTENTS for i in requested)
        else "COMPOUND_EVIDENCE_REVIEW" if len(requested)>1
        else "DIRECT_EVIDENCE_REVIEW" if fast else "SCOPE_REVIEW")
  return {"journey_like":journey,"stable_fast_path":fast,
-         **({"creates_itinerary":creates_itinerary} if query is not None else {}),
+         **({"creates_itinerary":creates_itinerary} if creates_itinerary is not None else {}),
          "reasoning_strategy":mode,
          "policy_version":"1.0-request-route-v1"}
 
@@ -309,15 +310,17 @@ class IntelligenceOrchestrator:
                                "external_calls":0,"route_override":False}
   return result
 
- def begin_user_request(self, query, entities, *, primary_intent, intents):
+ def begin_user_request(self, query, entities, *, primary_intent, intents, creates_itinerary=None):
   """One route decision, with the existing specialist fallback preserved."""
   intents=tuple(intents or ())
-  policy=request_route(primary_intent,intents)
+  from iai_core import request_review
+  policy=request_route(primary_intent,intents,creates_itinerary=creates_itinerary)
   try:
-   cns=self.plan_user_query(query,entities,primary_intent=primary_intent,intents=intents)
+   cns=self.plan_user_query(query,entities)
   except Exception as exc:
    cns={"version":VERSION,"query":query,"stage":"CNS_DEGRADED","mandatory":False,"error":type(exc).__name__}
   cns["request_route"]=policy
+  cns["iai"]=request_review(query,primary_intent,intents,policy)
   # Keep the advisory role inventory even if keyword planning degrades.
   cns["intent_review"]=intent_review_roles(primary_intent,intents)
   # The local language classifier belongs to the ordinary request path,

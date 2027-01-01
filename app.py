@@ -2523,7 +2523,8 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
                      "entity_type":p.get("entity_type") or p.get("type"),
                      "entity_id":p.get("entity_id"),"question":q} for p in places]
     cns = hdvia21_orchestrator.begin_user_request(routing_query,cns_entities,
-                                                   primary_intent=primary_intent,intents=intents)
+                                                   primary_intent=primary_intent,intents=intents,
+                                                   creates_itinerary=bool(supplied or explicit_tour))
     start_date = resolve_departure(original_query)
     if supplied or explicit_tour:
         chat_context = {}
@@ -2635,10 +2636,7 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
             from guide_intent import natural_reference
             guide = topic_reference(q) or natural_reference(q)
         service_advice = advice
-    from intelligence_orchestrator import request_route
-
-    route_policy = request_route(primary_intent, intents, query=original_query)
-    cns["request_route"] = route_policy
+    route_policy = cns["request_route"]
     journey_like = route_policy["journey_like"] and not service_advice
     from chat_context import DAY as tour_day
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(tour_day.search(q))

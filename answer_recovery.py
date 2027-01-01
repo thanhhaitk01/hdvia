@@ -768,6 +768,9 @@ def reviewed_subject(question, recognition, load_rows):
     try:
         if not has_public_evidence(row):
             return None
+        from reviewed_static_fields import museum_intro, direct_museum_evidence
+        if museum_intro(row) and not direct_museum_evidence(row, recognition):
+            return None
         result = reviewed_answer(row)
         return result if result and traceable(result, row) and _enabled() else None
     except (KeyError, TypeError, ValueError, AttributeError):

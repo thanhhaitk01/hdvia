@@ -233,6 +233,27 @@ def _potential_competitor(row,plan):
     return kind in relation_concepts(n)
 
 
+_STRUCTURE = re.compile(r"\b(?:(?:căn|ngôi|tòa) )?(nhà|đình|đền|chùa|tháp|miếu)\b")
+_OLD_CONDITION = re.compile(
+    r"(?:(?:căn|ngôi|tòa) )?(nhà|đình|đền|chùa|tháp|miếu) (?:cũ|ban đầu) "
+    r"(?:(?:đã|từng) )?(?:(?:bị )?(?:phá hủy|thiêu rụi|sụp đổ)|"
+    r"(?:bị )?hư (?:hại|hỏng)(?: nặng)?(?: đến mức chỉ còn (?:nền|móng|nền móng))?|"
+    r"chỉ còn (?:nền|móng|nền móng))\.")
+
+
+def _restoration_context(site, value, first):
+    """Keep one explicit physical observation, never infer a cause or a date."""
+    structure = _STRUCTURE.match(site)
+    if not structure or not value.startswith(first + " "):
+        return first
+    # Exactly one antecedent and one following sentence in the same claim.
+    # Do not carry a description across buildings, a list or a compound title.
+    if re.search(r"\b(?:và|cùng|bên cạnh|gần|đối diện)\b", site) or len(_STRUCTURE.findall(site)) != 1:
+        return first
+    detail = _OLD_CONDITION.fullmatch(value[len(first)+1:].casefold())
+    return value if detail and detail[1] == structure[1] else first
+
+
 def _direct_semantic(plan, rows, confirm):
     if len(rows)>2000:
         return None
@@ -269,6 +290,8 @@ def _direct_semantic(plan, rows, confirm):
     refs=[{"knowledge_id":row["knowledge_id"],"revision":row["revision"]}]
     if not confirm(row["entity_id"],row["topic_id"],{"claim_ids":[row["knowledge_id"]],"claim_revisions":refs}):
         return None
+    if frame["predicate"] == "ORIGINALITY" and obj.endswith("phục dựng"):
+        sentence = _restoration_context(frame["site"], row["value"], sentence)
     e={"entity_id":row["entity_id"],"subject":frame["site"],"claim_key":row["topic_id"],
        "claim_slot":"semantic:"+frame["predicate"],"fact":sentence,"source":"HDVIA Verified Knowledge Warehouse",
        "confidence":"MEDIUM","status":"VERIFIED","claim_ids":[row["knowledge_id"]],

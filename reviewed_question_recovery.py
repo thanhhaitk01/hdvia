@@ -8,11 +8,16 @@ ledger mutation, or broadening of compound/operational requests.
 """
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
 from knowledge_claims import has_public_evidence, validate_ledger_record
 from knowledge_recognition import normalize
+from reviewed_static_fields import museum_intro, museum_evidence
 from learning_recheck import reviewed_answer, traceable
+from answer_requirements import requested_details, unsupported_details
+from reviewed_question_support import (additional_domain, consistent_citations, contextual_subject,
+                                       reviewed_excerpt, retryable_details, scoped_record)
 
 ENVELOPES=frozenset(("mot vi khach dat cau hoi", "khach dang tham quan thac mac",
                      "anh chi trong doan muon biet", "xin giai thich va cho biet nguon tham khao"))
@@ -20,7 +25,7 @@ STABLE_DOMAINS=frozenset(("DESTINATION","HERITAGE","HERITAGE_INSCRIPTION","HISTO
                           "ARCHITECTURE","CULTURE","RELIGION","GEOGRAPHY","PEOPLE","FOOD"))
 # Explicit allowlist, never operational/calendar/incident/route/booking.
 STABLE_INTENTS=frozenset(("HISTORY","CULTURE","HERITAGE","PEOPLE","RELIGION",
-                          "ARCHITECTURE","TOURISM","DESTINATION","GEOGRAPHY","GENERAL_QA","FOOD"))
+                          "ARCHITECTURE","TOURISM","DESTINATION","GEOGRAPHY","GENERAL_QA","FOOD","NATURE"))
 # No broad introduction automatically rendered from a single reviewed field.
 DIRECT_DOMAINS=STABLE_DOMAINS-{"FOOD","PEOPLE"}
 
@@ -68,7 +73,8 @@ def _match(question, rows, *, plain=False):
     row=matches[0]
     try:
         validate_ledger_record(row)
-        if (row.get("domain") not in STABLE_DOMAINS or row.get("publication_authorized") is not True
+        if (row.get("conflicts") or row.get("conflict_count")
+                or row.get("domain") not in STABLE_DOMAINS or row.get("publication_authorized") is not True
                 or row.get("publication_status")!="APPROVED_FOR_PUBLICATION"
                 or type(row.get("revision")) is not int or row.get("related_entity_id")
                 or not isinstance(row.get("value"),str) or not row["value"].strip()
@@ -84,25 +90,65 @@ def _same_subject(recognition, row):
     return (recognition.get("purpose") == "LOOKUP" and not recognition.get("ambiguities")
             and not recognition.get("unresolved_geographic_mentions")
             and not recognition.get("unresolved_specific") and len(entities) == 1
+            and entities[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION"
             and entities[0].get("entity_id") == row.get("entity_id")
             and entities[0].get("name") == row.get("entity"))
+
+
+def _supported_subject(question, row, recognize):
+    recognition = recognize(question)
+    if museum_intro(row) and not museum_evidence(row, recognition):
+        return False
+    return _same_subject(recognition, row) or contextual_subject(recognition, row, recognize)
+
+
+def _specific_replay(base, row):
+    # Only retry a single explicit, stable attribute. A successful replay
+    # must supply the fully verified answer for the exact reviewed question.
+    gaps = base.get("answer_scope_gaps")
+    if (base.get("scope_incomplete") or not scoped_record(row)
+            or not isinstance(gaps, list) or len(gaps) != 1):
+        return False
+    labels = {"trình tự các phần diễn xướng": ("topic:22", r"những chặng nào$"),
+              "các bộ phận của công trình": ("topic:27", r"những bộ phận nào$"),
+              "tên các dòng sông được hỏi": ("topic:01", r"giữa hai (?:dòng|con) sông nào$")}
+    rule = labels.get(gaps[0])
+    return bool(rule and row["topic_id"] == rule[0]
+                and re.search(rule[1], normalize(row["question"])))
 
 
 def _retry_plain(query, base, row, answer, recognize, confirm):
     # One ordinary, research-disabled replay. Fail closed on homographs,
     # conflicting place recognition, incomplete evidence or another revision.
-    if (base.get("answer_scope_gaps")
-            or base.get("scope_incomplete") or not _same_subject(recognize(query), row)
-            or not _same_subject(recognize(row["question"]), row)):
+    from reviewed_static_fields import legacy_site_scope
+    specific = _specific_replay(base, row)
+    if not consistent_citations(row) or not (retryable_details(query, base) or specific):
+        return None
+    legacy = legacy_site_scope(query, row, recognize)
+    if museum_intro(row) and not museum_evidence(row, recognize(query), recognize(row["question"])):
+        return None
+    if legacy and os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1":
+        return None
+    if not legacy and (not _supported_subject(query, row, recognize)
+                       or not _supported_subject(row["question"], row, recognize)):
         return None
     result = answer(row["question"])
+    if (specific or legacy) and (not isinstance(result, dict) or not traceable(result, row)):
+        return None
     if eligible_base(result):
         result = _curated_exact(row["question"], result, row, recognize, confirm)
+    elif reviewed_excerpt(result, row):
+        result = _curated_exact(row["question"], base, row, recognize, confirm)
     if (not isinstance(result, dict) or result.get("ok") is not True
             or result.get("scope_incomplete") or result.get("answer_scope_gaps")
             or result.get("operational_evidence") or result.get("route_alternatives")
             or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")
-            or not traceable(result, row)):
+            or not traceable(result, row)
+            or (base.get("answer_scope_gaps")
+                and unsupported_details(requested_details(query), result["knowledge_evidence"]))):
+        return None
+    if legacy and (len(result["knowledge_evidence"]) != 1
+                   or not confirm(row["entity_id"], row["topic_id"], result["knowledge_evidence"][0])):
         return None
     return {**result, "query": query, "adaptive_route": {
         "strategy": "REVIEWED_UNACCENTED_RETRY", "previous_status": "UNKNOWN",
@@ -116,38 +162,341 @@ def eligible_base(base):
             and not (base.get("cognition") or {}).get("synthesis",{}).get("conflicts"))
 
 
+_POLITE = re.compile(
+    r"(?:(?:bạn )?(?:cho (?:tôi|mình|em|anh|chị) hỏi|xin hỏi)|"
+    r"(?:ban )?(?:cho (?:toi|minh|em|anh|chi) hoi|xin hoi))(?: *[:,] *| +)(.+)", re.I)
+
+
+def _polite_body(query):
+    if not reviewed_question_key(query) or len(query) > 260:
+        return None
+    match = _POLITE.fullmatch(unicodedata.normalize("NFC", query.strip()))
+    if match and len(match[1].split()) >= 4:
+        return match[1].strip()
+    return None
+
+
+def _field_candidate(base):
+    """Check the native single-field rendering before loading the ledger."""
+    if (not isinstance(base, dict) or base.get("ok") is not True
+            or base.get("data_status") != "VERIFIED" or base.get("intent") not in STABLE_INTENTS
+            or base.get("scope_incomplete") or base.get("answer_scope_gaps")
+            or base.get("operational_evidence") or base.get("route_alternatives")
+            or base.get("reviewed_presentation") or base.get("adaptive_route")):
+        return False
+    cog = base.get("cognition")
+    if (not isinstance(cog, dict) or cog.get("action") != "LOOKUP" or cog.get("complete") is not True
+            or cog.get("scope_mode") != "EXACT_DETAIL" or cog.get("excluded_topics")
+            or cog.get("time_scope_unresolved") or cog.get("causal_scope_unresolved")
+            or cog.get("total") != 1 or cog.get("fulfilled") != 1):
+        return False
+    synthesis = cog.get("synthesis")
+    editorial = base.get("response_editorial_contract", {})
+    if (not isinstance(synthesis, dict) or synthesis.get("layout") != "SUBJECT"
+            or synthesis.get("facts") != 1 or synthesis.get("conflicts") != 0
+            or not isinstance(editorial, dict) or editorial.get("flags")):
+        return False
+    coverage, evidence = cog.get("coverage"), base.get("knowledge_evidence")
+    if any(not isinstance(seq, list) or len(seq) != 1 or not isinstance(seq[0], dict)
+           for seq in (coverage, evidence)):
+        return False
+    part, item = coverage[0], evidence[0]
+    if (not part.get("entity_id") or not isinstance(part.get("subject"), str) or not part["subject"]
+            or part.get("status") != "AVAILABLE" or part.get("fact_count") != 1
+            or part.get("conflict_count") != 0 or part.get("unconfirmed_fact_count") != 0
+            or part.get("reviewed_scope_incomplete") or item.get("status") != "VERIFIED"
+            or part.get("entity_id") != item.get("entity_id") or part.get("subject") != item.get("subject")
+            or part.get("topic_id") != item.get("claim_key") or cog.get("topics") != [part.get("topic_id")]):
+        return False
+    from reviewed_field_decomposition import parse_field
+    field = parse_field(base.get("query"))
+    return bool(field and field["intent"] == base["intent"] and field["facet"] == part["topic_id"]
+                and field["label"] == part.get("label") and isinstance(item.get("fact"), str)
+                and base.get("answer") == f'{part["subject"]}:\n• {part["label"]}: {item["fact"]}')
+
+
+def _paired_presentation(query, base, rows, recognize, confirm):
+    """Keep the selected field as evidence, align prose with the reviewed FAQ."""
+    if (query != base.get("query") or not isinstance(rows, (tuple, list)) or not 0 < len(rows) <= 1024
+            or not all(isinstance(r, dict) for r in rows)):
+        return None
+    from reviewed_field_decomposition import paired_field_text
+    from site_event_detail import site_detail_plan, site_field_projection
+    row = _match(query, rows)
+    if (not row or not reviewed_excerpt(base, row)
+            or _match(_plain_key(query), rows, plain=True) is not row):
+        return None
+    plan = site_detail_plan(query, recognize(query))
+    if not plan or len(plan["jobs"]) != 1:
+        return None
+    job, = plan["jobs"]
+    if job["site_detail"]["kind"] != "FIELD_BUNDLE":
+        return None
+    lead = site_field_projection(row, job)
+    fact = base["knowledge_evidence"][0]
+    if (not lead or fact["subject"] != row["entity"]
+            or fact["fact"] != lead + f' (phạm vi: {row["scope"]}).'):
+        return None
+    context = paired_field_text(row, job["site_detail"]["parts"], rows)
+    if not context:
+        return None
+    # Same scope, identity and revision recheck as the unaccented FAQ path.
+    # Preserve the native projection, explanation, source list and status.
+    full = _curated_exact(query, base, row, recognize, confirm)
+    if not full or full["knowledge_evidence"][0]["source_urls"] != fact["source_urls"]:
+        return None
+    return {**base, "answer": full["answer"],
+            "reviewed_presentation": {"mode": "SAME_REVISION_FIELD_PAIR",
+                                     "scope": row["scope"], "context": context,
+                                     "source_urls": fact["source_urls"],
+                                     "claim_revisions": fact["claim_revisions"]}}
+
+
+def can_review(base, *, active):
+    if eligible_base(base):
+        return True
+    if not active or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1":
+        return False
+    from reviewed_static_fields import eligible_misroute
+    return eligible_misroute(base) or _field_candidate(base)
+
+
+def _mixed_question(query, base, rows):
+    """Locate a scoped question with some whole syllables typed plain.
+
+    Fold for lookup only. Retain every supplied mark, every separator and
+    the original word order. Even a held homograph prevents recovery.
+    """
+    if (not eligible_base(base) or base.get("scope_incomplete") or base.get("answer_scope_gaps")
+            or not isinstance(rows, (list, tuple)) or not 0 < len(rows) <= 1024
+            or not isinstance(query, str) or len(query) > 260):
+        return None
+    key = reviewed_question_key(query)
+    folded = _plain_key(query)
+    # Valid Vietnamese combining sequences have already composed under NFC.
+    # Reject stray marks that tokenization could otherwise silently discard.
+    if (key == folded or len(key.split()) < 4
+            or any(unicodedata.category(c).startswith("M") for c in key)
+            or unicodedata.normalize("NFC", query).lower()
+            != unicodedata.normalize("NFC", query).casefold()
+            or not re.fullmatch(r"""[a-z0-9 ,.'/()“”"–-]+""", folded)):
+        return None
+    row = _match(folded, rows, plain=True)
+    if not row or not scoped_record(row) or row["domain"] not in DIRECT_DOMAINS:
+        return None
+    canonical = reviewed_question_key(row["question"])
+    requested, original = (re.findall(r"[^\W_]+", s) for s in (key, canonical))
+    if (key == canonical or len(requested) != len(original)
+            or any(word != source and word != _plain_key(source)
+                   for word, source in zip(requested, original))):
+        return None
+
+    return row
+
+
+_INTRO_PHRASES = ("một vị khách đặt câu hỏi", "khách đang tham quan thắc mắc",
+                  "anh chị trong đoàn muốn biết")
+_NEUTRAL_INTROS = frozenset(_INTRO_PHRASES).union(map(_plain_key, _INTRO_PHRASES))
+
+
+def _mixed_replay(query, row, answer, recognize, confirm, *, body=None,
+                  strategy="REVIEWED_MIXED_SPELLING_RETRY"):
+    """Keep the native answer and evidence. No retry on failure or selection of a second row."""
+    def roles(rec):
+        return [(x.get("entity_id"), x.get("name"), x.get("admin_code")) for x in rec.get("entities", ())]
+    typed, stored = recognize(query), recognize(row["question"])
+    if not typed.get("entities") or roles(typed) != roles(stored):
+        return None
+    checks = [typed]
+    if body is not None:
+        inner = recognize(body)
+        if roles(inner) != roles(typed):
+            return None
+        checks.append(inner)
+    if museum_intro(row) and not all(museum_evidence(row, rec, stored) for rec in checks):
+        return None
+    for rec in (*checks, stored):
+        if not (_same_subject(rec, row) or contextual_subject(rec, row, recognize)):
+            return None
+    result = answer(row["question"])
+    # The supplied answer callback is the native request handler, before
+    # ordinary exact FAQ recovery. Apply that same check to an empty result
+    # only. A partial, conflicted or different answer is never replaced.
+    direct = eligible_base(result)
+    if direct:
+        result = _curated_exact(row["question"], result, row, recognize, confirm)
+    if (not isinstance(result, dict) or result.get("ok") is not True
+            or result.get("scope_incomplete") or result.get("answer_scope_gaps")
+            or result.get("operational_evidence") or result.get("route_alternatives")
+            or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")
+            or not traceable(result, row) or len(result["knowledge_evidence"]) != 1
+            or unsupported_details(requested_details(query), result["knowledge_evidence"])):
+        return None
+    fact = result["knowledge_evidence"][0]
+    if (fact.get("claim_ids") != [row["knowledge_id"]]
+            or fact.get("claim_revisions") != [{"knowledge_id":row["knowledge_id"],"revision":row["revision"]}]
+            or (not direct and not confirm(row["entity_id"], row["topic_id"], fact))):
+        return None
+    return {**result, "query": query, "adaptive_route": {
+        "strategy": strategy, "previous_status": "UNKNOWN",
+        "jobs": 1, "additional_plans": 1, "new_identity_created": False}}
+
+
+_FINAL_INTERROGATIVES = frozenset(("gì", "nào", "đâu", "ai", "sao", "nhiêu"))
+_POLITE_END = re.compile(r" +(?:vậy +ạ|ạ|nhỉ|vay +a) *\??$", re.I)
+
+
+def _suffix_match(query, lookup, base, rows):
+    """One terminal particle following a reviewed interrogative, never a name."""
+    if (not isinstance(query, str) or len(query) > 260 or not reviewed_question_key(query)
+            or re.search("[ıİſ]", query)
+            or base.get("scope_incomplete") or base.get("answer_scope_gaps")
+            or not isinstance(rows, (tuple, list)) or not 0 < len(rows) <= 1024):
+        return None
+    text = unicodedata.normalize("NFC", lookup.strip())
+    suffix = _POLITE_END.search(text)
+    if not suffix or text.isascii() != suffix[0].isascii():
+        return None
+    stem = text[:suffix.start()].strip()
+    if len(stem.split()) < 4 or any(c in stem for c in "?!:;"):
+        return None
+    # Even a held competing reading of either the full request or the
+    # stem precludes interpreting the final words as a politeness marker.
+    key = _plain_key(stem)
+    row = _match(key, rows, plain=True)
+    if not row or not scoped_record(row) or row["domain"] not in DIRECT_DOMAINS:
+        return None
+    canonical = reviewed_question_key(row["question"])
+    if canonical.split()[-1] not in _FINAL_INTERROGATIVES:
+        return None
+    # A keyboard may supply just the final particle with accents. Test the
+    # spelling of the actual question, not the combination with that particle.
+    # Its plain key still has to select a unique record across the whole view.
+    if not stem.isascii() and reviewed_question_key(stem) != canonical:
+        # The particle may follow a partly plain question. Require the same
+        # strict spelling gate as a bare mixed query, including punctuation,
+        # stray marks, and whole-word substitutions only. Never infer a name.
+        if _mixed_question(stem, base, rows) is not row:
+            return None
+    full = {_plain_key(query), _plain_key(lookup)}
+    if any(_plain_key(r.get("question")) in full for r in rows if isinstance(r, dict)):
+        return None
+    return stem, row
+
+
+def _rephrase(query, base, rows, answer, recognize, confirm):
+    """Only unambiguous whole-question equivalents may enter a single native replay."""
+    from reviewed_paraphrase import _frame
+    if (not eligible_base(base) or base.get("answer_scope_gaps") or base.get("scope_incomplete")
+            or not isinstance(rows, (list, tuple)) or len(rows) > 1024 or not (frame := _frame(query))):
+        return None
+    matches = [r for r in rows if isinstance(r, dict) and _frame(r.get("question")) == frame]
+    if len(matches) != 1:
+        return None
+    row = _match(matches[0]["question"], rows)
+    if (not row or row["question"] == query or not scoped_record(row)
+            or row.get("domain") not in DIRECT_DOMAINS
+            or not _supported_subject(query, row, recognize)
+            or not _supported_subject(row["question"], row, recognize)):
+        return None
+    result = answer(row["question"])
+    if (not isinstance(result, dict) or result.get("ok") is not True or result.get("scope_incomplete")
+            or result.get("answer_scope_gaps") or result.get("operational_evidence")
+            or result.get("route_alternatives") or (result.get("cognition") or {}).get("synthesis", {}).get("conflicts")
+            or not traceable(result, row) or unsupported_details(requested_details(query), result["knowledge_evidence"])
+            or len(result["knowledge_evidence"]) != 1
+            or not confirm(row["entity_id"], row["topic_id"], result["knowledge_evidence"][0])):
+        return None
+    return {**result, "query": query, "adaptive_route": {
+        "strategy": "REVIEWED_EQUIVALENT_QUESTION", "previous_status": "UNKNOWN",
+        "jobs": 1, "additional_plans": 1, "new_identity_created": False}}
+
+
 def recover(query,base,rows,answer,*,recognize,active,confirm):
-    if not eligible_base(base):
+    if not can_review(base, active=active) or (not active and base.get("intent") == "NATURE"):
         return None
-    body=_body(query)
-    plain = (active and body is None and isinstance(query, str) and query.isascii()
-            and len(query) <= 260 and len(query.split()) >= 4
-            and re.fullmatch(r"[a-zA-Z0-9 ,.'-]+[?]?", query.strip()) is not None)
-    row=_match(body or query,rows,plain=plain)
-    if row is None:
+    if base.get('data_status') == 'VERIFIED':
+        return _paired_presentation(query, base, rows, recognize, confirm)
+    polite = _polite_body(query) if active else None
+    body = polite or _body(query)
+    lookup = body or query
+    plain = (active and isinstance(lookup, str) and len(lookup) <= 260
+             and len(lookup.split()) >= 4
+             and re.fullmatch(r"""[a-zA-Z0-9 ,.'/()“”"–-]+[?]?""", lookup.strip()) is not None)
+    row = _match(lookup, rows, plain=plain)
+    if active and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1":
+        if (row is not None and body is None and scoped_record(row)
+                and (not eligible_base(base) or base.get("answer_scope_gaps")
+                     or (plain and row["domain"] in {"HERITAGE", "HISTORY"}))):
+            from reviewed_static_fields import static_relation, resolve_static
+            if (static_relation(row) is not None and _supported_subject(lookup, row, recognize)
+                    and (not plain or _supported_subject(row["question"], row, recognize))):
+                selected = resolve_static(base, row, confirm)
+                if selected is not None:
+                    return selected
+        if not eligible_base(base):
+            return None
+        if row is None and (body is None or polite):
+            selected = _suffix_match(query, lookup, base, rows)
+            if selected:
+                stem, original = selected
+                return _mixed_replay(query, original, answer, recognize, confirm, body=stem,
+                                     strategy="REVIEWED_POLITE_SUFFIX")
+        if row is None and body is not None:
+            # One presentation prefix only. A request for additional sources
+            # is not a neutral prefix. Do not discard it or a changed mark.
+            # Ignore-case matching also accepts Unicode lookalikes of i/s.
+            if not reviewed_question_key(query) or re.search("[ıİſ]", query):
+                return None
+            if not polite and reviewed_question_key(query.partition(":")[0]) not in _NEUTRAL_INTROS:
+                return None
+            mixed = _mixed_question(body, base, rows)
+            if mixed:
+                full = _plain_key(query)
+                if any(_plain_key(r.get("question")) == full for r in rows if isinstance(r, dict)):
+                    return None
+                return _mixed_replay(query, mixed, answer, recognize, confirm, body=body)
+            return None
+        if row is None and body is None:
+            from reviewed_suggestions import suggest
+            key = reviewed_question_key(query)
+            if not any(reviewed_question_key(r.get("question")) == key
+                       for r in rows if isinstance(r, dict)):
+                mixed = _mixed_question(query, base, rows)
+                if mixed:
+                    return _mixed_replay(query, mixed, answer, recognize, confirm)
+                equivalent = _rephrase(query, base, rows, answer, recognize, confirm)
+                if equivalent:
+                    return equivalent
+            return suggest(query, base, rows, recognize, STABLE_DOMAINS)
+    if row is None or (polite and (not scoped_record(row) or base.get("answer_scope_gaps")
+                                   or base.get("scope_incomplete"))):
         return None
-    if plain and not row["question"].isascii():
-        return _retry_plain(query, base, row, answer, recognize, confirm)
+    if plain and reviewed_question_key(lookup) != reviewed_question_key(row["question"]):
+        retried = _retry_plain(lookup, base, row, answer, recognize, confirm)
+        return {**retried, "query": query} if retried else None
     if body is not None:
         result=answer(body)
         # Never pass a merely definitive but different answer through.
-        if isinstance(result,dict) and result.get("ok") is True and traceable(result,row):
+        if (isinstance(result,dict) and result.get("ok") is True and traceable(result,row)
+                and not result.get("scope_incomplete") and not result.get("answer_scope_gaps")
+                and not result.get("operational_evidence") and not result.get("route_alternatives")
+                and not (result.get("cognition") or {}).get("synthesis",{}).get("conflicts")):
             return {**result,"adaptive_route":{"strategy":"REVIEWED_EXACT_QUESTION_RETRY",
                                                "previous_status":"UNKNOWN","jobs":1,
                                                "additional_plans":1,"new_identity_created":False}}
-    return _curated_exact(body or query, base, row, recognize, confirm) if active else None
+        if not (eligible_base(result) or (active and reviewed_excerpt(result, row))):
+            return None
+        if result.get("scope_incomplete") or result.get("answer_scope_gaps"):
+            return None
+    return _curated_exact(lookup, base, row, recognize, confirm) if active else None
 
 
 def _curated_exact(question, base, row, recognize, confirm):
-    if (row["domain"] not in DIRECT_DOMAINS or row.get("topic_id")=="overview"
-            or row.get("curator_approved_for_publication") is not True
-            or row.get("identity_resolution_status")!="SAME_ENTITY_CONFIRMED"
-            or row.get("rights_status")!="ORIGINAL_FACT_SUMMARY_WITH_ATTRIBUTION"
-            or not row.get("origin_candidate_ids") or not isinstance(row.get("scope"),str)
-            or not row["scope"].strip() or base.get("scope_incomplete")
-            or base.get("answer_scope_gaps")):
-        return None
-    if not _same_subject(recognize(question), row):
+    if (not scoped_record(row) or base.get("scope_incomplete") or base.get("answer_scope_gaps")
+            or (row["domain"] not in DIRECT_DOMAINS
+                and (not additional_domain(row) or not _same_subject(recognize(row["value"]), row)))
+            or not _supported_subject(question, row, recognize)):
         return None
     result=reviewed_answer(row)
     if not result or not traceable(result,row):
