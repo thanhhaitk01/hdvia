@@ -4,7 +4,14 @@ import re
 import subprocess
 import sys
 import urllib.request
-from workflow_resilience import NoRedirect
+# Scheduled preflight runs before the release bundle's forbidden-artifact scan.
+# Do not create a bytecode cache in the checkout merely by importing its helper.
+_was_disabled = sys.dont_write_bytecode
+sys.dont_write_bytecode = True
+try:
+    from workflow_resilience import NoRedirect
+finally:
+    sys.dont_write_bytecode = _was_disabled
 
 def verify(sha, *, read_url=None, remote_head=None, require_learning=False):
     if not isinstance(sha,str) or not re.fullmatch(r"[0-9a-f]{40}",sha):
