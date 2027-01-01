@@ -188,3 +188,84 @@ def reviewed_dish(query, engine):
     except (LedgerUnavailable, AttributeError, TypeError, ValueError, KeyError, OSError, RuntimeError):
         return None
     return None
+
+
+def prefer_scoped_answer(query, base, rows, confirm):
+    """Use the precise reviewed answer instead of a linked, broader profile.
+
+    A curator may link a compatible profile to one exact contract. Every
+    displayed fact must carry the same link at the current revision. No
+    fuzzy matching, generic override, conflict resolution or gap removal.
+    """
+    evidence = base.get("knowledge_evidence")
+    if (base.get("ok") is not True or base.get("data_status") not in {"VERIFIED", "PARTIAL"}
+            or not evidence or base.get("answer_scope_gaps") or base.get("scope_incomplete")
+            or base.get("operational_evidence") or base.get("route_alternatives")
+            or base.get("conflicts") or base.get("conflict_count")
+            or (base.get("cognition") or {}).get("synthesis", {}).get("conflicts")
+            or base.get("intent") not in {"FOOD", "HISTORY", "CULTURE", "GENERAL_QA"}):
+        return None
+    refs = [ref for e in evidence for ref in e.get("claim_revisions", ())]
+    if not refs or len(refs) != len(evidence):
+        return None
+    ids = {ref["knowledge_id"] for ref in refs}
+    profiles = {p["knowledge_id"]: p for p in rows if p.get("knowledge_id") in ids}
+    if any(not p.get("narrow_answer_binding") for p in profiles.values()) or profiles.keys() != ids:
+        return None
+    key = reviewed_question_key(query)
+    if not key or LIVE.search(_fold(key)):
+        return None
+    matches = []
+    for row in rows:
+        forms = [row.get("question"), *(row.get("answer_review") or {}).get("equivalent_questions", ())]
+        keys = {reviewed_question_key(q) for q in forms}
+        if key in keys or (key.isascii() and key in {_fold(k) for k in keys}):
+            matches.append(row)
+    if len(matches) != 1:
+        return None
+    row, = matches
+    if (not valid_contract(row) or row.get("answer_scope") != "REVIEWED_QUESTION_ONLY"
+            or key not in {reviewed_question_key(q) for q in
+                           [row["question"], *row["answer_review"]["equivalent_questions"]]}):
+        return None
+    for e in evidence:
+        if len(e.get("claim_revisions", ())) != 1:
+            return None
+        ref = e["claim_revisions"][0]
+        p = profiles[ref["knowledge_id"]]
+        if (p["narrow_answer_binding"] != row["answer_review"]["binding"]
+                or p.get("publication_authorized") is not True or p.get("related_entity_id")
+                or p.get("publication_status") != "APPROVED_FOR_PUBLICATION"
+                or p.get("entity_id") != row["entity_id"] or p.get("entity") != row["entity"]
+                or e.get("entity_id") != p["entity_id"] or e.get("claim_key") != p["topic_id"]
+                or e.get("claim_ids") != [p["knowledge_id"]] or e.get("status") != "VERIFIED"
+                or e.get("fact") != p["value"] or ref.get("revision") != p["revision"]
+                or not has_public_evidence(p) or e.get("source_urls") != p["sources"]
+                or not confirm(p["entity_id"], p["topic_id"], e)):
+            return None
+    answer = reviewed_answer(row)
+    if not traceable(answer, row) or not confirm(row["entity_id"], row["topic_id"], answer["knowledge_evidence"][0]):
+        return None
+    keep = ("ok", "query", "intent", "intents", "places", "routing", "query_contract",
+            "knowledge_input_diagnostics", "subjects")
+    return {**{k: base[k] for k in keep if k in base}, **answer,
+            "scope_resolution": {"state": "CURATOR_CHECKED_COMPLETE_QUESTION", "new_identity_created": False},
+            "predicted_questions": [], "knowledge_enrichment": None, "self_healing": None}
+
+
+def prefer_active_profile(query, base):
+    """Apply the same selection to both the web fast path and core lookup."""
+    import os
+    from knowledge_layer import load_typed_claims, shared_knowledge_authority
+    from knowledge_sync_engine import confirm_cognition_selection
+    from conversation_engine import _published_cognition_enabled
+    try:
+        if (not base.get("knowledge_evidence") or os.getenv("HDVIA_AUTOMATION_STOP") != "0"
+                or os.getenv("HDVIA_ANSWER_RECOVERY", "1") != "1"
+                or not _published_cognition_enabled() or not shared_knowledge_authority()
+                or not all(len(e.get("claim_ids", [])) == 1 and e["claim_ids"][0].startswith("typed-v3:")
+                           for e in base["knowledge_evidence"])):
+            return None
+        return prefer_scoped_answer(query, base, load_typed_claims(), confirm_cognition_selection)
+    except (AttributeError, ValueError, TypeError, KeyError, OSError, RuntimeError):
+        return None

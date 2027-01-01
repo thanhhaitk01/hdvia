@@ -1235,6 +1235,15 @@ class ConversationIntelligenceEngine:
             return "GEOGRAPHY"
         if "DESTINATION" in intents and any(_has_term(q, m) for m in ("có gì", "nổi bật", "điểm đến", "giới thiệu")):
             return "DESTINATION"
+        # A locality title is not an administrative request about a named craft.
+        if ("ADMIN" in intents and re.fullmatch(r"nghề sơn mài (?:ở|tại|của) .+", q.rstrip("?.!"))):
+            from knowledge_cognition import _without_names
+            rec = self.recognition(query)
+            if (len(rec.get("entities", ())) == 1 and not rec.get("ambiguities")
+                    and not rec.get("unresolved_specific") and rec.get("purpose") == "LOOKUP"
+                    and re.fullmatch(r"nghề sơn mài (?:ở|tại|của)(?: zzsubjectboundaryzz)+",
+                                     _without_names(query, rec))):
+                return "CULTURE"
         # The province/city title can be part of the recognized name.
         # A registry question or any extra constraint fails the full match.
         if (intents and intents[0] in {"ADMIN", "GENERAL_QA"}
@@ -1598,6 +1607,17 @@ class ConversationIntelligenceEngine:
         if not subject_pattern:
             return False
         normalized = _norm(local_festival_profile_focus(q, aliases))
+        normalized = re.sub(r"^(?:cho tôi hỏi|cho mình hỏi|xin hỏi) ", "", normalized)
+        # A folded question must still name exactly the resolved place.
+        # No free-form suffix can hide a schedule, price or second subject.
+        if normalized.isascii() and "script" not in requested:
+            from knowledge_recognition import normalize
+            bare = re.escape(normalize(entities[0]["name"], fold=True))
+            polite = re.sub(r"^(?:cho toi hoi|cho minh hoi|xin hoi) ", "", normalized)
+            named = r"le hoi(?: dia phuong| truyen thong)?"
+            return bool(re.fullmatch(
+                rf"(?:(?:o |tai )?{bare} co (?:nhung |cac )?{named} "
+                rf"(?:nao|gi)(?: tieu bieu| noi bat)?|{named} (?:o|tai) {bare})", polite))
         place = rf"(?:{subject_pattern})"
         # “Giới thiệu” can mark a script, so admit only a local introduction.
         if "script" in requested:
@@ -1608,6 +1628,8 @@ class ConversationIntelligenceEngine:
         attribute = r"(?:tiêu biểu|nổi bật)"
         return any(re.fullmatch(pattern, normalized) for pattern in (
             rf"(?:ở |tại )?{place} có (?:những |các )?{local} (?:nào(?: {attribute})?|{attribute} nào)",
+            rf"(?:ở |tại )?{place} có {local} gì(?: {attribute})?",
+            rf"{local} (?:ở|tại) {place}",
             rf"(?:những |các )?(?:{local}|sự kiện hoặc lễ hội)"
             rf"(?: quan trọng| tiêu biểu| nổi bật)? nào (?:từng hoặc đang )?"
             rf"(?:gắn với|nổi bật (?:ở|tại)|tiêu biểu (?:ở|tại)) {place}",
@@ -2176,6 +2198,12 @@ class ConversationIntelligenceEngine:
                 return response(f"Chưa xác định được đơn vị hành chính cấp tỉnh của {entities[0]['name']} "
                                 "từ hồ sơ hiện có.", subjects=entities)
         if primary in {"GEOGRAPHY", "ADMIN"}:
+            if (len(places) == len(entities) == 1 and not compared and not operational_parts
+                    and places[0].get("entity_id") == entities[0].get("entity_id")
+                    and _published_cognition_enabled() and shared_knowledge_authority()):
+                from reviewed_location import location_answer
+                if profile := location_answer(_without_names(q, recognition), recognition):
+                    return response(result=profile, subjects=entities)
             from province_data import province_location_reference
             location = province_location_reference(q, recognition)
             if location and len(places) == 1 and places[0].get("entity_id") == location["entity_id"]:
@@ -2631,14 +2659,18 @@ class ConversationIntelligenceEngine:
         if journey is None and _published_cognition_enabled() and shared_knowledge_authority():
             if (os.getenv("HDVIA_AUTOMATION_STOP") == "0"
                     and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1"
-                    and result.get("data_status") in ("UNKNOWN", "PARTIAL")
+                    and result.get("data_status") in ("UNKNOWN", "PARTIAL", "VERIFIED")
                     and result.get("intent") in {"GUIDE_SCRIPT","GENERAL_QA","DESTINATION","NATURE",
                                                  "GEOGRAPHY","HISTORY","CULTURE","FOOD","TOURISM","RELIGION"}):
-                from curated_question_scope import select
+                from curated_question_scope import prefer_active_profile, select
                 from knowledge_layer import load_typed_claims
                 from knowledge_sync_engine import confirm_cognition_selection
                 try:
-                    selected = select(query, result, load_typed_claims(), confirm_cognition_selection)
+                    selected = None
+                    if result.get("knowledge_evidence") and result.get("data_status") in {"VERIFIED", "PARTIAL"}:
+                        selected = prefer_active_profile(query, result)
+                    if not selected and result.get("data_status") != "VERIFIED":
+                        selected = select(query, result, load_typed_claims(), confirm_cognition_selection)
                     if selected:
                         return {**selected, "query": query}
                 except (ValueError, TypeError, KeyError, OSError, RuntimeError, AttributeError):

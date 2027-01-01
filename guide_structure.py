@@ -547,6 +547,9 @@ def guide_render_review(answer, report, evidence):
     if report.get("fact_count")!=len(traces):
         gaps.append("RENDER_COUNT_MISMATCH")
     lines=answer.splitlines()
+    from guide_editorial_notes import reading_matches
+    if not reading_matches(lines, report):
+        gaps.append("EDITORIAL_READING_MISMATCH")
     previous=-1
     rendered=set()
     vivid_bridge_count=0
