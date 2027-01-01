@@ -9,6 +9,7 @@ from typing import NamedTuple
 from guide_dialogue import compact
 from journey_operations import ORDINAL_DAY_NUMBER
 from tour_briefing import day_operational_guidance
+from tour_connections import delay_advice, delay_request
 
 
 class Note(NamedTuple):
@@ -118,6 +119,8 @@ def needs_followup(message, context):
     q = compact(message)
     if len(q) > 380 or not context.get("journey_id"):
         return False
+    if delay_request(q):
+        return True
     if _BOAT_STOP.search(q) and _ASHORE.search(q):
         if _NEXT.search(q) or (context.get("_followup_day") and _THAT_DAY.search(q)):
             return True
@@ -142,6 +145,8 @@ def followup(message, journey, party=None):
     q = compact(message)
     ops = journey.get("operations") or {}
     supplied = ops.get("kind") == "SUPPLIED_TOUR"
+    if supplied and (delay := delay_advice(q, journey)):
+        return delay
     rows = (ops.get("days") if supplied else journey.get("days")) or []
     days = {d["day"]: d for d in rows if isinstance(d, dict) and type(d.get("day")) is int}
     if not days:

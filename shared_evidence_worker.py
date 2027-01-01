@@ -5,6 +5,7 @@ connection writes only held canonical public gap jobs and an aggregate audit
 receipt, atomically. No external requests, raw prompts, or publication rights.
 """
 from datetime import datetime, timezone
+from functools import lru_cache
 import hashlib
 from itertools import zip_longest
 import json
@@ -22,13 +23,17 @@ from research_brain import ResearchBrain
 from research_task_admission import research_stopped
 from source_freshness import live_access_status, temporal_status
 from source_reference_catalog import reference_candidates
+from warehouse_review import METRICS as WAREHOUSE_METRICS, screen_warehouse
 
 ACTION = "SHARED_EVIDENCE_REVIEW_V1"
 PIDS = ("01", "02", "03", "04", "05", "06", "22")
 MAX_PLACES = 3
 CLAIMS_PER_PLACE = 4
+# Match all six facets requested by the public destination overview. The
+# five-topic legacy diagnostic in guide_cycle keeps its original denominator.
+OVERVIEW_TOPICS = TOPICS + ("topic:36",)
 METRICS = ("count", "gaps", "queued", "claims_checked", "source_leads",
-           "duplicates", "images_matched", "stale")
+           "duplicates", "images_matched", "stale", "development_checked") + WAREHOUSE_METRICS
 RECORDED = "SHARED_REVIEW_RECORDED"
 REPLAY = "SHARED_REVIEW_ALREADY_RECORDED"
 
@@ -117,7 +122,7 @@ def _claims_review(claims, now, review):
 
 
 def _assess(rows, targets, claims, now, report):
-    gaps = list(review_gaps(rows, targets))
+    gaps = list(review_gaps(rows, targets, topics=OVERVIEW_TOPICS))
     per_place, leads = [], {}
     review = {"checks": [], "missing_images": [], "references": leads,
               "gaps": [[g["entity_id"], g["topic_id"], g["reason"]] for g in gaps]}
@@ -146,7 +151,7 @@ def _assess(rows, targets, claims, now, report):
     # Give each province a turn before assigning a second job for one place.
     jobs = [item for group in zip_longest(*per_place) for item in group if item is not None]
     report["duplicates"], report["stale"] = _claims_review(claims, now, review)
-    scopes = len(targets) * len(TOPICS)
+    scopes = len(targets) * len(OVERVIEW_TOPICS)
     report.update(count=len(targets), gaps=len(gaps), claims_checked=len(claims),
                   source_leads=len({ref for group in leads.values() for ref in group}),
                   processes={"01": scopes, "02": len(leads), "03": len(claims),
@@ -183,7 +188,8 @@ def _queue(conn, jobs, stamp, limit):
     return queued
 
 
-def run_shared_review(db, *, sha, expected_sha, approved_rows, enabled, limit=3):
+def run_shared_review(db, *, sha, expected_sha, approved_rows, enabled, limit=3,
+                      answer=None, development_targets=None):
     """Rotate both fixed province targets and approved claim windows. No automatic promotion."""
     now = datetime.now(timezone.utc)
     slot = int(now.timestamp()) // 3600
@@ -228,14 +234,31 @@ def run_shared_review(db, *, sha, expected_sha, approved_rows, enabled, limit=3)
         targets = [names[(start + i) % len(names)] for i in range(limit)]
         claims = approved_rows[offset:offset + limit * CLAIMS_PER_PLACE]
         report = _result(RECORDED, sha, slot)
+        if answer is not None:
+            # This cache exists only while this exact production view is pinned.
+            answer = lru_cache(maxsize=6)(answer)
+        development = None
+        if development_targets is not None:
+            from development_priorities import prioritize_claims
+            claims, development = prioritize_claims(approved_rows, claims, development_targets, sha,
+                                                     answer=answer, enabled=active)
+            report["development_checked"] = development["checked"]
         jobs, review = _assess(approved_rows, targets, claims, now, report)
+        advance = len(claims)
+        if development is not None:
+            review["development"] = development
+            advance -= development["inserted"]
         if not active():
             return hold("HOLD_DISABLED")
         stamp = now.isoformat(timespec="seconds").replace("+00:00", "Z")
         report["queued"] = _queue(conn, jobs, stamp, limit)
         rec = {"report": report, "snapshot": snapshot, "review": review,
                "place_cursor": (start + limit) % len(names),
-               "claim_cursor": (offset + len(claims)) % len(approved_rows)}
+               "claim_cursor": (offset + advance) % len(approved_rows)}
+        if os.environ.get("HDVIA_AUTO_KNOWLEDGE_ENRICH", "1") == "1":
+            rec["warehouse"] = screen_warehouse(conn, action=ACTION, approved=approved_rows,
+                                                 now=now, stamp=stamp, limit=limit, answer=answer,
+                                                 report=report)
         saved = conn.execute("INSERT INTO audit_logs(actor_id,action,target_type,target_id,detail,ip,created_at) "
                              "VALUES(NULL,?,?,?,?,NULL,?)",
                              (ACTION, sha, slot, json.dumps(rec, separators=(",", ":")), stamp))

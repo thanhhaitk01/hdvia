@@ -154,6 +154,13 @@ jobs:
         with:
           name: hdvia-capacity-plan
           path: data/system/workflow_state
+      - uses: actions/download-artifact@v4
+        if: needs.campaign.result == 'success'
+        with:
+          name: hdvia-training-rollover-state
+          path: data/system/workflow_state
+      - name: Check itinerary connections and delay recovery offline
+        run: python -m qa.tour_operations_check
       - name: Review approved ledger and enqueue held gaps once per slot
         id: shared
         run: python -m qa.shared_review_worker
@@ -167,6 +174,7 @@ jobs:
           path: |
             qa-results/shared-review.json
             qa-results/live-selfqa.json
+            qa-results/tour-operations.json
           retention-days: 7
           if-no-files-found: ignore
 

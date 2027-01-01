@@ -56,3 +56,28 @@ class ReviewedScope(TestCase):
             x=deepcopy(self.item)
             x["candidate"]["payload_json"][key]=True
             self.assertEqual(batch([x])[0]["state"],"HOLD_REVIEW")
+
+    def test_historical_naming_does_not_override_faith_or_missing_evidence(self):
+        row = deepcopy(self.row)
+        base = dict(self.base, intent="RELIGION")
+        confirm = Mock(return_value=True)
+        self.assertIsNone(select(self.form, base, [row], confirm))
+        q = row["question"] = "Ai đặt tên cho Chùa Cổ ở Thành Phố Mẫu?"
+        row["value"] = "Người sáng lập đặt tên cho Chùa Cổ ở Thành Phố Mẫu."
+        row["answer_review"].update(equivalent_questions=[], binding=binding(row, []))
+        self.assertEqual(select(q, base, [row], confirm)["answer"], row["value"])
+        self.assertIsNone(select(q + " Lễ hôm nay?", base, [row], confirm))
+        self.assertIsNone(select(q, dict(base, data_status="PARTIAL"), [row], confirm))
+        self.assertIsNone(select(q, base, [row], Mock(return_value=False)))
+
+    def test_only_stable_reviewed_attractions_can_enter_campaign(self):
+        from online_adaptive_review import eligible_rows
+        row = deepcopy(self.row)
+        row.update(topic_id="topic:36", domain="TOURISM")
+        row["provenance"][0]["topic_id"] = "topic:36"
+        self.assertEqual(eligible_rows([row]), [])
+        row["answer_review"]["binding"] = binding(row, [self.form])
+        self.assertEqual(eligible_rows([row]), [row])
+        row["question"] = "Giá vé tại Thành Phố Mẫu hôm nay?"
+        row["answer_review"]["binding"] = binding(row, [self.form])
+        self.assertEqual(eligible_rows([row]), [])

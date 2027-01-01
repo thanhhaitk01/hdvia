@@ -98,10 +98,8 @@ def prepare_review(s, wanted, receipt):
     return {"sha": sha, "snapshot": snapshot, "families": families, "truncated": truncated}
 
 
-def review_summary(s, limit=8):
+def _ranked(s):
     """Sort by risk, then alternate provinces within each risk tier."""
-    if type(limit) is not int or not 0 <= limit <= MAX_ITEMS:
-        raise ValueError("invalid review limit")
     validate_review(s)
     q = s.get("development_review", {})
     tiers = defaultdict(lambda: defaultdict(list))
@@ -128,9 +126,50 @@ def review_summary(s, limit=8):
             for index, row in enumerate(sorted(rows, key=lambda r: (r["bit"] != 0, -r["variants"], r["family"]))):
                 ranked.append((index, row["bit"] != 0, -row["variants"], row["family"], row))
         items.extend(x[-1] for x in sorted(ranked))
+    return q, items, variants, counts
+
+
+def review_summary(s, limit=8):
+    if type(limit) is not int or not 0 <= limit <= MAX_ITEMS:
+        raise ValueError("invalid review limit")
+    q, items, variants, counts = _ranked(s)
     return {"available": bool(q), "families_retained": len(items), "variants_retained": variants,
             "truncated": q.get("truncated", False), "by_route": dict(sorted(counts.items())),
             "priorities": items[:limit], "paired_recheck": recheck_summary(s)}
+
+
+def development_targets(s, sha, run_id, slot):
+    """Resolve at most three review priorities from this run, never from acceptance.
+
+    Use one hourly slot for regressions or evidence mismatches when present.
+    The rest walk the whole ranked queue, so later provinces are not starved.
+    No text, revision, entity or content is exported from a checkpoint.
+    """
+    if s["last_run"] != run_id or type(slot) is not int or slot < 0:
+        raise ValueError("stale campaign checkpoint")
+    if (s["scope_sha"] != sha or s["status"] not in {
+            "RESUME_NEXT_WATCHDOG", "HOLD_QUALITY_GATE_OR_NEW_EVIDENCE",
+            "HOLD_WAITING_FOR_NEW_APPROVED_CASES"}):
+        return None
+    validate_recheck(s)
+    q, rows, _, _ = _ranked(s)
+    if not rows:
+        return None
+    prev = s.get("development_recheck", {})
+    regressed = {prev["targets"][cid][0] for cid, result in prev.get("observed", {}).items()
+                 if result != "PASS" and prev["targets"][cid][3] == "PASS"}
+    hot = [r for r in rows if r["family"] in regressed or r["result"] == "UNMATCHED_VERIFIED"]
+    chosen = [hot[slot % len(hot)]] if hot else []
+    stride = 3 - len(chosen)
+    for i in range(min(3, len(rows))):
+        row = rows[(stride * slot + i) % len(rows)]
+        if row not in chosen:
+            chosen.append(row)
+        if len(chosen) == 3:
+            break
+    return {"sha": sha, "snapshot": q["snapshot"],
+            "items": [{key: r[key] for key in ("family", "case_id", "bit", "result")}
+                      for r in chosen]}
 
 
 def start_recheck(s):

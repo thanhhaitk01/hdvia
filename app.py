@@ -4367,6 +4367,10 @@ def self_update_run():
         if body.get("mode") == "shared_review":
             from shared_evidence_worker import run_shared_review
             from online_learning_review import hold
+            if "development_targets" in body:
+                from development_priorities import valid_targets
+                if not valid_targets(body["development_targets"], deployment_commit()):
+                    return jsonify(hold("HOLD_INVALID_DEVELOPMENT_TARGETS")), 400
             MAX_CASES = 3
         elif body.get("mode") == "catalog_review":
             from online_catalog_review import review, hold, MAX_CASES
@@ -4408,15 +4412,16 @@ def self_update_run():
                 if (view.get("state") != "LEDGER_VIEW_AVAILABLE"
                         or bound_review and (view.get("authority") != "PRODUCTION_READER" or not rows)):
                     return jsonify(hold("HOLD_LEDGER_UNAVAILABLE")), 503
-                if body.get("mode") == "shared_review":
-                    result = run_shared_review(db, sha=sha, expected_sha=body["expected_sha"],
-                                               approved_rows=rows, enabled=live_enabled, limit=limit)
-                    return jsonify(result), 200 if result["ok"] else 503
                 def answer(question):
                     # Stable, fixed public questions only. No inline research;
                     # a very short cooperative provider budget limits network work.
                     with provider_budget(0.05):
                         return conversation_engine.answer(question, allow_inline_research=False)
+                if body.get("mode") == "shared_review":
+                    result = run_shared_review(db, sha=sha, expected_sha=body["expected_sha"],
+                                               approved_rows=rows, enabled=live_enabled, limit=limit,
+                                               answer=answer, development_targets=body.get("development_targets"))
+                    return jsonify(result), 200 if result["ok"] else 503
                 if rollover:
                     if body["mode"]=="campaign_plan":
                         result=plan(sha=sha,expected_sha=body.get("expected_sha"),approved_rows=rows,

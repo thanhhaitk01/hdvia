@@ -1442,6 +1442,7 @@ def guide_decision_answer(result):
         return "Chưa đọc được đầy đủ các ngày trong chương trình. Bạn hãy gửi lại bản rõ hơn."
     issues=ops.get("issues") or []
     from tour_briefing import day_operational_guidance
+    from tour_connections import connection_message, day_connections, road_notes
     incomplete = any(issue.get("code") in {"DECLARED_DURATION_REVIEW","DUPLICATE_DAY_REVIEW","DAY_COVERAGE_REVIEW","DAY_SEQUENCE_REVIEW"} for issue in issues)
     lines=[(f"Đã đọc được {len(days)} mục ngày; chưa xác nhận chương trình đầy đủ." if incomplete
             else f"Chương trình gồm {len(days)} ngày.") + " Dưới đây là những việc cần lưu ý để chuẩn bị tour."]
@@ -1489,6 +1490,11 @@ def guide_decision_answer(result):
         guidance = day_operational_guidance(result, day)
         for message in guidance["official"]:
             lines.append("• "+message)
+        if not guidance["official"]:
+            for message in road_notes(result, day):
+                lines.append("• " + message)
+            for row in day_connections(result, day):
+                lines.append("• " + connection_message(day, row))
         for action in guidance["actions"]:
             lines.append("• Thời tiết theo ngày: "+action)
         if not guidance["complete"]:
@@ -1521,6 +1527,7 @@ def guide_decision_answer(result):
 def field_brief(result):
     """Prioritize action without replacing the complete source-backed review."""
     from tour_briefing import day_operational_guidance
+    from tour_connections import connection_message, day_connections
     ops = result.get("operations") or {}
     days = ops.get("days") or []
     if ops.get("kind") != "SUPPLIED_TOUR" or len(days) < 2 or len(result.get("answer") or "") < 900:
@@ -1537,6 +1544,10 @@ def field_brief(result):
         urgent.extend(f"Ngày {n} · {m}" for m in guidance["official"])
         if guidance["risky"] and not guidance["official"]:
             urgent.append(f"Ngày {n} · Cần xem rủi ro thời tiết và phương án thay thế trước khi chốt lịch.")
+        if not guidance["official"]:
+            closest = min(day_connections(result, day), key=lambda c: c["gap_minutes"], default=None)
+            if closest and closest["gap_minutes"] == 0:
+                actions.append(f"Ngày {n} · " + connection_message(day, closest))
         for event in day.get("events", []):
             text = event["text"]
             night = _NIGHT_ORIGIN.search(text)

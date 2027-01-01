@@ -2620,6 +2620,11 @@ class ConversationIntelligenceEngine:
 
     @reuse_place_resolution
     def answer(self, query: str, *, journey: Dict[str, Any] | None = None, allow_inline_research: bool = True) -> Dict[str, Any]:
+        if journey and isinstance(journey.get("operations"), dict):
+            from tour_connections import delay_advice
+            if advice := delay_advice(query, journey):
+                return {"query": query, "places": [], "days": [], "sources": [], "predicted_questions": [],
+                        "confidence": "MEDIUM", **advice}
         from guide_language import unwrap_question_envelope
         question = unwrap_question_envelope(query) if journey is None else query
         result = self._answer_request(question, journey=journey, allow_inline_research=allow_inline_research)
@@ -2628,7 +2633,7 @@ class ConversationIntelligenceEngine:
                     and os.getenv("HDVIA_ANSWER_RECOVERY", "1") == "1"
                     and result.get("data_status") in ("UNKNOWN", "PARTIAL")
                     and result.get("intent") in {"GUIDE_SCRIPT","GENERAL_QA","DESTINATION","NATURE",
-                                                 "GEOGRAPHY","HISTORY","CULTURE","FOOD","TOURISM"}):
+                                                 "GEOGRAPHY","HISTORY","CULTURE","FOOD","TOURISM","RELIGION"}):
                 from curated_question_scope import select
                 from knowledge_layer import load_typed_claims
                 from knowledge_sync_engine import confirm_cognition_selection

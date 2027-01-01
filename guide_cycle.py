@@ -17,7 +17,7 @@ def places():
         yield name, hits[0]["entity_id"]
 
 
-def review_gaps(rows, targets):
+def review_gaps(rows, targets, *, topics=TOPICS):
     """Review current public rows against the same facet rules as synthesis.
 
     No dispatches, selection receipts or provider calls. A matching database
@@ -30,10 +30,10 @@ def review_gaps(rows, targets):
     pairs = defaultdict(list)
     for row in rows:
         if (isinstance(row, dict) and isinstance(row.get("entity_id"), str)
-                and row.get("topic_id") in TOPICS):
+                and row.get("topic_id") in topics):
             pairs[row["entity_id"], row["topic_id"]].append(row)
     for name, eid in targets:
-        for topic in TOPICS:
+        for topic in topics:
             group = pairs.get((eid, topic), ())
             job = {"entity": {"entity_id": eid, "name": name}, "facet": topic}
             facts, conflicts = collect_facet(
