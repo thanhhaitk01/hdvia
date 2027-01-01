@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% set page_title_en = "Guide assistant – HDVIA" %}
 {% block title %}Trợ lý Hướng dẫn viên – HDVIA{% endblock %}
 {% block body_class %}journey-workspace-body{% endblock %}
 {% macro image_attributes(name, place) -%}
@@ -29,18 +30,36 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
   <div class="workspace-a-main">
   <section id="journey-assistant" class="workspace-a-assistant">
     {% if not result and not query and not journey_error %}
-    <div class="guide-welcome">
-      <div class="hdvia-home-hero"><h1 id="workspace-title">Hôm nay bạn dẫn đoàn đi đâu?</h1></div>
-      <p>Gửi lịch trình hoặc kể mình nghe điều bạn cần chuẩn bị cho đoàn.</p>
-      <p class="guide-example">Ví dụ “Giới thiệu lịch sử và văn hóa Đà Nẵng”. Sau đó, bạn có thể nói “Viết thành bài thuyết minh trên xe”.</p>
+    <div class="guide-welcome guide-intro">
+      {% if mode == 'journey' %}
+      <h1 id="workspace-title" data-ui-en="Itinerary">Hành trình</h1>
+      <p data-ui-en="Enter stops, dates and times to review travel times, weather and backup options.">Nhập điểm dừng, ngày và giờ để kiểm tra thời gian di chuyển, thời tiết và phương án dự phòng.</p>
+      {% elif mode == 'discover' %}
+      <h1 id="workspace-title" data-ui-en="Explore">Khám phá</h1>
+      <p data-ui-en="Ask about a place, local history, food or beliefs to prepare your commentary.">Hỏi về một điểm đến, lịch sử, món ăn hoặc tín ngưỡng để chuẩn bị bài thuyết minh.</p>
+      {% else %}
+      <h1 id="workspace-title">Trợ lý Hướng dẫn viên</h1>
+      <p data-ui-en="Share a question or itinerary to start preparing your trip.">Gửi câu hỏi hoặc lịch trình để chuẩn bị cho chuyến đi.</p>
+      {% endif %}
+      {% if mode in ('journey','discover','auto') %}
+      <div class="guide-examples">
+        {% if mode != 'discover' %}
+        <button type="button" data-fill-example data-ui-en="Plan a three-day trip from Da Nang to Hoi An and Hue">Lập hành trình Đà Nẵng – Hội An – Huế 3 ngày</button>
+        <button type="button" data-fill-example data-ui-en="Check the seven-day weather forecast in Da Nang">Xem thời tiết Đà Nẵng 7 ngày tới</button>
+        {% else %}
+        <button type="button" data-fill-example data-ui-en="Tell me about the history of Hoi An">Giới thiệu lịch sử Hội An</button>
+        <button type="button" data-fill-example data-ui-en="Prepare a guide talk about the Imperial City of Hue">Soạn bài thuyết minh về Đại Nội Huế</button>
+        {% endif %}
+      </div>
+      {% endif %}
     </div>
     {% else %}<h1 id="workspace-title">Trợ lý Hướng dẫn viên</h1>{% endif %}
-    <details class="guide-records"><summary>Lịch sử và tài liệu đã lưu</summary>
+    <details class="guide-records"><summary data-ui-en="History and saved materials">Lịch sử và tài liệu đã lưu</summary>
     <nav class="assistant-records" aria-label="Hồ sơ tác nghiệp">
       {% if recent_journey %}<a href="{{ assistant_path }}?saved={{ recent_journey.id }}">Mở lại {{ recent_journey.title }}</a>{% endif %}
-      <a href="/tai-khoan#tai-khoan-hanh-trinh">Lịch sử hành trình</a>
-      <a href="/kho-nghe/thuyet-minh">Thuyết minh đã lưu</a>
-      <a href="/doc-ngoai-tuyen">Đọc ngoại tuyến</a>
+      <a href="/tai-khoan#tai-khoan-hanh-trinh" data-ui-en="Itinerary history">Lịch sử hành trình</a>
+      <a href="/kho-nghe/thuyet-minh" data-ui-en="Saved scripts">Thuyết minh đã lưu</a>
+      <a href="/doc-ngoai-tuyen" data-ui-en="Read offline">Đọc ngoại tuyến</a>
     </nav>
     </details>
     {% if saved_workspace %}<p role="note">Hành trình đã lưu. Hãy yêu cầu kiểm tra lại thời tiết, cảnh báo và lộ trình trước khi sử dụng.</p>{% endif %}
@@ -109,32 +128,32 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     <summary>Thông tin hành trình</summary>
     <div class="workspace-a-context-content">
     <nav class="workspace-a-nav" aria-label="Điều hướng nghiệp vụ">
-      <a href="#journey-itinerary" data-context-target="journey-itinerary">Lịch trình</a>
-      <a href="#journey-map" data-context-target="journey-map">Bản đồ</a>
-      <a href="#journey-knowledge" data-context-target="journey-knowledge">Tri thức theo điểm</a>
-      <a href="#journey-analysis" data-context-target="journey-analysis">Phân tích hành trình</a>
-      <a href="#thoi-tiet" data-context-target="thoi-tiet">Thời tiết</a>
-      <a href="#canh-bao" data-context-target="canh-bao">Cảnh báo</a>
-      <a href="#du-phong" data-context-target="du-phong">Phương án dự phòng</a>
+      <a href="#journey-itinerary" data-context-target="journey-itinerary" data-ui-en="Itinerary">Lịch trình</a>
+      <a href="#journey-map" data-context-target="journey-map" data-ui-en="Map">Bản đồ</a>
+      <a href="#journey-knowledge" data-context-target="journey-knowledge" data-ui-en="Place information">Tri thức theo điểm</a>
+      <a href="#journey-analysis" data-context-target="journey-analysis" data-ui-en="Trip analysis">Phân tích hành trình</a>
+      <a href="#thoi-tiet" data-context-target="thoi-tiet" data-ui-en="Weather">Thời tiết</a>
+      <a href="#canh-bao" data-context-target="canh-bao" data-ui-en="Alerts">Cảnh báo</a>
+      <a href="#du-phong" data-context-target="du-phong" data-ui-en="Backup plan">Phương án dự phòng</a>
     </nav>
     <nav class="workspace-context-nav" aria-label="Nội dung hành trình">
-      <a href="#journey-assistant" data-mobile-target="journey-assistant" aria-controls="journey-assistant" aria-current="page">Về ô nhập</a>
-      <a href="#journey-itinerary" data-mobile-target="journey-itinerary" aria-controls="journey-itinerary" aria-expanded="false">Lịch trình</a>
-      <a href="#journey-map" data-mobile-target="journey-map" aria-controls="journey-map" aria-expanded="false">Bản đồ</a>
-      <a href="#journey-knowledge" data-mobile-target="journey-knowledge" aria-controls="journey-knowledge" aria-expanded="false">Tri thức</a>
+      <a href="#journey-assistant" data-mobile-target="journey-assistant" aria-controls="journey-assistant" aria-current="page" data-ui-en="Back to chat">Về ô nhập</a>
+      <a href="#journey-itinerary" data-mobile-target="journey-itinerary" aria-controls="journey-itinerary" aria-expanded="false" data-ui-en="Itinerary">Lịch trình</a>
+      <a href="#journey-map" data-mobile-target="journey-map" aria-controls="journey-map" aria-expanded="false" data-ui-en="Map">Bản đồ</a>
+      <a href="#journey-knowledge" data-mobile-target="journey-knowledge" aria-controls="journey-knowledge" aria-expanded="false" data-ui-en="Knowledge">Tri thức</a>
     </nav>
     <nav class="mobile-info-buttons" aria-label="Thông tin hành trình">
-      <button type="button" data-mobile-target="thoi-tiet" aria-controls="thoi-tiet" aria-expanded="false">☁ Thời tiết</button>
-      <button type="button" data-mobile-target="canh-bao" aria-controls="canh-bao" aria-expanded="false">⚠ Cảnh báo</button>
-      <button type="button" data-mobile-target="gio-song" aria-controls="gio-song" aria-expanded="false">≈ Gió và sóng</button>
-      <button type="button" data-mobile-target="lo-trinh" aria-controls="lo-trinh" aria-expanded="false">↔ Di chuyển</button>
-      <button type="button" data-mobile-target="du-phong" aria-controls="du-phong" aria-expanded="false">↪ Phương án dự phòng</button>
-      <button type="button" data-mobile-target="kinh-nghiem-hdv" aria-controls="kinh-nghiem-hdv" aria-expanded="false">▤ Kinh nghiệm HDV</button>
-      <button type="button" data-mobile-target="journey-feedback" aria-controls="journey-feedback" aria-expanded="false" hidden>☆ Đánh giá</button>
+      <button type="button" data-mobile-target="thoi-tiet" aria-controls="thoi-tiet" aria-expanded="false" data-ui-en="☁ Weather">☁ Thời tiết</button>
+      <button type="button" data-mobile-target="canh-bao" aria-controls="canh-bao" aria-expanded="false" data-ui-en="⚠ Alerts">⚠ Cảnh báo</button>
+      <button type="button" data-mobile-target="gio-song" aria-controls="gio-song" aria-expanded="false" data-ui-en="≈ Wind and waves">≈ Gió và sóng</button>
+      <button type="button" data-mobile-target="lo-trinh" aria-controls="lo-trinh" aria-expanded="false" data-ui-en="↔ Travel">↔ Di chuyển</button>
+      <button type="button" data-mobile-target="du-phong" aria-controls="du-phong" aria-expanded="false" data-ui-en="↪ Backup plan">↪ Phương án dự phòng</button>
+      <button type="button" data-mobile-target="kinh-nghiem-hdv" aria-controls="kinh-nghiem-hdv" aria-expanded="false" data-ui-en="▤ Guide tips">▤ Kinh nghiệm HDV</button>
+      <button type="button" data-mobile-target="journey-feedback" aria-controls="journey-feedback" aria-expanded="false" hidden data-ui-en="☆ Feedback">☆ Đánh giá</button>
     </nav>
     <section id="journey-map" class="workspace-a-panel workspace-a-map" aria-labelledby="journey-map-title">
-      <h2 id="journey-map-title">Bản đồ</h2>
-      <div id="workspace-map-content" data-basemap-pin="{{ config.get('HDVIA_BASEMAP_SHA256', '')|e }}"><p>Chưa có tuyến đường.</p></div>
+      <h2 id="journey-map-title" data-ui-en="Map">Bản đồ</h2>
+      <div id="workspace-map-content" data-basemap-pin="{{ config.get('HDVIA_BASEMAP_SHA256', '')|e }}"><p data-ui-en="No route available.">Chưa có tuyến đường.</p></div>
       {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}
       <details id="hdvia-google-companion" data-reviewed="1" data-embed-key="{{ config.get('HDVIA_GOOGLE_EMBED_KEY','')|e }}" hidden>
         <summary>Google Maps – Bản đồ tham khảo bên ngoài</summary>
@@ -147,7 +166,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
       {% endif %}
     </section>
     <section id="journey-itinerary" class="workspace-a-panel" aria-labelledby="journey-itinerary-title">
-      <h2 id="journey-itinerary-title">Lịch trình từng ngày</h2>
+      <h2 id="journey-itinerary-title" data-ui-en="Daily itinerary">Lịch trình từng ngày</h2>
       <details id="hdvia-original-itinerary" {% if original_itinerary is undefined or original_itinerary is none %}hidden{% endif %}
         {% if offline_journey_id %}data-offline-id="journey-{{ offline_journey_id }}" data-offline-title="{{ result.title }}"{% endif %}>
         <summary>Lịch trình gốc</summary><pre class="no-icon-replace">{{ original_itinerary | default('', true) }}</pre>
@@ -250,7 +269,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
               {% endfor %}
               {% if day_weather.items %}
               <div class="journey-integrated-section">
-                <div class="eyebrow cyan">☁ Thời tiết</div>
+                <div class="eyebrow cyan" data-ui-en="☁ Weather">☁ Thời tiết</div>
                 <div class="weather-destination-list">
                   {% for wf in day_weather.items %}
                     {% set place = wf[0] %}{% set forecast = wf[1] %}
@@ -316,7 +335,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
       </div>
     </section>
     <section id="journey-knowledge" class="workspace-a-panel">
-      <h2>Tri thức theo điểm</h2>
+      <h2 data-ui-en="Place information">Tri thức theo điểm</h2>
       <div id="workspace-knowledge-content">
       {% if result %}
       {% if result.get('destination_context') %}
@@ -355,13 +374,13 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
       </form>
     </section>
   <aside id="journey-analysis" class="workspace-a-analysis" aria-labelledby="journey-analysis-title">
-    <h2 id="journey-analysis-title">Phân tích hành trình</h2>
+    <h2 id="journey-analysis-title" data-ui-en="Trip analysis">Phân tích hành trình</h2>
     <div id="workspace-analysis-content" aria-live="polite">
       <section id="thoi-tiet"><h3>Thời tiết 7 ngày theo điểm</h3><p>Chưa có dự báo.</p></section>
       <section id="canh-bao"><h3>Cảnh báo an toàn</h3><p>Chưa có đánh giá rủi ro; không đồng nghĩa với an toàn.</p></section>
       <section id="gio-song"><h3>Gió và sóng</h3><p>Chưa có dữ liệu.</p></section>
       <section id="lo-trinh"><h3>Khoảng cách và di chuyển</h3><p>Chưa có hành trình.</p></section>
-      <section id="du-phong"><h3>Phương án dự phòng</h3><p>Chưa có phương án đề xuất.</p></section>
+      <section id="du-phong"><h3 data-ui-en="Backup plan">Phương án dự phòng</h3><p>Chưa có phương án đề xuất.</p></section>
       <section id="kinh-nghiem-hdv"><h3>Kinh nghiệm HDV</h3><p>Chưa có gợi ý phù hợp.</p></section>
     </div>
   </aside>
@@ -378,18 +397,18 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
         </div>
       <div class="journey-composer-bar">
         <div class="journey-attachment-picker">
-          <button id="journey-attachment-plus" class="journey-composer-icon" type="button" aria-label="Thêm ảnh hoặc tệp" aria-expanded="false" aria-controls="journey-attachment-options" title="Thêm ảnh hoặc tệp">
+          <button id="journey-attachment-plus" class="journey-composer-icon" type="button" data-aria-en="Add a photo or file" aria-label="Thêm ảnh hoặc tệp" aria-expanded="false" aria-controls="journey-attachment-options" title="Thêm ảnh hoặc tệp">
             <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           </button>
           <div id="journey-attachment-options" class="journey-attachment-options" role="group" aria-label="Chọn nội dung đính kèm" hidden>
             <button id="journey-camera-button" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="4"/></svg><span>Camera</span></button>
-            <button id="journey-photo-button" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7" stroke-linejoin="round"/></svg><span>Ảnh</span></button>
-            <button id="journey-document-button" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Tệp</span></button>
+            <button id="journey-photo-button" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7" stroke-linejoin="round"/></svg><span data-ui-en="Photo">Ảnh</span></button>
+            <button id="journey-document-button" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6" stroke-linejoin="round" stroke-linecap="round"/></svg><span data-ui-en="File">Tệp</span></button>
           </div>
         </div>
-        <textarea id="query" name="query" maxlength="50000" rows="1" autocomplete="off" placeholder="{{ request_label }}" enterkeyhint="send">{{query or request.form.get('query','')}}</textarea>
+        <textarea id="query" name="query" {% if mode == 'discover' %}data-english-prompt="Enter a destination or topic"{% elif mode == 'journey' %}data-english-prompt="Enter an itinerary or ask for a route"{% endif %} maxlength="50000" rows="1" autocomplete="off" placeholder="{{ request_label }}" enterkeyhint="send">{{query or request.form.get('query','')}}</textarea>
         <div class="journey-composer-actions">
-        <button id="journey-voice" class="journey-composer-icon journey-voice" type="button" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg></button>
+        <button id="journey-voice" class="journey-composer-icon journey-voice" type="button" data-aria-en="Voice input" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg></button>
         <button class="btn primary journey-chat-submit journey-composer-icon" type="submit" aria-label="Gửi câu hỏi" title="Gửi câu hỏi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
         </div>
       </div>
@@ -399,7 +418,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
         <input id="journey-photo-file" type="file" accept="image/*" hidden>
         <input id="journey-document-file" type="file" accept=".pdf,.docx,.xlsx,.pptx,.txt,.csv" hidden>
         <p id="journey-document-status" role="status" aria-live="polite" hidden></p>
-        <details><summary>Quyền riêng tư</summary><p>Chỉ gửi tài liệu khi bạn bấm gửi. Nội dung trích xuất có thể được lưu trong lịch sử hành trình. Không gửi thông tin cá nhân không cần thiết. Hỗ trợ JPG, PNG, WebP, PDF, DOCX, XLSX, PPTX, TXT, CSV tối đa 4 MB; bản scan tối đa 5 trang. Văn bản nhận dạng có thể có sai sót.</p></details>
+        <details><summary data-ui-en="Privacy">Quyền riêng tư</summary><p>Chỉ gửi tài liệu khi bạn bấm gửi. Nội dung trích xuất có thể được lưu trong lịch sử hành trình. Không gửi thông tin cá nhân không cần thiết. Hỗ trợ JPG, PNG, WebP, PDF, DOCX, XLSX, PPTX, TXT, CSV tối đa 4 MB; bản scan tối đa 5 trang. Văn bản nhận dạng có thể có sai sót.</p></details>
       </div>
       <p id="journey-voice-status" class="journey-voice-status" role="status" aria-live="polite" hidden></p>
       <p id="journey-request-status" class="hdvia-request-status" role="status" hidden></p>
@@ -410,7 +429,7 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 {% block scripts %}
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
 <script src="{{url_for('static',filename='hdvia-journey-map.js')}}?v=maplibre-5.24.2-compat" defer></script>
-<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=maplibre-5.24.2-compat" defer></script>
-<script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261209-ocr3" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=field-references-4" defer></script>
+<script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20270101-language" defer></script>
+<script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261231-ocr4" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20270101-brief" defer></script>
 {% endblock %}

@@ -1,43 +1,45 @@
 {% extends 'base.html' %}
+{% set page_title_en = "Register – HDVIA" %}
 {% block title %}Đăng ký – HDVIA{% endblock %}
 {% block body_class %}auth-body{% endblock %}
 {% block content %}
 <section class="auth">
   <div class="card hdvia-registration">
-    <h1>Đăng ký tài khoản HDVIA</h1>
-    <p>Tài khoản mới bắt đầu với quyền Người dùng. Hướng dẫn viên và đối tác có thể gửi hồ sơ xác minh sau khi đăng ký.</p>
+    <h1 data-ui-en="Create an HDVIA account">Đăng ký tài khoản HDVIA</h1>
+    <p data-ui-en="HDVIA 1.0 is free. Tour guides can apply for verification after signing up.">HDVIA 1.0 miễn phí cho người dùng. Hướng dẫn viên có thể gửi hồ sơ xác minh sau khi đăng ký.</p>
     {% if provider in providers %}
     <form method="post" action="{{ url_for('register', role=role or '', next=next or '') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="provider" value="{{ provider }}">
       <input type="hidden" name="next" value="{{ next or '' }}">
-      <p>Đăng ký nhanh với {{ provider|title }}. Tài khoản mới có quyền Người dùng.</p>
+      <p data-ui-en="Sign up with {{ provider|title }}. New accounts start with standard access.">Đăng ký nhanh với {{ provider|title }}. Tài khoản mới có quyền Người dùng.</p>
       {% with consent_id='register-policy', consent_required=true %}
         {% include 'policy_consent.html' %}
       {% endwith %}
-      <button class="btn primary" type="submit">Tiếp tục với {{ provider|title }}</button>
-      <a class="btn" href="{{ url_for('register', next=next or '') }}">Đăng ký bằng email</a>
+      <button class="btn primary" type="submit" data-ui-en="Continue with {{ provider|title }}">Tiếp tục với {{ provider|title }}</button>
+      <a class="btn" href="{{ url_for('register', next=next or '') }}" data-ui-en="Sign up by email">Đăng ký bằng email</a>
     </form>
     {% else %}
     <form method="post" action="{{ url_for('register', role=role or '', next=next or '') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <div class="form-grid"><div><label for="register-role">Loại tài khoản</label><select id="register-role" name="role" required><option value="user" {% if not role or role == "user" %}selected{% endif %}>Người dùng HDVIA</option><option value="guide" {% if role == 'guide' %}selected{% endif %}>Hướng dẫn viên</option><option value="partner" {% if role == 'partner' %}selected{% endif %}>Đối tác</option></select></div><div><label for="register-name">Họ và tên *</label><input id="register-name" name="name" autocomplete="name" required placeholder="Họ và tên"></div><div><label for="register-phone">Số điện thoại</label><input id="register-phone" name="phone" type="tel" autocomplete="tel" placeholder="Số điện thoại"></div><div><label for="register-email">Email *</label><input id="register-email" name="email" type="email" autocomplete="email" required placeholder="Email"></div><div><label for="register-password">Mật khẩu *</label><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="Tối thiểu 8 ký tự"></div></div><input type="hidden" name="provider" value=""><input type="hidden" name="next" value="{{ next or '' }}">
+      <div class="form-grid"><div><label for="register-role" data-ui-en="Account type">Loại tài khoản</label><select id="register-role" name="role" required><option value="user" {% if not role or role == "user" %}selected{% endif %} data-ui-en="HDVIA user">Người dùng HDVIA</option><option value="guide" {% if role == 'guide' %}selected{% endif %} data-ui-en="Tour guide">Hướng dẫn viên</option></select></div><div><label for="register-name" data-ui-en="Full name *">Họ và tên *</label><input id="register-name" name="name" autocomplete="name" required placeholder="Họ và tên" data-placeholder-en="Full name"></div><div><label for="register-phone" data-ui-en="Phone number">Số điện thoại</label><input id="register-phone" name="phone" type="tel" autocomplete="tel" placeholder="Số điện thoại" data-placeholder-en="Phone number"></div><div><label for="register-email">Email *</label><input id="register-email" name="email" type="email" autocomplete="email" required placeholder="Email" data-placeholder-en="Email"></div><div><label for="register-password" data-ui-en="Password *">Mật khẩu *</label><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="Tối thiểu 8 ký tự" data-placeholder-en="At least 8 characters"></div></div><input type="hidden" name="provider" value=""><input type="hidden" name="next" value="{{ next or '' }}">
       {% with consent_id='register-policy', consent_required=true %}
         {% include 'policy_consent.html' %}
       {% endwith %}
-      <button class="btn primary" type="submit">Tạo tài khoản</button>
+      <button class="btn primary" type="submit" data-ui-en="Create account">Tạo tài khoản</button>
     </form>
-    <div class="hdvia-register-providers">{% if 'google' in providers %}<a id="register-google" class="btn" href="{{ url_for('register',provider='google',next=next or '') }}"><span class="provider-logo-wrap"><svg class="provider-logo provider-logo-google" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6l6.5 5C41.3 35.5 43.6 30.5 43.6 24.5z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.5-5c-1.8 1.2-4.1 1.9-7 1.9-5.3 0-9.8-3.6-11.4-8.4l-6.7 5.2C9.3 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12.1 12.1 0 0 1 0-7.4l-6.7-5.2a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4 16.1 4 9.3 8.5 5.9 15.1l6.7 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg></span><span>Đăng ký với Google</span></a>{% endif %}{% if 'facebook' in providers %}<a id="register-facebook" class="btn" href="{{ url_for('register',provider='facebook',next=next or '') }}"><span class="provider-logo-wrap"><svg class="provider-logo provider-logo-facebook" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5v2.1H7v3.2h2.8V21h3.7z"/></svg></span><span>Đăng ký với Facebook</span></a>{% endif %}</div>
-    {% if storage_unavailable %}<div style="margin:16px 0;padding:12px;border:1px solid #f0a3a3;border-radius:10px;">Tạm thời chưa thể tạo tài khoản. Vui lòng thử lại sau.</div>{% endif %}
+    <div class="hdvia-register-providers">{% if 'google' in providers %}<a id="register-google" class="btn" href="{{ url_for('register',provider='google',next=next or '') }}"><span class="provider-logo-wrap"><svg class="provider-logo provider-logo-google" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-1.9 4.6-4 6l6.5 5C41.3 35.5 43.6 30.5 43.6 24.5z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.5-5c-1.8 1.2-4.1 1.9-7 1.9-5.3 0-9.8-3.6-11.4-8.4l-6.7 5.2C9.3 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.7a12.1 12.1 0 0 1 0-7.4l-6.7-5.2a20 20 0 0 0 0 17.8z"/><path fill="#EA4335" d="M24 11.9c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4 16.1 4 9.3 8.5 5.9 15.1l6.7 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg></span><span data-ui-en="Sign up with Google">Đăng ký với Google</span></a>{% endif %}{% if 'facebook' in providers %}<a id="register-facebook" class="btn" href="{{ url_for('register',provider='facebook',next=next or '') }}"><span class="provider-logo-wrap"><svg class="provider-logo provider-logo-facebook" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5v2.1H7v3.2h2.8V21h3.7z"/></svg></span><span data-ui-en="Sign up with Facebook">Đăng ký với Facebook</span></a>{% endif %}{% if 'apple' in providers %}<a id="register-apple" class="btn" href="{{ url_for('register',provider='apple',next=next or '') }}"><span data-ui-en="Sign up with Apple">Đăng ký với Apple</span></a>{% endif %}</div>
+    {% if storage_unavailable %}<div style="margin:16px 0;padding:12px;border:1px solid #f0a3a3;border-radius:10px;" data-ui-en="Account creation is temporarily unavailable. Please try again later.">Tạm thời chưa thể tạo tài khoản. Vui lòng thử lại sau.</div>{% endif %}
     <script nonce="{{ csp_nonce }}">
     (function(){
       const role=document.getElementById("register-role");
       const providers={
         google:document.getElementById("register-google"),
-        facebook:document.getElementById("register-facebook")
+        facebook:document.getElementById("register-facebook"),
+        apple:document.getElementById("register-apple")
       };
       function sync(){
-        // Google/Facebook quick signup is intentionally always USER.
+        // Social quick signup is intentionally always USER.
         // Role selection below applies only to the local account form.
         Object.entries(providers).forEach(([provider,el])=>{
           if(!el || !el.hasAttribute("href")) return;
@@ -50,7 +52,7 @@
     })();
     </script>
     {% endif %}
-    <p class="hdvia-policy-note">
+    <p class="hdvia-policy-note" data-ui-en="HDVIA records your acceptance of the current policies.">
       HDVIA ghi nhận sự đồng ý của bạn với các chính sách hiện hành.
     </p>
   </div>

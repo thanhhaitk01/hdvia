@@ -7,27 +7,36 @@
   const object = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
   const text = value => value == null || value === "" ? "—" : String(value);
   const el = (tag, value) => { const node = document.createElement(tag); if (value != null) node.textContent = String(value); return node; };
-  const riskLabel = level => ({LOW:"Thấp",MEDIUM:"Trung bình",HIGH:"Cao",CRITICAL:"Rất cao",VERY_HIGH:"Rất cao",UNKNOWN:"Chưa xác định"}[String(level||"").toUpperCase()] || "Chưa xác định");
+  const ui = (vi, en) => document.documentElement?.dataset?.language === "en" ? en : vi;
+  const riskLabel = level => ({LOW:ui("Thấp", "Low"),MEDIUM:ui("Trung bình", "Moderate"),HIGH:ui("Cao", "High"),CRITICAL:ui("Rất cao", "Critical"),VERY_HIGH:ui("Rất cao", "Very high"),UNKNOWN:ui("Chưa xác định", "Unknown")}[String(level||"").toUpperCase()] || ui("Chưa xác định", "Unknown"));
+  const headings = {
+    "thoi-tiet": "Seven-day weather by place",
+    "canh-bao": "Safety alerts",
+    "gio-song": "Wind and waves",
+    "lo-trinh": "Distance and travel time",
+    "du-phong": "Backup plan",
+    "kinh-nghiem-hdv": "Guide tips"
+  };
   function renderAnalysis(data) {
-    const section=(id,heading)=>{const node=document.getElementById(id);node.textContent="";node.append(el("h3",heading));return node;};
+    const section=(id,heading)=>{const node=document.getElementById(id);node.textContent="";node.append(el("h3",ui(heading, headings[id] || heading)));return node;};
     const weather=section("thoi-tiet","Thời tiết 7 ngày theo điểm");
     const entries=Object.entries(object(data.weather)).filter(([,rows])=>list(rows).length);
-    if(!entries.length)weather.append(el("p","Chưa có dự báo."));
+    if(!entries.length)weather.append(el("p",ui("Chưa có dự báo.", "No forecast available.")));
     entries.forEach(([name,rows])=>{
-      const details=el("details");details.open=!window.matchMedia("(max-width: 800px)").matches;details.append(el("summary",name+" · "+Math.min(list(rows).length,7)+" ngày"));
-      const table=el("table"),head=el("thead"),tr=el("tr");["Ngày","Nhiệt độ","Mưa","Gió"].forEach(x=>tr.append(el("th",x)));head.append(tr);table.append(head);
+      const details=el("details");details.open=!window.matchMedia("(max-width: 800px)").matches;details.append(el("summary",name+" · "+Math.min(list(rows).length,7)+ui(" ngày", " days")));
+      const table=el("table"),head=el("thead"),tr=el("tr");[ui("Ngày", "Date"),ui("Nhiệt độ", "Temperature"),ui("Mưa", "Rain"),ui("Gió", "Wind")].forEach(x=>tr.append(el("th",x)));head.append(tr);table.append(head);
       const tbody=el("tbody");list(rows).slice(0,7).forEach(w=>{if(!w||typeof w!=="object")return;const tr=el("tr");[text(w.date),text(w.tmax)+"/"+text(w.tmin)+" °C",w.rain==null?"—":text(w.rain)+"%",w.wind==null?"—":text(w.wind)+" km/h"].forEach(x=>tr.append(el("td",x)));tbody.append(tr);});table.append(tbody);details.append(table);weather.append(details);
     });
     const risk=section("canh-bao","Cảnh báo an toàn");const risks=Object.entries(object(data.risk_map));
-    if(!risks.length)risk.append(el("p","Chưa có đánh giá rủi ro; không đồng nghĩa với an toàn."));
+    if(!risks.length)risk.append(el("p",ui("Chưa có đánh giá rủi ro; không đồng nghĩa với an toàn.", "Risk has not been assessed. Conditions may be unsafe.")));
     risks.forEach(([name,r])=>{const p=el("p",name+" · "+riskLabel(r?.level));risk.append(p);if(r?.reason)risk.append(el("p",r.reason));if(r?.action)risk.append(el("p",r.action));});
     const wind=section("gio-song","Gió và sóng");const marine=Object.entries(object(object(data.live_data_fusion).destinations));let marineCount=0;
-    marine.forEach(([name,d])=>{const m=object(object(d?.marine).summary);if(m.wave_height!=null||m.wind_speed_kmh!=null||m.wind_speed!=null){marineCount++;wind.append(el("p",name+": sóng "+(m.wave_height!=null?text(m.wave_height)+" m":"chưa có")+"; gió "+(m.wind_speed_kmh!=null?text(m.wind_speed_kmh)+" km/h":m.wind_speed!=null?text(m.wind_speed)+" (đơn vị theo nguồn)":"chưa có")));}});if(!marineCount)wind.append(el("p","Chưa có dữ liệu biển. Gió dự báo trên đất liền xem trong bảng thời tiết."));
-    const distance=section("lo-trinh","Khoảng cách và di chuyển");const days=list(data.days);if(!days.length)distance.append(el("p","Chưa có hành trình."));
-    days.forEach(d=>distance.append(el("p","Ngày "+text(d.day)+": "+(d.interday_transfer_from?"chặng đường bộ đề xuất từ "+text(d.interday_transfer_from)+" · ":"")+(d.interday_transfer_unknown?"chặng nối cần xác nhận phương tiện/thời lượng · ":"")+(d.distance_km==null?"chưa có khoảng cách":text(d.distance_km)+" km")+" · "+(d.estimated_drive_minutes==null?"chưa có thời lượng":text(d.estimated_drive_minutes)+" phút")+" · "+(d.routing_confidence==="LIVE"?"tuyến từ nguồn trực tuyến":(d.routing_confidence==="CACHE"?"tuyến từ dữ liệu đã lưu":"ước tính hoặc chưa xác nhận")))));
-    const plan=section("du-phong","Phương án dự phòng");const plans=list(data.plan_b);if(!plans.length)plan.append(el("p","Chưa có phương án đề xuất."));
-    plans.forEach(p=>{plan.append(el("p","Ngày "+text(p.day)+": "+text(p.action)));if(p.plan_c)plan.append(el("p",p.plan_c));});
-    const exp=section("kinh-nghiem-hdv","Kinh nghiệm HDV");const contexts=list(data.destination_context).filter(d=>d&&d.best_for);if(!contexts.length)exp.append(el("p","Chưa có gợi ý phù hợp."));
+    marine.forEach(([name,d])=>{const m=object(object(d?.marine).summary);if(m.wave_height!=null||m.wind_speed_kmh!=null||m.wind_speed!=null){marineCount++;wind.append(el("p",name+ui(": sóng ", " · waves ")+(m.wave_height!=null?text(m.wave_height)+" m":ui("chưa có", "unavailable"))+ui("; gió ", " · wind ")+(m.wind_speed_kmh!=null?text(m.wind_speed_kmh)+" km/h":m.wind_speed!=null?text(m.wind_speed)+ui(" (đơn vị theo nguồn)", " (source units)"):ui("chưa có", "unavailable"))));}});if(!marineCount)wind.append(el("p",ui("Chưa có dữ liệu biển. Gió dự báo trên đất liền xem trong bảng thời tiết.", "Marine data unavailable. See the weather table for onshore wind.")));
+    const distance=section("lo-trinh","Khoảng cách và di chuyển");const days=list(data.days);if(!days.length)distance.append(el("p",ui("Chưa có hành trình.", "No itinerary yet.")));
+    days.forEach(d=>distance.append(el("p",ui("Ngày ", "Day ")+text(d.day)+": "+(d.interday_transfer_from?ui("chặng đường bộ đề xuất từ ", "proposed transfer from ")+text(d.interday_transfer_from)+" · ":"")+(d.interday_transfer_unknown?ui("chặng nối cần xác nhận phương tiện/thời lượng · ", "confirm connecting transport and duration · "):"")+(d.distance_km==null?ui("chưa có khoảng cách", "distance unavailable"):text(d.distance_km)+" km")+" · "+(d.estimated_drive_minutes==null?ui("chưa có thời lượng", "duration unavailable"):text(d.estimated_drive_minutes)+ui(" phút", " min"))+" · "+(d.routing_confidence==="LIVE"?ui("tuyến từ nguồn trực tuyến", "live route estimate"):(d.routing_confidence==="CACHE"?ui("tuyến từ dữ liệu đã lưu", "cached route estimate"):ui("ước tính hoặc chưa xác nhận", "estimated or unconfirmed"))))));
+    const plan=section("du-phong","Phương án dự phòng");const plans=list(data.plan_b);if(!plans.length)plan.append(el("p",ui("Chưa có phương án đề xuất.", "No alternative proposed.")));
+    plans.forEach(p=>{plan.append(el("p",ui("Ngày ", "Day ")+text(p.day)+": "+text(p.action)));if(p.plan_c)plan.append(el("p",p.plan_c));});
+    const exp=section("kinh-nghiem-hdv","Kinh nghiệm HDV");const contexts=list(data.destination_context).filter(d=>d&&d.best_for);if(!contexts.length)exp.append(el("p",ui("Chưa có gợi ý phù hợp.", "No tips available.")));
     contexts.forEach(d=>exp.append(el("p",text(d.name)+": "+text(d.best_for))));
     return {
       "thoi-tiet": entries.length > 0,
@@ -104,11 +113,11 @@
     node.textContent="";
     if(!serious.length&&!official&&!unknown){node.hidden=true;return;}
     const messages=[];
-    if(serious.length)messages.push("Cảnh báo mức cao: "+serious.map(([name])=>name).join(", ")+".");
-    if(official)messages.push("Có thông báo an toàn cần xem.");
-    if(unknown)messages.push("Thông tin an toàn chưa đầy đủ.");
+    if(serious.length)messages.push(ui("Cảnh báo mức cao: ", "High risk at ")+serious.map(([name])=>name).join(", ")+".");
+    if(official)messages.push(ui("Có thông báo an toàn cần xem.", "Check the official safety notice."));
+    if(unknown)messages.push(ui("Thông tin an toàn chưa đầy đủ.", "Safety information is incomplete."));
     node.append(el("span",messages.join(" ")));
-    const button=el("button","Xem cảnh báo");button.type="button";button.dataset.mobileTarget="canh-bao";button.setAttribute("aria-controls","canh-bao");node.append(button);
+    const button=el("button",ui("Xem cảnh báo", "View alerts"));button.type="button";button.dataset.mobileTarget="canh-bao";button.setAttribute("aria-controls","canh-bao");node.append(button);
     node.hidden=false;
   }
   function revealFragment(){
@@ -128,8 +137,17 @@
   const feedback=document.getElementById("journey-feedback"),feedbackForm=document.getElementById("workspace-feedback-form"),feedbackStatus=document.getElementById("workspace-feedback-status");
   let feedbackJourney=null;
   let mapSession=null;
+  let currentWorkspace = null;
+  document.addEventListener("hdvia:language", () => {
+    if (!currentWorkspace) return;
+    renderAnalysis(currentWorkspace);
+    updateMobileRisk(currentWorkspace);
+    contextPanel.querySelector("summary").textContent = list(currentWorkspace.days).length
+      ? ui("Thông tin hành trình", "Itinerary details") : ui("Thông tin thực địa", "Field information");
+  });
   function render(data) {
     if (!data || typeof data!=="object") return;
+    currentWorkspace = data;
     mapSession?.dispose();
     mapSession=window.HDVIAJourneyMap?.mount(mapRoot,data,riskLabel);
     const analysisVisibility = renderAnalysis(data);
@@ -155,7 +173,7 @@
     }
     contextPanel.hidden = !showContext;
     contextPanel.querySelector("summary").textContent = visibility["journey-itinerary"]
-      ? "Thông tin hành trình" : "Thông tin thực địa";
+      ? ui("Thông tin hành trình", "Itinerary details") : ui("Thông tin thực địa", "Field information");
     if(showContext&&!hasContext&&contextPanel)contextPanel.open=true;
     if (newItinerary) mobileActive = "journey-itinerary";
     else if (!availablePanels.has(mobileActive)) mobileActive = null;

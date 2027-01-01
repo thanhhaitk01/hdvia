@@ -1,38 +1,64 @@
 {% extends 'base.html' %}
+{% set page_title_en = 'Account and verification – HDVIA' %}
 {% block title %}Tài khoản & xác minh – HDVIA{% endblock %}
 {% block content %}
 <section class="profile-page">
-<div class="page-hero profile-hero"><h1>Quản lý tài khoản HDVIA</h1></div>
+<div class="page-hero profile-hero"><h1 data-ui-en="Manage your HDVIA account">Quản lý tài khoản HDVIA</h1></div>
 <div class="profile-card card"><div class="profile-avatar">{{(u.name or 'H')[:1]|upper}}</div><div class="profile-main"><h2>{{u.name}}</h2>
-{% set at = identity.account_type if identity else 'TRAVELER' %}{% set vs = identity.verification_status if identity else 'UNVERIFIED' %}
-{% if u.role in ['SUPER_ADMIN','ADMIN'] %}<span class="hdvia-profile-role">Quản trị viên HDVIA</span><div class="hdvia-profile-status"><span>Quyền quản trị đang hoạt động</span></div>
-{% elif u.role=='GUIDE' and vs=='VERIFIED' %}<span class="hdvia-profile-role">🎫 Hướng dẫn viên du lịch (HDV) · Đã xác minh</span><div class="hdvia-profile-status"><span>✓ Hồ sơ đã được duyệt</span><span>🏅 Cấp: HDV chính thức</span></div>
-{% elif u.role=='PARTNER' and vs=='VERIFIED' %}<span class="hdvia-profile-role">🤝 Đối tác HDVIA · Đã xác minh</span><div class="hdvia-profile-status"><span>✓ Hồ sơ đối tác đã được duyệt</span><span>🏅 Quyền đối tác đang hoạt động</span></div>
-{% elif at=='GUIDE' and vs=='PENDING' %}<span class="hdvia-profile-role">🎫 Hồ sơ HDV · Đang chờ duyệt</span><div class="hdvia-profile-status"><span>🕐 Quản trị viên đang kiểm tra hồ sơ HDV</span><span>Quyền HDV chưa được kích hoạt.</span></div>
-{% elif at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='PENDING' %}<span class="hdvia-profile-role">🤝 Hồ sơ Đối tác · Đang chờ duyệt</span><div class="hdvia-profile-status"><span>🕐 Đang chờ quản trị viên xác minh</span><span>Loại đối tác: {{ {'TOUR_OPERATOR':'Lữ hành','TRANSPORT':'Vận chuyển','HOTEL':'Khách sạn','RESTAURANT':'Nhà hàng','SHOPPING':'Cửa hàng'}.get(at,'Đối tác') }}</span></div>
-{% elif vs in ['REJECTED','SUSPENDED'] %}<span class="hdvia-profile-role">⚠️ Hồ sơ nghiệp vụ · {{ 'Chưa được duyệt' if vs=='REJECTED' else 'Tạm ngưng' }}</span><div class="hdvia-profile-status"><span>Quyền nghiệp vụ chưa được kích hoạt.</span><span>Ghi chú: {{identity.note if identity and identity.note else 'Chưa có ghi chú.'}}</span></div>
-{% else %}<span class="hdvia-profile-role">👤 Người dùng HDVIA</span><div class="hdvia-profile-status"><span>○ Chưa xác minh nghiệp vụ</span><span>Đăng ký HDV hoặc Đối tác khi sẵn sàng.</span></div>{% endif %}
+{% set at = identity.account_type if identity else 'TRAVELER' %}
+{% set vs = identity.verification_status if identity else 'UNVERIFIED' %}
+{% set partner_types = {'TOUR_OPERATOR': ('Lữ hành', 'Tour operator'), 'TRANSPORT': ('Vận chuyển', 'Transport'), 'HOTEL': ('Khách sạn', 'Hotel'), 'RESTAURANT': ('Nhà hàng', 'Restaurant'), 'SHOPPING': ('Cửa hàng', 'Shop')} %}
+{% if u.role in ['SUPER_ADMIN','ADMIN'] %}
+  <span class="hdvia-profile-role" data-ui-en="HDVIA administrator">Quản trị viên HDVIA</span>
+  <div class="hdvia-profile-status"><span data-ui-en="Admin access is active">Quyền quản trị đang hoạt động</span></div>
+{% elif u.role=='GUIDE' and vs=='VERIFIED' %}
+  <span class="hdvia-profile-role" data-ui-en="🎫 Tour guide · Verified">🎫 Hướng dẫn viên du lịch (HDV) · Đã xác minh</span>
+  <div class="hdvia-profile-status"><span data-ui-en="✓ Profile approved">✓ Hồ sơ đã được duyệt</span><span data-ui-en="🏅 Official guide">🏅 Cấp: HDV chính thức</span></div>
+{% elif u.role=='PARTNER' and vs=='VERIFIED' %}
+  <span class="hdvia-profile-role" data-ui-en="🤝 HDVIA partner · Verified">🤝 Đối tác HDVIA · Đã xác minh</span>
+  <div class="hdvia-profile-status"><span data-ui-en="✓ Partner profile approved">✓ Hồ sơ đối tác đã được duyệt</span><span data-ui-en="🏅 Partner access is active">🏅 Quyền đối tác đang hoạt động</span></div>
+{% elif at=='GUIDE' and vs=='PENDING' %}
+  <span class="hdvia-profile-role" data-ui-en="🎫 Guide profile · Pending review">🎫 Hồ sơ HDV · Đang chờ duyệt</span>
+  <div class="hdvia-profile-status"><span data-ui-en="🕐 An administrator is reviewing your guide profile">🕐 Quản trị viên đang kiểm tra hồ sơ HDV</span><span data-ui-en="Guide access is not active yet.">Quyền HDV chưa được kích hoạt.</span></div>
+{% elif at in partner_types and vs=='PENDING' %}
+  <span class="hdvia-profile-role" data-ui-en="🤝 Partner profile · Pending review">🤝 Hồ sơ Đối tác · Đang chờ duyệt</span>
+  <div class="hdvia-profile-status"><span data-ui-en="🕐 Awaiting verification by an administrator">🕐 Đang chờ quản trị viên xác minh</span><span data-ui-en="Partner type: {{ partner_types[at][1] }}">Loại đối tác: {{ partner_types[at][0] }}</span></div>
+{% elif vs in ['REJECTED','SUSPENDED'] %}
+  <span class="hdvia-profile-role" data-ui-en="⚠️ Professional profile · {{ 'Not approved' if vs=='REJECTED' else 'Suspended' }}">⚠️ Hồ sơ nghiệp vụ · {{ 'Chưa được duyệt' if vs=='REJECTED' else 'Tạm ngưng' }}</span>
+  <div class="hdvia-profile-status"><span data-ui-en="Professional access is inactive.">Quyền nghiệp vụ chưa được kích hoạt.</span>
+    <span><bdi data-ui-en="Note:">Ghi chú:</bdi> {% if identity.note %}{{identity.note}}{% else %}<bdi data-ui-en="No notes yet.">Chưa có ghi chú.</bdi>{% endif %}</span></div>
+{% else %}
+  <span class="hdvia-profile-role" data-ui-en="👤 HDVIA user">👤 Người dùng HDVIA</span>
+  <div class="hdvia-profile-status"><span data-ui-en="○ Professional status not verified">○ Chưa xác minh nghiệp vụ</span><span data-ui-en="HDVIA 1.0 is free.">HDVIA 1.0 miễn phí cho người dùng.</span></div>
+{% endif %}
 </div></div>
-<div class="card profile-notification"><div class="profile-notification-row"><div><h3>Thông báo HDVIA</h3><p>Các kết quả duyệt hồ sơ và cập nhật tài khoản.</p></div><a class="btn" href="/thong-bao">Xem thông báo{% if notification_unread %} ({{notification_unread}}){% endif %}</a></div></div>
-<div class="card profile-display"><h3>Hiển thị và đọc</h3>
-  <label>Giao diện <select data-display-preference="theme"><option value="system">Theo thiết bị</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
-  <label>Cỡ chữ trong chế độ đọc <select data-display-preference="reading"><option value="normal">Tiêu chuẩn</option><option value="large">Lớn</option><option value="largest">Rất lớn</option></select></label>
+<div class="card profile-notification"><div class="profile-notification-row"><div><h3 data-ui-en="HDVIA notifications">Thông báo HDVIA</h3><p data-ui-en="Profile review results and account updates.">Các kết quả duyệt hồ sơ và cập nhật tài khoản.</p></div><a class="btn" href="/thong-bao"><span data-ui-en="View notifications">Xem thông báo</span>{% if notification_unread %} ({{notification_unread}}){% endif %}</a></div></div>
+<div class="card profile-display"><h3 data-ui-en="Display and reading">Hiển thị và đọc</h3>
+  <label><span data-ui-en="Theme">Giao diện</span> <select data-display-preference="theme"><option value="system" data-ui-en="Device setting">Theo thiết bị</option><option value="light" data-ui-en="Light">Sáng</option><option value="dark" data-ui-en="Dark">Tối</option></select></label>
+  <label><span data-ui-en="Reading mode text size">Cỡ chữ trong chế độ đọc</span> <select data-display-preference="reading"><option value="normal" data-ui-en="Standard">Tiêu chuẩn</option><option value="large" data-ui-en="Large">Lớn</option><option value="largest" data-ui-en="Extra large">Rất lớn</option></select></label>
 </div>
 <section class="card profile-recent-journeys" id="tai-khoan-hanh-trinh" aria-labelledby="profile-journeys-title">
-  <h3 id="profile-journeys-title">Hành trình đã lưu</h3>
+  <h3 id="profile-journeys-title" data-ui-en="Saved itineraries">Hành trình đã lưu</h3>
   {% if journeys %}<ul>{% for journey in journeys %}<li><a href="{{ assistant_path }}?saved={{ journey.id }}">{{ journey.title }}</a></li>{% endfor %}</ul>
-  {% else %}<p>Chưa có hành trình để mở.</p>{% endif %}
+  {% else %}<p data-ui-en="No saved itineraries yet.">Chưa có hành trình để mở.</p>{% endif %}
 </section>
+{% macro application_status(matches) -%}
+  {% if matches and vs=='VERIFIED' %}<em data-ui-en="Approved">Đã duyệt</em>
+  {% elif matches and vs=='PENDING' %}<em data-ui-en="Pending">Đang chờ</em>
+  {% else %}<em data-ui-en="Apply">Đăng ký</em>{% endif %}
+{%- endmacro %}
 <div class="account-list">
-<a href="/tai-khoan/xac-minh-huong-dan-vien"><span class="green-icon" aria-hidden="true">✓</span><div><b>Đăng ký / xác minh HDV</b><small>Hồ sơ HDV chỉ có hiệu lực sau khi quản trị viên kiểm tra và duyệt.</small></div><em>{{ 'Đã duyệt' if at=='GUIDE' and vs=='VERIFIED' else ('Đang chờ' if at=='GUIDE' and vs=='PENDING' else 'Đăng ký') }}</em>›</a>
-<a href="/tai-khoan/xac-minh-doi-tac"><span aria-hidden="true">🤝</span><div><b>Đăng ký / xác minh Đối tác</b><small>Chọn loại đối tác và gửi hồ sơ để quản trị viên xác minh.</small></div><em>{{ 'Đã duyệt' if at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='VERIFIED' else ('Đang chờ' if at in ['TOUR_OPERATOR','TRANSPORT','HOTEL','RESTAURANT','SHOPPING'] and vs=='PENDING' else 'Đăng ký') }}</em>›</a>
-<a href="/tai-khoan/lien-ket"><span class="hdvia-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" focusable="false"><path d="M9 15l6-6M8 12l-2 2a4 4 0 0 0 6 6l3-3M16 12l2-2a4 4 0 0 0-6-6L9 7"/></svg></span><div><b>Kết nối tài khoản</b><small>Liên kết Google, Zalo, Email để đăng nhập thuận tiện.</small></div>›</a>
+<a href="/tai-khoan/xac-minh-huong-dan-vien"><span class="green-icon" aria-hidden="true">✓</span><div><b data-ui-en="Guide registration and verification">Đăng ký / xác minh HDV</b><small data-ui-en="Guide access starts after an administrator reviews and approves your profile.">Hồ sơ HDV chỉ có hiệu lực sau khi quản trị viên kiểm tra và duyệt.</small></div>{{ application_status(at=='GUIDE') }}›</a>
+{% if u.role in ['ADMIN','SUPER_ADMIN','PARTNER'] or at in partner_types %}
+<a href="/tai-khoan/xac-minh-doi-tac"><span aria-hidden="true">🤝</span><div><b data-ui-en="Partner registration and verification">Đăng ký / xác minh Đối tác</b><small data-ui-en="Select your partner type and submit your profile for review.">Chọn loại đối tác và gửi hồ sơ để quản trị viên xác minh.</small></div>{{ application_status(at in partner_types) }}›</a>
+{% endif %}
+<a href="/tai-khoan/lien-ket"><span class="hdvia-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" focusable="false"><path d="M9 15l6-6M8 12l-2 2a4 4 0 0 0 6 6l3-3M16 12l2-2a4 4 0 0 0-6-6L9 7"/></svg></span><div><b data-ui-en="Linked accounts">Kết nối tài khoản</b><small data-ui-en="Manage your linked sign-in methods.">Quản lý các phương thức đăng nhập đã liên kết.</small></div>›</a>
 </div>
-<p><a class="btn" href="/dang-xuat">Đăng xuất</a></p>
+<p><a class="btn" href="/dang-xuat" data-ui-en="Sign out">Đăng xuất</a></p>
 <section class="hdvia-account-danger" aria-labelledby="account-danger-title">
-  <h3 id="account-danger-title">Xóa tài khoản</h3>
-  <p>Bạn sẽ mất các hành trình đã lưu và phản hồi về hành trình. Đăng ký lại sẽ không khôi phục được dữ liệu này. <a href="/xoa-du-lieu">Tìm hiểu về dữ liệu được lưu giữ</a>.</p>
-  <form method="post" action="/tai-khoan/xoa-tai-khoan" data-confirm="Xoá tài khoản HDVIA cùng các hành trình và phản hồi đã lưu? Bạn không thể hoàn tác."><input type="hidden" name="csrf_token" value="{{csrf_token}}"><button class="hdvia-danger-action" type="submit">Xóa tài khoản của tôi</button></form>
+  <h3 id="account-danger-title" data-ui-en="Delete account">Xóa tài khoản</h3>
+  <p><span data-ui-en="You will lose your saved itineraries and feedback on them. Signing up again will not restore this data.">Bạn sẽ mất các hành trình đã lưu và phản hồi về hành trình. Đăng ký lại sẽ không khôi phục được dữ liệu này.</span> <a href="/xoa-du-lieu" data-ui-en="Learn what data is retained">Tìm hiểu về dữ liệu được lưu giữ</a>.</p>
+  <form method="post" action="/tai-khoan/xoa-tai-khoan" data-confirm="Xoá tài khoản HDVIA cùng các hành trình và phản hồi đã lưu? Bạn không thể hoàn tác." data-confirm-en="Delete your HDVIA account, saved itineraries and feedback? You cannot undo this."><input type="hidden" name="csrf_token" value="{{csrf_token}}"><button class="hdvia-danger-action" type="submit" data-ui-en="Delete my account">Xóa tài khoản của tôi</button></form>
 </section>
 </section>
 {% endblock %}
