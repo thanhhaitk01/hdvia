@@ -8,7 +8,10 @@ from functools import lru_cache
 import hashlib
 import json
 import re
-from time import monotonic
+from time import monotonic, perf_counter
+
+import online_review_metrics as metrics
+from request_timing import trace_phases
 
 from qa.score_policy import RUBRIC_VERSION, TOTAL
 from selfqa_catalog import CATALOG_SHA, PLACES, catalog
@@ -79,11 +82,17 @@ def review(*, sha, expected_sha, approved_rows, answer, enabled, limit, offset, 
     deadline = monotonic() + 16
     now = datetime.now(timezone.utc)
     observed_answers = []
+    detail = metrics.empty()
     for query, domain in cases()[offset:offset + limit]:
         if not enabled():
             return hold("HOLD_DISABLED")
-        with observe_ledger_reads() as observed:
+        phases = {}
+        started = perf_counter()
+        with observe_ledger_reads() as observed, trace_phases(phases):
             result = answer(query)
+        detail["answer_ms"] += metrics.elapsed_ms(started)
+        for phase in metrics.PHASES:
+            detail[phase] += max(0, round(phases.get(phase, 0)))
         if not isinstance(result, dict):
             return hold("HOLD_ANSWER_UNAVAILABLE")
         if observed["lookups"]:
@@ -95,7 +104,8 @@ def review(*, sha, expected_sha, approved_rows, answer, enabled, limit, offset, 
         else:
             page["not_requested"] += 1
         page["with_evidence"] += int(bool(result.get("knowledge_evidence")))
-        observed_answers.append((query, domain, result))
+        observed_answers.append((query, domain, result, bool(observed["lookups"]),
+                                 bool(result.get("knowledge_evidence"))))
         if monotonic() >= deadline:
             return hold("HOLD_TIME_BUDGET")
     # The independent reader decodes the immutable records once per page.
@@ -104,14 +114,18 @@ def review(*, sha, expected_sha, approved_rows, answer, enabled, limit, offset, 
         claims = review_claims()
         if not any(r.get("knowledge_id") in claims for r in approved_rows):
             return hold("HOLD_NO_APPROVED_REVISIONS")
-        for query, domain, result in observed_answers:
+        for query, domain, result, read, has_evidence in observed_answers:
             if not enabled():
                 return hold("HOLD_DISABLED")
+            started = perf_counter()
             decision = evaluate_case(query, domain, result, review_time=now)
+            detail["grade_ms"] += metrics.elapsed_ms(started)
+            metrics.record(detail, read, has_evidence, decision)
             page["passed"] += int(decision["ok"] is True)
             page["evaluated"] += 1
             if monotonic() >= deadline:
                 return hold("HOLD_TIME_BUDGET")
+    page["diagnostics"] = detail
     return page if enabled() else hold("HOLD_DISABLED")
 
 
@@ -123,7 +137,11 @@ def valid_page(page, sha, offset, snapshot):
             or (digest if offset else None) != snapshot):
         return False
     fixed = identity(sha, offset, digest)
-    return (set(page) == set(fixed).union(COUNTERS)
+    fields = set(fixed).union(COUNTERS)
+    if "diagnostics" in page:
+        fields.add("diagnostics")
+    return (set(page) == fields
             and all(type(page[k]) is type(v) and page[k] == v for k, v in fixed.items())
             and all(type(page[k]) is int and 0 <= page[k] <= MAX_CASES for k in COUNTERS)
-            and page["evaluated"] == page["ledger_reads"] + page["not_requested"] == MAX_CASES)
+            and page["evaluated"] == page["ledger_reads"] + page["not_requested"] == MAX_CASES
+            and ("diagnostics" not in page or metrics.valid(page["diagnostics"], page)))

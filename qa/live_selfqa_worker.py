@@ -6,6 +6,7 @@ import re
 import subprocess
 from time import monotonic
 
+import online_review_metrics as metrics
 from online_catalog_review import COUNTERS, MAX_CASES, TOTAL, identity, valid_page
 from production_version_gate import verify
 from workflow_resilience import call_json
@@ -18,6 +19,8 @@ def run(sha, call, *, check=verify):
     check(sha, require_learning=True)
     totals = dict.fromkeys(COUNTERS, 0)
     snapshot = None
+    details = metrics.empty()
+    detailed = None
     for offset in range(0, TOTAL, MAX_CASES):
         if monotonic() >= deadline:
             raise TimeoutError("Catalog review budget exhausted")
@@ -25,6 +28,13 @@ def run(sha, call, *, check=verify):
                      "limit": MAX_CASES, "snapshot": snapshot})
         if not valid_page(page, sha, offset, snapshot):
             raise ValueError("Incomplete or inconsistent production review")
+        if detailed is None:
+            detailed = "diagnostics" in page
+        if detailed != ("diagnostics" in page):
+            raise ValueError("Mixed catalog diagnostics versions")
+        if detailed:
+            for key in metrics.SCHEMA:
+                details[key] += page["diagnostics"][key]
         snapshot = page["snapshot_sha256"]
         for counter in COUNTERS:
             totals[counter] += page[counter]
@@ -34,6 +44,10 @@ def run(sha, call, *, check=verify):
         raise ValueError("Incomplete production coverage")
     report = identity(sha, 0, snapshot)
     del report["offset"]
+    if detailed:
+        if not metrics.valid(details, totals, 16000 * (TOTAL // MAX_CASES)):
+            raise ValueError("Inconsistent aggregate catalog diagnostics")
+        report["diagnostics"] = details
     return {**report, "status": "LIVE_CATALOG_REVIEW_COMPLETE",
             "scope": "LIVE_ENGINE_DIAGNOSTIC_ONLY", **totals}
 
