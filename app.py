@@ -3465,6 +3465,17 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         departure_proposal = change_proposal = None
         context_token = ""
 
+    # Sample only real, screened, non-replayed conversation turns. This
+    # private CPU shadow lane never changes or gates the user response.
+    if (not (archived or withheld or error or departure_proposal or change_proposal)
+            and has_request_context() and request.endpoint == "conversation_api"
+            and session.get("uid") and os.environ.get("HDVIA_NEURAL_RUNTIME") == "shadow"):
+        try:
+            from neural_runtime_shadow import observe_screened
+            observe_screened(message, result, emit=app.logger.info)
+        except Exception:
+            app.logger.warning("HDVIA_NEURAL_SHADOW adapter unavailable")
+
     # Explicit empty list disables the legacy name-only profile image fallback.
     illustrations = []
     if not (withheld or archived or error or replace_workspace or departure_proposal or change_proposal):
