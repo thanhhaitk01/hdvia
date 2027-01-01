@@ -152,3 +152,49 @@ offline worker must explicitly load the private checkpoints and invoke this
 method. Existing stop, publication, queue, and release gates remain
 authoritative. Require a real, independently reviewed benchmark and
 full CI before an operational rollout.
+
+## Four additional CPU specialist capabilities (offline experiment)
+
+The four heads share one new trainable trunk (3,708 parameters including
+the heads) on top of the frozen six-head representation. The metacognition
+adapter and its checkpoints remain separate, unchanged. There is no change
+to the original six regions, 28 process IDs or existing web inference. This
+is a local pilot of mechanisms, **not** four production foundation models.
+
+| Specialist | Research direction | CPU implementation | Existing review lane |
+| --- | --- | --- | --- |
+| Source discovery | Multilingual hybrid retrieval (BGE-M3, https://arxiv.org/abs/2402.03216); language-agnostic reranking (ACL 2026, https://aclanthology.org/2026.acl-long.338/) | Actual hashed lexical/shared-representation pair features and learned rerank, explicit access/rights/scope filters, family deduplication | 01–04, 06–07 |
+| Audio | Multilingual speech adaptation and acoustic augmentation (Vietnamese-English Whisper study, https://ieeexplore.ieee.org/abstract/document/11695357) | PCM 16 kHz acoustic features, waveform clipping/noise/silence/speech-like diagnostic, explicit consent; no ASR, TTS, real voice collection or playback | 10, 19, 22 |
+| Forecast | Probabilistic time series forecasting (Chronos-2, https://arxiv.org/abs/2610.41956) | Learned bounded residual over linear extrapolation, calibration selection versus persistence and linear baselines, empirical split residual interval | 08–10, 22 |
+| UI | Browser perception/grounded tasks (CAP, https://arxiv.org/abs/2608.08392); Playwright accessibility (https://playwright.dev/docs/accessibility-testing) | Structured QA metrics and advisory defect classification; optional local Chromium fixtures, never auto-edit or deploy | 18–20, 25–26 |
+
+No cited foundation-model weights were downloaded or reproduced. The CPU
+pilot is an original compact supervised network. It cannot match or claim
+parity with large pretrained retrieval, speech, forecasting or GUI agents.
+The source ranker's family/permission data must come from the existing
+reviewer; a high ranking is not source authorization. Audio diagnostic
+labels use generated signals, not real speech. Forecast inputs are
+normalized and equally spaced; uncertainty intervals are empirical,
+not real-weather or operational safety assurances. The UI contrast check
+is a simplified fixture threshold, not complete WCAG compliance or
+approved design validation.
+
+Run a fresh local synthetic pilot (no external API calls):
+```sh
+python -m hdvia_neural.four_capabilities_cli --base /private/base-best.npz \
+  --out /private/four-new-run --epochs 180 --browser-fixtures
+```
+The optional browser test uses original local HTML fixtures, not the live site.
+A browser failure is reported as unavailable, never a passing test.
+The explicit local entry point is `iai_core.offline_specialist_review`;
+inputs are already supplied to the appropriate head, no provider or queue
+dispatch. Files and weights are excluded from the production deployment.
+Use a separately reviewed private checkpoint with its matching base.
+The demo creates artificial examples and distinct query/time-series groups;
+repeated synthetic title patterns are not a true held-out source benchmark.
+No synthetic case counts toward public acceptance or the national
+million-case campaign. Before activation, require independently reviewed
+real bilingual source relevance, consented speech quality and ASR accuracy,
+past-only travel time series, PC/mobile/browser accessibility tests,
+resource checks, release gates and rollback. Keep the existing rule-based
+guards, and deploy only a demonstrably better independently tested capability.

@@ -67,3 +67,23 @@ def request_review(query, primary, intents, policy):
     return {"capabilities": sorted(caps), "requires_fresh_evidence": fresh,
             "review_processes": sorted(processes), "scope": "REQUEST_ONLY",
             "dispatch_authorized": False, "publication_authorized": False}
+
+
+def offline_specialist_review(head, base, checkpoint, **inputs):
+    """Explicit local CPU advisory entry; normal web request routing is unchanged."""
+    from hdvia_neural import four_capabilities as four
+    routes = {
+        "source": (("01", "02", "03", "04", "06", "07"), four.rank_sources),
+        "audio": (("10", "19", "22"), four.diagnose_audio),
+        "forecast": (("08", "09", "10", "22"), four.forecast),
+        "interface": (("18", "19", "20", "25", "26"), four.diagnose_interface),
+    }
+    if head not in routes:
+        raise ValueError("Unknown offline specialist")
+    processes, handler = routes[head]
+    if not set(processes) <= set(PROCESS_IDS):
+        raise ValueError("Missing canonical process")
+    return {"head": head, "mode": "OFFLINE_SHADOW_ONLY",
+            "review_processes": list(processes), "result": handler(base, checkpoint, **inputs),
+            "dispatch_authorized": False, "publication_authorized": False,
+            "deployment_authorized": False, "acceptance_credit": False}
