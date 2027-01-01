@@ -46,3 +46,66 @@ does not start any background job. See hdvia_neural/README.md for the small
 six-output classifier, CPU demonstration and limits. Model weights and training
 files stay outside web deployments. Live weather, route freshness, long-form
 narration, broad knowledge coverage and GPU cost require separate evaluation.
+
+## Seventh neural capability — metacognitive review (offline candidate)
+
+This is an additive adapter within layer 7 (evaluation/evolution), consuming
+the frozen shared representation and structured claim-review signals.
+Recommendations can inform layers 3 and 6 in a future gated integration.
+It does not introduce a seventh region, a separate brain, a new process ID,
+a worker that can publish, or a change to the six-output checkpoint format.
+
+Research direction (not reproductions of the cited models): Self-RAG
+(https://openreview.net/forum?id=hSyW5go0v8), semantic entropy
+(https://doi.org/10.1038/s41586-024-07421-0), evidence-grounded reasoning
+(https://aclanthology.org/2026.acl-long.1492/), and evidence-aligned entity
+verification (https://aclanthology.org/2026.findings-acl.1477/).
+The adapter measures uncertainty over action scores, **not** semantic entropy
+over generated answers. Its temperature and selective threshold are empirical,
+not a formal conformal guarantee.
+
+- `hdvia_neural/metacognition.py`: frozen representation, per-claim signals,
+  seven review actions, independent hard holds, calibrated selective readiness,
+  local bounded checkpoint and evaluation. Permission and freshness are explicit.
+  A READY_REVIEW result is advisory, never VERIFIED or publication permission.
+- `hdvia_neural/metacognition_cli.py`: train/calibrate/test on locally reviewed
+  JSONL, with disjoint IDs, canonical questions and upstream source groups.
+  The source group must identify the actual common source/entity/event family,
+  including paraphrases. Exact split checks do not detect every semantic leak.
+- `hdvia_neural/metacognition_demo.py`: synthetic local smoke demonstration,
+  no network or external API. This only tests mechanics; the deterministic
+  guard is a mandatory baseline.
+
+Run the demo in a new private local directory:
+
+```sh
+python -m hdvia_neural.metacognition_demo /tmp/hdvia-new-meta-run
+```
+
+To fit against an existing compatible six-head checkpoint, supply three
+separate independently reviewed, private datasets. One JSONL row has this shape
+(synthetic example, not an approved factual claim):
+
+```json
+{"id":"example-1","group":"source-family-1","target":"RESEARCH_MISSING","observation":{"question":"Sample question","claims":[{"status":"MISSING","independent_sources":0,"dynamic":false,"fresh":false}],"scope_ok":true,"retrieval_ok":true,"rights_ok":true}}
+```
+
+```sh
+python -m hdvia_neural.metacognition_cli --base /private/best.npz \
+  --train /private/train.training.jsonl --calibration /private/cal.training.jsonl \
+  --test /private/test.training.jsonl --out /private/meta.training.json
+```
+
+Before any runtime promotion: build a real reviewed bilingual claim/evidence
+dataset, independently hold out sources/entities/time, compare the rules-only
+baseline, six-head baseline, and combined candidate on identical cases; include
+false support, misleading context, outdated local administration, conflicting
+sources, operational travel information, and missing evidence. Measure coverage,
+wrong readiness, calibrated risk, accuracy, p95 latency, memory and cost.
+A candidate must beat the relevant baseline on useful held-out decisions,
+preserve scope/freshness rules and the six existing outputs, pass the existing
+release gates, and retain rollback. Do not use synthetic accuracy for release
+or training-campaign acceptance. The CPU adapter is not the target-scale neural
+model; transfer to a larger compatible backbone requires separately validated
+representation, weights and benchmarks. Do not publish private data, learned
+weights or review receipts to GitHub. No automatic dispatch or release.
