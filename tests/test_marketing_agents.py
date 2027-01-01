@@ -20,6 +20,11 @@ class TestMarketingTools(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dispatch(self.registry, 12, {"spend_vnd": value}, allowed={tool(12)})
 
+    def test_graph_page_identity(self):
+        self.assertEqual(PAGE_ID, "1616406891547198")
+        with self.assertRaises(ValueError):
+            page_input(self.registry, "61598598650222", "metrics", {}, allowed={tool(18)})
+
     def test_page(self):
         for page, kind, data in [("other", "metrics", {}), (PAGE_ID, "feedback", {}),
                                  (PAGE_ID, "feedback", {"anonymized": 1})]:
