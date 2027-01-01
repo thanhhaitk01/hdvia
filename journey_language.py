@@ -1,5 +1,6 @@
 """Presentation-only English summaries of screened journey data. No model or I/O."""
 import math
+import re
 
 _RISK = {"LOW": "low", "MEDIUM": "moderate", "HIGH": "high",
          "VERY_HIGH": "very high", "CRITICAL": "critical"}
@@ -110,7 +111,13 @@ def _english_lines(result, workspace, archived):
                     yield "• Confirm transfer endpoints and duration."
                     continue
                 estimate = _estimate(leg, True) or "confirm transport and duration"
-                yield f"• {start} → {end} · {estimate}"
+                window = ""
+                times = leg.get("start"), leg.get("end")
+                if (leg.get("time_scope") == "EVENT_WINDOW"
+                        and all(isinstance(t, str) and re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", t)
+                                for t in times) and times[1] > times[0]):
+                    window = f"{times[0]}–{times[1]} · "
+                yield f"• {window}{start} → {end} · {estimate}"
         elif len(places) > 1 or day.get("interday_transfer_from") or day.get("interday_transfer_unknown"):
             yield "• " + (_estimate(day, False) or "Route and duration need confirmation.")
     if len(days) > 14:

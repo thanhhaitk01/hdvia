@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% set page_title_en = "HDVIA – Travel assistant for tour guides" %}
 {% block title %}HDVIA – Trợ lý du lịch cho hướng dẫn viên{% endblock %}
 {% block body_class %}home-body hdvia-design-home{% endblock %}
 {% block content %}
@@ -6,6 +7,9 @@
   <div class="hdvia-home-hero">
     <h1 id="hdvia-home-title" data-ui-en="Where are you taking your group today?">Hôm nay bạn dẫn đoàn đi đâu?</h1>
   </div>
+  {% if hdvia_trial %}
+  <a class="tour-start" href="/thu-nghiem/tour"><span data-ui-en="Try a delay on the Đà Nẵng – Hội An – Mỹ Sơn route">Thử tình huống trễ xe trên tuyến Đà Nẵng – Hội An – Mỹ Sơn</span> <span aria-hidden="true">→</span></a>
+  {% endif %}
   {% if user %}
   <p data-ui-en="This account does not have assistant access yet.">Tài khoản này chưa có quyền dùng trợ lý.</p>
   <a href="/tai-khoan" data-ui-en="View account">Xem tài khoản</a>

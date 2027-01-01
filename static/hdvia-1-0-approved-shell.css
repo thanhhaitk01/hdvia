@@ -863,3 +863,47 @@ body .page .guest-options p { margin: 6px 0 0; color: var(--hdvia-muted); font-w
   .guest-actions { margin-top: 16px; gap: 4px; flex-direction: column; }
   .guest-actions a { width: 100%; }
 }
+
+/* Road delay exercise and the same calculation in a supplied-tour reply. */
+body .page .tour-start {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--hdvia-surface-raised); color: var(--hdvia-link);
+  padding: 12px 16px; min-height: 44px; margin: 12px 0 16px; font-weight: 700;
+  border-radius: var(--hdvia-radius); border: 1px solid var(--hdvia-border);
+}
+body .page .tour-trial { max-width: 760px; }
+body .page .tour-trial h1 { font-size: clamp(24px,3vw,32px); margin: 8px 0; }
+body .page .tour-trial p { margin: 6px 0 16px; }
+body .page .tour-trial-label { font-weight: 700; color: var(--hdvia-link); }
+body .page .delay-card {
+  color: var(--hdvia-ink); background: var(--hdvia-surface);
+  width: 100%; max-width: 760px; box-sizing: border-box; padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--hdvia-border); border-radius: var(--hdvia-radius);
+  margin: 16px 0; line-height: 1.5; overflow-wrap: anywhere; text-align: left;
+}
+body .page .delay-card h3 { margin: 0; color: var(--hdvia-ink); font-size: 18px; }
+body .page .delay-card .delay-path { color: var(--hdvia-link); font-weight: 700; font-size: 15px; margin-top: 5px; }
+body .page .delay-card .delay-question { margin: 16px 0 10px; font-size: 15px; }
+.delay-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+body .page .delay-card .delay-options button {
+  width: auto; min-width: 0; min-height: 44px; display: block; white-space: normal;
+  background: var(--hdvia-surface); border: 1px solid var(--hdvia-line);
+  border-radius: 10px; color: var(--hdvia-ink); cursor: pointer;
+  font: 700 14px/1.35 var(--hdvia-font); padding: 7px 4px;
+}
+body .page .delay-card .delay-options button[aria-pressed=true] { background: var(--hdvia-navy); color: white; border-color: var(--hdvia-cyan); }
+body .page .delay-card .delay-options button:focus-visible { outline: 3px solid var(--hdvia-focus); outline-offset: 2px; }
+body .page .delay-result {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 16px; padding: 12px; color: var(--hdvia-ink); border-radius: 10px; background: var(--hdvia-surface-raised);
+}
+body .page .delay-card .delay-result.has-delay { background: var(--hdvia-danger-surface); color: var(--hdvia-danger); }
+body .page .delay-card .delay-arrival { font-size: 26px; color: inherit; line-height: 1.2; font-variant-numeric: tabular-nums; }
+body .page .delay-card .delay-legs { margin: 0; padding: 0; list-style: none; }
+body .page .delay-card .delay-leg { display: grid; grid-template-columns: minmax(0,1fr) minmax(94px,32%); align-items: start; gap: 8px; padding: 13px 0; border-bottom: 1px solid var(--hdvia-border); }
+body .page .delay-card .delay-leg strong { color: var(--hdvia-ink); font-size: 15px; }
+body .page .delay-card .delay-leg span { display: block; color: var(--hdvia-muted); font-size: 14px; }
+body .page .delay-card .delay-leg .delay-warn { color: var(--hdvia-danger); font-weight: 700; }
+.delay-clock { text-align: right; font-variant-numeric: tabular-nums; }
+body .page .delay-card .delay-guidance { margin: 14px 0 0; font-size: 15px; }
+body .page .delay-card .delay-note { margin: 12px 0 0; color: var(--hdvia-muted); font-size: 14px; }

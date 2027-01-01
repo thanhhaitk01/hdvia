@@ -1084,10 +1084,26 @@ def home():
     permissions = PERMISSIONS.get(effective_role(user), set())
     if user and ("journey.analyze" in permissions or "*" in permissions):
         return journey(unified=True)
-    response = app.make_response(render_template("home.html"))
+    response = app.make_response(render_template("home.html", hdvia_trial=os.environ.get("VERCEL_ENV") == "preview"))
     if user:
         response.headers["Cache-Control"] = "no-store"
     return response
+
+@app.get("/thu-nghiem/tour")
+def tour_trial():
+    if os.environ.get("VERCEL_ENV") != "preview":
+        return "404 Not Found", 404
+    values = request.args.getlist("tre")
+    if (set(request.args) - {"tre"} or len(values) > 1
+            or (values and values[0] not in ("0", "15", "30"))):
+        return "400 Bad Request", 400
+    from journey_delay_view import preview_scenario
+    card = preview_scenario()
+    delay = int(values[0]) if values else 15
+    case = next(c for c in card["cases"] if c["delay"] == delay)
+    return render_template("tour_trial.html", cards=[card], delay=delay,
+                           arrival=case["legs"][-1]["arrival"], index_page=False)
+
 
 @app.get("/gioi-thieu")
 def about_hdvia():
@@ -3080,13 +3096,15 @@ def journey(view=None, unified=False):
                 recent = connection.execute("SELECT id,title FROM journeys WHERE user_id=? ORDER BY id DESC LIMIT 1", (current_user()["id"],)).fetchone()
             finally:
                 connection.close()
+        from journey_delay_view import delay_cards
+        trial_cards = delay_cards(result) if request.method == "POST" and not (archived or error) else []
         display_result = _journey_for_display(result)
         if display_result and request.method == "POST" and _journey_english(request.form):
             from journey_language import english_summary
             display_result = {**display_result, "answer": english_summary(display_result, workspace)
                               + "\n\n" + (display_result.get("answer") or "")}
         response = app.make_response(render_template(
-            "journey.html", recent_journey=recent, view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=display_result, journey_error=error,
+            "journey.html", recent_journey=recent, view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=display_result, journey_error=error, delay_cards=trial_cards,
             hdvia_trial=os.environ.get("VERCEL_ENV") == "preview",
             assistant_mode=mode, assistant_active=True, index_page=False,
             assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
@@ -3479,7 +3497,12 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         answer = summary + "\n\n" + answer
         if brief:
             brief = summary + "\n\n" + brief
+    cards = []
+    if replace_workspace and not (archived or withheld or error or departure_proposal or change_proposal):
+        from journey_delay_view import delay_cards
+        cards = delay_cards(result)
     return jsonify({
+        **({"delay_cards": cards} if cards else {}),
         **({"response_language": "en", "partial_translation": True} if english else {}),
         **({"field_brief": brief} if brief else {}),
         "ok": True, "message": message, "context_token": context_token,

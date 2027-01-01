@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% set assistant_active = true %}
+{% set page_title_en = "Road delay exercise – HDVIA" %}
+{% block title %}Thử lịch xe – HDVIA{% endblock %}
+{% block body_class %}home-body hdvia-design-home{% endblock %}
+{% block content %}
+<section class="hdvia-design-work tour-trial">
+  <p class="tour-trial-label" data-ui-en="HDVIA · Preview">HDVIA · Bản thử nghiệm</p>
+  <h1 data-ui-en="How does a delay affect the next stop?">Trễ chuyến đầu, các chặng sau thế nào?</h1>
+  <p data-ui-en="Try three connected drives. The times are examples only. This exercise has no live traffic or sightseeing stops.">Thử ba chặng xe nối tiếp. Giờ đi và thời lượng là số liệu minh họa, chưa tính thời gian tham quan hay giao thông thực tế.</p>
+  <div id="tour-delay-root" data-delay="{{ delay }}" data-arrival="{{ arrival }}">
+    <p><span data-ui-en="Estimated final arrival">Giờ đến cuối tuyến dự kiến</span> <b>{{ arrival }}</b></p>
+    <nav aria-label="Số phút chậm" data-aria-en="Extra minutes">
+      {% for m in [0,15,30] %}<a href="?tre={{ m }}">{{ m }} <span data-ui-en="min">phút</span></a> {% endfor %}
+    </nav>
+  </div>
+  <script type="application/json" id="tour-delay-data">{{ cards|tojson }}</script>
+  <div class="guest-actions">
+    <a class="btn primary" href="/hanh-trinh" data-ui-en="Check my own itinerary">Kiểm tra lịch trình của tôi</a>
+    <a href="/" data-ui-en="Home">Trang chủ</a>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{url_for('static',filename='hdvia-tour-delay.js')}}?v=1" defer></script>{% endblock %}

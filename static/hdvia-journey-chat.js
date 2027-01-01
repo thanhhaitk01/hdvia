@@ -1536,6 +1536,9 @@
         const urgent = operations?.open === true;
         if (supplied && !file) collapseSentSchedule(userBubble, data.result.operations.days?.length);
         if (operations) pending.appendChild(operations);
+        if (supplied && data.delay_cards?.length && window.hdviaDelayCards) {
+          window.hdviaDelayCards(pending, data.delay_cards, 0);
+        }
         // Paint the answer before building the larger itinerary/knowledge DOM.
         await new Promise(function (resolve) { requestAnimationFrame(function () { setTimeout(resolve, 0); }); });
         const contentKind = data.adaptive_content?.kind;

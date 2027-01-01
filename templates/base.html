@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ seo.title if seo is defined else 'HDVIA – Bạn Đồng Hành Du Lịch Việt Nam' }}">
 <meta name="twitter:description" content="{{ seo.description if seo is defined else 'Thông tin du lịch Việt Nam và trợ lý AI cho HDV.' }}">
-<title>{% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}</title>
+<title{% if page_title_en is defined %} data-ui-en="{{ page_title_en }}"{% endif %}>{% block title %}HDVIA – Trợ lý thông minh cho Hướng dẫn viên Việt Nam{% endblock %}</title>
 
 <script src="{{url_for('static',filename='hdvia-display-preferences.js')}}?v=20270101-language"></script>
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-design-tokens.css')}}?v=20270101">
@@ -27,7 +27,7 @@
 {% if assistant_active or request.endpoint == 'journey' %}
 <link rel="stylesheet" href="{{url_for('static',filename='hdvia-workspace-a.css')}}?v=maplibre-5.24.2-workspace">
 {% endif %}
-<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=welcome-20270101">
+<link rel="stylesheet" href="{{url_for('static',filename='hdvia-1-0-approved-shell.css')}}?v=tour-20270101">
 </head>
 <body class="{% block body_class %}{% endblock %}" data-hdvia-location-background="disabled">
 <a class="hdvia-skip-link" href="#main-content" data-ui-en="Skip to content">Đến nội dung chính</a>
@@ -98,6 +98,6 @@
 <script src="{{url_for('static',filename='hdvia-offline-store.js')}}" defer></script>
 <script src="{{url_for('static',filename='hdvia-offline-save.js')}}" defer></script>
 {% endif %}
-<script src="{{url_for('static',filename='hdvia-confirm-action.js')}}" defer></script>
+<script src="{{url_for('static',filename='hdvia-confirm-action.js')}}?v=vi-en-1" defer></script>
 {% block scripts %}{% endblock %}{% if user and private_reports_enabled %}<script src="{{url_for('static',filename='hdvia-private-report.js')}}" defer></script>{% endif %}<script src="{{url_for('static',filename='icons.js')}}" defer></script>
 </body></html>
