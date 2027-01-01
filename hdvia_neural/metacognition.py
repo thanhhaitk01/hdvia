@@ -196,13 +196,17 @@ def calibrate(logits, labels):
     return t, None
 
 
-def fit(base, training, calibration, *, epochs=100, seed=2027):
+def fit(base, training, calibration, *, epochs=100, seed=2027, initial=None):
     """Freeze the six-head representation; optimize only the small adapter."""
     digest = _base_digest(base)
     if type(epochs) is not int or not 1 <= epochs <= 300:
         raise ValueError("Invalid epoch budget")
-    x, y, train_seen = _split(base, training)
-    z, labels, cal_seen = _split(base, calibration, train_seen)
+    prior_seen = frozenset()
+    if initial is not None:
+        _compatible(base, initial)
+        prior_seen = initial.seen
+    x, y, train_seen = _split(base, training, prior_seen)
+    z, labels, cal_seen = _split(base, calibration, prior_seen | train_seen)
     if set(y) != set(range(len(ACTIONS))) or set(labels) != set(range(len(ACTIONS))):
         raise ValueError("All action types required in both splits")
     rng = np.random.default_rng(seed)
@@ -212,6 +216,9 @@ def fit(base, training, calibration, *, epochs=100, seed=2027):
         rng.normal(0, .12, (UNITS, len(ACTIONS))).astype(np.float32),
         np.zeros(len(ACTIONS), dtype=np.float32),
     )
+    if initial is not None:
+        # Never modify the inherited snapshot. Recalibrate on new groups.
+        weights = tuple(w.copy() for w in initial.weights)
     w, b, v, c = weights
     for _ in range(epochs):
         order = rng.permutation(len(y))
@@ -230,7 +237,7 @@ def fit(base, training, calibration, *, epochs=100, seed=2027):
     t, threshold = calibrate(_forward(weights, z)[1], labels)
     if _base_digest(base) != digest:
         raise ValueError("Base changed during fit")
-    return Candidate(digest, weights, t, threshold, train_seen | cal_seen)
+    return Candidate(digest, weights, t, threshold, prior_seen | train_seen | cal_seen)
 
 
 def decide(obs, probabilities, threshold):

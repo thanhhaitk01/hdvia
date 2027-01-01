@@ -109,3 +109,46 @@ or training-campaign acceptance. The CPU adapter is not the target-scale neural
 model; transfer to a larger compatible backbone requires separately validated
 representation, weights and benchmarks. Do not publish private data, learned
 weights or review receipts to GitHub. No automatic dispatch or release.
+
+### CPU upgrade and explicit shadow connection
+
+The CPU upgrade extends the adapter to three correlated warm-start heads
+(6,453 adapter parameters for the current dimensions). The previous
+2,151-parameter snapshot and frozen six-head model are never overwritten.
+Each member inherits split history; calibration and held-out cases must be
+new groups. Ready-to-review needs unanimous calibrated readiness and no
+hard hold. Other disagreements abstain when the hard guard has no decision.
+The review plan retains all concurrent deficiencies, not only the first
+blocker. Consensus is not independent source evidence.
+
+```sh
+python -m hdvia_neural.metacognition_cpu_cli \
+  --base /private/base-best.npz --prior /private/prior.training.json \
+  --out /private/new-cpu-run --synthetic
+```
+
+For independently reviewed and rights-cleared data, replace `--synthetic`
+with `--train`, `--calibration`, and `--test` JSONL files following the
+review schema above. Do not use release acceptance inputs, pending research
+receipts, or customer conversations. Keep the original base and prior
+checkpoint with the new member files in private storage.
+
+The explicit offline connection is
+`SelfEvaluationEngine.evaluate_metacognition(result, question=..., base=...,
+candidates=..., review=...)`. It calls the existing evaluation and
+`cognitive_evidence_bridge.typed_review` without replacing them. The local
+caller must supply independent review metadata: booleans `rights_ok`,
+`retrieval_ok`, `scope_ok`, `dynamic`, `fresh`, `passed`, and a
+`source_families` mapping from `entity_id|topic_id` to reviewed independent
+family count. Missing permissions, missing family evidence, partial scope
+and absent independent review remain holds. Traceability is not proof of
+truth; no inferred approval from URLs or published-sounding claims.
+The output is a separate advisory review, not a modified answer or
+official quality score. The ordinary evaluation path is unchanged.
+
+The shadow connection is **not** a deployed endpoint or a scheduled worker.
+Neural files stay excluded by the existing Vercel configuration; the
+offline worker must explicitly load the private checkpoints and invoke this
+method. Existing stop, publication, queue, and release gates remain
+authoritative. Require a real, independently reviewed benchmark and
+full CI before an operational rollout.

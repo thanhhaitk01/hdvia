@@ -10,3 +10,9 @@ class SelfEvaluationEngine:
         if result.get("reasoning",{}).get("status") == "KNOWLEDGE_BOUNDARY": score-=.1
         score=max(0,round(score,3)); band="HIGH" if score>=.8 else "MEDIUM" if score>=.6 else "LOW"
         return {"version":self.VERSION,"quality_score":score,"quality_band":band,"gaps":gaps,"conflicts":conflicts,"source_count":sources,"safe_to_answer":score>=.55 and conflicts==0}
+
+
+    def evaluate_metacognition(self, result, *, question, base, candidates, review):
+        """Explicit offline-only connection; never called by ordinary evaluate()."""
+        from hdvia_neural.metacognition_bridge import shadow
+        return shadow(result, question, base, candidates, review, self.evaluate(result))
