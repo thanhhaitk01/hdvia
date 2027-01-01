@@ -17,7 +17,8 @@ def test_v18_branding_and_vietnamese_ui():
     assert "Đăng nhập để trò chuyện" in rendered
     assert "?mode=" not in rendered
     assert 'href="/kho-nghe"' in rendered
-    assert 'hdvia-logo-header-v1.webp' in rendered
+    assert '<strong>HDVIA</strong>' in rendered and 'Bạn đồng hành du lịch Việt Nam' in rendered
+    assert 'hdvia-logo-header-v1.webp' in base
     journey = app.test_client().get("/journey").get_data(as_text=True)
     assert 'Thời tiết' in journey and 'Cảnh báo' in journey
     assert 'href="/kho-nghe"' in journey

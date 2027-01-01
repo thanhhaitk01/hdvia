@@ -1,7 +1,7 @@
 """Add at most two reviewed local facts without fulfilling any missing topic."""
 import os
 
-from knowledge_claims import has_public_evidence, validate_ledger_record
+from knowledge_claims import LedgerFormatError, has_public_evidence, validate_ledger_record
 from reviewed_question_support import consistent_citations
 from knowledge_ledger import LedgerUnavailable
 from learning_recheck import traceable
@@ -11,7 +11,8 @@ from response_structure import editorial_review
 # Only stable background. Each topic retains its own label and original scope.
 _CONTEXT = {"topic:01": "GEOGRAPHY", "topic:16": "HERITAGE", "topic:12": "HISTORY",
             "topic:25": "CULTURE", "topic:22": "CULTURE", "topic:17": "PEOPLE",
-            "topic:20": "RELIGION", "topic:15": "PEOPLE"}
+            "topic:20": "RELIGION", "topic:15": "PEOPLE",
+            "topic:16/inscription": "HERITAGE_INSCRIPTION"}
 
 
 def enrich_overview(plan, result, index, synthesize_facets, taxonomy):
@@ -28,7 +29,11 @@ def enrich_overview(plan, result, index, synthesize_facets, taxonomy):
 
 
 def _supported(row):
-    validate_ledger_record(row)
+    try:
+        validate_ledger_record(row)
+    except LedgerFormatError:
+        # Reject only this optional claim, preserving earlier verified context.
+        return False
     if not row.get("knowledge_id") or type(row.get("revision")) is not int or not has_public_evidence(row):
         return False
     return consistent_citations(row)
@@ -66,7 +71,7 @@ def _enrich(plan, result, index, synthesize_facets, taxonomy):
         if topic in plan["topics"] or len(rows) != 1:
             continue
         row = rows[0]
-        if (row.get("entity_id") != eid or row.get("entity") != name
+        if (not isinstance(row, dict) or row.get("entity_id") != eid or row.get("entity") != name
                 or row.get("topic_id") != topic or row.get("domain") != domain
                 or row.get("publication_authorized") is not True
                 or row.get("publication_status") != "APPROVED_FOR_PUBLICATION"
@@ -74,7 +79,17 @@ def _enrich(plan, result, index, synthesize_facets, taxonomy):
                 or not isinstance(row.get("value"), str) or not 0 < len(row["value"]) <= 600
                 or row["value"].strip() in body or any(row["value"].strip() in p for p in paragraphs)):
             continue
-        job = {"entity": entity, "facet": topic, "strict": True, "label": taxonomy[topic][1]}
+        job = {"entity": entity, "facet": topic, "strict": True}
+        if topic == "topic:16/inscription":
+            # Reuse native property, WHC source and assertion checks. Never
+            # broaden a city overview to a monument indexed under that city.
+            if (row.get("heritage_subject") != name
+                    or any("unesco" in text.casefold() or "di sản thế giới" in text.casefold()
+                           for text in (body, *paragraphs))):
+                continue
+            job.update(label="Ghi danh UNESCO", history_field="unesco", history_subject=name)
+        else:
+            job["label"] = taxonomy[topic][1]
         optional = {"action": "LOOKUP", "scope_mode": "SHARED", "duration_minutes": None,
                     "jobs": [job], "topics": [topic]}
         candidate = synthesize_facets(optional, index, allow_catalog=False)

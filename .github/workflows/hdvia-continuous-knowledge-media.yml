@@ -205,6 +205,8 @@ jobs:
           done
           git diff --cached --binary --full-index | openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$RUNNER_TEMP/candidate/learning.patch.cms" "$RUNNER_TEMP/review.pem"
           git rev-parse HEAD > "$RUNNER_TEMP/candidate/base.txt"
+      - name: Recheck current main and Production after acquisition
+        run: python production_version_gate.py --learning
       - name: Commit encrypted candidate for independent review
         id: learning_finalize
         env:

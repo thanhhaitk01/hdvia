@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
-{% set page_title_en = "HDVIA – Travel assistant for tour guides" %}
-{% block title %}HDVIA – Trợ lý du lịch cho hướng dẫn viên{% endblock %}
+{% set page_title_en = "HDVIA – Your Vietnam Travel Companion" %}
+{% block title %}HDVIA – Bạn đồng hành du lịch Việt Nam{% endblock %}
 {% block body_class %}home-body hdvia-design-home hdvia-start-page{% endblock %}
 {% block content %}
 <section class="guest-start hdvia-start" aria-labelledby="hdvia-home-title">
   <div class="hdvia-home-hero">
-    <h1 id="hdvia-home-title" class="start-heading" data-ui-en="Your travel companion in Vietnam">Bạn đồng hành du lịch Việt Nam</h1>
+    <h1 id="hdvia-home-title" data-ui-en="Vietnam – Timeless Beauty">Việt Nam – Vẻ đẹp bất tận</h1>
+    <p><span data-ui-en="Understand Vietnam">Hiểu Việt Nam</span> – <span data-ui-en="Love Vietnam">Yêu Việt Nam</span> – <span data-ui-en="Explore Vietnam">Khám phá Việt Nam</span></p>
   </div>
   {% if user and not can_enter %}
   <div class="start-access">
@@ -13,40 +14,37 @@
     <a href="/tai-khoan" data-ui-en="View account">Xem tài khoản</a>
   </div>
   {% else %}
-  <div class="guest-options">
+  <nav class="guest-options" aria-label="Điều hướng chính" data-aria-en="Main navigation">
+    <a href="{{ assistant_path|default('/tro-ly-huong-dan-vien') }}">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8l-6 5V6a2 2 0 0 1 2-2ZM23 12h5a2 2 0 0 1 2 2v15l-6-5H14a2 2 0 0 1-2-2v-2"/></svg>
+      <h2 data-ui-en="HDVIA Assistant">Trợ lý HDVIA</h2>
+      <p data-ui-en="Travel insights and narration">Hỏi đáp và thuyết minh</p>
+    </a>
     <a href="/hanh-trinh">
-      <div class="start-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="25" r="3"/><path d="M10 25h13a5 5 0 0 0 0-10H9a5 5 0 0 1 0-10h8"/><path d="M29 7c0 4-5 8-5 8s-5-4-5-8a5 5 0 1 1 10 0Z"/><circle cx="24" cy="7" r="1"/></svg></div>
-      <div><h2 data-ui-en="Itinerary">Hành trình</h2>
-        <p data-ui-en="Plan your route, check the weather and prepare a backup plan.">Lên tuyến, xem thời tiết và chuẩn bị phương án dự phòng.</p></div>
-      <svg class="start-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="24" r="4.5"/><circle cx="25" cy="7" r="4.5"/><path d="M11.5 24h7a3.5 3.5 0 0 0 2.5-6l-6-5a3.5 3.5 0 0 1 2.5-6h3"/></svg>
+      <h2 data-ui-en="AI Journey Planner">Hành trình AI</h2>
+      <p data-ui-en="Journey planning and support">Phân tích và hỗ trợ hành trình</p>
     </a>
     <a href="/kham-pha">
-      <div class="start-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="m23 9-4 10-10 4 4-10Z"/><circle cx="16" cy="16" r="1"/></svg></div>
-      <div><h2 data-ui-en="Explore">Khám phá</h2>
-        <p data-ui-en="Explore places, culture and beliefs to prepare your commentary.">Tìm hiểu điểm đến, văn hóa và tín ngưỡng để soạn thuyết minh.</p></div>
-      <svg class="start-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="7" r="4.5"/><path d="M16 11.5V23m-6-5c-4 .9-7 2.8-7 5 0 3.3 5.8 6 13 6s13-2.7 13-6c0-2.2-3-4.1-7-5"/></svg>
+      <h2 data-ui-en="Explore Vietnam">Khám phá Việt Nam</h2>
+      <p data-ui-en="Culture and destinations">Đất nước và con người</p>
     </a>
-  </div>
-  <div class="start-access">
-    {% if user %}
-    {% if recent_journey %}
-    <a class="start-last" href="{{ assistant_path }}?saved={{ recent_journey.id }}"><span data-ui-en="Resume itinerary">Tiếp tục hành trình</span> · <bdi>{{ recent_journey.title }}</bdi></a>
-    {% endif %}
-    <a href="/tai-khoan#tai-khoan-hanh-trinh" data-ui-en="Itinerary history">Lịch sử hành trình</a>
-    {% else %}
-    <div class="start-auth">
-      <a class="start-sign-in" href="/dang-nhap?next={{ assistant_path|default('/tro-ly-huong-dan-vien')|urlencode }}" data-ui-en="Sign in to chat">Đăng nhập để trò chuyện</a>
-      <a href="/dang-ky?next=/" data-ui-en="Create a free account">Tạo tài khoản miễn phí</a>
-    </div>
-    {% if providers %}
-    <div class="start-providers">
-      {% for code, name in [('google','Google'),('facebook','Facebook'),('apple','Apple')] %}
-      {% if code in providers %}<a href="{{ url_for('oauth_start',provider=code,next='/',mode='login') }}" aria-label="Đăng nhập với {{ name }}" data-aria-en="Sign in with {{ name }}">{{ name }}</a>{% endif %}
-      {% endfor %}
-    </div>
-    {% endif %}
-    {% endif %}
-  </div>
+    <a href="/kho-nghe">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="4" width="5.5" height="24" rx="1"/><rect x="8.5" y="4" width="5.5" height="24" rx="1"/><path d="m14 6 6-2 9 22-6 2Z"/></svg>
+      <h2 data-ui-en="Knowledge Hub">Kho kinh nghiệm</h2>
+      <p data-ui-en="Share tourism expertise">Chia sẻ tri thức du lịch</p>
+    </a>
+  </nav>
   {% endif %}
+  <section class="start-about" aria-labelledby="start-about-title">
+    <h2 id="start-about-title"><a href="/gioi-thieu" data-ui-en="About HDVIA">Về HDVIA</a></h2>
+    <p data-ui-en="Connecting knowledge, people and technology for a smarter, culturally rich and sustainable tourism industry in Vietnam.">Kết nối tri thức, con người và công nghệ vì một nền du lịch Việt Nam thông minh, giàu bản sắc và phát triển bền vững.</p>
+    <div class="start-about-links">
+      <a href="/gioi-thieu#tam-nhin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><span data-ui-en="Vision &amp; Mission">Tầm nhìn và sứ mệnh</span></a>
+      <a href="/gioi-thieu#sang-lap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span data-ui-en="Founder's Story">Câu chuyện người sáng lập</span></a>
+      <a href="/gioi-thieu#gia-tri"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m17 7-3 7-7 3 3-7Z"/></svg><span data-ui-en="Core Values">Giá trị cốt lõi</span></a>
+    </div>
+  </section>
 </section>
 {% endblock %}

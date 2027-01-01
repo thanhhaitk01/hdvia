@@ -4,7 +4,7 @@ Người dùng có thể đăng ký miễn phí bằng email và mật khẩu. B
 
 ## Đăng nhập nhanh
 
-Chỉ hiện nút đã được cấu hình. Đăng nhập dùng liên kết tài khoản có sẵn. Để tạo tài khoản mới, chọn đăng ký và xác nhận chính sách trước. Nếu đã có tài khoản HDVIA, vào mục Kết nối tài khoản sau khi đăng nhập để liên kết thêm phương thức. Không tự ghép tài khoản theo email.
+Trang đăng nhập hiển thị “Chưa bật” cho phương thức chưa được cấu hình. Trang đăng ký chỉ hiển thị phương thức đã bật. Đăng nhập dùng liên kết tài khoản có sẵn. Để tạo tài khoản mới, chọn đăng ký và xác nhận chính sách trước. Nếu đã có tài khoản HDVIA, vào mục Kết nối tài khoản sau khi đăng nhập để liên kết thêm phương thức. Không tự ghép tài khoản theo email.
 
 | Nhà cung cấp | Biến cấu hình riêng tư | Đường dẫn trả về |
 | --- | --- | --- |

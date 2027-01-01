@@ -4,12 +4,34 @@
 {% block body_class %}home-body hdvia-design-home{% endblock %}
 {% block content %}
 <article class="hdvia-design-work guest-start guest-about">
-  <div class="hdvia-home-hero"><h1 data-ui-en="Your travel companion in Vietnam">Bạn đồng hành du lịch Việt Nam</h1></div>
-  <h2 data-ui-en="Our mission">Sứ mệnh</h2>
-  <p data-ui-en="HDVIA helps guides in Vietnam plan each day and tell the stories behind the places they visit. Version 1.0 is free to use.">HDVIA giúp hướng dẫn viên tại Việt Nam chuẩn bị từng ngày đi tour và kể câu chuyện của mỗi điểm đến. Phiên bản 1.0 miễn phí cho người dùng.</p>
-  <h2 data-ui-en="Founder">Người sáng lập</h2>
-  <p data-ui-en="Hải, a tour guide in central Vietnam, started HDVIA to help fellow guides handle changes on the road and prepare commentary grounded in local knowledge.">Từ kinh nghiệm dẫn đoàn ở miền Trung, hướng dẫn viên Hải khởi xướng HDVIA để đồng nghiệp có thể xử lý thay đổi trên đường đi và chuẩn bị lời thuyết minh dựa trên tư liệu địa phương.</p>
+  <div class="hdvia-home-hero"><h1 data-ui-en="Your Vietnam Travel Companion">Bạn đồng hành du lịch Việt Nam</h1></div>
+  <section id="tam-nhin">
+    <h2 data-ui-en="Vision">Tầm nhìn</h2>
+    <p data-ui-en="HDVIA aims to be a trusted Vietnam travel companion, connecting knowledge, people and technology while preserving local heritage and supporting sustainable tourism.">HDVIA hướng tới trở thành nền tảng hỗ trợ du lịch Việt Nam thông minh, đáng tin cậy, kết nối tri thức, con người và công nghệ, gìn giữ bản sắc địa phương và góp phần phát triển du lịch bền vững.</p>
+    <h2 data-ui-en="Our mission">Sứ mệnh</h2>
+    <p data-ui-en="HDVIA helps guides prepare each day of a tour, tell the stories behind destinations, and make knowledge about Vietnam accessible. Version 1.0 is free to use.">HDVIA giúp hướng dẫn viên chuẩn bị lịch trình từng ngày và kể những câu chuyện gắn với mỗi điểm đến. Phiên bản 1.0 miễn phí cho người dùng.</p>
+    <ul>
+      <li data-ui-en="Preserve, verify and share Vietnam’s history, culture and local knowledge.">Gìn giữ, kiểm chứng và lan tỏa tri thức lịch sử, văn hóa và địa phương của Việt Nam.</li>
+      <li data-ui-en="Support, rather than replace, tour guides and their professional expertise.">Đồng hành cùng hướng dẫn viên, không thay thế tri thức và kinh nghiệm nghề nghiệp của họ.</li>
+      <li data-ui-en="Develop technology responsibly, with transparent information and respect for privacy.">Phát triển công nghệ có trách nhiệm, minh bạch thông tin và tôn trọng quyền riêng tư.</li>
+    </ul>
+  </section>
+  <section id="sang-lap">
+    <h2 data-ui-en="Founder">Người sáng lập</h2>
+    <p data-ui-en="Hải, a tour guide in central Vietnam, started HDVIA to help fellow guides handle changes on the road and prepare commentary grounded in local knowledge.">Từ kinh nghiệm dẫn đoàn ở miền Trung, hướng dẫn viên Hải khởi xướng HDVIA để đồng nghiệp có thể xử lý thay đổi trên đường đi và chuẩn bị lời thuyết minh dựa trên tư liệu địa phương.</p>
+    <p data-ui-en="A real journey requires knowledge of places, routes and the decisions that arise along the way. The project focuses on practical value for guides and travellers, building from those daily needs.">Một hành trình thực tế cần hiểu điểm đến, tuyến đường và những tình huống phát sinh trên đường đi. Dự án bắt đầu từ các nhu cầu ấy, lấy giá trị thiết thực cho hướng dẫn viên và du khách làm trọng tâm.</p>
+  </section>
+  <section id="gia-tri">
+    <h2 data-ui-en="Core Values">Giá trị cốt lõi</h2>
+    <dl class="start-values">
+      <dt data-ui-en="Preserve">Kế thừa</dt><dd data-ui-en="Respect and preserve the knowledge, culture and experience of previous generations.">Trân trọng những giá trị tri thức, văn hóa và kinh nghiệm đã được xây dựng qua các thế hệ.</dd>
+      <dt data-ui-en="Empower">Phát huy</dt><dd data-ui-en="Put knowledge into practice through technology and community exchange.">Đưa tri thức vào thực tiễn thông qua công nghệ và sự chia sẻ của cộng đồng.</dd>
+      <dt data-ui-en="Refine">Hoàn thiện</dt><dd data-ui-en="Keep learning, verifying information and improving the user experience.">Không ngừng học hỏi, kiểm chứng thông tin và nâng cao trải nghiệm người dùng.</dd>
+      <dt data-ui-en="Evolve">Tiến hóa</dt><dd data-ui-en="Adapt responsibly as technology and tourism needs change.">Thích ứng có trách nhiệm với sự phát triển của công nghệ và nhu cầu du lịch.</dd>
+    </dl>
+  </section>
   <p data-ui-en="AI helps prepare drafts. Please confirm important details, including opening hours, weather and road conditions, with local authorities before your trip.">HDVIA ứng dụng AI để hỗ trợ soạn bản nháp. Trước khi khởi hành, hãy kiểm tra lại giờ mở cửa, thời tiết và tình trạng tuyến đường với đơn vị phụ trách tại địa phương.</p>
   <a class="btn primary" href="/" data-ui-en="Back to home">Về trang chủ</a>
+  {% if not user %}<a class="btn" href="/dang-ky" data-ui-en="Create a free account">Tạo tài khoản miễn phí</a>{% endif %}
 </article>
 {% endblock %}

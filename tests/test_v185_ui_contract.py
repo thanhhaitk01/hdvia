@@ -31,7 +31,7 @@ def test_v185_navigation_is_consolidated():
     assert "hdvia-path-card" not in home
     assert 'name="q"' not in home and 'Đăng nhập để trò chuyện' in home
     for href in ('/tro-ly-huong-dan-vien', '/kho-nghe', '/tai-khoan',
-                 '/tai-khoan/xac-minh-huong-dan-vien', '/dang-nhap', '/dang-ky'):
+                 '/tai-khoan/xac-minh-huong-dan-vien', '/dang-nhap?next=/', '/dang-ky'):
         assert 'href="'+href+'"' in home
     for retired in ('/tro-ly-ai', '/quy-chuan', 'Thời tiết &amp; Cảnh báo', 'Điểm đến &amp; thông tin'):
         assert retired not in home

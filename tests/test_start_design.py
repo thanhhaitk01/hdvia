@@ -6,17 +6,26 @@ import pytest
 from tests.test_conversation_issue59 import chat
 
 
-def test_trial_is_only_in_menu_and_mode_links_do_not_skip_login(chat, monkeypatch):
+@pytest.mark.parametrize("deployment", ["production", "preview"])
+def test_trial_is_only_in_menu_and_mode_links_do_not_skip_login(chat, monkeypatch, deployment):
     hd, _ = chat
-    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setenv("VERCEL_ENV", deployment)
     monkeypatch.setattr(hd, "database_url", lambda: "configured")
     client = hd.app.test_client()
     html = client.get("/").text
     header, main = html.split("</header>", 1)
-    assert 'data-switch-language' in header and 'href="/thu-nghiem/tour"' in header
+    assert 'data-switch-language' in header
+    assert ('href="/thu-nghiem/tour"' in header) == (deployment == "preview")
     assert 'href="/thu-nghiem/tour"' not in main
-    assert re.findall(r'<a href="(/[^"]+)">', main.split('class="guest-options">')[1]
-                      .split('class="start-access">')[0]) == ["/hanh-trinh", "/kham-pha"]
+    assert re.findall(r'<a href="(/[^"]+)">', main.split('class="guest-options"')[1]
+                      .split('</nav>')[0]) == [
+                          "/tro-ly-huong-dan-vien", "/hanh-trinh", "/kham-pha", "/kho-nghe"]
+    assert "Việt Nam – Vẻ đẹp bất tận" in main
+    assert "Hiểu Việt Nam – Yêu Việt Nam – Khám phá Việt Nam" in re.sub(r"<[^>]+>", "", main)
+    assert '© 2027 HDVIA.VN · Version 1.0' in main
+    about = client.get("/gioi-thieu").text
+    for anchor in ('tam-nhin', 'sang-lap', 'gia-tri'):
+        assert f'href="/gioi-thieu#{anchor}"' in main and f'id="{anchor}"' in about
     assert 'id="query"' not in html and 'name="query"' not in html
     assert '<form' not in main and 'href="/dang-nhap?next=/"' in header
     assert all(f'/oauth/{provider}' not in html for provider in ('google', 'facebook', 'apple'))

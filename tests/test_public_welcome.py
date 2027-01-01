@@ -8,7 +8,12 @@ def test_welcome_routes_preserve_destination(chat):
     client = hd.app.test_client()
     page = client.get("/").get_data(as_text=True)
     assert 'name="q"' not in page and 'id="query"' not in page
-    for path, label, english in [("/hanh-trinh", "Hành trình", "Itinerary"), ("/kham-pha", "Khám phá", "Explore")]:
+    for path, label, english in [
+        ("/tro-ly-huong-dan-vien", "Trợ lý HDVIA", "HDVIA Assistant"),
+        ("/hanh-trinh", "Hành trình AI", "AI Journey Planner"),
+        ("/kham-pha", "Khám phá Việt Nam", "Explore Vietnam"),
+        ("/kho-nghe", "Kho kinh nghiệm", "Knowledge Hub"),
+    ]:
         assert f'href="{path}"' in page
         assert f'data-ui-en="{english}">{label}</' in page
         target = urlsplit(client.get(path).location)

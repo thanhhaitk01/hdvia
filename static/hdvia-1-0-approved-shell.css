@@ -821,7 +821,7 @@ body .journey-page .journey-place-name {
   display: block; color: var(--hdvia-ink); margin-bottom: 6px;
 }
 
-/* Two task entry points use the same approved desktop and mobile artwork. */
+/* Shared artwork on the about page. */
 .guest-start .hdvia-home-hero {
   justify-content: flex-start;
   min-height: clamp(218px,31svh,350px);
@@ -829,24 +829,6 @@ body .journey-page .journey-place-name {
   text-align: left;
 }
 body .page .guest-start h1 { line-height: 1.23; text-wrap: balance; }
-.guest-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
-body .page .guest-options a {
-  display: grid;
-  grid-template-columns: 40px 1fr 24px;
-  gap: 16px;
-  padding: 24px;
-  align-items: start;
-  border-radius: var(--hdvia-radius);
-  background: var(--hdvia-surface);
-  border: 1px solid var(--hdvia-border);
-  box-shadow: var(--hdvia-shadow);
-  text-decoration: none;
-}
-body .page .guest-options a:is(:hover,:focus-visible) { border-color: #089bb7; }
-.guest-options svg { width: 36px; height: 36px; stroke: var(--hdvia-link); fill: none; stroke-width: 1.8; stroke-linejoin: round; }
-.guest-options span { font-size: 24px; line-height: 1.25; color: var(--hdvia-link); }
-body .page .guest-options h2 { margin: 0; font-size: 22px; line-height: 1.45; color: var(--hdvia-ink); }
-body .page .guest-options p { margin: 6px 0 0; color: var(--hdvia-muted); font-weight: 400; font-size: 15px; line-height: 1.55; }
 .guest-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px 24px; margin-top: 24px; }
 .guest-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 .guest-about { max-width: 760px; }
@@ -855,11 +837,6 @@ body .page .guest-options p { margin: 6px 0 0; color: var(--hdvia-muted); font-w
 @media (max-width: 720px) {
   .guest-start { margin-block: 16px; }
   .guest-start .hdvia-home-hero { min-height: clamp(165px,26svh,256px); margin-bottom: 12px; }
-  .guest-options { grid-template-columns: 1fr; gap: 12px; }
-  body .page .guest-options a { grid-template-columns: 28px 1fr 20px; padding: 16px; gap: 10px; }
-  .guest-options svg { width: 26px; height: 26px; }
-  body .page .guest-options h2 { font-size: 19px; }
-  body .page .guest-options p { font-size: 14px; }
   .guest-actions { margin-top: 16px; gap: 4px; flex-direction: column; }
   .guest-actions a { width: 100%; }
 }
@@ -961,73 +938,9 @@ body .page .delay-card .delay-note { margin: 12px 0 0; color: var(--hdvia-muted)
   .hdvia-reference-header .hdvia-reference-brand img { width:62px; }
 }
 body.hdvia-start-page { display:flex; flex-direction:column; min-height:100svh; }
-body.hdvia-start-page .app-shell { min-height:0!important; flex:1; }
+body.hdvia-start-page .app-shell { min-height:0!important; flex:none; }
 body.hdvia-start-page :is(.workspace,.page) { min-height:0!important; }
 body.hdvia-start-page :is(.workspace,.page) { max-width:none!important; width:100%!important; padding:0!important; margin:0!important; }
-body.hdvia-start-page .hdvia-start { margin:0; width:100%; --start-width:min(1040px, calc(100% - 64px)); }
-body.hdvia-start-page .hdvia-start .hdvia-home-hero {
-  width:100%; min-height:clamp(340px,52svh,590px); margin:0; border:0; border-radius:0;
-  background-color:#09243b;
-  background-image:linear-gradient(180deg,transparent 32%,rgba(5,28,48,.16) 51%,rgba(5,28,48,.91) 83%,#09243b),
-    url("/static/optimized/hdvia-home-desktop-approved-v1.webp"),url("/static/backgrounds/hdvia-home-desktop-approved.jpg");
-  background-size:cover; background-position:50% 53%; padding:0 0 102px; display:flex; align-items:flex-end;
-}
-.hdvia-start .start-heading { width:var(--start-width); margin-inline:auto; }
-body.hdvia-start-page .page .hdvia-home-hero h1 {
-  color:#fff!important; font-size:clamp(32px,3vw,36px); font-weight:700;
-  line-height:1.25; text-align:center; margin:0 auto; text-wrap:balance; letter-spacing:-.6px;
-}
-.hdvia-start .guest-options { width:var(--start-width); gap:24px; margin:-68px auto 0; position:relative; }
-body .page .hdvia-start .guest-options a {
-  display:grid; grid-template-columns:60px 1fr 24px; gap:20px; padding:30px 26px;
-  box-sizing:border-box; min-height:162px; border-radius:18px; background:var(--hdvia-surface);
-  border:1px solid var(--hdvia-border); align-items:center;
-  box-shadow:0 10px 30px rgba(9,36,59,.09); text-decoration:none; text-align:left;
-}
-body .page .hdvia-start .guest-options a:is(:hover,:focus-visible) { border-color:var(--hdvia-cyan); box-shadow:0 10px 26px rgba(8,155,183,.16); }
-.hdvia-start .start-icon { width:60px; height:60px; display:grid; place-items:center; background:#e2f7fa; border-radius:17px; }
-.hdvia-start .guest-options a:nth-child(2) .start-icon { background:#e6effa; }
-.hdvia-start .guest-options a .start-icon svg { stroke:#037889; }
-.hdvia-start .guest-options a:nth-child(2) .start-icon svg { stroke:#1d527b; }
-.hdvia-start .guest-options .start-arrow { width:23px; height:23px; stroke-linecap:round; stroke-width:2; }
-body .page .hdvia-start .guest-options h2 { font-size:26px; line-height:1.3; text-align:left; }
-body .page .hdvia-start .guest-options p { font-size:16px; line-height:1.55; margin:7px 0 0; text-align:left; }
-.hdvia-start .start-access { width:var(--start-width); margin:32px auto; display:grid; justify-items:center; text-align:center; gap:10px; }
-.hdvia-start :is(.start-auth,.start-providers) { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px 26px; }
-body .page .start-access a { display:inline-flex; justify-content:center; align-items:center; min-height:44px; color:var(--hdvia-link); font-size:16px; font-weight:600; }
-body .page .start-access .start-sign-in { padding:0 22px; background:var(--hdvia-navy); color:#fff!important; border-radius:10px; min-height:50px; text-decoration:none; }
-body .page .start-access .start-sign-in:hover { background:#11536d; }
-body .page .start-access .start-last { display:block; max-width:100%; word-break:break-word; padding:10px; }
-@media(max-width:960px) {
-  body.hdvia-start-page .hdvia-start { --start-width: min(calc(100% - 36px),780px); }
-  .hdvia-start .guest-options { gap:14px; }
-  body .page .hdvia-start .guest-options a { grid-template-columns:44px 1fr 18px; gap:12px; padding:20px 16px; }
-  .hdvia-start .start-icon { width:44px; height:44px; border-radius:13px; }
-  .hdvia-start .guest-options a .start-icon svg { width:28px; height:28px; }
-  .hdvia-start .guest-options .start-arrow { width:18px; height:18px; }
-  body .page .hdvia-start .guest-options h2 { font-size:22px; }
-  body .page .hdvia-start .guest-options p { font-size:14px; line-height:1.5; margin-top:5px; }
-}
-@media(max-width:760px) {
-  body.hdvia-start-page .hdvia-start .hdvia-home-hero {
-    background-image:linear-gradient(180deg,transparent 24%,rgba(4,22,43,.24) 43%,rgba(4,22,43,.92) 78%,#09243b),
-      url("/static/optimized/hdvia-home-mobile-approved-v1.webp"),url("/static/backgrounds/hdvia-home-mobile-approved.jpg");
-    background-position:50% 43%; padding-bottom:73px; min-height:clamp(254px,40svh,420px);
-  }
-  body.hdvia-start-page .page .hdvia-home-hero h1 { font-size:clamp(26px,7vw,30px); max-width:410px; margin:0 auto; }
-  .hdvia-start .guest-options { grid-template-columns:1fr; margin-top:-49px; gap:12px; }
-  body .page .hdvia-start .guest-options a { min-height:124px; border-radius:15px; }
-  .hdvia-start .start-access { margin:22px auto; }
-  .hdvia-start .start-auth { flex-direction:column; width:100%; gap:4px; }
-  body .page .start-access .start-sign-in { width:100%; box-sizing:border-box; }
-}
-@media(max-width:355px) {
-  body.hdvia-start-page .hdvia-start { --start-width: calc(100% - 24px); }
-  body .page .hdvia-start .guest-options a { padding:14px 12px; grid-template-columns:40px 1fr; }
-  .hdvia-start .guest-options .start-arrow { display:none; }
-  .hdvia-start .start-icon { width:40px; height:40px; }
-  body .page .start-access a { font-size:14px; }
-}
 body .journey-page .guide-welcome.guide-intro #workspace-title {
   font-size:clamp(26px,3vw,34px)!important; color:var(--hdvia-ink)!important; line-height:1.3!important;
 }
@@ -1079,4 +992,146 @@ body.auth-body .login-form-panel .login-submit { margin-top:10px; }
 }
 @container sitehead (max-width:190px) {
   .hdvia-reference-header.in-assistant .hdvia-reference-nav [data-resume-operations] { display:none; }
+}
+
+/* HDVIA Design System 1.0, Dec 31 reference. The account summary opens
+   the existing navigation, language selection and signed-in history. */
+.hdvia-reference-header.cover-header {
+  --cover-edge: max(3.45vw, (100vw - 1170px)/2);
+  grid-template: "brand menu" / minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: max(10px,env(safe-area-inset-top)) max(var(--cover-edge),env(safe-area-inset-right)) 10px max(var(--cover-edge),env(safe-area-inset-left));
+  min-height: clamp(68px, 14vw, 84px);
+  background:#09243b; color:#fff;
+}
+.cover-header .hdvia-reference-brand {
+  display:flex; align-items:center; gap:clamp(8px, 2.2vw, 14px); min-width:0; max-width:100%;
+}
+.cover-header .hdvia-reference-brand svg { flex:none; color:#56d7ea; width:clamp(22px,5vw,32px); }
+.cover-header .hdvia-reference-brand strong, .cover-header .hdvia-reference-brand small {
+  display:block; line-height:1.3; font-size:clamp(19px,4.7vw,27px); color:white; letter-spacing:0;
+}
+.cover-header .hdvia-reference-brand small {
+  margin-top:2px; font-size:clamp(11px,2.75vw,15px); font-weight:400; color:#c5dfed; text-wrap:balance;
+}
+.cover-header .hdvia-utilities { gap:2px; margin-right:-8px; }
+.cover-header .hdvia-utilities .head-language { font-size:clamp(14px,3.1vw,18px); font-weight:400; white-space:nowrap; }
+html[lang="vi"] .cover-language [lang="vi"], html[lang="en"] .cover-language [lang="en"] { font-weight:700; }
+.cover-header .hdvia-header-menu summary { padding:7px; }
+.cover-header .head-mobile-links { display:grid; }
+.cover-header .head-mobile-links a { display:flex; min-height:44px; align-items:center; font-weight:600; padding-inline:12px; }
+.cover-header .hdvia-header-links a.start-last { display:block; overflow-wrap:anywhere; }
+.guest-about section[id] { scroll-margin-top:112px; }
+body.hdvia-start-page { background:var(--hdvia-paper); }
+body.hdvia-start-page .hdvia-start {
+  margin:0; width:100%; max-width:none;
+  --start-width:min(1170px,93.1%);
+  --start-gap:clamp(16px,3.45vw,24px);
+}
+body.hdvia-start-page .hdvia-start .hdvia-home-hero {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0;
+  width:100%; min-height:clamp(228px,34svh,510px); margin:0; padding:24px 0;
+  border:0; border-radius:0; background-color:#09243b;
+  /* Hạ Long, Hugo Guillemard. Existing local photo and credit in the catalogue. */
+  background-image:url("/static/answer-photos/141c04928c068d322f2c0c8905018b7710530741f1a52ba4537c2a463b741d04.jpg");
+  background-position:50% 57%; background-size:cover;
+  /* Isolate compositing of the photo from the translucent caption. */
+  isolation:isolate; transform:translateZ(0);
+}
+body.hdvia-start-page .page .hdvia-home-hero :is(h1,p) {
+  width:min(83%,740px); box-sizing:border-box; background:rgba(9,36,59,.83);
+  margin:0; padding:clamp(12px,2.9vw,22px) 12px; color:#fff;
+  font-size:clamp(21px,4.5vw,36px); font-weight:700;
+  text-align:center; line-height:1.3; letter-spacing:-.025em; text-shadow:none!important; text-wrap:balance;
+}
+body.hdvia-start-page .page .hdvia-home-hero p {
+  padding-top:5px; font-size:clamp(14px,2.8vw,19px); font-weight:400; line-height:1.5;
+  color:#d5edf6!important; letter-spacing:0;
+}
+.hdvia-start .hdvia-home-hero p span { display:inline-block; color:inherit!important; }
+.hdvia-start .guest-options {
+  width:var(--start-width); margin:var(--start-gap) auto;
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(10px,2.32vw,20px);
+}
+body .page .hdvia-start .guest-options a {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  gap:8px; padding:clamp(14px,2.5vw,18px) 10px;
+  text-decoration:none; border-radius:clamp(12px,3.2vw,18px);
+  border:1px solid var(--hdvia-border)!important; background:var(--hdvia-surface);
+  box-shadow:0 1px 4px rgba(9,36,59,.045); min-width:0;
+}
+body .page .hdvia-start .guest-options a:is(:hover,:focus-visible) { border-color:#089bb7!important; box-shadow:0 4px 18px #089bb720; }
+.hdvia-start .guest-options svg {
+  fill:none; stroke:#089bb7; stroke-linecap:round; stroke-linejoin:round; stroke-width:2.4;
+  width:50px; height:50px; box-sizing:border-box; padding:10px; background:#e6f4f8; border-radius:14px; aspect-ratio:1;
+}
+body .page .hdvia-start .guest-options h2 {
+  margin:0; font-size:clamp(16px,3.45vw,21px); font-weight:600;
+  line-height:1.35; text-align:center; text-wrap:balance; color:var(--hdvia-ink);
+}
+body .page .hdvia-start .guest-options p {
+  margin:0; color:var(--hdvia-muted)!important; font-weight:400; text-align:center;
+  font-size:clamp(13px,1.25vw,15px); line-height:1.45; text-wrap:balance;
+}
+body .page .hdvia-start .start-about {
+  width:var(--start-width); box-sizing:border-box; margin:var(--start-gap) auto;
+  padding:18px clamp(14px,3.4vw,28px);
+  border-radius:clamp(12px,3.2vw,18px); background:#09243b; --hdvia-focus:#8cecf5;
+}
+body .page .start-about h2 { font-size:clamp(19px,4.3vw,23px); line-height:1.35; margin:0 0 6px; }
+body .page .start-about a { color:white!important; text-decoration:none; }
+body .page .start-about p {
+  margin:0 0 14px; color:#c4e3ed!important; font-size:clamp(14px,1.4vw,16px); line-height:1.55;
+}
+.hdvia-start .start-about-links {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;
+}
+body .page .hdvia-start .start-about-links a {
+  display:flex; align-items:center; gap:10px; min-width:0; font-weight:500;
+  min-height:48px; box-sizing:border-box; padding:10px 12px;
+  background:#17394f; border-radius:10px; font-size:15px; line-height:1.4;
+  overflow-wrap:anywhere; border:1px solid #355064;
+}
+body .page .start-about a:is(:hover,:focus-visible) { color:#fff!important; text-decoration:underline; }
+body .page .start-about-links a:is(:hover,:focus-visible) { border-color:#4dd8ee; }
+.hdvia-start .start-about-links svg {
+  flex:0 0 20px; width:20px; height:20px; fill:none; stroke:#4dd8ee;
+  stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;
+}
+.guest-about .btn { margin:0 6px 8px 0; }
+.guest-about .start-values dt { margin:12px 0 4px; font-weight:700; color:var(--hdvia-ink); }
+.guest-about .start-values dd { margin:0 0 12px; color:var(--hdvia-muted); line-height:1.6; }
+body .page .start-access { width:var(--start-width); margin:32px auto; text-align:center; }
+body .cover-footer {
+  border-top:0!important; margin:auto 0 0; display:grid; justify-items:center; gap:4px;
+  background:#09243b; color:#fff; text-align:center;
+  font-size:clamp(13px,2.6vw,14px); padding:8px 10px max(12px,env(safe-area-inset-bottom));
+}
+.cover-footer nav { display:flex; justify-content:center; flex-wrap:wrap; gap:0 12px; }
+body .cover-footer nav a { display:flex; align-items:center; padding-inline:4px; min-height:32px; color:#c4e3ed!important; }
+body .cover-footer nav a:is(:hover,:focus-visible) { color:white!important; text-decoration:underline; }
+@media (max-width:960px) {
+  .hdvia-start .guest-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .hdvia-start .start-about-links { grid-template-columns:minmax(0,1fr); }
+}
+@media (orientation:portrait) {
+  body.hdvia-start-page .hdvia-start .hdvia-home-hero { min-height:clamp(218px,60.55vw,570px); }
+}
+@media (min-width:541px) and (max-width:960px) and (orientation:portrait) {
+  .hdvia-reference-header.cover-header { min-height:clamp(88px,17vw,102px); }
+  body .page .hdvia-start .guest-options a { min-height:clamp(155px,31.25vw,184px); justify-content:center; }
+  body.hdvia-start-page .page .hdvia-home-hero :is(h1,p) { padding-bottom:clamp(18px,4vw,24px); }
+  .cover-header .hdvia-reference-brand small { font-size:16px; }
+  .cover-header .hdvia-reference-brand svg { width:34px; }
+}
+@media (max-width:540px) {
+  body .page .hdvia-start .guest-options a { gap:7px; }
+  .hdvia-start .guest-options svg { width:44px; height:44px; padding:9px; }
+}
+@container sitehead (max-width:280px) {
+  .cover-header .hdvia-reference-brand small { display:none; }
+  .cover-header .hdvia-utilities .head-language { display:flex; }
+}
+@container sitehead (max-width:218px) {
+  .cover-header .hdvia-reference-brand svg, .cover-header .hdvia-utilities .head-language { display:none; }
 }

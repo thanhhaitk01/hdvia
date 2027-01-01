@@ -1086,7 +1086,7 @@ def home():
     recent = None
     if allowed:
         # Preserve bookmarks containing an existing task. The root itself is
-        # the same two choices for guests and signed-in guides.
+        # the same four entry points for guests and signed-in guides.
         if any(key in request.args for key in ("saved", "q", "mode", "view")):
             return redirect(ASSISTANT_PATH + "?" +
                             urllib.parse.urlencode(list(request.args.items(multi=True))))
@@ -1100,7 +1100,6 @@ def home():
             connection.close()
     response = app.make_response(render_template(
         "home.html", can_enter=allowed, recent_journey=recent,
-        providers=enabled_sign_ins() if not user else (),
         hdvia_trial=os.environ.get("VERCEL_ENV") == "preview",
     ))
     if user:

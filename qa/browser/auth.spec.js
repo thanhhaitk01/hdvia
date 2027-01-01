@@ -32,11 +32,11 @@ test.describe('HDVIA authentication smoke', () => {
 
   test('guest language survives navigation without changing consent or sign-in target', async ({ page }) => {
     await page.goto(BASE_URL, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.guest-options a')).toHaveCount(2);
+    await expect(page.locator('.guest-options a')).toHaveCount(4);
     await page.locator('#hdvia-header-menu summary').click();
     await page.locator('[data-display-preference="language"]').selectOption('en');
     await page.locator('.hdvia-menu-close').click();
-    await expect(page.locator('.guest-options h2')).toHaveText(['Itinerary', 'Explore']);
+    await expect(page.locator('.guest-options h2')).toHaveText(['HDVIA Assistant', 'AI Journey Planner', 'Explore Vietnam', 'Knowledge Hub']);
     await page.locator('.guest-options [href="/kham-pha"]').click();
     await expect(page.locator('input[name="next"]')).toHaveValue('/kham-pha');
     await expect(page.locator('h1').first()).toHaveText('Sign in to HDVIA');

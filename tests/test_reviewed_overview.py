@@ -110,3 +110,90 @@ class ReviewedOverviewTests(TestCase):
         self.assertEqual(enriched["sources"], ["HDVIA Verified Knowledge Warehouse"])
         self.assertEqual([e["source_urls"] for e in enriched["knowledge_evidence"]],
                          [intro["sources"], extra["sources"]])
+
+    def property_rows(self):
+        name, eid = "Phố cổ Hội An", "rec:a88e364283ff0feb5bd6"
+        url = "https://whc.unesco.org/en/list/948"
+        intro = {**self.intro, "question": "Giới thiệu về Phố cổ Hội An"}
+        extra = fixture("topic:16/inscription",
+                        "Phố cổ Hội An được UNESCO ghi danh Di sản thế giới năm 1999.",
+                        "HERITAGE_INSCRIPTION")
+        extra.update(question="Phố cổ Hội An được UNESCO ghi danh năm nào?",
+                     knowledge_id="whc:unesco-948:inscription", heritage_subject=name)
+        for row in (intro, extra):
+            row.update(entity=name, entity_id=eid, sources=[url])
+            row["provenance"][0].update(entity_id=eid, url=url)
+        return intro, extra
+
+    def test_inscription_keeps_both_spellings_partial_with_exact_public_evidence(self):
+        from qa.adaptive_training import Manifest, isolated_engine
+        from provider_budget import provider_budget
+        intro, extra = self.property_rows()
+        with isolated_engine(Manifest([intro, extra], "7"*40)) as engine:
+            for query in (intro["question"], "Gioi thieu ve Pho co Hoi An"):
+                with self.subTest(query=query), provider_budget(.05):
+                    standard = engine.answer(query, allow_inline_research=False)
+                    with patch.dict(os.environ, {"HDVIA_AUTOMATION_STOP": "0"}):
+                        got = engine.answer(query, allow_inline_research=False)
+                    self.assertNotIn(extra["value"], standard["answer"])
+                    self.assertIn(extra["value"], got["answer"])
+                    self.assertEqual(got["data_status"], "PARTIAL")
+                    self.assertEqual(got["answer"].splitlines()[-1], standard["answer"].splitlines()[-1])
+                    for key in ("topics", "coverage", "complete", "total", "fulfilled"):
+                        self.assertEqual(got["cognition"][key], standard["cognition"][key])
+                    added = got["knowledge_evidence"][-1]
+                    self.assertEqual(added["claim_slot"], "inscription")
+                    self.assertEqual(added["source_urls"], extra["sources"])
+                    self.assertEqual(added["claim_revisions"],
+                                     [{"knowledge_id": extra["knowledge_id"], "revision": 2}])
+
+    def test_inscription_rejects_conflict_negative_wrong_source_and_stale_revision(self):
+        intro, extra = self.property_rows()
+        eid = intro["entity_id"]
+        entity = {**ENTITY, "name": intro["entity"], "entity_id": eid}
+        plan = {**PLAN, "jobs": [{**job, "entity": entity} for job in PLAN["jobs"]]}
+        self.index = {(eid, "overview"): [intro], (eid, extra["topic_id"]): [extra]}
+        self.base = _synthesize_facets(plan, self.index, allow_catalog=False)
+        self.assertIn(extra["value"], self.enrich(plan)["answer"])
+        with patch("knowledge_sync_engine.confirm_cognition_selection", return_value=False):
+            self.assertIs(self.enrich(plan), self.base)
+        bad_url = "https://whc.unesco.org/en/list/678"
+        for bad in ({"knowledge_id": "whc:unesco-678:inscription"}, {"status": "REVOKED"},
+                    {"sources": [bad_url], "provenance": [{**extra["provenance"][0], "url": bad_url}]},
+                    {"value": extra["value"].replace("được", "chưa được")},
+                    {"value": extra["value"].replace("Phố cổ Hội An", "Huế")},
+                    {"revision": 3}):
+            self.index[eid, extra["topic_id"]] = [{**extra, **bad}]
+            self.assertIs(self.enrich(plan), self.base)
+        self.index[eid, extra["topic_id"]] = [extra, {**extra, "value": "Xung đột."}]
+        self.assertIs(self.enrich(plan), self.base)
+
+    def test_optional_inscription_does_not_override_existing_context(self):
+        intro, extra = self.property_rows()
+        eid = intro["entity_id"]
+        entity = {**ENTITY, "name": intro["entity"], "entity_id": eid}
+        plan = {**PLAN, "jobs": [{**job, "entity": entity} for job in PLAN["jobs"]]}
+        heritage = {**intro, "knowledge_id": "qa:site", "topic_id": "topic:16", "domain": "HERITAGE",
+                    "provenance": [{**intro["provenance"][0], "topic_id": "topic:16"}],
+                    "value": "Bối cảnh về di tích."}
+        self.index = {(eid, "overview"): [intro], (eid, "topic:16"): [heritage]}
+        self.base = _synthesize_facets(plan, self.index, allow_catalog=False)
+        standard = self.enrich(plan)
+        self.assertIn(heritage["value"], standard["answer"])
+        for invalid in (None, {**extra, "revision": True}):
+            self.index[eid, extra["topic_id"]] = [invalid]
+            self.assertEqual(self.enrich(plan), standard)
+        self.index[eid, extra["topic_id"]] = [extra]
+        heritage["value"] = "UNESCO đã ghi danh Phố cổ Hội An năm 1999."
+        got = self.enrich(plan)
+        self.assertIn(heritage["value"], got["answer"])
+        self.assertNotIn(extra["value"], got["answer"])
+
+    def test_city_overview_never_inherits_a_monument_inscription(self):
+        row = fixture("topic:16/inscription",
+                      "Quần thể di tích Cố đô Huế được UNESCO ghi danh Di sản thế giới năm 1993.",
+                      "HERITAGE_INSCRIPTION")
+        row.update(knowledge_id="whc:unesco-678:inscription", heritage_subject="Quần thể di tích Cố đô Huế")
+        del self.index["dst:hue", "topic:16"]
+        self.index["dst:hue", row["topic_id"]] = [row]
+        self.assertIs(self.enrich(), self.base)
