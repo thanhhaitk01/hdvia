@@ -81,3 +81,63 @@ class ReviewedScope(TestCase):
         row["question"] = "Giá vé tại Thành Phố Mẫu hôm nay?"
         row["answer_review"]["binding"] = binding(row, [self.form])
         self.assertEqual(eligible_rows([row]), [])
+
+    def test_bound_construction_dates_require_the_same_building_and_all_gaps(self):
+        row = deepcopy(self.row)
+        q = row["question"] = "Thành cổ Thành Phố Mẫu khởi công và hoàn thành năm nào?"
+        value = row["value"] = "Thành cổ Thành Phố Mẫu được khởi công năm 1801 và hoàn thành năm 1830."
+        row["answer_review"].update(equivalent_questions=[], binding=binding(row, []))
+        gaps = ["thời điểm khởi công", "thời điểm hoàn thành"]
+        base = dict(self.base, scope_incomplete=True, answer_scope_gaps=gaps)
+        yes = Mock(return_value=True)
+        self.assertEqual(select(q, base, [row], yes)["answer"], value)
+        self.assertIsNone(select(q, base, [row], Mock(return_value=False)))
+        for delta in [dict(answer_scope_gaps=gaps+["mốc trùng tu"]), dict(data_status="PARTIAL"),
+                      dict(knowledge_evidence=[{}]), dict(intent="RELIGION")]:
+            self.assertIsNone(select(q, {**base, **delta}, [row], yes))
+        for changed in (value.replace("Thành cổ", "Cầu"), value.replace("1830", "1700"),
+                        value.replace("1830", "2099"), value.replace("hoàn thành", "khánh thành")):
+            item = deepcopy(row)
+            item["value"] = changed
+            item["answer_review"]["binding"] = binding(item, [])
+            self.assertIsNone(select(q, base, [item], yes))
+
+    def test_narrow_answer_cannot_be_reused_as_a_general_facet(self):
+        from knowledge_cognition import _facet_value
+        row = dict(self.row, answer_scope="REVIEWED_QUESTION_ONLY")
+        self.assertFalse(valid_contract(row))
+        row["answer_review"] = dict(row["answer_review"], binding=binding(row, [self.form]))
+        self.assertTrue(valid_contract(row))
+        job = {"entity": {"entity_id": row["entity_id"]}, "facet": row["topic_id"]}
+        self.assertEqual(_facet_value(row, job, None), "")
+        self.assertIsNone(select(self.form + " Và so sánh với nơi khác?", self.base, [row], Mock(return_value=True)))
+        del row["answer_scope"]
+        self.assertFalse(valid_contract(row))
+
+    def test_dish_review_uses_only_traced_results_for_the_same_dish(self):
+        import os
+        from unittest.mock import patch
+        from curated_question_scope import reviewed_dish
+        from learning_recheck import reviewed_answer
+        row = deepcopy(self.row)
+        q = "Món Mẫu ăn như thế nào?"
+        row.update(domain="FOOD", topic_id="topic:26", entity="Món Mẫu", question=q,
+                   value="Món Mẫu ăn cùng rau.", answer_scope="REVIEWED_QUESTION_ONLY")
+        row["provenance"][0]["topic_id"] = "topic:26"
+        row["answer_review"].update(equivalent_questions=[], binding=binding(row, []))
+        food = dict(entity_id=row["entity_id"], entity_type="FOOD")
+        engine = Mock()
+        engine.recognition.return_value = dict(entities=[food], purpose="LOOKUP")
+        engine.answer.return_value = dict(reviewed_answer(row), intent="FOOD")
+        with patch.dict(os.environ, HDVIA_AUTOMATION_STOP="0", HDVIA_ANSWER_RECOVERY="1"), \
+             patch("conversation_engine._published_cognition_enabled", return_value=True), \
+             patch("knowledge_layer.shared_knowledge_authority", return_value=True), \
+             patch("knowledge_layer.load_typed_claims", return_value=[row]):
+            self.assertEqual(reviewed_dish(q, engine)["answer"], row["value"])
+            engine.answer.assert_called_once_with(q, allow_inline_research=False)
+            for bad in (q + " Giá hôm nay?", q.replace("Mẫu", "Mới")):
+                self.assertIsNone(reviewed_dish(bad, engine))
+            with patch.dict(os.environ, HDVIA_AUTOMATION_STOP="1"):
+                self.assertIsNone(reviewed_dish(q, engine))
+            engine.answer.return_value["knowledge_evidence"] = []
+            self.assertIsNone(reviewed_dish(q, engine))

@@ -20,8 +20,32 @@ REF = re.compile(r"\b(?:nơi này|điểm này|địa điểm này|điểm đế
 # Closed vocabulary: only complete, short facet requests inherit a prior subject.
 # Keep named entities and arbitrary sentences outside this matcher.
 _FOLLOW_FACET = r"(?:lịch sử|văn hóa|ẩm thực|kiến trúc|thời tiết|địa lý|tín ngưỡng|giá vé|giờ mở cửa|đặc sản|thuyết minh|truyền thuyết|giai thoại|lễ hội|dân tộc|dân số|phong tục|nguồn gốc|nguyên liệu|cách chế biến|cách nấu|cách làm|thành phần|đặc trưng|ăn kèm|ăn cùng|hương vị|làng nghề|nghề truyền thống|sự nghiệp|tiểu sử|cuộc đời|đóng góp|di tích liên quan)"
-_FOLLOW_PATTERN = (r"^(?:(?:(?:vậy|thế)\s+)?còn\s+(?:về\s+)?|cho\s+hỏi\s+thêm\s+về\s+)?"
+_FOLLOW_PATTERN = (r"^(?:(?:(?:vậy|thế)\s+)?còn\s+(?:về\s+)?|cho hỏi thêm về |"
+                   r"(?:cho (?:tôi|mình) (?:biết|hỏi)|kể (?:cho|giúp) (?:tôi|mình)) (?:thêm )?về )?"
                    + _FOLLOW_FACET + r"(?:\s+và\s+" + _FOLLOW_FACET + r")?(?:\s+(?:thì sao|thế nào|ra sao|có gì|như thế nào|đi|gì|là gì|gồm những gì|có những gì))?[?.!]*$")
+
+_LIFE_QUESTION = r"(?:sinh|mất|qua đời|sinh và mất) (?:vào )?(?:năm nào|khi nào)[?.!]*"
+_PERSON_FOLLOW = re.compile(r"(?:ông|bà) (" + _LIFE_QUESTION + r")")
+_NAMED_PERSON = re.compile(
+    r"(?:vua |hoàng đế )?([^\W\d_]+(?: [^\W\d_]+){1,5}) là ai(?:,| và|, và) "
+    r"(?:ông|bà) ấy " + _LIFE_QUESTION
+)
+
+
+def _local_reference(query):
+    """Resolve a pronoun only when its antecedent is fully named in this turn."""
+    from guide_vietnam import compound_site
+    if compound_site(query):
+        return True
+    person = _NAMED_PERSON.fullmatch(norm(query))
+    if not person:
+        return False
+    from knowledge_recognition import recognize
+    rec = recognize(query)
+    rows = rec["entities"]
+    return (len(rows) == 1 and not rec["ambiguities"] and not rec["unresolved_specific"]
+            and rows[0]["entity_type"] == "PERSON" and norm(rows[0]["name"]) == person[1]
+            and rows[0].get("recognition_status") != "PENDING_OFFICIAL_RECONCILIATION")
 
 def _optional_accent(match):
     """Each grammar word can be written with its exact spelling or unaccented."""
@@ -282,6 +306,8 @@ def contextualize(message, context, explicit_subject=False, *, explicit_places=(
     # destination. Preserve clarification when recognition is ambiguous.
     if len(explicit_places) == 1 and re.match(r"^chuyển sang\b", norm(q)):
         q = re.sub(r"\b(ở|tại) đó\b", lambda m: m[1] + " " + explicit_places[0], q, flags=re.I)
+    if REF.search(q) and not TOUR_REF.search(q) and _local_reference(q):
+        return q, False, ""
     if not context:
         if _GUIDE_EDIT.fullmatch(norm(q)):
             return q, False, "Bạn hãy nêu địa điểm và chủ đề của bài thuyết minh cần chỉnh sửa."
@@ -318,7 +344,8 @@ def contextualize(message, context, explicit_subject=False, *, explicit_places=(
             if requested_departure(date_query):
                 return date_query, True, ""
             return q, False, "Ngày khởi hành chưa hợp lệ. Bạn nhập lại theo dạng ngày/tháng/năm nhé."
-        if re.fullmatch(r"(?:(?:nếu|lỡ|giả sử) )?(?:trời )?(?:đổ )?(?:mưa|mưa lớn|mưa to|bão)(?: thì (?:sao|làm sao|thế nào|tính sao|làm gì))?", compact(q)):
+        if re.fullmatch(r"(?:(?:nếu|lỡ|giả sử) )?(?:trời )?(?:đổ )?(?:mưa|mưa lớn|mưa to|bão)"
+                        r"(?: thì (?:sao|làm sao|thế nào|tính sao|làm gì|(?:nên )?đi đâu thay thế))?", compact(q)):
             return q, False, "Bạn muốn chuẩn bị phương án dự phòng cho ngày nào của hành trình? Ví dụ “Nếu ngày 2 mưa lớn thì sao?”"
         q = re.sub(r"\bngày đầu(?: tiên)?\b(?!\s+(?:tuần|tháng|năm|tiên của tháng|của tháng|năm mới))", "ngày 1", q, flags=re.I)
         # Convert a spoken ordinal only inside an existing, signed itinerary.
@@ -360,8 +387,9 @@ def contextualize(message, context, explicit_subject=False, *, explicit_places=(
     if revised is not None:
         return revised if revised[0] else (q,revised[1],revised[2])
     ref = REF.search(q)
+    life = _PERSON_FOLLOW.fullmatch(norm(q))
     facet_follow = FOLLOW.fullmatch(norm(q))
-    follow = bool(ref or facet_follow or _HISTORY_FOLLOW.fullmatch(q) or REWRITE.search(q))
+    follow = bool(ref or life or facet_follow or _HISTORY_FOLLOW.fullmatch(q) or REWRITE.search(q))
     if not follow:
         return q, False, ""
     if len(names) != 1:
@@ -377,6 +405,10 @@ def contextualize(message, context, explicit_subject=False, *, explicit_places=(
     identities = {(r["entity_id"],r["entity_type"].upper()) for r in scoped_refs}
     if len(identities) > 1:
         return q, False, "Có nhiều đối tượng trùng tên " + name + ". Bạn hãy xác định rõ đối tượng muốn hỏi."
+    if life:
+        if len(identities) != 1 or next(iter(identities))[1] != "PERSON":
+            return q, False, "Bạn muốn hỏi về nhân vật nào?"
+        return name + " " + life[1], False, ""
     if ref and identities:
         _, kind = next(iter(identities))
         cues = {norm(m.group(0)) for m in REF.finditer(q)}
