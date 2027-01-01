@@ -61,10 +61,10 @@ jobs:
           print(json.dumps({"policy":"B09_ONLINE_CHECKPOINT_SELECTION","prior_run":run_id,
                             "artifact_id":matches[0]["id"],"bootstrap_from_qa":bootstrap}))
           PY
-      - name: Checkout reviewed research worker only
+      - name: Checkout worker and public source rotation at the same revision
         uses: actions/checkout@v4
         with:
-          ref: 0cfa2518cec073359b67362f9745b74d27d93f78
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -79,13 +79,28 @@ jobs:
           run-id: ${{ steps.checkpoint.outputs.run_id }}
           github-token: ${{ github.token }}
           path: restored-b09
+      - name: Require current main and Production before using public providers
+        id: release
+        run: |
+          if python production_version_gate.py; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            # The next run requires its immediate predecessor's checkpoint.
+            # Preserve the exact prior bytes without recording a new attempt.
+            test -s restored-b09/b09-shadow-state.json
+            mkdir -p qa-results
+            cp restored-b09/b09-shadow-state.json qa-results/b09-shadow-state.json
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "HOLD_VERSION_OR_HEALTH_MISMATCH – checkpoint unchanged, no provider calls" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Continue live research
+        if: steps.release.outputs.ready == 'true'
         env:
           HDVIA_B09_SHADOW_ENABLED: '1'
         run: |
           python qa/b09_public_tourism_shadow_worker.py
           python - <<'PY'
-          import json
+          import json, os
           old=json.load(open("restored-b09/b09-shadow-state.json"))
           new=json.load(open("qa-results/b09-shadow-state.json"))
           assert old["mode"]==new["mode"]=="LIVE"
@@ -95,28 +110,19 @@ jobs:
           assert new["total_attempts"]==old["total_attempts"]+new["new_attempts"]<=16
           assert new["production_writes"]==new["external_ai_calls"]==new["published"]==new["verified_claims"]==0
           print(json.dumps({"policy":"B09_ONLINE_SHADOW_HEARTBEAT",
-                            "worker_sha":"0cfa2518cec073359b67362f9745b74d27d93f78","tasks":new["tasks"],
+                            "worker_sha":os.environ["GITHUB_SHA"],"tasks":new["tasks"],
                             "prior_attempts":new["prior_attempts"],"new_attempts":new["new_attempts"],
                             "total_attempts":new["total_attempts"],
                             "identity_review_pending":new["identity_review_pending"],
                             "next_work_available":new["next_work_available"],
                             "production_writes":0,"external_ai_calls":0,"published":0}))
           PY
-      - name: Load public catalog and discovery code from this main revision
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          path: rotation
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /qa/free_source_rotation.py
-            /data/province_catalog_2026.json
       - name: Rotate public leads after the original research batch
+        if: steps.release.outputs.ready == 'true'
         env:
           PUBLIC_REPO: ${{ github.event.repository.visibility }}
           HDVIA_AUTOMATION_STOP: ${{ vars.HDVIA_AUTOMATION_STOP }}
-        run: python -I rotation/qa/free_source_rotation.py
+        run: python -I qa/free_source_rotation.py
       - uses: actions/upload-artifact@v4
         with:
           name: hdvia-b09-shadow-state

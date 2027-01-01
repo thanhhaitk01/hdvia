@@ -1100,10 +1100,27 @@ def home():
             connection.close()
     response = app.make_response(render_template(
         "home.html", can_enter=allowed, recent_journey=recent,
+        hdvia_trial=os.environ.get("VERCEL_ENV") == "preview",
     ))
     if user:
         response.headers["Cache-Control"] = "no-store"
     return response
+
+@app.get("/thu-nghiem/tour")
+def tour_trial():
+    if os.environ.get("VERCEL_ENV") != "preview":
+        return "404 Not Found", 404
+    values = request.args.getlist("tre")
+    if (set(request.args) - {"tre"} or len(values) > 1
+            or (values and values[0] not in ("0", "15", "30"))):
+        return "400 Bad Request", 400
+    from journey_delay_view import preview_scenario
+    card = preview_scenario()
+    delay = int(values[0]) if values else 15
+    case = next(c for c in card["cases"] if c["delay"] == delay)
+    return render_template("tour_trial.html", cards=[card], delay=delay,
+                           arrival=case["legs"][-1]["arrival"], index_page=False)
+
 
 @app.get("/gioi-thieu")
 def about_hdvia():
@@ -2565,7 +2582,8 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
                      "entity_type":p.get("entity_type") or p.get("type"),
                      "entity_id":p.get("entity_id"),"question":q} for p in places]
     cns = hdvia21_orchestrator.begin_user_request(routing_query,cns_entities,
-                                                   primary_intent=primary_intent,intents=intents)
+                                                   primary_intent=primary_intent,intents=intents,
+                                                   creates_itinerary=bool(supplied or explicit_tour))
     start_date = resolve_departure(original_query)
     if supplied or explicit_tour:
         chat_context = {}
@@ -2677,10 +2695,7 @@ def _analyze_before_evidence_check(query, *, chat_context=None):
             from guide_intent import natural_reference
             guide = topic_reference(q) or natural_reference(q)
         service_advice = advice
-    from intelligence_orchestrator import request_route
-
-    route_policy = request_route(primary_intent, intents, query=original_query)
-    cns["request_route"] = route_policy
+    route_policy = cns["request_route"]
     journey_like = route_policy["journey_like"] and not service_advice
     from chat_context import DAY as tour_day
     mutation_like = bool(re.search(r"\b(?:thêm|them|bỏ|bo|xóa|xoa|chuyển|chuyen|đổi|doi|sang|qua)\b", q.lower())) and bool(tour_day.search(q))
@@ -3093,13 +3108,15 @@ def journey(view=None, unified=False):
                 result, journey_id, retained_journey_id=journey_id,
             )
         recent = None
+        from journey_delay_view import delay_cards
+        trial_cards = delay_cards(result) if request.method == "POST" and not (archived or error) else []
         display_result = _journey_for_display(result)
         if display_result and request.method == "POST" and _journey_english(request.form):
             from journey_language import english_summary
             display_result = {**display_result, "answer": english_summary(display_result, workspace)
                               + "\n\n" + (display_result.get("answer") or "")}
         response = app.make_response(render_template(
-            "journey.html", recent_journey=recent, view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=display_result, journey_error=error,
+            "journey.html", recent_journey=recent, view=view, view_title=JOURNEY_VIEW_TITLES.get(view), result=display_result, journey_error=error, delay_cards=trial_cards,
             hdvia_trial=os.environ.get("VERCEL_ENV") == "preview",
             assistant_mode=mode, assistant_active=True, index_page=False,
             assistant_form_action=ASSISTANT_PATH if request.endpoint != "journey" else page_location()[0],
@@ -3497,7 +3514,12 @@ def _conversation_reply(message, result, journey_id, context_token, replace_work
         answer = summary + "\n\n" + answer
         if brief:
             brief = summary + "\n\n" + brief
+    cards = []
+    if replace_workspace and not (archived or withheld or error or departure_proposal or change_proposal):
+        from journey_delay_view import delay_cards
+        cards = delay_cards(result)
     return jsonify({
+        **({"delay_cards": cards} if cards else {}),
         **({"response_language": "en", "partial_translation": True, "english_summary": summary} if english else {}),
         **({"field_brief": brief} if brief else {}),
         "ok": True, "message": message, "context_token": context_token,

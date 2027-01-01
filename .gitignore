@@ -15,3 +15,11 @@ tests/__pycache__/
 # Generated OCR runtime assets (staged during build)
 /static/ocr/
 /public/static/ocr/
+
+# Local training inputs, checkpoints, receipts and temporary files
+*.npz
+.train.lock
+.hdvia-*
+*.training.jsonl
+*.training.json
+hdvia-runs/

@@ -418,6 +418,11 @@ def _fishing_village_name_missing(words, end, spans):
     }
 
 
+_PAINT_SURFACE = re.compile(
+    r"(?:hai|ba|bon|nhung|cac|lop|gam|tong|[2-9])[ \t\u00a0]+mau[ \t\u00a0]+son"
+    r"[ \t\u00a0]+tren[ \t\u00a0]+(?:cau(?!\s+truyen\s+hinh\b)|tuong|mai|cua|cot|cong|thap|thuyen|tau)\b")
+
+
 def recognize(query):
     index,starts=build_index()
     text = unicodedata.normalize("NFC", str(query or "")).casefold()
@@ -442,6 +447,12 @@ def recognize(query):
                     # Accent fallback is only for an unaccented mention. Do not
                     # silently equate two distinct fully accented names.
                     if folded and " ".join(words[i:i+n])!=" ".join(folded_words[i:i+n]): continue
+                    # A quantified paint colour on a surface is not a
+                    # destination. Only suppress the two-word folded alias,
+                    # never a full place name or a separate occurrence.
+                    if (folded and i and parts == ("mau", "son")
+                            and _PAINT_SURFACE.match(text, word_matches[i-1].start())):
+                        continue
                     candidates.append((n,not folded,list(index[folded][" ".join(parts)].values())))
                     break
         if not candidates:

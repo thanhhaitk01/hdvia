@@ -20,6 +20,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Match scheduled checkout to current main and Production
+        if: github.event_name == 'schedule'
+        run: python3 production_version_gate.py
       - name: Install QA dependencies
         run: python -m pip install --upgrade pip pytest
       - name: Release contract

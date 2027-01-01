@@ -134,13 +134,17 @@ class _StoppedProvider:
         return self.provider.get(*args, **kwargs)
 
 
+def _reference_rows(inserted):
+    return [r for r in inserted if r["topic_id"] in FACET_TERMS][:4]
+
+
 def _read_reference(inserted, collector):
     # Only newly admitted gaps may spend network budget. One exact geographic
     # article, one family, <=2 HTTP requests, supported section selection only.
-    usable = [r for r in inserted if r["topic_id"] in FACET_TERMS]
+    usable = _reference_rows(inserted)
     if not usable or not _active() or not can_wait(1.5):
         return None
-    scopes = [r["required_claim_scopes"][0] for r in usable[:4]]
+    scopes = [r["required_claim_scopes"][0] for r in usable]
     first = usable[0]
     task = {k:first[k] for k in ("entity_id","entity","topic_id","question","domain")}
     task.update(required_claim_scopes=scopes, review_lane=True, review_source_allowlist=["wikipedia"],
@@ -159,17 +163,41 @@ def _record_revision(inserted, receipt, open_db):
     """Persist only exact revision pointers, never article text or fact claims."""
     if not isinstance(receipt, dict) or not _active():
         return 0
-    observations = receipt.get("observations") or []
+    rows = _reference_rows(inserted)
+    allowed = {(row["entity_id"], row["topic_id"]): row["entity"] for row in rows}
+    observations = receipt.get("observations")
+    if not isinstance(observations, list) or not 1 <= len(observations) <= 4:
+        return 0
+    # Older callers supply bare pointers. Reject contradictions in any
+    # additional article metadata before opening a write transaction.
+    review = receipt.get("reference_review", {})
+    if (not isinstance(review, dict) or review.get("article_read", True) is not True
+            or review.get("reference_only", True) is not True
+            or review.get("claim_verified", False) is not False
+            or review.get("publication_authorized", False) is not False):
+        return 0
+    count = review.get("reference_count", len(observations))
+    if type(count) is not int or count != len(observations):
+        return 0
     revisions = {}
-    for obs in observations[:4]:
+    for obs in observations:
         if not isinstance(obs, dict):
-            continue
+            return 0
         rev, url = obs.get("revision_id"), obs.get("source_url")
-        if (obs.get("source") == "wikipedia" and obs.get("confidence") == 0.0
-                and type(rev) is int and 0 < rev < 10**16
-                and url == "https://vi.wikipedia.org/w/index.php?oldid="+str(rev)):
-            revisions[(obs.get("entity_id"),obs.get("topic_id"))] = url
-    if not revisions:
+        key = obs.get("entity_id"), obs.get("topic_id")
+        if (not all(isinstance(k, str) for k in key) or key not in allowed or key in revisions
+                or obs.get("entity", allowed[key]) != allowed[key]
+                or obs.get("source") != "wikipedia" or type(obs.get("confidence")) not in (int, float)
+                or obs["confidence"] != 0 or type(rev) is not int or not 0 < rev < 10**16
+                or url != "https://vi.wikipedia.org/w/index.php?oldid=" + str(rev)):
+            return 0
+        value = obs.get("value", {})
+        if (not isinstance(value, dict) or value.get("reference_only", True) is not True
+                or type(value.get("revision", rev)) is not int or value.get("revision", rev) != rev):
+            return 0
+        revisions[key] = url
+    # This lane issued one article read. Mixed versions cannot be its receipt.
+    if len(set(revisions.values())) != 1:
         return 0
     conn = None
     try:
@@ -179,15 +207,16 @@ def _record_revision(inserted, receipt, open_db):
         conn.execute("SET LOCAL statement_timeout = '1s'")
         conn.execute("SET LOCAL lock_timeout = '500ms'")
         count = 0
-        for row in inserted:
+        for row in rows:
             url = revisions.get((row["entity_id"],row["topic_id"]))
             if url:
                 if not _active():
                     return 0
                 count += conn.execute("UPDATE knowledge_update_jobs SET last_error=?, updated_at=? "
-                                      "WHERE id=? AND question=? AND status=?",
+                                      "WHERE id=? AND question=? AND status=? AND place=? AND domain=? "
+                                      "AND last_error IS NULL",
                                       ("REFERENCE_REVIEW_REQUIRED|"+url, now(),row["id"],
-                                       row["job_question"],STATUS)).rowcount
+                                       row["job_question"],STATUS,row["entity"],row["domain"])).rowcount
         if not _active():
             return 0
         conn.commit()

@@ -103,6 +103,10 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
     {% endif %}
     {% endif %}
 
+    {% if delay_cards %}
+    <div id="tour-delay-root"></div>
+    <script type="application/json" id="tour-delay-data">{{ delay_cards|tojson }}</script>
+    {% endif %}
     {% if hdvia_trial|default(false) %}
     <style>
       .hdvia-trial-note { font-size: .94rem; line-height: 1.5; scroll-margin-bottom: 9rem; }
@@ -427,9 +431,10 @@ data-image-license="{{ place.image_license or '' }}" data-image-source="{{ place
 {% if workspace_data %}<script type="application/json" id="workspace-initial-data">{{ workspace_data|tojson }}</script>{% endif %}
 {% endblock %}
 {% block scripts %}
+<script src="{{url_for('static',filename='hdvia-tour-delay.js')}}?v=1" defer></script>
 {% if config.get('HDVIA_GOOGLE_MAPS_REVIEWED') %}<script src="{{url_for('static',filename='hdvia-google-companion.js')}}?v=1" defer></script>{% endif %}
 <script src="{{url_for('static',filename='hdvia-journey-map.js')}}?v=maplibre-5.24.2-compat" defer></script>
 <script src="{{url_for('static',filename='hdvia-workspace-a.js')}}?v=20270101-language" defer></script>
 <script src="{{url_for('static',filename='hdvia-ocr.js')}}?v=20261231-ocr4" defer></script>
-<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20270101-brief" defer></script>
+<script src="{{url_for('static',filename='hdvia-journey-chat.js')}}?v=20270101-delay" defer></script>
 {% endblock %}

@@ -87,6 +87,7 @@
       <a href="/kho-nghe" data-ui-en="Guide library">Kho nghề</a>
       <a href="/tai-khoan" data-ui-en="Account">Tài khoản</a>
     </div>
+    {% if hdvia_trial %}<a href="/thu-nghiem/tour" data-ui-en="Try the delay simulator">Thử tình huống trễ xe</a>{% endif %}
     <a href="/cong-dong" data-ui-en="Community">Cộng đồng</a>
     {% if user and user.role in ['ADMIN','SUPER_ADMIN'] %}<a href="/quan-tri" data-ui-en="Admin">Quản trị</a>{% endif %}
     {% if user %}<a href="/thong-bao" data-ui-en="Notifications">Thông báo</a><a href="/dang-xuat" data-ui-en="Sign out">Đăng xuất</a>{% elif not compact_header or ui_path in ('/dang-nhap','/login') %}<a data-ui-en="Sign in" href="/dang-nhap">Đăng nhập</a><a data-ui-en="Sign up" href="/dang-ky">Đăng ký</a>{% endif %}

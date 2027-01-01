@@ -6,14 +6,16 @@ import pytest
 from tests.test_conversation_issue59 import chat
 
 
-def test_live_menu_has_no_trial_and_mode_links_do_not_skip_login(chat, monkeypatch):
+@pytest.mark.parametrize("deployment", ["production", "preview"])
+def test_trial_is_only_in_menu_and_mode_links_do_not_skip_login(chat, monkeypatch, deployment):
     hd, _ = chat
-    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("VERCEL_ENV", deployment)
     monkeypatch.setattr(hd, "database_url", lambda: "configured")
     client = hd.app.test_client()
     html = client.get("/").text
     header, main = html.split("</header>", 1)
-    assert 'data-switch-language' in header and 'href="/thu-nghiem/tour"' not in header
+    assert 'data-switch-language' in header
+    assert ('href="/thu-nghiem/tour"' in header) == (deployment == "preview")
     assert 'href="/thu-nghiem/tour"' not in main
     assert re.findall(r'<a href="(/[^"]+)">', main.split('class="guest-options"')[1]
                       .split('</nav>')[0]) == [

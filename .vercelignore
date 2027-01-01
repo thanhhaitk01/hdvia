@@ -20,3 +20,12 @@ data/staging/phase2-legacy/
 
 # Exact, separately reviewed private vector bundle path; all other SQLite remain excluded.
 !data/maps/releases/private-vector-v1.sqlite
+
+# Local training inputs, checkpoints, receipts and temporary files
+*.npz
+.train.lock
+.hdvia-*
+*.training.jsonl
+*.training.json
+hdvia-runs/
+hdvia_neural/

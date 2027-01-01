@@ -79,3 +79,29 @@ class ScheduleTests(unittest.TestCase):
             indent="" if slug=="self-update" else "    "
             self.assertIn(f"{indent}concurrency:\n{indent}  group: hdvia-{slug}-${{{{ github.ref }}}}", text)
             self.assertNotIn("hdvia-remote-refresh", text)
+
+    def test_all_scheduled_workflows_check_the_installed_version(self):
+        workflows = ROOT / ".github/workflows"
+        scheduled = {p.name: p.read_text() for p in workflows.glob("*.y*ml")
+                     if "  schedule:" in p.read_text()}
+        self.assertEqual(len(scheduled), 8)
+        for name, raw in scheduled.items():
+            self.assertIn("production_version_gate.py", raw, name)
+        guard = "if: github.event_name == 'schedule'\n        run: python3 production_version_gate.py"
+        for slug in ("routing-watch", "2-0-self-qa", "continuous-self-qa"):
+            self.assertIn(guard, scheduled[f"hdvia-{slug}.yml"])
+        learning = scheduled["hdvia-continuous-knowledge-media.yml"]
+        between = learning.split("learning_candidate_ledger claim", 1)[1].split(
+            "learning_candidate_ledger retain", 1)[0]
+        self.assertIn("python production_version_gate.py --learning", between)
+
+    def test_b09_shares_checkout_and_preserves_held_checkpoint(self):
+        raw = (ROOT / ".github/workflows/hdvia-b09-online-shadow.yml").read_text()
+        self.assertEqual(raw.count("uses: actions/checkout@"), 1)
+        self.assertIn("ref: ${{ github.sha }}", raw)
+        self.assertIn('"worker_sha":os.environ["GITHUB_SHA"]', raw)
+        self.assertIn('assert initial.get("head_sha")=="0cfa2518cec073359b67362f9745b74d27d93f78"', raw)
+        self.assertIn("cp restored-b09/b09-shadow-state.json qa-results/b09-shadow-state.json", raw)
+        for step in ("Continue live research", "Rotate public leads after the original research batch"):
+            self.assertIn(f"- name: {step}\n        if: steps.release.outputs.ready == 'true'", raw)
+        self.assertIn("run: python -I qa/free_source_rotation.py", raw)
