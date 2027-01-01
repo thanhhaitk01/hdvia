@@ -150,12 +150,19 @@ def ui_features(viewport, content, unlabeled, contrast, latency_ms, focus_failur
                  min(viewport/2000,1)])
 
 
+def ui_defects(v):
+    """All independently measured fixture defects, preserving priority."""
+    v=_vec(v)
+    return tuple(label for present,label in (
+        (v[0] > .005,"OVERFLOW"),
+        (v[1] > 0 or v[4] > 0,"ACCESSIBILITY"),
+        (v[2] < 4.5/21-1e-7,"CONTRAST"),
+        (v[3] > .625,"LATENCY"),
+    ) if present)
+
+
 def ui_rule(v):
-    if v[0] > .005: return "OVERFLOW"
-    if v[1] > 0 or v[4] > 0: return "ACCESSIBILITY"
-    if v[2] < 4.5/21-1e-7: return "CONTRAST"
-    if v[3] > .625: return "LATENCY"
-    return "OK"
+    return next(iter(ui_defects(v)),"OK")
 
 
 def ui_advice(label):
@@ -340,8 +347,10 @@ def diagnose_interface(base,c,context,measurements):
     v=ui_features(*measurements)
     p=_predict(base,c,"interface",context,v)
     hard=ui_rule(v)
-    return {**ui_advice(hard if hard!="OK" else CLASSES["interface"][int(p.argmax())]),
-            "raw_diagnosis":CLASSES["interface"][int(p.argmax())]}
+    raw=CLASSES["interface"][int(p.argmax())]
+    return {**ui_advice(hard),"raw_diagnosis":raw,
+            "measured_defects":list(ui_defects(v)),
+            "neural_review_needed":raw!=hard}
 
 
 def evaluate(base,c,cases):

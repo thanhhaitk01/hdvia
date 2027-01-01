@@ -198,3 +198,44 @@ real bilingual source relevance, consented speech quality and ASR accuracy,
 past-only travel time series, PC/mobile/browser accessibility tests,
 resource checks, release gates and rollback. Keep the existing rule-based
 guards, and deploy only a demonstrably better independently tested capability.
+
+### Bounded warm-start refinement R9
+
+`hdvia_neural/four_refinement.py` and `four_refinement_cli.py` continue from
+an existing compatible private specialist checkpoint. They preserve the
+frozen base and prior weights, carry all earlier train/calibration group
+fingerprints, train on new groups only, and separate development, calibration
+and final test. The optimizer is AdamW with gradient clipping and a
+within-question pairwise ranking term; the best development checkpoint is
+preserved with early stopping. Source rank is evaluated per query group
+rather than counting every lead as an independent user query.
+
+The three-round local pilot uses harder generated source distractors with
+overlapping source metadata, colored noise and clipping, mixed near-boundary
+UI issues, and synthetic time-series disturbances. The final test is
+generated only after model selection completes. The source titles and
+signal generators are still artificial; this does not establish independent
+real-world provenance, speech accuracy, or production performance.
+
+```sh
+python -m hdvia_neural.four_refinement_cli \
+  --base /private/base-best.npz --prior /private/four.training.json \
+  --out /private/four-refine-run --rounds 3 --epochs 180
+```
+
+The CLI deliberately permits only 1–3 rounds per invocation, retains
+separate private snapshots, stops earlier if development classifier/rank
+targets pass, and makes no promise of attaining 100% on a new independent
+test. For another reviewed local synthetic run, use unused
+`--first-round-id` values; do not train on a previously displayed test family.
+The deterministic interface checker now preserves every measured defect
+instead of just the highest-priority case. Neural discrepancies are
+reported separately, never substituted for a missing measured defect,
+and never authorize automatic UI changes. Forecast quality is measured
+using MAE and empirical interval coverage, not classification accuracy.
+
+No release authorization follows from a synthetic result, including 100%
+policy coverage or ranking accuracy. Source rank is not source approval.
+Audio checks remain input diagnostics, not Vietnamese/English ASR. No
+new real browser or production test, verified training corpus, or
+permanent CPU worker is supplied by this refinement.
