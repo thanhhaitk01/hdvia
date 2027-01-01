@@ -51,6 +51,10 @@ class LocalSQL:
             return None
         if sql.startswith("SELECT pg_try_advisory"):
             return SimpleNamespace(fetchone=lambda: {"acquired": not self.busy})
+        if "knowledge_candidates" in sql:
+            from warehouse_review import PUBLIC
+            sql = sql.replace(PUBLIC, "CASE WHEN json_valid(payload_json) THEN json_extract(payload_json,'$.origin') "
+                              "END IN ('national_practice','van_manual_review')")
         return self.c.execute(sql, args)
 
     def commit(self):
@@ -64,7 +68,8 @@ def setup(tmp_path, busy=False):
     path = tmp_path / "shared.db"
     with sqlite3.connect(path) as c:
         c.execute("CREATE TABLE audit_logs(id INTEGER PRIMARY KEY, actor_id,action,target_type,target_id,detail,ip,created_at)")
-        c.execute("CREATE TABLE knowledge_update_jobs(id INTEGER PRIMARY KEY,question,place,domain,status,created_at,updated_at)")
+        c.execute("CREATE TABLE knowledge_update_jobs(id INTEGER PRIMARY KEY,question,place,domain,status,last_error,created_at,updated_at)")
+        c.execute("CREATE TABLE knowledge_candidates(id INTEGER PRIMARY KEY,job_id,question,place,domain,status,payload_json)")
         c.execute("INSERT INTO knowledge_update_jobs(question,status) VALUES('private prompt','PENDING')")
     return lambda: LocalSQL(path, busy)
 
@@ -77,7 +82,7 @@ def test_scoped_review_dedup_and_progress(tmp_path):
     with production(rows) as kw:
         first = worker.run_shared_review(db, **kw)
         assert first["ok"] and first["count"] == first["queued"] == 3
-        assert first["gaps"] == 15 and first["claims_checked"] == 12 and first["stale"] == 1
+        assert first["gaps"] == 18 and first["claims_checked"] == 12 and first["stale"] == 1
         assert first["images_matched"] == first["external_calls"] == 0
         assert first["source_leads"] > 0 and first["duplicates"] > 0
         assert first["review_only"] and not first["publication_authorized"]
@@ -97,7 +102,8 @@ def test_scoped_review_dedup_and_progress(tmp_path):
         assert "synthetic" not in str(records) and "private" not in str(records)
         assert "example.invalid" not in str(records) and "locator" not in str(records)
         review = json.loads(records[0][0])["review"]
-        assert len(review["missing_images"]) == 3 and len(review["gaps"]) == 15
+        assert len(review["missing_images"]) == 3 and len(review["gaps"]) == 18
+        assert sum(topic == "topic:36" for _, topic, _ in review["gaps"]) == 3
         assert any(issue["review_due"] for issue in review["checks"])
         assert any(issue["possible_duplicate"] for issue in review["checks"])
         assert c.execute("SELECT COUNT(DISTINCT place) FROM knowledge_update_jobs").fetchone() == (6,)
@@ -168,3 +174,102 @@ def test_busy_queue_and_bad_checkpoint_do_not_duplicate_work(tmp_path):
             c.execute("UPDATE audit_logs SET detail='{}'")
         assert worker.latest_shared_review(db, SHA) is None
         assert worker.run_shared_review(db, **kw)["status"] == "HOLD_RECONCILE"
+
+
+def candidate(**values):
+    data = {"origin": "national_practice", "entity_id": "dst:da-nang", "topic_id": "topic:18",
+            "destination": "Đà Nẵng", "domain": "CULTURE", "content": "Unreviewed specimen",
+            "source_url": "https://example.org/fixture", "accessed_on": "2026-12-20",
+            "locator": "QA", "status": "CANDIDATE", "verified": False}
+    return {**data, **values}
+
+
+def add_row(conn, number, payload, *, question="Example prompt", job=None, status="CANDIDATE"):
+    conn.execute("INSERT INTO knowledge_candidates VALUES(?,?,?,?,?,?,?)",
+                 (number, job, question, "Đà Nẵng", "CULTURE", status, json.dumps(payload)))
+
+
+def test_intake_filters_conflicting_duplicate_held_and_job_linked_rows(tmp_path):
+    import warehouse_review as intake
+    db = setup(tmp_path)
+    with sqlite3.connect(tmp_path / "shared.db") as c:
+        add_row(c, 1, candidate())
+        add_row(c, 2, candidate(), question=" example  PROMPT ")
+        add_row(c, 3, candidate(), question="Other")
+        add_row(c, 4, candidate(content="Different value"), question="Other")
+        add_row(c, 5, candidate(entity_id="pending:abc"))
+        add_row(c, 6, candidate(source_url="http://example.org"))
+        add_row(c, 7, candidate(accessed_on="2200-01-01"))
+        add_row(c, 8, candidate(execution_authorized=True))
+        add_row(c, 9, candidate(), job=1)
+        add_row(c, 10, candidate(origin="private"))
+        add_row(c, 11, candidate(origin="van_manual_review", manual_review_required=False))
+    with production([claim(1)]) as kw:
+        receipt = worker.run_shared_review(db, **kw)
+        assert receipt["warehouse_scanned"] == 9
+        assert receipt["warehouse_held"] == 7 and receipt["warehouse_duplicates"] == 1
+        assert receipt["warehouse_queued"] == receipt["warehouse_ready_for_review"] == 1
+        assert not receipt["publication_authorized"]
+    with production([claim(1)], sha=OTHER) as kw:
+        assert worker.run_shared_review(db, **kw)["warehouse_queued"] == 0
+    with sqlite3.connect(tmp_path / "shared.db") as c:
+        jobs = c.execute("SELECT question,last_error FROM knowledge_update_jobs WHERE status=?",
+                         (intake.PENDING,)).fetchall()
+        assert len(jobs) == 1 and jobs[0][0].startswith(intake.PREFIX)
+        assert jobs[0][1] == intake.LINK + "1"
+        assert c.execute("SELECT count(*) FROM knowledge_candidates WHERE status='CANDIDATE'").fetchone()[0] == 11
+        logs = str(c.execute("SELECT detail FROM audit_logs").fetchall()) + str(jobs) + str(receipt)
+        assert all(raw not in logs for raw in ("Example prompt", "Unreviewed specimen", "example.org"))
+
+
+def test_warehouse_cursor_rolls_forward_across_releases_and_retries(tmp_path):
+    import warehouse_review as intake
+    db = setup(tmp_path)
+    with sqlite3.connect(tmp_path / "shared.db") as c:
+        for i in range(1, 15):
+            add_row(c, i, candidate(), question=f"Original question {i}")
+    with patch.object(intake, "PAGE", 10), patch.object(intake, "MAX_PENDING", 6):
+        with production([claim(1)]) as kw:
+            checks = iter([True, True, False])
+            assert not worker.run_shared_review(db, **{**kw, "enabled": lambda: next(checks)})["ok"]
+            first = worker.run_shared_review(db, **kw)
+            assert first["warehouse_scanned"] == 10 and first["warehouse_queued"] == 6
+            assert worker.run_shared_review(db, **kw)["warehouse_scanned"] == 0
+        with production([claim(1)], sha=OTHER) as kw:
+            second = worker.run_shared_review(db, **kw)
+            assert second["warehouse_scanned"] == 4 and second["warehouse_queued"] == 0
+    with sqlite3.connect(tmp_path / "shared.db") as c:
+        assert c.execute("SELECT count(*) FROM knowledge_update_jobs WHERE status=?",
+                         (intake.PENDING,)).fetchone() == (6,)
+
+
+def test_only_current_approved_development_evidence_can_be_replayed(tmp_path):
+    from test_adaptive_training_engine import claim as current
+    from learning_recheck import reviewed_answer
+    db = setup(tmp_path)
+    rows = [{**current(i, eid), "origin_candidate_ids": [i]} for i, eid in
+            [(1, "dst:da-nang"), (2, "adm:48"), (3, "dst:hue"), (4, "dst:ha-noi")]]
+    with sqlite3.connect(tmp_path / "shared.db") as c:
+        for i, row in enumerate(rows, 1):
+            p = candidate(status="APPROVED", verified=True, publication_authorized=True,
+                          claim_id=row["knowledge_id"], entity_id=row["entity_id"],
+                          content=row["value"] if i != 3 else "Different value", source_url=row["sources"][0])
+            add_row(c, i, p, status="APPROVED")
+    seen = []
+    def answer(question):
+        seen.append(question)
+        return reviewed_answer(rows[0])
+    with production(rows) as kw:
+        out = worker.run_shared_review(db, **kw, answer=answer)
+        assert out["warehouse_rechecked"] == 2 and out["warehouse_traceable"] == 1
+        assert out["warehouse_unlinked"] == 1
+        assert set(seen) == {rows[0]["question"], rows[3]["question"]}
+        assert out["warehouse_scanned"] == out["warehouse_queued"] == 0
+    def unavailable(_):
+        raise TimeoutError("sensitive provider message")
+    with production(rows, sha=OTHER) as kw:
+        out = worker.run_shared_review(db, **kw, answer=unavailable)
+        assert out["ok"] and out["warehouse_rechecked"] == out["warehouse_traceable"] == 0
+    with sqlite3.connect(tmp_path / "shared.db") as c:
+        rec = c.execute("SELECT detail FROM audit_logs ORDER BY id DESC LIMIT 1").fetchone()[0]
+        assert "ANSWER_UNAVAILABLE" in rec and "sensitive provider" not in rec

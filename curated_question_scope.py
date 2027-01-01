@@ -84,7 +84,7 @@ def select(query, base, rows, confirm):
     key = reviewed_question_key(query)
     if (not key or len(key.split()) < 4 or base.get("ok") is not True
             or base.get("data_status") not in {"UNKNOWN", "PARTIAL"}
-            or base.get("intent") not in {*SCOPES, "GUIDE_SCRIPT", "GENERAL_QA", "DESTINATION", "NATURE"}
+            or base.get("intent") not in {*SCOPES, "GUIDE_SCRIPT", "GENERAL_QA", "DESTINATION", "NATURE", "RELIGION"}
             or any(base.get(k) for k in ("answer_scope_gaps", "scope_incomplete",
                                          "operational_evidence", "route_alternatives"))
             or (base.get("cognition") or {}).get("synthesis", {}).get("conflicts")):
@@ -101,6 +101,12 @@ def select(query, base, rows, confirm):
     if len(folded) > 1 or len(matches) != 1 or not valid_contract(matches[0]):
         return None
     row = matches[0]
+    # A place name containing a temple marker can be classified as a faith
+    # question. Only an exact, attested historical naming question belongs here.
+    if base.get("intent") == "RELIGION" and (
+            row["domain"] != "HISTORY" or base["data_status"] != "UNKNOWN"
+            or not re.search(r"\bdat ten\b|^ten .{1,120}\bdo ai dat\b", _fold(key))):
+        return None
     allowed = (row["value"], row["value"] + " (phạm vi: " + row["scope"] + ").")
     if any(e.get("claim_ids") != [row["knowledge_id"]] or e.get("fact") not in allowed
            or e.get("claim_revisions") != [{"knowledge_id":row["knowledge_id"],"revision":row["revision"]}]

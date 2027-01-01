@@ -17,7 +17,7 @@ from knowledge_recognition import normalize
 
 MAX_CASES=12
 DOMAINS=frozenset(("DESTINATION","HERITAGE","HERITAGE_INSCRIPTION","HISTORY","CULTURE",
-                   "ARCHITECTURE","GEOGRAPHY","PEOPLE","RELIGION","FOOD"))
+                   "ARCHITECTURE","GEOGRAPHY","PEOPLE","RELIGION","FOOD","TOURISM"))
 DYNAMIC=re.compile(r"\b(?:hom nay|ngay mai|gia ve|may gio|mo cua|dong cua|an toan|dat cho|"
                    r"thoi tiet|bao gia|chi duong|khoang cach|tuyen xe|lich trinh|canh bao)\b")
 ID=re.compile(r"[A-Za-z0-9_.:/-]{1,160}")
@@ -40,6 +40,12 @@ def eligible_rows(rows):
     for row in rows:
         try:
             kid=validate_ledger_record(row)
+            if row.get("domain") == "TOURISM":
+                # Admit only independently reviewed, stable point-of-interest
+                # descriptions. Live operations have a separate scenario suite.
+                from curated_question_scope import valid_contract
+                if row.get("topic_id") != "topic:36" or not valid_contract(row):
+                    continue
             q=row.get("question")
             eid=row.get("entity_id")
             if (not ID.fullmatch(kid) or not isinstance(eid,str) or not ID.fullmatch(eid)

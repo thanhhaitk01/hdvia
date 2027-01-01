@@ -67,12 +67,14 @@ def day_operational_guidance(result, day):
         if not backups:
             backups = ["Đối chiếu cảnh báo với điều hành và đơn vị vận hành trước khi tiếp tục hoặc đổi lịch."]
     elif risky:
+        from tour_connections import weather_backups
         levels = {row["level"] for row in exact if row.get("level") in {"HIGH", "MEDIUM"}}
         backups = _texts(v for x in plans if x.get("forecast_level") in levels
                          and x.get("forecast_dates") == [target] and not x.get("official_alerts")
                          for v in (x.get("action"), x.get("plan_c")))
         if not backups:
             backups = ["Xác nhận điều kiện thực tế và thống nhất phương án thay thế với điều hành trước khi tiếp tục hoạt động bị ảnh hưởng."]
+        backups = _texts([*(message for row in exact for message in weather_backups(row, day)), *backups])
     elif forecast_contingency:
         plan = incomplete_forecast_plan(n)
         backups = [plan["action"], plan["plan_c"]]
@@ -120,6 +122,9 @@ def _day_handoff(result, day, sites, routes):
         before.append("Xác minh các địa danh trên tuyến; không dùng điểm đầu/cuối thay cho toàn tuyến.")
     guidance = day_operational_guidance(result, day)
     urgent = guidance["official"] + urgent
+    if not guidance["official"]:
+        from tour_connections import connection_message, day_connections
+        before.extend(connection_message(day, row) for row in day_connections(result, day))
     if not guidance["complete"]:
         before.append("Kiểm tra lại dự báo đúng ngày và từng điểm; chưa đủ căn cứ cho toàn bộ ngày tour.")
     before += guidance["actions"]

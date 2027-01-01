@@ -12,7 +12,10 @@ from workflow_resilience import call_json
 
 PIDS = {"01", "02", "03", "04", "05", "06", "22"}
 COUNTS = {"count", "gaps", "queued", "claims_checked", "source_leads",
-          "duplicates", "images_matched", "stale"}
+          "duplicates", "images_matched", "stale", "development_checked",
+          "warehouse_scanned", "warehouse_held", "warehouse_duplicates",
+          "warehouse_ready_for_review", "warehouse_queued", "warehouse_rechecked",
+          "warehouse_traceable", "warehouse_unlinked", "warehouse_geo_held"}
 RECORDED = "SHARED_REVIEW_RECORDED"
 REPLAY = "SHARED_REVIEW_ALREADY_RECORDED"
 
@@ -34,6 +37,13 @@ def valid_review(p, sha, limit):
     counts = p["processes"]
     return (1 <= p["count"] <= limit <= 3 and p["queued"] <= p["count"]
             and 1 <= p["claims_checked"] <= limit * 4
+            and p["development_checked"] <= min(3, p["claims_checked"])
+            and p["warehouse_geo_held"] <= (16 if limit == 3 else 4)
+            and p["warehouse_scanned"] + p["warehouse_geo_held"] <= (1024 if limit == 3 else 128)
+            and p["warehouse_scanned"] == (p["warehouse_held"] + p["warehouse_duplicates"]
+                                             + p["warehouse_ready_for_review"])
+            and p["warehouse_queued"] <= min(p["warehouse_ready_for_review"], 32 if limit == 3 else 4)
+            and p["warehouse_traceable"] <= p["warehouse_rechecked"] <= limit - p["warehouse_unlinked"]
             and counts["03"] == counts["04"] == counts["06"] == p["claims_checked"]
             and counts["01"] == counts["22"] > 0 and counts["05"] == p["count"])
 
@@ -67,7 +77,15 @@ def main():
         print("HOLD_CAPACITY_PROBE",sha)
         return
     limit = min(3, budget["caps"]["intake"])
-    response = request(sha, {"mode":"shared_review","limit":limit},
+    body = {"mode": "shared_review", "limit": limit}
+    if os.getenv("FROM_CAMPAIGN") == "true" and budget["pressure"] == "GREEN":
+        from campaign_rollover_worker import STATE_PATH
+        from event_relay import load_checkpoint
+        from development_review_queue import development_targets
+        targets = development_targets(load_checkpoint(STATE_PATH), sha, run_id, int(time.time()) // 3600)
+        if targets:
+            body["development_targets"] = targets
+    response = request(sha, body,
                        lambda x:valid_review(x,sha,limit))
     print("HDVIA_SHARED_REVIEW", json.dumps(response, separators=(",",":")))
     output = Path("qa-results/shared-review.json")
