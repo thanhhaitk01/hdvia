@@ -94,7 +94,73 @@ def write(connect, run_id, base_sha, action, bundle=None):
         else:
             state, = conn.execute("SELECT hdvia_learning.settle_run(%s, %s, %s)",
                                   (run_id, base_sha, bundle)).fetchone()
+        if action == "retain" and state == "PENDING_REVIEW" and hasattr(conn, "transaction"):
+            # A failed optional handoff must not discard the encrypted archive.
+            try:
+                with conn.transaction():
+                    enabled, = conn.execute(
+                        "SELECT to_regprocedure('hdvia_learning.stage_sources(bigint,text,jsonb)') IS NOT NULL"
+                    ).fetchone()
+                    if enabled:
+                        count = stage_public_links(conn, run_id, base_sha)
+                        print("Source links staged before commit:", count)
+                    else:
+                        print("::notice::SOURCE_INBOX_NOT_INSTALLED")
+            except Exception:
+                print("::warning::SOURCE_INBOX_HOLD")
     return state
+
+
+
+def source_delta(before, after, targets):
+    """Only public discovery links. Never copy extracts, addresses or media."""
+    seen = {row["content_digest"] for row in before}
+    result = []
+    for row in after:
+        digest = row.get("content_digest", "")
+        if (not isinstance(digest, str) or not re.fullmatch("[a-f0-9]{64}", digest)
+                or digest in seen or row.get("status") != "CANDIDATE"
+                or row.get("candidate_id") != "acq:" + digest[:20]
+                or row.get("target") not in targets):
+            continue
+        url = row.get("source")
+        if not isinstance(url, str) or len(url) > 2048:
+            continue
+        origin = row.get("source_id")
+        if not ((origin == "wikimedia_vi" and re.fullmatch(
+                r"https://vi\.wikipedia\.org/wiki/[^\s?#]+", url))
+                or (origin == "nominatim_osm" and re.fullmatch(
+                    r"https://www\.openstreetmap\.org/\?mlat=[0-9.]+&mlon=[0-9.]+#map=16/[0-9.]+/[0-9.]+", url))):
+            continue
+        seen.add(digest)
+        result.append(dict(digest=digest, url=url, target=row["target"]))
+    return result
+
+
+def stage_public_links(conn, run_id, base_sha):
+    import ast
+    import json
+
+    # Use the same staged tree as the encrypted Git patch.
+    def show(ref):
+        return subprocess.check_output(["git", "show", ref], stderr=subprocess.DEVNULL, timeout=5)
+
+    path = "data/acquisition/candidates.json"
+    tree = subprocess.check_output(["git", "ls-tree", "--name-only", base_sha, "--", path],
+                                   stderr=subprocess.DEVNULL, timeout=5)
+    prior = json.loads(show(base_sha + ":" + path))["records"] if tree.strip() else []
+    current = json.loads(show(":" + path))["records"]
+    module = ast.parse(show(base_sha + ":open_data_agent.py"))
+    targets = next(ast.literal_eval(n.value) for n in module.body if isinstance(n, ast.Assign)
+                   and any(isinstance(t, ast.Name) and t.id == "DEFAULT_TARGETS" for t in n.targets))
+    items = source_delta(prior, current, targets)
+    if not items:
+        return 0
+    count, = conn.execute("SELECT hdvia_learning.stage_sources(%s,%s,%s::jsonb)",
+                          (run_id, base_sha, json.dumps(items))).fetchone()
+    if count != len(items):
+        raise ValueError("source receipt mismatch")
+    return count
 
 
 def main():
