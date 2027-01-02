@@ -34,6 +34,14 @@ _NAMED_PERSON = re.compile(
 
 def _local_reference(query):
     """Resolve a pronoun only when its antecedent is fully named in this turn."""
+    # A named archipelago anchors the second clause in this same turn.
+    # Pass the original wording to the entity and evidence checks downstream.
+    group = re.fullmatch(
+        r"quần đảo ([^\W\d_]+(?: [^\W\d_]+){0,5}) thuộc (?:thành phố|tỉnh) nào "
+        r"và đảo nào lớn nhất (?:ở|tại) đó[?]?",
+        " ".join(unicodedata.normalize("NFC", query).casefold().split()))
+    if group and group[1] not in {"này", "đó", "ấy", "kia", "nào"} and not REF.search(group[1]):
+        return True
     from guide_vietnam import compound_site
     if compound_site(query):
         return True
