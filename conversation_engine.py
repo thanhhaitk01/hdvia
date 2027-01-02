@@ -33,6 +33,36 @@ from weather_tour_analysis import (
     FORECAST_DAYS, LOCAL, complete_planning_metrics, context_forecast_state, has_forecast_values, planning_metric,
 )
 
+def _reviewed_group_question(question, rows):
+    """Resolve a whole reviewed question without aliasing an island to its group."""
+    import unicodedata
+    from learning_recheck import reviewed_answer, traceable
+
+    def key(value):
+        return " ".join(unicodedata.normalize("NFC", value or "").casefold().split()).removesuffix("?")
+
+    query = key(question)
+    if not query.startswith("quần đảo "):
+        return None
+    matches = [row for row in rows if key(row.get("question")) == query]
+    if len(matches) != 1:
+        return None
+    row = matches[0]
+    island = key(row.get("entity"))
+    group = "quần " + island
+    if not (island.startswith("đảo ") and query.startswith(group + " ")
+            and key(row.get("scope")) == "đảo và " + group
+            and key(row.get("value")).startswith(group + " ")
+            and row.get("domain") == "GEOGRAPHY" and row.get("topic_id") == "topic:01"
+            and row.get("publication_authorized") is True
+            and row.get("publication_status") == "APPROVED_FOR_PUBLICATION"
+            and row.get("curator_approved_for_publication") is True
+            and row.get("identity_resolution_status") == "SAME_ENTITY_CONFIRMED"):
+        return None
+    result = reviewed_answer(row)
+    return result if result and traceable(result, row) else None
+
+
 def _published_cognition_enabled():
     """Use the same reviewed answer path in production and guarded shared QA.
 
@@ -1669,6 +1699,17 @@ class ConversationIntelligenceEngine:
             answer = response("Tên địa điểm có nhiều cách hiểu. Bạn muốn hỏi về " + " hay ".join(names) + "?")
             answer["scope_resolution"] = {"state": "UNRESOLVED_IDENTITY"}
             return answer
+        if (not compared and not operational_parts and not entities
+                and len(recognition.get("unresolved_geographic_mentions") or []) == 1
+                and primary in {"GENERAL_QA", "GEOGRAPHY", "ADMIN"}
+                and q.strip().casefold().startswith("quần đảo ")
+                and _published_cognition_enabled() and shared_knowledge_authority()):
+            from answer_recovery import _enabled
+            from knowledge_layer import load_typed_claims
+            if _enabled():
+                exact = _reviewed_group_question(q, load_typed_claims())
+                if exact:
+                    return response(result=exact)
         if recognition.get("unresolved_geographic_mentions"):
             answer = response("Chưa xác minh được định danh của quần đảo bạn nêu. "
                               "Bạn có thể cho biết tên đầy đủ và địa phương?", subjects=entities)
