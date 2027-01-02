@@ -28,6 +28,14 @@ def emit(sha, run_id, lane, processes):
     record = {"sha": sha, "run_id": run_id, "lane": lane, "processes": processes,
               "acceptance": "NOT_VERIFIED", "publication_authorized": False,
               "release_authorized": False}
+    # Advisory failures must never interrupt the native worker/checkpoint.
+    try:
+        from support_agents import operational_need
+        advice = operational_need(sha, lane, processes)
+        if advice is not None:
+            record["support_advisory"] = advice
+    except Exception:
+        record["support_advisory_status"] = "HOLD_SUPPORT_UNAVAILABLE"
     print("HDVIA_OPERATIONAL_CYCLE " + json.dumps(record, separators=(",", ":")), flush=True)
 
 
