@@ -102,6 +102,12 @@ class IntelligenceOrchestrator:
   self.runtime_root=root
   self.questions=QuestionBrain(); self.research=ResearchBrain(); self.validation=ValidationBrain(); self.gaps=KnowledgeGapEngine(); self.priority=LearningPriorityEngine(); self.health_engine=KnowledgeHealth(); self.collector=SourceResearchEngine(); self.evidence=EvidenceEngine(); self.adaptive=AdaptiveResearchEngine(); self.promoter=KnowledgePromotionEngine(root); self.evaluator=ResearchResultEvaluator(); self.events=KnowledgeEventBus(root); self.learning_memory=AutonomousLearningMemory(root); self.completion_ledger=ResearchCompletionLedger(root); self.source_discovery=SourceAutoDiscoveryEngine(self.collector); self.knowledge_sync=KnowledgeSyncEngine(root); self.capabilities=EntityCapabilityEngine(); self.applicability=DataApplicabilityEngine(); self.source_expansion=SourceExpansionEngine(__import__("source_registry",fromlist=["SOURCES"]).SOURCES,self.collector.connector_manager); self.context=EntityContextEngine(); self.relationships=RelationshipIntelligenceEngine(); self.temporal=TemporalEntityEngine(); self.historical=HistoricalContextEngine(); self.journey24=JourneyIntelligence24(); self.depth=KnowledgeDepthEngine(); self.evidence_ledger=ResearchEvidenceLedger(root)
 
+ def request_support(self, number, request, *, allowed, current_release, verified, stop):
+  """Explicit internal advisory call; no guest route or automatic action."""
+  from support_agents import review
+  return review(number, request, allowed=allowed, current_release=current_release,
+                verified=verified, stop=stop)
+
  def review_catalog_question(self, place, domain, question, sources):
   """Run one supervised public research task with the shared learning memory."""
   from continuous_learning_worker import run_once
